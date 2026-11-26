@@ -49,3 +49,5 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
 .route-profile figcaption { font-size: 14px; color: #496157; }
 .route-profile input[type="range"] { width: 100%; box-sizing: border-box; accent-color: #205d49; }
 .profile-position p { margin: 6px 0; font-size: 16px; }
+
+.profile-sample { fill: #205d49; }

@@ -22,6 +22,7 @@ describe('route profile', () => {
     const { container } = render(<RouteProfile profile={data} />)
     const paths = container.querySelectorAll('.profile-line')
     expect(paths).toHaveLength(2)
+    expect(container.querySelectorAll('.profile-sample')).toHaveLength(4)
     for (const path of paths) {
       expect(path.getAttribute('d')?.match(/M/g)).toHaveLength(2)
       expect(path.getAttribute('d')).not.toContain('L')

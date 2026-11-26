@@ -49,6 +49,8 @@ export default function RouteProfile({ profile }: { profile: RouteProfileData })
         <text x="65" y="245">0 km</text>
         <text x="755" y="245" textAnchor="end">{km(profile.distance_m)} km</text>
         {paths.map((path, index) => <path key={index} d={path} className="profile-line" />)}
+        {samples.map((point, index) => point.elevation_m !== null && <circle key={index}
+          cx={x(point.total_m)} cy={y(point.elevation_m)} r="2" className="profile-sample" />)}
         {current && current.elevation_m !== null && <circle
           cx={x(current.total_m)} cy={y(current.elevation_m)} r="5" className="profile-marker" />}
       </svg>
