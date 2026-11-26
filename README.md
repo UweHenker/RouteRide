@@ -6,7 +6,7 @@ Lokale Indoor-Cycling-Anwendung für Windows 11. Eigene Garmin-GPX-Strecken soll
 RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung. Noch keine Trainingsfunktion und kein Traineradapter; Start und Tests greifen auf keine Hardware zu. RR-02 folgt nach Review dieses Fundaments. Hardwarekompatibilität ist nicht validiert.
 
 ## Voraussetzungen und Installation
-Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS** inklusive npm. Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
+Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 
 ```powershell
 git clone https://github.com/UweHenker/RouteRide.git
