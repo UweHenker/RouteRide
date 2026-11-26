@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { checkHealth } from './api/health'
 import MockDemo from './components/MockDemo'
+import GPXImport from './components/GPXImport'
 
 type Status = 'loading' | 'ok' | 'error'
 
@@ -38,7 +39,7 @@ export default function App() {
           Erneut prüfen
         </button>
       </section>
-      {status === 'ok' && <MockDemo />}
+      {status === 'ok' && <><GPXImport /><MockDemo /></>}
     </main>
   )
 }

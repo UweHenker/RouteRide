@@ -90,3 +90,6 @@ Für die ausdrücklich freigegebene frühe Browserdemo: separater pro-App DemoSe
 
 ## 13. FTMS-Spike RR-07
 FTMSTrainer implementiert den Trainer-Port über injizierten GattTransport; enthalten ist ausschließlich FakeGattTransport. Keine Verdrahtung in API/Browserdemo, kein Bleak/OS-Zugriff. Codec, Discovery-/Capability-Gates und bestätigte Control-Point-Prozeduren werden isoliert getestet; Details und ausdrücklich begrenzter Parserumfang in [FTMS_SPIKE.md](FTMS_SPIKE.md). Konkrete Geräte-/Statusformatvalidierung und reale Stop-Wirkung bleiben RR-08. Die Softwaregrenzen ±10 % sind keine behaupteten Gerätegrenzen.
+
+## 14. GPX-Import RR-03
+Reiner, begrenzter defusedxml-Parser liefert unveränderliche Tracks/Segmente/Punkte; Segmentgrenzen bleiben erhalten. POST /api/v1/routes nimmt eine begrenzte Rohdatei entgegen und gibt eine Importzusammenfassung mit stored=false zurück. Dateiverarbeitung läuft im Threadpool. Die Browser-Dateiauswahl ergänzt den sichtbaren Prototyp; Persistenz/Bibliothek und Profilberechnung bleiben RR-10 bzw. RR-04. Grenzen und Bedienung: [GPX_IMPORT.md](GPX_IMPORT.md).

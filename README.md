@@ -5,14 +5,16 @@ Lokale Indoor-Cycling-Anwendung für Windows 11. Eigene Garmin-GPX-Strecken soll
 ## Stand
 RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung. RR-02: asynchroner Trainervertrag und deterministischer MockTrainer mit CLI-Beispiel. Die Oberfläche bietet jetzt eine [bedienbare Mock-Demo](docs/MOCK_DEMO.md) mit Messwerten, Steigung, Stop und simuliertem Verbindungsabbruch. Eine GPX-Trainingsfahrt folgt später. Das CLI-Beispiel bleibt in [MOCK_TRAINER.md](docs/MOCK_TRAINER.md) beschrieben. Start und Tests greifen auf keine Hardware zu. Hardwarekompatibilität ist nicht validiert. RR-07 ergänzt den [FTMS-Spike mit Fake-Transport](docs/FTMS_SPIKE.md); Beispiel: `python -m routeride.ftms_demo` im Backend.
 
+RR-03 ergänzt einen [sichtbaren GPX-Import](docs/GPX_IMPORT.md): Datei auswählen, Tracks/Segmente/Punkte prüfen und fehlende Höhen sehen. Noch keine dauerhafte Streckenbibliothek oder Profilberechnung.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 
 ```powershell
 git clone https://github.com/UweHenker/RouteRide.git
 cd RouteRide
-# Für RR-07 vor dem Merge dieses PR:
-git switch feat/rr-07-ftms-spike
+# Für RR-03 vor dem Merge dieses PR:
+git switch feat/rr-03-gpx-import
 py -3.12 -m venv .venv
 ```
 
