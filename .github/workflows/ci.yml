@@ -29,6 +29,9 @@ jobs:
       - name: Backend tests
         working-directory: backend
         run: python -m pytest -q
+      - name: Mock integration example
+        working-directory: backend
+        run: python -m routeride.mock_demo
       - name: Backend lint
         working-directory: backend
         run: python -m ruff check .
