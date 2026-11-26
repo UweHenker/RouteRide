@@ -84,3 +84,6 @@ Standardmäßig localhost; Tablet-Modus explizit mit Authentisierung, restriktiv
 - Live-Ereignisse enthalten Gang, Eingabequelle, Click-Status, Laststrategie und Datenalter. Session speichert Gangkonfiguration und Strategie im Settings-Snapshot. UI zeigt +/- und Gangnummer auch ohne Click.
 - Tests: Ganggrenzen, Duplikate, fehlende Kadenz, Lastsprung, Click-Ausfall, Trainer-Ausfall, gleichzeitige Eingaben, unverändertes Streckenprofil, Fake-BLE und reale Hardware getrennt. Hardwareversuch stufenweise mit niedriger Last und jederzeit möglichem Anhalten; tatsächliches Stop-Verhalten dokumentieren.
 - Referenzen zur weiteren Prüfung (keine bestätigte Kompatibilität): https://support.wahoofitness.com/ ; https://github.com/cagnulein/qdomyos-zwift ; https://github.com/maxdd/swiftcontrol . Lizenz und konkrete Click-Version prüfen, bevor fremder Code übernommen wird.
+
+## 12. Vorgezogene Mock-Demo (#27)
+Für die ausdrücklich freigegebene frühe Browserdemo: separater pro-App DemoSession-Manager mit Lifespan-Cleanup und einem Echtzeit-Messwertleser. Keine reale Adapterauswahl; GET liest nur Zustand. `/api/v1/demo` und `/api/v1/demo/actions` dienen ausschließlich der Demo; REST-Polling ist kein Ersatz für die geplante Trainings-/WebSocket-API. Details: [ADR 0001](adr/0001-local-mock-demo.md), [Bedienung](MOCK_DEMO.md). RR-06, RR-09 und RR-12 bleiben offen.

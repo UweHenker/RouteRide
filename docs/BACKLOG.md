@@ -38,3 +38,6 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 Akzeptanzkriterien erfüllt; Tests grün; Änderungen geprüft; keine Geheimnisse oder personenbezogenen Routendaten eingecheckt; Dokumentation aktualisiert; offene Risiken benannt. Hardwaretests niemals durch Mock-Tests als erledigt deklarieren.
 
 Hinweis: VS-01/02 sind P1, aber die Machbarkeitsprüfung erfolgt früh. UI-Gangwahl ist P0, da der Click nicht Voraussetzung für den Cog-MVP sein soll.
+
+## Vorgezogener sichtbarer Zwischenschritt
+RR-DEMO (#27), vom Nutzer freigegeben: MockTrainer im Browser verbinden, Messwerte/Datenalter sehen, Steigung setzen, Stop und Verbindungsfehler testen. Dieser isolierte lokale Demo-Umfang wird vor RR-07 umgesetzt; er ersetzt keine Abnahme von RR-06/RR-09/RR-12. Hardwareverbot bleibt bestehen.

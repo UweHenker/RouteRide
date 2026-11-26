@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { checkHealth } from './api/health'
+import MockDemo from './components/MockDemo'
 
 type Status = 'loading' | 'ok' | 'error'
 
@@ -37,7 +38,7 @@ export default function App() {
           Erneut prüfen
         </button>
       </section>
-      <p>Noch kein Training verfügbar. Es wird keine Verbindung zu einem Trainer aufgebaut.</p>
+      {status === 'ok' && <MockDemo />}
     </main>
   )
 }
