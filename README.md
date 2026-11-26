@@ -74,3 +74,13 @@ FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server. pytest/
 - [Zentraler Arbeitsplan](https://github.com/UweHenker/RouteRide/issues/1)
 
 Planung und Arbeitsprotokoll stehen in GitHub Issues. Implementierung und Qualitätssicherung übernimmt ChatGPT; OpenCode ist nicht erforderlich. Änderungen über Feature-Branch und Pull Request; Merge erst nach Freigabe.
+
+Lockfiles neu erzeugen (nur bei bewussten Dependency-Updates, Python 3.12/Node 22):
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m pip install pip==24.3.1 pip-tools==7.4.1
+..\.venv\Scripts\python.exe -m piptools compile --resolver=backtracking --output-file=requirements.lock requirements.in
+cd ../frontend
+npm install --package-lock-only
+```
+Danach alle oben genannten Prüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen.

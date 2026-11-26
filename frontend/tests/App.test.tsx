@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import App from '../src/App'
 
@@ -33,12 +33,27 @@ describe('backend connection', () => {
     expect(await screen.findByText('Backend erreichbar')).toBeInTheDocument()
   })
 
+  it('reports an unresponsive backend after five seconds', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.stubGlobal('fetch', vi.fn<typeof fetch>((_url, init) => new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))
+      })))
+      render(<App />)
+      await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+      expect(screen.getByRole('status')).toHaveTextContent('Backend nicht erreichbar')
+      expect(screen.getByRole('button')).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('aborts a request on unmount', () => {
-    const fetchMock = vi.fn(() => new Promise(() => {}))
+    const fetchMock = vi.fn<typeof fetch>(() => new Promise<Response>(() => {}))
     vi.stubGlobal('fetch', fetchMock)
     const { unmount } = render(<App />)
-    const signal = (fetchMock.mock.calls as unknown as [string, { signal: AbortSignal }][]) [0][1].signal
+    const signal = fetchMock.mock.calls[0][1]?.signal
     unmount()
-    expect(signal.aborted).toBe(true)
+    expect(signal?.aborted).toBe(true)
   })
 })
