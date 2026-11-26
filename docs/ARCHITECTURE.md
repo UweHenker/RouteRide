@@ -1,5 +1,5 @@
 # RouteRide – Architektur
-Version 0.1 | Architekturentwurf
+Version 0.2 | Architekturentwurf
 
 ## 1. Systemkontext
 Windows-PC hostet FastAPI, SQLite und BLE-Kommunikation. React/TypeScript läuft im Browser (PC oder Tablet). Kein Bluetooth-Zugriff im Browser erforderlich. REST für Kommandos, WebSocket für Live-Zustand. Im Produktivbetrieb Frontend und API unter derselben Origin.
@@ -30,7 +30,7 @@ RouteRide/
 - Frontend: Karte (Leaflet), Höhenprofil, Live-Daten, Trainerkonfiguration, Sessionsteuerung. Keine eigenständige Fahrphysik im UI.
 
 ## 4. FTMS-Vertrag
-Service 0x1826; Feature 0x2ACC; Indoor Bike Data 0x2AD2; Control Point 0x2AD9; Status 0x2ADA. Vor Steuerung Service und Feature-Bits prüfen, Indications abonnieren und Request Control (0x00) bestätigen lassen. Start (0x07), sofern unterstützt/erforderlich. Simulation (0x11): little-endian Wind int16 (0.001 m/s), Grade int16 (0.01 %), Crr uint8 (0.0001), Windwiderstandskoeffizient uint8 (0.01 kg/m). Beispiel 5 %, Wind 0, Crr .004, Windkoeffizient .30: `11 00 00 F4 01 28 1E`. Nur einen ausstehenden Control-Point-Befehl zulassen; Antwort 0x80 mit Originalopcode und Resultcode prüfen. Timeout oder Ablehnung führt in sicheren Zustand. Telemetrie anhand Flags dekodieren; optionale Felder nullable. Keine Herstellererweiterung voraussetzen. Protokoll und konkrete Gerätefähigkeiten vor Hardwarefreigabe anhand Spezifikation prüfen.
+Service 0x1826; Feature 0x2ACC; Indoor Bike Data 0x2AD2; Control Point 0x2AD9; Status 0x2ADA. Vor Steuerung Service und Feature-Bits prüfen, Indications abonnieren und Request Control (0x00) bestätigen lassen. Start (0x07), sofern unterstützt/erforderlich. Simulation (0x11): little-endian Wind int16 (0.001 m/s), Grade int16 (0.01 %), Crr uint8 (0.0001), Windwiderstandskoeffizient uint8 (0.01 kg/m). Beispiel 5 %, Wind 0, Crr .004, Windkoeffizient .30: `11 00 00 F4 01 28 1E`. Nur einen ausstehenden Control-Point-Befehl zulassen; Antwort 0x80 mit Originalopcode und Resultcode prüfen. Timeout oder Ablehnung führt in sicheren Zustand. Telemetrie anhand Flags dekodieren; optionale Felder nullable. Keine Herstellererweiterung voraussetzen. FTMS enthält keinen standardisierten virtuellen Gangbefehl. Die Strategie für Cog-Betrieb wird getrennt validiert. Protokoll und konkrete Gerätefähigkeiten vor Hardwarefreigabe anhand Spezifikation prüfen.
 
 ## 5. Zustandsmaschine und Sicherheit
 DISCONNECTED → CONNECTING → READY → RUNNING ↔ PAUSED → FINISHED. Fehler aus jedem aktiven Zustand → FAULT. Nur explizite Nutzeraktion erlaubt Neustart. Bei Pause/Fehler keine weiteren Steigungskommandos, nach Möglichkeit bestätigten Stop/Pause senden und Steuerung freigeben. Bei verlorenem Funklink ist ein Stop nicht garantiert: Warnung zum Anhalten anzeigen; tatsächliches Trainerverhalten separat testen. Initial Telemetrie-Timeout 5 s, Befehls-Timeout 3 s, Steigung begrenzen auf konfigurierbare Geräte-/Nutzergrenzen; initial ±10 % und Änderung max. 2 Prozentpunkte/s (zu validieren). Keine abrupten Lastwechsel. Ein Controller-Lock verhindert konkurrierende Steuerbefehle.
@@ -55,13 +55,14 @@ Mit v in m/s, Steigungswinkel theta = atan(grade/100):
 | POST | /api/v1/trainer/disconnect | Trennen |
 | POST | /api/v1/sessions | Session anlegen |
 | POST | /api/v1/sessions/{id}/actions | Start/Pause/Resume/Stop |
+| POST | /api/v1/sessions/{id}/gear | Gang +/- oder absolut setzen (Controller-Lock) |
 | GET | /api/v1/sessions/{id} | Zustand |
 | WS | /api/v1/live | Versionierte Telemetrie und Zustandsereignisse |
 
 Fehler mit stabilem Fehlercode und Beschreibung; ungültige Zustandsübergänge HTTP 409. SI-Einheiten intern, UTC-Zeitstempel plus monotone Zeit für Integration. Pydantic-Schemas als Vertrag, TypeScript-Typen daraus ableiten.
 
 ## 8. Datenmodell
-Route(id, name, source_hash, distance_m, ascent_m, created_at); RoutePoint(route_id, segment, seq, lat, lon, elevation_m, distance_m, original_time); Session(id, route_id, trainer_type, settings_snapshot, state, started_at, ended_at); Sample(session_id, elapsed_ms, distance_m, power_w, cadence_rpm, virtual_speed_mps, grade_pct). Messwerte nullable. Löschregeln explizit; Trainingshistorie nicht unbeabsichtigt löschen.
+Route(id, name, source_hash, distance_m, ascent_m, created_at); RoutePoint(route_id, segment, seq, lat, lon, elevation_m, distance_m, original_time); Session(id, route_id, trainer_type, settings_snapshot, state, started_at, ended_at); Sample(session_id, elapsed_ms, distance_m, power_w, cadence_rpm, virtual_speed_mps, grade_pct, virtual_gear, target_load). Messwerte nullable. Löschregeln explizit; Trainingshistorie nicht unbeabsichtigt löschen.
 
 ## 9. Betrieb und Tests
 Standardmäßig localhost; Tablet-Modus explizit mit Authentisierung, restriktiver Firewall, Origin-Prüfung und abgesicherter LAN-Verbindung. Keine öffentliche Portweiterleitung. Keine Geheimnisse in Git. pytest für Domäne/Adapter, Vitest für UI, Playwright für E2E mit MockTrainer. Fake-BLE-Transport für Binärtelegramme, Timeouts, fehlerhafte Antworten. Windows-Hardwaretest mit konkretem Trainer und Firmware separat protokollieren. Karten-Caching nur im Rahmen der Anbieterbedingungen.
@@ -73,3 +74,13 @@ Standardmäßig localhost; Tablet-Modus explizit mit Authentisierung, restriktiv
 - https://leafletjs.com/
 - https://developer.garmin.com/fit/overview/
 - https://opencode.ai/docs/
+
+## 11. Virtuelle Gangschaltung (Cog/Click)
+- `Gearbox`: reine Domänenkomponente; 24 initiale, konfigurierbare monotone Übersetzungsstufen, begrenzter Gangindex, definierter Startgang; keine BLE-Abhängigkeit. Übersetzung als Kurbel-zu-virtuellem-Rad-Verhältnis; mechanische Übersetzung separat erfassen.
+- `ShiftInput`: UI und optional `ClickAdapter` liefern normalisierte Shift-Events. BLE-Discovery, Generation, Firmware, Dienste und Ereignisformat zunächst untersuchen. Entprellung, Duplikate, Long-Press und Disconnect testen; unbekannte Geräte nicht als kompatibel melden.
+- `LoadStrategy`: mechanische Kassette verwendet FTMS-Simulation; Cog benötigt gangabhängige Lastabbildung. Zunächst experimentell prüfen, ob eine standardisierte Widerstands- oder Leistungsregelung hinreichend stabil und realistisch ist. Proprietäre Erweiterungen nur nach dokumentierter Prüfung und ADR; keine angenommene Unterstützung.
+- Zielmodell: virtuelle Radgeschwindigkeit aus Fahrphysik; Soll-Kurbelmoment aus virtueller Fahrwiderstandskraft, virtuellem Radhalbmesser und Übersetzung, unter Berücksichtigung der mechanischen Übersetzung, Wirkungsgrad und Trägheit. Negative Sollmomente nicht als aktive Motorleistung anfordern. Bei geringer Kadenz Leistungsregelung nicht unbeschränkt hochfahren; Anfahr- und Ausrollverhalten gesondert validieren. Keine Gleichsetzung von virtuellem Gang und tatsächlicher Steigung. Nur eine Laststrategie gleichzeitig; keine konkurrierenden ERG/SIM-Kommandos.
+- `TrainingEngine` bleibt alleiniger Schreiber. Begrenzung von Leistung, Moment (soweit mess-/steuerbar), Änderungsrate und Steigung; unbekannte Grenzwerte blockieren reale Cog-Steuerung. Bei Pause/Fault keine Shift-bedingten Lastbefehle, bei Reconnect explizite Freigabe. Click-Ausfall separat vom Trainer-Ausfall behandeln.
+- Live-Ereignisse enthalten Gang, Eingabequelle, Click-Status, Laststrategie und Datenalter. Session speichert Gangkonfiguration und Strategie im Settings-Snapshot. UI zeigt +/- und Gangnummer auch ohne Click.
+- Tests: Ganggrenzen, Duplikate, fehlende Kadenz, Lastsprung, Click-Ausfall, Trainer-Ausfall, gleichzeitige Eingaben, unverändertes Streckenprofil, Fake-BLE und reale Hardware getrennt. Hardwareversuch stufenweise mit niedriger Last und jederzeit möglichem Anhalten; tatsächliches Stop-Verhalten dokumentieren.
+- Referenzen zur weiteren Prüfung (keine bestätigte Kompatibilität): https://support.wahoofitness.com/ ; https://github.com/cagnulein/qdomyos-zwift ; https://github.com/maxdd/swiftcontrol . Lizenz und konkrete Click-Version prüfen, bevor fremder Code übernommen wird.

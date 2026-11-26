@@ -1,8 +1,8 @@
 # RouteRide – Lastenheft
-Version 0.1 | Entwurf zur Freigabe
+Version 0.2 | Entwurf zur Freigabe
 
 ## 1. Ziel und Rahmen
-Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahrrad mit einem Direct-Drive-Smart-Trainer nach. Der Widerstand folgt dem aktuellen Streckenabschnitt, nicht der ursprünglichen Fahrzeit. Windows 11 hostet die Anwendung; PC und Tablet bedienen sie über den Browser. Keine laufenden Lizenzkosten, kein Pflichtkonto, keine Cloud für das Training. Entwicklung mit OpenCode, Python und TypeScript.
+Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahrrad mit einem Wahoo KICKR CORE 2 mit Zwift Cog und Click nach. Der Widerstand folgt dem aktuellen Streckenabschnitt, nicht der ursprünglichen Fahrzeit. Windows 11 hostet die Anwendung; PC und Tablet bedienen sie über den Browser. Keine laufenden Lizenzkosten, kein Pflichtkonto, keine Cloud für das Training. Entwicklung mit OpenCode, Python und TypeScript.
 
 ## 2. Funktionale Anforderungen
 | ID | Anforderung | Priorität |
@@ -24,6 +24,9 @@ Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahr
 | F15 | Garmin FIT importieren und absolvierte Fahrten als FIT exportieren | Kann |
 | F16 | Eigene georeferenzierte Fotos entlang der Strecke anzeigen | Kann |
 | F17 | ANT+ FE-C als alternativen Traineradapter ergänzen | Kann |
+| F18 | Virtuelle Gangwahl mit 24 konfigurierbaren Stufen, Anzeige und Gangwechsel über PC/Tablet | Muss |
+| F19 | Zwift Click erkennen und Gangwechsel auslösen, sofern konkrete Generation/Firmware kompatibel | Soll |
+| F20 | Gangabhängige Laststeuerung mit Cog; Streckentopografie unverändert lassen | Muss |
 
 ## 3. Qualitätsanforderungen
 - Q01: Training ohne Internet; Online-Karten optional, Höhenprofil und Streckenlinie stets offline verfügbar.
@@ -36,10 +39,15 @@ Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahr
 - Q08: Bedienung im LAN nur nach expliziter Freigabe und Authentisierung; keine Internetfreigabe.
 
 ## 4. Abnahme des MVP
-Eine gültige GPX-Datei lässt sich laden und auf dem MockTrainer vollständig abfahren. Start, Pause, Ende, Profil und Live-Werte funktionieren; eine reale FTMS-Session demonstriert nach Hardwarebeschaffung bestätigte Steigungsbefehle, Telemetrie und kontrolliertes Verhalten bei Unterbrechung. Ein Trainer ohne Simulationsfähigkeit wird klar als inkompatibel gemeldet. PC und Tablet zeigen denselben Trainingszustand.
+Eine gültige GPX-Datei lässt sich laden und auf dem MockTrainer vollständig abfahren. Start, Pause, Ende, Profil und Live-Werte funktionieren; eine reale FTMS-Session demonstriert nach Hardwarebeschaffung bestätigte Steigungsbefehle, Telemetrie und kontrolliertes Verhalten bei Unterbrechung. Ein Trainer ohne Simulationsfähigkeit wird klar als inkompatibel gemeldet. PC und Tablet zeigen denselben Trainingszustand. Cog-Betrieb: Gangwechsel über UI sind ohne Zwift-Konto möglich, Lastwechsel kontrolliert und reproduzierbar; Click gesondert validieren. Ohne funktionsfähige virtuelle Schaltung kein Cog-MVP; alternative Abnahme mit passender Kassette nur nach Nutzerfreigabe.
 
 ## 5. Nichtziele
-Keine 3D-Spielwelt, kein Multiplayer, keine virtuelle Zwift-Schaltung, keine Cloud-Synchronisation, keine medizinische Trainingsberatung im MVP.
+Keine 3D-Spielwelt, kein Multiplayer, keine zwingende Nachbildung proprietärer Zwift-Protokolle, keine Cloud-Synchronisation, keine medizinische Trainingsberatung im MVP.
 
 ## 6. Offene Entscheidungen
-Konkreter Trainer und Firmware, Kartenanbieter/Offline-Kartenlizenz, physikalische Parameter und Grenzwerte sind zu validieren. Wahoo KICKR CORE 2 ist Kandidat, nicht getestete Referenzhardware. FIT und ANT+ sind spätere Ausbaustufen.
+Click-Generation, Firmware und unterstützte Steuerungsmodi, Kartenanbieter/Offline-Kartenlizenz, physikalische Parameter und Grenzwerte sind zu validieren. Wahoo KICKR CORE 2 mit Cog und Click ist festgelegte, noch nicht getestete Referenzhardware. Eine passende 10-fach-Kassette bleibt eine optionale mechanische Alternative. FIT und ANT+ sind spätere Ausbaustufen.
+
+## 7. Virtuelle Schaltung – ergänzende Qualitätsanforderungen
+- Q09: Gangwechsel nur innerhalb des konfigurierten Bereichs; keine abrupten Lastsprünge, auch bei Mehrfachbetätigung.
+- Q10: Click-Verlust anzeigen; UI-Gangwahl bleibt verfügbar, sofern Trainerverbindung und Trainingszustand gültig sind. Kein automatischer Gangwechsel bei Wiederverbindung.
+- Q11: Keine Abhängigkeit von und keine Zugangsdaten für Zwift; externe Bibliotheken und Protokollkompatibilität vor Integration prüfen.

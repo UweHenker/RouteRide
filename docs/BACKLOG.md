@@ -1,5 +1,5 @@
 # RouteRide – Initialer Product Backlog
-Version 0.1 | Reihenfolge innerhalb P0 entspricht vorgeschlagener Umsetzung, Hardware-Spike kann parallel erfolgen. Story Points bewusst noch nicht geschätzt.
+Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories können parallel vorbereitet werden. Story Points bewusst noch nicht geschätzt.
 
 | ID | Prio | Story / Ergebnis | Abnahmekriterien | Abhängigkeit |
 |---|---|---|---|---|
@@ -15,18 +15,26 @@ Version 0.1 | Reihenfolge innerhalb P0 entspricht vorgeschlagener Umsetzung, Har
 | RR-10 | P0 | Streckenbibliothek | Import, Auswahl, Persistenz nach Neustart, sicheres Löschen; Migrationstest | 03 |
 | RR-11 | P0 | Kartenansicht | Streckenlinie und Marker; bei fehlendem Internet bleibt Profil nutzbar; Attribution korrekt | 09 |
 | RR-12 | P0 | Tablet/LAN | Authentisierte Bedienung im LAN; ein Steuerclient; zweiter Client lesend; unerlaubte Zugriffe abgewiesen | 09 |
-| RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale FTMS-Fahrt nach RR-08; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12 |
+| RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | Trainingshistorie/CSV | Sessions und Messwerte lokal gespeichert; Export mit Einheiten und Zeitstempeln | 13 |
 | RR-15 | P1 | Virtueller Partner | Originalfahrt mit gültigen Zeitstempeln entlang Distanz vergleichen; fehlende Zeitdaten melden | 13 |
 | RR-16 | P2 | FIT-Import/Export | Referenzdateien einlesen; exportierte FIT-Datei mit unabhängigem Decoder validiert | 14 |
 | RR-17 | P2 | ANT+ FE-C | Zweiter Adapter erfüllt denselben Vertrag; Hardwareabnahme getrennt | 13 |
 | RR-18 | P2 | Reisefotos | Georeferenzierte lokale Bilder bei Streckenposition anzeigen; keine externen Uploads | 13 |
 
+| VS-01 | P1 | Click-Discovery | Generation/Firmware soweit verfügbar, Dienste und Verbindungsstatus erfassen; unbekanntes Gerät verständlich melden | 02, Hardware |
+| VS-02 | P1 | Click-Eingabe | +/- korrekt dekodiert; Duplikate, Disconnect und Wiederverbindung getestet; Lizenz/Protokoll dokumentiert | VS-01 |
+| VS-03 | P0 | Virtuelles Getriebe | 24 konfigurierbare monotone Stufen; Grenzwerte, Startgang und gleichzeitige Eingaben getestet | 02 |
+| VS-04 | P0 | Gangabhängige Laststrategie | Strategie per ADR begründet; Mock- und Hardwaretest mit niedriger Last; keine abrupten Lastwechsel; Topografie unverändert; Fehlerzustand bei fehlender Telemetrie | VS-03, RR-05, RR-08 |
+| VS-05 | P0 | UI-Gangwahl | +/- und Gangnummer auf PC/Tablet; Controller-Lock; Eingabe ohne Click möglich; kein Lastbefehl bei Pause/Fault | VS-03,09 |
+
 ## Meilensteine
 1. Fundament: RR-01/02. Keine Hardware nötig.
-2. Simulation: RR-03–06, RR-09–11. Vollständige virtuelle Fahrt im Mock-Modus.
-3. Hardware und LAN: RR-07/08/12, sobald Trainer verfügbar.
-4. MVP: RR-13. Kein Release ohne dokumentierte Hardwarevalidierung; alternativ klar gekennzeichneter Mock-only-Prototyp.
+2. Früher Hardware-Spike: RR-07/08 und VS-01/02, sobald Hardware verfügbar; RR-03–05 und VS-03 parallel.
+3. Simulation und Cog-Laststrategie: RR-03–06, RR-09–11, VS-03–05; Hardwarevalidierung der Laststrategie nach RR-08.
+4. LAN und MVP: RR-12/13. Kein Release ohne dokumentierte Hardwarevalidierung; alternativ klar gekennzeichneter Mock-only-Prototyp.
 
 ## Definition of Done
 Akzeptanzkriterien erfüllt; Tests grün; Änderungen geprüft; keine Geheimnisse oder personenbezogenen Routendaten eingecheckt; Dokumentation aktualisiert; offene Risiken benannt. Hardwaretests niemals durch Mock-Tests als erledigt deklarieren.
+
+Hinweis: VS-01/02 sind P1, aber die Machbarkeitsprüfung erfolgt früh. UI-Gangwahl ist P0, da der Click nicht Voraussetzung für den Cog-MVP sein soll.
