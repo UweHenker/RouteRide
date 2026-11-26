@@ -3,7 +3,7 @@
 Lokale Indoor-Cycling-Anwendung für Windows 11. Eigene Garmin-GPX-Strecken sollen mit einem Wahoo KICKR CORE 2 nachfahrbar werden – ohne Trainingsabonnement.
 
 ## Stand
-RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung. RR-02: asynchroner Trainervertrag und deterministischer MockTrainer mit CLI-Beispiel. Die Oberfläche bietet noch kein Training; Mock-Nutzung und Fehlersimulation sind in [MOCK_TRAINER.md](docs/MOCK_TRAINER.md) beschrieben. Start und Tests greifen auf keine Hardware zu. Hardwarekompatibilität ist nicht validiert.
+RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung. RR-02: asynchroner Trainervertrag und deterministischer MockTrainer mit CLI-Beispiel. Die Oberfläche bietet jetzt eine [bedienbare Mock-Demo](docs/MOCK_DEMO.md) mit Messwerten, Steigung, Stop und simuliertem Verbindungsabbruch. Eine GPX-Trainingsfahrt folgt später. Das CLI-Beispiel bleibt in [MOCK_TRAINER.md](docs/MOCK_TRAINER.md) beschrieben. Start und Tests greifen auf keine Hardware zu. Hardwarekompatibilität ist nicht validiert.
 
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
@@ -11,8 +11,8 @@ Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 2
 ```powershell
 git clone https://github.com/UweHenker/RouteRide.git
 cd RouteRide
-# Für RR-02 vor dem Merge dieses PR:
-git switch feat/rr-02-mock-trainer
+# Für die sichtbare Mock-Demo vor dem Merge dieses PR:
+git switch feat/mock-demo-ui
 py -3.12 -m venv .venv
 ```
 
