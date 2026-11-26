@@ -1,0 +1,36 @@
+name: Refresh foundation dependencies
+on:
+  push:
+    branches: [feat/rr-01-foundation]
+    paths: [.github/workflows/dependency-refresh.yml]
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve current stable frontend packages
+        working-directory: frontend
+        run: |
+          npm install --save-exact react@latest react-dom@latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm install --save-dev --save-exact @eslint/js@latest @playwright/test@latest @testing-library/jest-dom@latest @testing-library/react@latest @types/node@22 @types/react@latest @types/react-dom@latest @vitejs/plugin-react@latest eslint@latest eslint-plugin-react-hooks@latest globals@latest jsdom@latest typescript@latest typescript-eslint@latest vite@latest vitest@latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm audit --audit-level=moderate
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Save pinned dependency resolution
+        run: |
+          git add frontend/package.json frontend/package-lock.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: refresh and lock stable frontend dependencies"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push origin HEAD:feat/rr-01-foundation
