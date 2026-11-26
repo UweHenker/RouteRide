@@ -32,6 +32,9 @@ jobs:
       - name: Mock integration example
         working-directory: backend
         run: python -m routeride.mock_demo
+      - name: Fake FTMS integration example
+        working-directory: backend
+        run: python -m routeride.ftms_demo
       - name: Backend lint
         working-directory: backend
         run: python -m ruff check .

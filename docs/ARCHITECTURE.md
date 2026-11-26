@@ -87,3 +87,6 @@ Standardmäßig localhost; Tablet-Modus explizit mit Authentisierung, restriktiv
 
 ## 12. Vorgezogene Mock-Demo (#27)
 Für die ausdrücklich freigegebene frühe Browserdemo: separater pro-App DemoSession-Manager mit Lifespan-Cleanup und einem Echtzeit-Messwertleser. Keine reale Adapterauswahl; GET liest nur Zustand. `/api/v1/demo` und `/api/v1/demo/actions` dienen ausschließlich der Demo; REST-Polling ist kein Ersatz für die geplante Trainings-/WebSocket-API. Details: [ADR 0001](adr/0001-local-mock-demo.md), [Bedienung](MOCK_DEMO.md). RR-06, RR-09 und RR-12 bleiben offen.
+
+## 13. FTMS-Spike RR-07
+FTMSTrainer implementiert den Trainer-Port über injizierten GattTransport; enthalten ist ausschließlich FakeGattTransport. Keine Verdrahtung in API/Browserdemo, kein Bleak/OS-Zugriff. Codec, Discovery-/Capability-Gates und bestätigte Control-Point-Prozeduren werden isoliert getestet; Details und ausdrücklich begrenzter Parserumfang in [FTMS_SPIKE.md](FTMS_SPIKE.md). Konkrete Geräte-/Statusformatvalidierung und reale Stop-Wirkung bleiben RR-08. Die Softwaregrenzen ±10 % sind keine behaupteten Gerätegrenzen.
