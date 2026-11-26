@@ -1,0 +1,94 @@
+"""Pure FTMS wire codecs; no Bluetooth access. Sources: docs/FTMS_SPIKE.md."""
+
+import struct
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+from routeride.domain.trainer import SimulationParameters, TelemetryValues, TrainerError
+
+
+class FTMSProtocolError(TrainerError):
+    """A frame cannot be safely interpreted."""
+
+
+@dataclass(frozen=True)
+class FTMSFeatures:
+    machine_bits: int
+    target_bits: int
+
+    @property
+    def simulation(self) -> bool:
+        return bool(self.target_bits & (1 << 13))
+
+
+def decode_features(payload: bytes) -> FTMSFeatures:
+    if len(payload) != 8:
+        raise FTMSProtocolError("Fitness Machine Feature must contain exactly 8 bytes")
+    return FTMSFeatures(*struct.unpack("<II", payload))
+
+
+def _scaled(value: float, scale: int, low: int, high: int) -> int:
+    scaled = Decimal(str(value)) * scale
+    if not Decimal(low) <= scaled <= Decimal(high):
+        raise ValueError("Simulation parameter exceeds the FTMS wire range")
+    return int(scaled.to_integral_value(rounding=ROUND_HALF_UP))
+
+
+def encode_simulation(parameters: SimulationParameters) -> bytes:
+    return struct.pack(
+        "<BhhBB", 0x11,
+        _scaled(parameters.wind_mps, 1000, -32768, 32767),
+        _scaled(parameters.grade_pct, 100, -32768, 32767),
+        _scaled(parameters.rolling_resistance, 10000, 0, 255),
+        _scaled(parameters.wind_resistance_kg_per_m, 100, 0, 255),
+    )
+
+
+def decode_response(payload: bytes, expected_opcode: int) -> int:
+    if len(payload) != 3 or payload[0] != 0x80 or payload[1] != expected_opcode:
+        raise FTMSProtocolError("Control Point indication does not match the pending command")
+    if not 1 <= payload[2] <= 5:
+        raise FTMSProtocolError("Unknown Control Point result")
+    return payload[2]
+
+
+def decode_indoor_bike_data(payload: bytes) -> TelemetryValues:
+    if len(payload) < 2:
+        raise FTMSProtocolError("Missing Indoor Bike Data flags")
+    flags = int.from_bytes(payload[:2], "little")
+    if flags & 0xE000:
+        raise FTMSProtocolError("Unsupported Indoor Bike Data flags")
+    # Resistance encoding differs in deployed legacy formats. Do not guess its width.
+    if flags & (1 << 5):
+        raise FTMSProtocolError("Resistance Level layout requires hardware-specific validation")
+    offset = 2
+
+    def take(size: int, signed: bool = False) -> int:
+        nonlocal offset
+        if offset + size > len(payload):
+            raise FTMSProtocolError("Truncated Indoor Bike Data")
+        value = int.from_bytes(payload[offset:offset + size], "little", signed=signed)
+        offset += size
+        return value
+
+    speed = take(2) / 360 if not flags & 1 else None  # 0.01 km/h -> m/s
+    if flags & (1 << 1):
+        take(2)  # Average speed
+    cadence = take(2) / 2 if flags & (1 << 2) else None
+    if flags & (1 << 3):
+        take(2)  # Average cadence
+    if flags & (1 << 4):
+        take(3)  # Distance
+    power = take(2, signed=True) if flags & (1 << 6) else None
+    if flags & (1 << 7):
+        take(2, signed=True)
+    if flags & (1 << 8):
+        take(5)  # Energy: uint16 + uint16 + uint8
+    for bit, size in ((9, 1), (10, 1), (11, 2), (12, 2)):
+        if flags & (1 << bit):
+            take(size)
+    if offset != len(payload):
+        raise FTMSProtocolError("Unexpected trailing Indoor Bike Data")
+    if power is not None and power < 0:
+        raise FTMSProtocolError("Negative power is outside the current domain contract")
+    return TelemetryValues(power_w=power, speed_mps=speed, cadence_rpm=cadence)
