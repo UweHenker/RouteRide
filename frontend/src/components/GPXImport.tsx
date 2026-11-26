@@ -1,3 +1,4 @@
+import RouteProfile from './RouteProfile'
 import { useEffect, useRef, useState } from 'react'
 import { importGPX, MAX_GPX_BYTES, type ImportResult } from '../api/routes'
 
@@ -62,8 +63,9 @@ export default function GPXImport() {
           {result.warnings.map((warning, index) =>
             <li key={index}>{warning.message} ({warning.count})</li>)}
         </ul>}
+        <RouteProfile profile={result.profile} />
         <p className="hint">Der Import ist geprüft. Die Datei wird in diesem Schritt noch nicht
-          dauerhaft gespeichert. Höhenprofil und GPX-Training folgen später.</p>
+          dauerhaft gespeichert. Eine GPX-Trainingsfahrt folgt später.</p>
       </div>}
     </section>
   )

@@ -38,3 +38,14 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
 .import-result dl { display: flex; flex-wrap: wrap; gap: 28px; }
 .import-result dt { font-size: 15px; }
 .import-result dd { margin: 0; font-size: 28px; font-weight: 700; }
+
+.route-profile { border-top: 1px solid #b5cbbf; margin-top: 24px; padding-top: 24px; }
+.route-profile figure { margin: 20px 0; }
+.route-profile svg { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; }
+.route-profile svg text { font-size: 15px; fill: #496157; }
+.profile-axis { stroke: #a2b7ac; fill: none; }
+.profile-line { stroke: #205d49; stroke-width: 3; fill: none; stroke-linecap: round; }
+.profile-marker { fill: #b57415; stroke: white; stroke-width: 2; }
+.route-profile figcaption { font-size: 14px; color: #496157; }
+.route-profile input[type="range"] { width: 100%; box-sizing: border-box; accent-color: #205d49; }
+.profile-position p { margin: 6px 0; font-size: 16px; }

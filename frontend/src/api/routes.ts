@@ -1,3 +1,63 @@
+export interface ProfilePoint {
+  distance_m: number
+  elevation_m: number | null
+  grade_pct: number | null
+  break_before: boolean
+}
+
+export interface ProfileSegment {
+  track_index: number
+  segment_index: number
+  offset_m: number
+  distance_m: number
+  points: ProfilePoint[]
+}
+
+export interface RouteProfileData {
+  distance_m: number
+  ascent_m: number | null
+  ascent_complete: boolean
+  smoothing_window_m: number
+  preview_limited: boolean
+  segments: ProfileSegment[]
+}
+
+function finite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function validProfile(value: unknown): value is RouteProfileData {
+  if (typeof value !== 'object' || value === null) return false
+  const p = value as Record<string, unknown>
+  if (!finite(p.distance_m) || p.distance_m < 0
+    || !(p.ascent_m === null || (finite(p.ascent_m) && p.ascent_m >= 0))
+    || typeof p.ascent_complete !== 'boolean' || typeof p.preview_limited !== 'boolean'
+    || !finite(p.smoothing_window_m) || p.smoothing_window_m <= 0
+    || !Array.isArray(p.segments) || p.segments.length > 100) return false
+  let count = 0
+  return p.segments.every((segment: unknown) => {
+    if (typeof segment !== 'object' || segment === null) return false
+    const s = segment as Record<string, unknown>
+    if (!finite(s.track_index) || !Number.isInteger(s.track_index) || s.track_index < 0
+      || !finite(s.segment_index) || !Number.isInteger(s.segment_index) || s.segment_index < 0
+      || !finite(s.offset_m) || s.offset_m < 0 || !finite(s.distance_m) || s.distance_m < 0
+      || !Array.isArray(s.points)) return false
+    count += s.points.length
+    let previous = -1
+    return count <= 2000 && s.points.every((point: unknown) => {
+      if (typeof point !== 'object' || point === null) return false
+      const v = point as Record<string, unknown>
+      if (!finite(v.distance_m) || v.distance_m < 0 || v.distance_m <= previous
+        || v.distance_m > (s.distance_m as number)
+        || !(v.elevation_m === null || finite(v.elevation_m))
+        || !(v.grade_pct === null || finite(v.grade_pct))
+        || typeof v.break_before !== 'boolean') return false
+      previous = v.distance_m
+      return true
+    })
+  })
+}
+
 export const MAX_GPX_BYTES = 20 * 1024 * 1024
 
 export interface ImportResult {
@@ -6,6 +66,7 @@ export interface ImportResult {
   segment_count: number
   point_count: number
   warnings: { code: string; message: string; count: number }[]
+  profile: RouteProfileData
   stored: false
 }
 
@@ -26,6 +87,7 @@ export async function importGPX(file: File, signal: AbortSignal): Promise<Import
   if (typeof result.name !== 'string' || result.stored !== false
     || ['track_count', 'segment_count', 'point_count'].some(key =>
       typeof result[key] !== 'number' || !Number.isInteger(result[key]) || result[key] < 0)
+    || !validProfile(result.profile)
     || !Array.isArray(result.warnings)
     || result.warnings.some(item => typeof item !== 'object' || item === null
       || typeof item.code !== 'string' || typeof item.message !== 'string'
