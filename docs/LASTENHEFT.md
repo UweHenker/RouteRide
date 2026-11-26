@@ -2,7 +2,7 @@
 Version 0.2 | Entwurf zur Freigabe
 
 ## 1. Ziel und Rahmen
-Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahrrad mit einem Wahoo KICKR CORE 2 mit Zwift Cog und Click nach. Der Widerstand folgt dem aktuellen Streckenabschnitt, nicht der ursprünglichen Fahrzeit. Windows 11 hostet die Anwendung; PC und Tablet bedienen sie über den Browser. Keine laufenden Lizenzkosten, kein Pflichtkonto, keine Cloud für das Training. Entwicklung mit OpenCode, Python und TypeScript.
+Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahrrad mit einem Wahoo KICKR CORE 2 mit Zwift Cog und Click nach. Der Widerstand folgt dem aktuellen Streckenabschnitt, nicht der ursprünglichen Fahrzeit. Windows 11 hostet die Anwendung; PC und Tablet bedienen sie über den Browser. Keine laufenden Lizenzkosten, kein Pflichtkonto, keine Cloud für das Training. Entwicklung und Qualitätssicherung durch ChatGPT, mit Python und TypeScript; Planung und Arbeitsprotokoll in GitHub.
 
 ## 2. Funktionale Anforderungen
 | ID | Anforderung | Priorität |

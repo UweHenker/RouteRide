@@ -1,19 +1,92 @@
 # RouteRide
 
-Version 0.2 – Projektdefinition, 26.11.2026
+Lokale Indoor-Cycling-Anwendung für Windows 11. Eigene Garmin-GPX-Strecken sollen mit einem Wahoo KICKR CORE 2 nachfahrbar werden – ohne Trainingsabonnement.
 
-Lokale Indoor-Cycling-Anwendung für Windows 11: eigene Garmin-GPX-Strecken mit einem Wahoo KICKR CORE 2 (Zwift Cog und Click) nachfahren, ohne Trainingsabonnement. Bedienung am PC und Tablet über eine Weboberfläche.
+## Stand
+RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung. Noch keine Trainingsfunktion und kein Traineradapter; Start und Tests greifen auf keine Hardware zu. RR-02 folgt nach Review dieses Fundaments. Hardwarekompatibilität ist nicht validiert.
 
-## Dokumente
+## Voraussetzungen und Installation
+Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
+
+```powershell
+git clone https://github.com/UweHenker/RouteRide.git
+cd RouteRide
+# Vor dem Merge dieses PR:
+git switch feat/rr-01-foundation
+py -3.12 -m venv .venv
+```
+
+Das Backend aus seinem Verzeichnis installieren, da der Lockfile das lokale Paket enthält:
+
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m pip install -r requirements.lock
+cd ../frontend
+npm ci
+cd ..
+```
+
+## Start
+Zwei PowerShell-Fenster im Repository öffnen; keine Aktivierung der venv nötig.
+
+Backend:
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m uvicorn routeride.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend:
+```powershell
+cd frontend
+npm run dev
+```
+
+http://127.0.0.1:5173 öffnen. „Backend erreichbar“ bestätigt die Verbindung über den Vite-Proxy. API: http://127.0.0.1:8000/api/v1/health liefert `{"status":"ok"}`; API-Dokumentation: http://127.0.0.1:8000/docs. Health ist ausschließlich Liveness, keine Hardwarebereitschaft. Stop jeweils mit Strg+C. Bei belegten Ports den vorhandenen Prozess beenden; Port 5173 ist bewusst strikt.
+
+Beide Server binden nur an Loopback. Noch kein Tablet-/LAN-Modus (RR-12). Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; ein gemeinsames Produktionshosting folgt später. `npm run build` erzeugt `frontend/dist`, startet aber keinen Server.
+
+## Qualitätssicherung
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m pytest -q
+..\.venv\Scripts\python.exe -m ruff check .
+cd ../frontend
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+# Projekt-venv für die von Playwright gestartete API verwenden:
+$env:Path = "$((Resolve-Path ../.venv/Scripts).Path);$env:Path"
+npm run test:e2e
+```
+
+E2E startet Backend und Frontend selbst; Ports 8000/5173 müssen frei sein. Nur lokale HTTP-Kommunikation, kein BLE. Tests decken Health-Vertrag, Fehlerantworten, UI-Laden, Wiederholen und echte Frontend/API-Verbindung ab. Windows-CI verwendet Python 3.12 und Node 22.
+
+## Abhängigkeiten
+FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server. pytest/httpx und Ruff: Backendtests/Lint. React/TypeScript/Vite: UI und lokaler Proxy. Vitest/Testing Library/jsdom: Komponententests; ESLint: statische Prüfung; Playwright: Browserintegration. Python-Abhängigkeiten in `backend/requirements.lock`, npm-Abhängigkeiten in `frontend/package-lock.json` fixiert. Updates bewusst auf einem Branch prüfen.
+
+## Dokumentation und Arbeitsprozess
 - [Lastenheft](docs/LASTENHEFT.md)
 - [Architektur](docs/ARCHITECTURE.md)
-- [Product Backlog](docs/BACKLOG.md)
-- [OpenCode-Anweisungen](AGENTS.md)
+- [Backlog](docs/BACKLOG.md)
+- [Entwicklungsanweisungen](AGENTS.md)
+- [Zentraler Arbeitsplan](https://github.com/UweHenker/RouteRide/issues/1)
 
-## Einstieg
-Die fünf Dateien aus dem ZIP in das bestehende lokale Repository kopieren (bestehende Dateien ersetzen, .git erhalten). In PowerShell im Projektordner `opencode` ausführen. Kein erneutes git init. Voraussetzung: Git und OpenCode installiert. Für die Implementierung sind Python 3.12 und Node.js 22 als initiale Baseline vorgesehen; Versionen bei Projektinitialisierung prüfen und festschreiben.
+Planung und Arbeitsprotokoll stehen in GitHub Issues. Implementierung und Qualitätssicherung übernimmt ChatGPT; OpenCode ist nicht erforderlich. Änderungen über Feature-Branch und Pull Request; Merge erst nach Freigabe.
 
-Erster Prompt: Lies AGENTS.md und die drei Dokumente unter docs/. Plane und implementiere ausschließlich RR-01 und RR-02 einschließlich Tests. Zeige die geplanten Änderungen vor der Umsetzung. Keine Hardwarezugriffe.
+## Dependency-Updates
+Python 3.12 und Node 22 beibehalten. Direkte Versionen in `pyproject.toml`, `requirements.in` bzw. `package.json` bewusst ändern; Lockfiles danach regenerieren:
 
-## Status
-Nur Spezifikation; noch kein ausführbarer Quellcode und keine Hardwarevalidierung. Zielhardware gekauft; Click-Generation, Firmware und Lieferstatus nicht bestätigt. Virtuelle Schaltung ist für den Cog-Betrieb Teil des MVP. Früher Hardware-Spike nach RR-02; Bedienung per UI als unabhängiger Rückfallweg.
+```powershell
+cd backend
+..\.venv\Scripts\python.exe -m pip install pip==24.3.1 pip-tools==7.4.1
+..\.venv\Scripts\python.exe -m piptools compile --upgrade --resolver=backtracking --output-file=requirements.lock requirements.in
+# Absoluten editable-Pfad vor dem Commit portabel machen:
+(Get-Content requirements.lock) -replace '^-e file:.*$', '-e .' | Set-Content -Encoding utf8 requirements.lock
+cd ../frontend
+npm install --package-lock-only
+npm audit --audit-level=moderate
+```
+
+Danach alle Qualitätsprüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen. TypeScript 6.0 ist mit dem festgelegten Linter kompatibel; ein Wechsel auf TypeScript 7 erfordert eine neue Kompatibilitätsprüfung.

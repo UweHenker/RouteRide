@@ -1,4 +1,4 @@
-# RouteRide – Anweisungen für OpenCode
+# RouteRide – Entwicklungsanweisungen
 
 ## Verbindliche Grundlagen
 Lies vor jeder Aufgabe README.md, docs/LASTENHEFT.md, docs/ARCHITECTURE.md und docs/BACKLOG.md. Bei Widersprüchen oder unklaren Anforderungen Rückfrage stellen; keine eigenmächtige Änderung fachlicher Ziele.
@@ -8,7 +8,7 @@ Lies vor jeder Aufgabe README.md, docs/LASTENHEFT.md, docs/ARCHITECTURE.md und d
 2. Nur den freigegebenen Umfang bearbeiten. Kleine, überprüfbare Änderungen; bestehende Nutzeränderungen erhalten.
 3. Tests für Normal- und Fehlerfälle implementieren, dann Code und Tests ausführen. Ergebnisse und nicht ausführbare Prüfungen transparent nennen.
 4. Architekturänderungen als ADR in docs/adr/ vorschlagen; vor wesentlichen Änderungen Freigabe einholen.
-5. Keine Commits, Pushes, externen Uploads oder destruktiven Befehle ohne Zustimmung.
+5. Autorisierte Story-Arbeit auf Feature-Branches committen und pushen; Planung und Ergebnisse in GitHub dokumentieren. Pull Request erstellen; main erst nach ausdrücklicher Freigabe ändern. Keine destruktiven Befehle ohne Zustimmung.
 
 ## Coding Guidelines
 Python mit Typannotationen, async für I/O, Ruff und pytest; TypeScript strict, React-Komponenten klein halten, ESLint/Vitest. Abhängigkeiten begründen und per Lockfile fixieren. Domänenlogik unabhängig von FastAPI, BLE und React. Keine globalen veränderlichen Sessionzustände außerhalb des Session-Managers. Einheiten im Namen (power_w, distance_m), keine magischen Zahlen, keine stillen Fehlerbehandlungen.
@@ -20,4 +20,4 @@ MockTrainer ist Standard. Reale Hardwaresteuerung nur nach ausdrücklicher Freig
 Backend: pytest, Ruff; Frontend: Typecheck, ESLint, Vitest; E2E: Playwright mit Mock. Konkrete Befehle nach Einrichtung im README dokumentieren. Für FTMS Binärtestvektoren und Fake-Transport nutzen. Hardwaretests ausschließlich als solche kennzeichnen, mit Modell/Firmware und tatsächlichem Ergebnis. Abschlussbericht: umgesetzte Story, Dateien, Testbefehle/Ergebnisse, offene Punkte, nächste empfohlene Story.
 
 ## Zielhardware und virtuelle Schaltung (v0.2)
-Wahoo KICKR CORE 2 mit Zwift Cog und Click. Keine bestätigte Hardwarekompatibilität behaupten. FTMS hat keinen standardisierten Gangbefehl. Gearbox, ShiftInput und LoadStrategy getrennt implementieren; TrainingEngine bleibt alleiniger Schreiber. Keine proprietären Kommandos oder fremden Code ohne dokumentierte Protokoll-/Lizenzprüfung und Freigabe. Click-Version zunächst identifizieren; UI-Gangwahl unabhängig implementieren. Bei fehlender Kadenz, unklaren Gerätegrenzen oder unbestätigter Steuerung keine reale Laststrategie freigeben. Keine automatische Gangänderung nach Reconnect. Hardwaretests mit niedriger Last und expliziter Nutzerfreigabe. Erster Auftrag bleibt RR-01/02; nach Freigabe Hardware-Spike RR-07/08 sowie VS-01/02 vorziehen. Keine Änderung der Python-/Node-Baseline ohne Freigabe.
+Wahoo KICKR CORE 2 mit Zwift Cog und Click. Keine bestätigte Hardwarekompatibilität behaupten. FTMS hat keinen standardisierten Gangbefehl. Gearbox, ShiftInput und LoadStrategy getrennt implementieren; TrainingEngine bleibt alleiniger Schreiber. Keine proprietären Kommandos oder fremden Code ohne dokumentierte Protokoll-/Lizenzprüfung und Freigabe. Click-Version zunächst identifizieren; UI-Gangwahl unabhängig implementieren. Bei fehlender Kadenz, unklaren Gerätegrenzen oder unbestätigter Steuerung keine reale Laststrategie freigeben. Keine automatische Gangänderung nach Reconnect. Hardwaretests mit niedriger Last und expliziter Nutzerfreigabe. Aktueller Auftrag ist RR-01 (#2), Implementierung und Qualitätssicherung durch ChatGPT ohne OpenCode. RR-02 folgt als eigene Story; nach Freigabe Hardware-Spike RR-07/08 sowie VS-01/02 vorziehen. Keine Änderung der Python-/Node-Baseline ohne Freigabe.
