@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { profile } from './profileFixture'
 import GPXImport from '../src/components/GPXImport'
 import { importGPX, MAX_GPX_BYTES } from '../src/api/routes'
 
 const summary = {
-  name: 'Meine Teststrecke', track_count: 1, segment_count: 2, point_count: 4, stored: false,
+  profile, name: 'Meine Teststrecke', track_count: 1, segment_count: 2, point_count: 4, stored: false,
   warnings: [{ code: 'missing_elevation', message: 'Höhen fehlen und bleiben unbekannt.', count: 1 }],
 }
 

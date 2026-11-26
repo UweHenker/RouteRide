@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="RouteRide synthetic fixture">
+<metadata><name>Synthetischer Hügel</name></metadata><trk><trkseg>
+<trkpt lat="0" lon="0.00000000000000"><ele>100</ele></trkpt>
+<trkpt lat="0" lon="0.00224830090931"><ele>110</ele></trkpt>
+<trkpt lat="0" lon="0.00449660181862"><ele>120</ele></trkpt>
+<trkpt lat="0" lon="0.00674490272793"><ele>110</ele></trkpt>
+<trkpt lat="0" lon="0.00899320363725"><ele>100</ele></trkpt>
+</trkseg></trk></gpx>

@@ -32,3 +32,22 @@ test('reports malformed XML then accepts a valid retry', async ({ page }) => {
   await expect(region.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
   await expect(region.getByRole('alert')).toHaveCount(0)
 })
+
+
+test('shows the calculated hill profile and lets the rider inspect its grade', async ({ page }) => {
+  await page.goto('/')
+  await page.getByLabel('GPX-Datei auswählen').setInputFiles(
+    path.resolve('../fixtures/gpx/synthetic-profile.gpx'),
+  )
+  await page.getByRole('button', { name: 'GPX einlesen' }).click()
+  await expect(page.getByRole('heading', { name: 'Streckenprofil', exact: true })).toBeVisible()
+  await expect(page.locator('dd').filter({ hasText: /^1,00 km$/ })).toBeVisible()
+  await expect(page.locator('dd').filter({ hasText: /^20 m$/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Höhenprofil der importierten Strecke/ })).toBeVisible()
+  const slider = page.getByRole('slider', { name: 'Profilpunkt ansehen' })
+  await slider.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByText(/Höhe: 110 m · Steigung: 4 %/)).toBeVisible()
+  await page.keyboard.press('End')
+  await expect(page.getByText(/Steigung: -4 %/)).toBeVisible()
+})

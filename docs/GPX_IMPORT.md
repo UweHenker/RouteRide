@@ -5,7 +5,7 @@ Vor dem Merge dieses PR im bestehenden Repository:
 
 ```powershell
 git fetch origin
-git switch feat/rr-03-gpx-import
+git switch feat/rr-04-route-profile
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
 ..\.venv\Scripts\python.exe -m uvicorn routeride.main:app --host 127.0.0.1 --port 8000
@@ -20,12 +20,12 @@ npm.cmd run dev
 
 http://127.0.0.1:5173 öffnen. Im neuen Bereich „GPX-Datei einlesen“ eine Datei wählen und „GPX einlesen“ klicken. Zum Testen liegt eine vollständig synthetische Datei unter fixtures/gpx/synthetic-track.gpx bei: 1 Track, 2 getrennte Segmente, 4 Punkte, 1 fehlende Höhe. Eigene GPX-Dateien werden ausschließlich an den gestarteten lokalen Server gesendet; keine externen Routendienste werden aufgerufen.
 
-Ergebnis: Trackname, Zahl der Tracks/Segmente/Punkte und ausdrückliche Warnungen. Fehlende Höhen bleiben None; keine Höhen werden erfunden. Eine erneute Dateiauswahl entfernt die vorherige Zusammenfassung. Fehler können durch Auswahl einer gültigen Datei erneut geprüft werden.
+Ergebnis: Trackname, Zahl der Tracks/Segmente/Punkte und ausdrückliche Warnungen. RR-04 ergänzt [Distanz, Höhengewinn und Streckenprofil](ROUTE_PROFILE.md). Fehlende Höhen bleiben None; keine Höhen werden erfunden. Eine erneute Dateiauswahl entfernt die vorherige Zusammenfassung. Fehler können durch Auswahl einer gültigen Datei erneut geprüft werden.
 
 ## Umfang
 Der Parser liefert ein unveränderliches Modell aus Tracks, Segmenten und Punkten für spätere Profilverarbeitung. Es gibt keinerlei künstliche Verbindung zwischen Segmenten oder Tracks. Mehrere Tracks, leere Tracks und kurze Segmente bleiben erhalten; sie werden bei Bedarf gemeldet. Mindestens ein Segment muss mindestens zwei Punkte enthalten.
 
-RR-03 prüft und liest die Datei ein. Die HTTP-Antwort ist ausschließlich eine Importzusammenfassung mit stored=false. Weder Datei noch Modell werden dauerhaft gespeichert; Streckenbibliothek/Persistenz folgen in RR-10, Distanz/Höhenprofil/Interpolation in RR-04 und das Training in RR-06. Ein Import verändert die MockTrainer-Demo nicht.
+RR-03 prüft und liest die Datei ein. Die HTTP-Antwort enthält eine Importzusammenfassung und das RR-04-Profil mit stored=false. Weder Datei noch Modell werden dauerhaft gespeichert; Streckenbibliothek/Persistenz folgen in RR-10 und das Training in RR-06. RR-04 berechnet Distanz/Höhenprofil/Interpolation. Ein Import verändert die MockTrainer-Demo nicht.
 
 ## Eingaben und Grenzen
 - GPX-Namespace http://www.topografix.com/GPX/1/1, version=1.1 und vorhandenes creator-Attribut.
@@ -39,9 +39,9 @@ RR-03 prüft und liest die Datei ein. Die HTTP-Antwort ist ausschließlich eine 
 ## XML und API
 defusedxml 0.7.1 ist als zusätzliche Parserabhängigkeit exakt fixiert und benötigt keine weiteren Laufzeitabhängigkeiten. DTD, Entities und externe Referenzen sind explizit verboten, auch bei UTF-16-Dateien. XML wird inkrementell verarbeitet und Punkt-/Segmentbäume werden nach Verarbeitung freigegeben. Es gibt keine XML-Inhalte/Koordinaten in Fehlermeldungen und keine Logging-Aufrufe für Uploads.
 
-POST /api/v1/routes akzeptiert den Rohdateikörper mit application/gpx+xml, application/xml, text/xml oder application/octet-stream. Keine Multipart- oder komprimierten Uploads. Der Browser sendet eine File direkt und liest sie nicht vorher als Text ein. Der Server prüft Content-Length vorab und zählt unabhängig davon jeden empfangenen Chunk. Überlimit-Uploads werden vor weiterer Verarbeitung gestoppt; Parsergröße wird separat geprüft. Parsing läuft im Threadpool, damit der asynchrone Demoleser nicht blockiert.
+POST /api/v1/routes akzeptiert den Rohdateikörper mit application/gpx+xml, application/xml, text/xml oder application/octet-stream. Keine Multipart- oder komprimierten Uploads. Der Browser sendet eine File direkt und liest sie nicht vorher als Text ein. Der Server prüft Content-Length vorab und zählt unabhängig davon jeden empfangenen Chunk. Überlimit-Uploads werden vor weiterer Verarbeitung gestoppt; Parsergröße wird separat geprüft. Parsing und Profilberechnung laufen im Threadpool, damit der asynchrone Demoleser nicht blockiert.
 
-Antwort 200 enthält name, track_count, segment_count, point_count, warnings und stored=false. Fehler enthalten detail.code / detail.message:
+Antwort 200 enthält name, track_count, segment_count, point_count, warnings, profile und stored=false. Fehler enthalten detail.code / detail.message:
 - 413 file_too_large
 - 415 unsupported_media_type / unsupported_encoding
 - 400 invalid_length
