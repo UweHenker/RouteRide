@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==75.8.0"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "routeride"
 version = "0.1.0"
 description = "Local RouteRide API"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi==0.115.8", "uvicorn==0.34.0"]
+dependencies = ["fastapi==0.165.0", "uvicorn==0.54.0"]
 
 [tool.setuptools.packages.find]
 include = ["routeride*"]
