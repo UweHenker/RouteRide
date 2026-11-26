@@ -20,12 +20,47 @@ jobs:
       - name: Resolve current stable frontend packages
         working-directory: frontend
         run: |
-          npm install --save-exact react@latest react-dom@latest
+          npm install --package-lock-only --save-exact react@latest react-dom@latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm install --save-dev --save-exact @eslint/js@latest @playwright/test@latest @testing-library/jest-dom@latest @testing-library/react@latest @types/node@22 @types/react@latest @types/react-dom@latest @vitejs/plugin-react@latest eslint@latest eslint-plugin-react-hooks@latest globals@latest jsdom@latest typescript@latest typescript-eslint@latest vite@latest vitest@latest
+          npm install --package-lock-only --save-dev --save-exact @eslint/js@latest @playwright/test@latest @testing-library/jest-dom@latest @testing-library/react@latest @types/node@22 @types/react@latest @types/react-dom@latest @vitejs/plugin-react@latest eslint@latest eslint-plugin-react-hooks@latest globals@latest jsdom@latest typescript@~6.0.0 typescript-eslint@latest vite@latest vitest@latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm audit --audit-level=moderate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Resolve current stable backend packages
+        working-directory: backend
+        shell: pwsh
+        run: |
+          @'
+          import json
+          import re
+          import urllib.request
+          from pathlib import Path
+          for filename, packages in {
+              "pyproject.toml": ["setuptools", "fastapi", "uvicorn"],
+              "requirements.in": ["pytest", "httpx", "ruff"],
+          }.items():
+              path = Path(filename)
+              text = path.read_text(encoding="utf-8")
+              for package in packages:
+                  with urllib.request.urlopen(f"https://pypi.org/pypi/{package}/json", timeout=30) as response:
+                      version = json.load(response)["info"]["version"]
+                  text = re.sub(rf"{package}==[^\\s\\\"]+", f"{package}=={version}", text)
+              path.write_text(text, encoding="utf-8")
+          '@ | python
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install pip==24.3.1 pip-tools==7.4.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m piptools compile --upgrade --resolver=backtracking --output-file=requirements.lock requirements.in
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          (Get-Content requirements.lock) -replace '^-e file:.*
+        run: |
+          git add frontend/package.json frontend/package-lock.json backend/pyproject.toml backend/requirements.in backend/requirements.lock
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "build: refresh and lock stable foundation dependencies"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push origin HEAD:feat/rr-01-foundation
+, '-e .' | Set-Content -Encoding utf8 requirements.lock
       - name: Save pinned dependency resolution
         run: |
           git add frontend/package.json frontend/package-lock.json
