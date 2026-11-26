@@ -20,9 +20,31 @@ jobs:
       - name: Resolve current compatible frontend packages
         working-directory: frontend
         run: |
-          npm install --package-lock-only --save-exact react@latest react-dom@latest
+          @'
+          const fs = require('node:fs')
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+          for (const group of ['dependencies', 'devDependencies']) {
+            for (const name of Object.keys(pkg[group])) pkg[group][name] = 'latest'
+          }
+          pkg.devDependencies.typescript = '~6.0.0'
+          pkg.devDependencies['@types/node'] = '^22.0.0'
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+          '@ | node
+          Remove-Item -LiteralPath package-lock.json
+          npm install --package-lock-only
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          npm install --package-lock-only --save-dev --save-exact @eslint/js@latest @playwright/test@latest @testing-library/jest-dom@latest @testing-library/react@latest @types/node@22 @types/react@latest @types/react-dom@latest @vitejs/plugin-react@latest eslint@latest eslint-plugin-react-hooks@latest globals@latest jsdom@latest typescript@~6.0.0 typescript-eslint@latest vite@latest vitest@latest
+          @'
+          const fs = require('node:fs')
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+          const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'))
+          for (const group of ['dependencies', 'devDependencies']) {
+            for (const name of Object.keys(pkg[group])) {
+              pkg[group][name] = lock.packages['node_modules/' + name].version
+            }
+          }
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+          '@ | node
+          npm install --package-lock-only
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm audit --audit-level=moderate
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
