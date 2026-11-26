@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
         run: |
           if (!(Test-Path backend/requirements.lock)) {
-            python -m pip install pip-tools==7.4.1
+            python -m pip install pip==24.3.1 pip-tools==7.4.1
             Push-Location backend
             python -m piptools compile --resolver=backtracking --output-file=requirements.lock requirements.in
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
