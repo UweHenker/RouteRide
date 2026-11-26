@@ -283,3 +283,20 @@ def test_api_rejects_unsupported_transfer_metadata(headers: dict, status: int) -
     with TestClient(create_app()) as client:
         response = client.post("/api/v1/routes", content=track(), headers=headers)
     assert response.status_code == status
+
+
+@pytest.mark.parametrize("encoding", ["not-a-codec", "UTF-7", "UTF-32"])
+def test_unsupported_xml_encoding_returns_client_error(encoding: str) -> None:
+    declaration = f'<?xml version="1.0" encoding="{encoding}"?>'.encode()
+    payload = declaration + track()
+    with pytest.raises(GPXImportError) as error:
+        parse_gpx(payload)
+    assert error.value.code == "invalid_xml"
+    with TestClient(create_app()) as client:
+        response = client.post(
+            "/api/v1/routes",
+            content=payload,
+            headers={"content-type": "application/gpx+xml"},
+        )
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "invalid_xml"

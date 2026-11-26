@@ -137,7 +137,9 @@ def parse_gpx(payload: bytes, *, max_bytes: int = MAX_GPX_BYTES) -> ImportedRout
         raise GPXImportError(
             "unsafe_xml", "DTD, Entities und externe XML-Referenzen sind nicht erlaubt."
         ) from error
-    except (ParseError, UnicodeError, LookupError) as error:
+    except GPXImportError:
+        raise
+    except (ParseError, UnicodeError, LookupError, ValueError) as error:
         raise GPXImportError("invalid_xml", "Die GPX-Datei enthält ungültiges XML.") from error
 
     if not tracks:
