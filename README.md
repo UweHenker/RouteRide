@@ -80,6 +80,11 @@ Lockfiles neu erzeugen (nur bei bewussten Dependency-Updates, Python 3.12/Node 2
 cd backend
 ..\.venv\Scripts\python.exe -m pip install pip==24.3.1 pip-tools==7.4.1
 ..\.venv\Scripts\python.exe -m piptools compile --resolver=backtracking --output-file=requirements.lock requirements.in
+# pip-tools schreibt editable-Pfade absolut; vor dem Commit portabel machen:
+(Get-Content requirements.lock) -replace '^-e file:.*
+```
+Danach alle oben genannten Prüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen.
+, '-e .' | Set-Content -Encoding utf8 requirements.lock
 cd ../frontend
 npm install --package-lock-only
 ```
