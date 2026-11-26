@@ -31,3 +31,10 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
   .demo-heading { align-items: flex-start; flex-direction: column; }
   section { padding: 20px; }
 }
+
+.gpx-import input[type="file"] { display: block; width: 100%; max-width: 100%; box-sizing: border-box; margin: 16px 0; }
+.import-result { background: #f1f6f3; padding: 20px; border-radius: 12px; margin-top: 24px; }
+.import-result h3 { margin-top: 0; overflow-wrap: anywhere; }
+.import-result dl { display: flex; flex-wrap: wrap; gap: 28px; }
+.import-result dt { font-size: 15px; }
+.import-result dd { margin: 0; font-size: 28px; font-weight: 700; }
