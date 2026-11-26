@@ -75,17 +75,18 @@ FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server. pytest/
 
 Planung und Arbeitsprotokoll stehen in GitHub Issues. Implementierung und Qualitätssicherung übernimmt ChatGPT; OpenCode ist nicht erforderlich. Änderungen über Feature-Branch und Pull Request; Merge erst nach Freigabe.
 
-Lockfiles neu erzeugen (nur bei bewussten Dependency-Updates, Python 3.12/Node 22):
+## Dependency-Updates
+Python 3.12 und Node 22 beibehalten. Direkte Versionen in `pyproject.toml`, `requirements.in` bzw. `package.json` bewusst ändern; Lockfiles danach regenerieren:
+
 ```powershell
 cd backend
 ..\.venv\Scripts\python.exe -m pip install pip==24.3.1 pip-tools==7.4.1
-..\.venv\Scripts\python.exe -m piptools compile --resolver=backtracking --output-file=requirements.lock requirements.in
-# pip-tools schreibt editable-Pfade absolut; vor dem Commit portabel machen:
-(Get-Content requirements.lock) -replace '^-e file:.*
-```
-Danach alle oben genannten Prüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen.
-, '-e .' | Set-Content -Encoding utf8 requirements.lock
+..\.venv\Scripts\python.exe -m piptools compile --upgrade --resolver=backtracking --output-file=requirements.lock requirements.in
+# Absoluten editable-Pfad vor dem Commit portabel machen:
+(Get-Content requirements.lock) -replace '^-e file:.*$', '-e .' | Set-Content -Encoding utf8 requirements.lock
 cd ../frontend
 npm install --package-lock-only
+npm audit --audit-level=moderate
 ```
-Danach alle oben genannten Prüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen.
+
+Danach alle Qualitätsprüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen. TypeScript 6.0 ist mit dem festgelegten Linter kompatibel; ein Wechsel auf TypeScript 7 erfordert eine neue Kompatibilitätsprüfung.

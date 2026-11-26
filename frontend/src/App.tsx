@@ -11,7 +11,6 @@ export default function App() {
     const controller = new AbortController()
     let active = true
     const timeout = window.setTimeout(() => controller.abort(), 5000)
-    setStatus('loading')
     void checkHealth(controller.signal)
       .then(() => { if (active) setStatus('ok') })
       .catch(() => { if (active) setStatus('error') })
@@ -31,7 +30,10 @@ export default function App() {
           {status === 'ok' && 'Backend erreichbar'}
           {status === 'error' && 'Backend nicht erreichbar. Bitte prüfe, ob es gestartet ist.'}
         </p>
-        <button disabled={status === 'loading'} onClick={() => setAttempt(value => value + 1)}>
+        <button
+          disabled={status === 'loading'}
+          onClick={() => { setStatus('loading'); setAttempt(value => value + 1) }}
+        >
           Erneut prüfen
         </button>
       </section>

@@ -1,7 +1,7 @@
 name: Checks
 on:
   push:
-    branches: [main, feat/rr-01-foundation]
+    branches: [main, 'feat/**']
   pull_request:
     branches: [main]
 concurrency:
@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,6 +35,9 @@ jobs:
       - name: Install frontend
         working-directory: frontend
         run: npm ci
+      - name: Dependency audit
+        working-directory: frontend
+        run: npm audit --audit-level=moderate
       - name: Frontend typecheck
         working-directory: frontend
         run: npm run typecheck
