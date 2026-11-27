@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
+from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
 from routeride.domain.route_profile import SegmentProfile, interpolate
@@ -79,6 +80,10 @@ class SessionSnapshot:
 
 class TrainingEngine:
     @property
+    def gearbox(self) -> GearboxState:
+        return self._gearbox
+
+    @property
     def route_id(self) -> str | None:
         return self._route_id
 
@@ -97,6 +102,7 @@ class TrainingEngine:
         parameters: PhysicsParameters = DEFAULT_PARAMETERS,
         sample_timeout_s: float = 5.0,
         command_timeout_s: float = 3.0,
+        gearbox_config: GearboxConfig = DEFAULT_GEARBOX,
     ) -> None:
         validate_segment(segment)
         if not all(isfinite(v) and v > 0 for v in (sample_timeout_s, command_timeout_s)):
@@ -125,6 +131,29 @@ class TrainingEngine:
         self._sequence = 0
         self._original = OriginalRide("missing_time")
         self._route_id: str | None = None
+        self._gearbox = GearboxState.start(gearbox_config)
+
+    async def change_gear(
+        self, *, direction: int | None = None, number: int | None = None
+    ) -> GearboxState:
+        async with self._lock:
+            if self._closed or self._state.phase not in {Phase.READY, Phase.RUNNING}:
+                raise SessionConflict("Gear changes require a ready or running session")
+            if (direction is None) == (number is None):
+                raise ValueError("Exactly one gear selection is required")
+            self._gearbox = (
+                self._gearbox.shift(direction)
+                if direction is not None
+                else self._gearbox.select(number)
+            )
+            return self._gearbox
+
+    async def configure_gearbox(self, config: GearboxConfig) -> GearboxState:
+        async with self._lock:
+            if self._closed or self._state.phase not in {Phase.DISCONNECTED, Phase.READY}:
+                raise SessionConflict("Gear configuration is fixed after training starts")
+            self._gearbox = GearboxState.start(config)
+            return self._gearbox
 
     def configure_saved_route(self, route_id: str) -> None:
         if self._state.phase != Phase.DISCONNECTED or self._closed:

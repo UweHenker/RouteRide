@@ -25,7 +25,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 
 | VS-01 | P1 | Click-Discovery | Generation/Firmware soweit verfügbar, Dienste und Verbindungsstatus erfassen; unbekanntes Gerät verständlich melden | 02, Hardware |
 | VS-02 | P1 | Click-Eingabe | +/- korrekt dekodiert; Duplikate, Disconnect und Wiederverbindung getestet; Lizenz/Protokoll dokumentiert | VS-01 |
-| VS-03 | P0 | Virtuelles Getriebe | 24 konfigurierbare monotone Stufen; Grenzwerte, Startgang und gleichzeitige Eingaben getestet | 02 |
+| VS-03 | P0 | [Virtuelles Getriebe](GEARBOX.md) ([#22](https://github.com/UweHenker/RouteRide/issues/22)) | 24 konfigurierbare monotone Stufen; Grenzwerte, Startgang und gleichzeitige Eingaben getestet | 02 |
 | VS-04 | P0 | Gangabhängige Laststrategie | Strategie per ADR begründet; Mock- und Hardwaretest mit niedriger Last; keine abrupten Lastwechsel; Topografie unverändert; Fehlerzustand bei fehlender Telemetrie | VS-03, RR-05, RR-08 |
 | VS-05 | P0 | UI-Gangwahl | +/- und Gangnummer auf PC/Tablet; Controller-Lock; Eingabe ohne Click möglich; kein Lastbefehl bei Pause/Fault | VS-03,09 |
 
