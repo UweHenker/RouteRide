@@ -3,12 +3,14 @@ import { checkHealth } from './api/health'
 import MockDemo from './components/MockDemo'
 import PhysicsPreview from './components/PhysicsPreview'
 import GPXImport from './components/GPXImport'
+import TrainingPanel, { type TrainingCandidate } from './components/TrainingPanel'
 
 type Status = 'loading' | 'ok' | 'error'
 
 export default function App() {
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
+  const [candidate, setCandidate] = useState<TrainingCandidate | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -40,7 +42,12 @@ export default function App() {
           Erneut prüfen
         </button>
       </section>
-      {status === 'ok' && <><GPXImport /><PhysicsPreview /><MockDemo /></>}
+      {status === 'ok' && <>
+        <GPXImport onSelectionChange={() => setCandidate(null)}
+          onImported={(file, result) => setCandidate({ file, profile: result.profile })} />
+        <TrainingPanel candidate={candidate} />
+        <PhysicsPreview /><MockDemo />
+      </>}
     </main>
   )
 }

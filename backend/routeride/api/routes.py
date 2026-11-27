@@ -2,11 +2,12 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Request
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from routeride.adapters.gpx_import import MAX_GPX_BYTES, GPXImportError, parse_gpx
+from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.domain.route_profile import build_profile
 
@@ -29,37 +30,9 @@ class ImportResponse(BaseModel):
     stored: Literal[False] = False
 
 
-def reject(status: int, code: str, message: str) -> HTTPException:
-    return HTTPException(status_code=status, detail={"code": code, "message": message})
-
-
 @router.post("", response_model=ImportResponse)
 async def import_route(request: Request) -> ImportResponse:
-    if request.headers.get("content-encoding", "identity").lower() != "identity":
-        raise reject(415, "unsupported_encoding", "Bitte eine unkomprimierte GPX-Datei hochladen.")
-    media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    if media_type not in {
-        "application/gpx+xml",
-        "application/xml",
-        "text/xml",
-        "application/octet-stream",
-    }:
-        raise reject(415, "unsupported_media_type", "Erwartet wird eine GPX-/XML-Datei.")
-    content_length = request.headers.get("content-length")
-    if content_length is not None:
-        try:
-            declared_size = int(content_length)
-            if declared_size < 0:
-                raise ValueError
-        except ValueError as error:
-            raise reject(400, "invalid_length", "Ungültige Dateigröße.") from error
-        if declared_size > MAX_GPX_BYTES:
-            raise reject(413, "file_too_large", "Die GPX-Datei darf höchstens 20 MiB groß sein.")
-    payload = bytearray()
-    async for chunk in request.stream():
-        if len(payload) + len(chunk) > MAX_GPX_BYTES:
-            raise reject(413, "file_too_large", "Die GPX-Datei darf höchstens 20 MiB groß sein.")
-        payload.extend(chunk)
+    payload = await read_gpx_upload(request, max_bytes=MAX_GPX_BYTES)
     try:
         return await run_in_threadpool(import_with_profile, bytes(payload))
     except GPXImportError as error:

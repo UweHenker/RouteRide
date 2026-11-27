@@ -38,6 +38,9 @@ jobs:
       - name: Physics integration example
         working-directory: backend
         run: python -m routeride.physics_demo
+      - name: Mock training integration example
+        working-directory: backend
+        run: python -m routeride.training_demo
       - name: Backend lint
         working-directory: backend
         run: python -m ruff check .
