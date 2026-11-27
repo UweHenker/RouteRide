@@ -49,6 +49,21 @@ class SessionEvent:
 
 
 @dataclass(frozen=True)
+class GearSnapshot:
+    number: int
+    ratio: float
+    ratios: tuple[float, ...]
+    start_gear: int
+    revision: int
+    input_source: str | None
+    min_gear: int = 1
+    max_gear: int = 24
+    load_strategy: str = "simulation"
+    load_effective: bool = False
+    click_status: str = "not_integrated"
+
+
+@dataclass(frozen=True)
 class SessionSnapshot:
     id: str
     route_name: str
@@ -76,6 +91,7 @@ class SessionSnapshot:
     longitude_deg: float
     original: OriginalPosition
     route_id: str | None
+    gear: GearSnapshot
 
 
 class TrainingEngine:
@@ -132,6 +148,8 @@ class TrainingEngine:
         self._original = OriginalRide("missing_time")
         self._route_id: str | None = None
         self._gearbox = GearboxState.start(gearbox_config)
+        self._gear_revision = 0
+        self._gear_source: str | None = None
 
     async def change_gear(
         self, *, direction: int | None = None, number: int | None = None
@@ -141,18 +159,26 @@ class TrainingEngine:
                 raise SessionConflict("Gear changes require a ready or running session")
             if (direction is None) == (number is None):
                 raise ValueError("Exactly one gear selection is required")
-            self._gearbox = (
+            selected = (
                 self._gearbox.shift(direction)
                 if direction is not None
                 else self._gearbox.select(number)
             )
+            if selected != self._gearbox:
+                self._gear_revision += 1
+                self._gear_source = "ui"
+            self._gearbox = selected
             return self._gearbox
 
     async def configure_gearbox(self, config: GearboxConfig) -> GearboxState:
         async with self._lock:
             if self._closed or self._state.phase not in {Phase.DISCONNECTED, Phase.READY}:
                 raise SessionConflict("Gear configuration is fixed after training starts")
-            self._gearbox = GearboxState.start(config)
+            selected = GearboxState.start(config)
+            if selected != self._gearbox:
+                self._gear_revision += 1
+                self._gear_source = "ui"
+            self._gearbox = selected
             return self._gearbox
 
     def configure_saved_route(self, route_id: str) -> None:
@@ -221,6 +247,14 @@ class TrainingEngine:
             point.longitude_deg,
             original_position(self._original, self._segment, self._state.elapsed_s),
             self._route_id,
+            GearSnapshot(
+                self._gearbox.number,
+                self._gearbox.ratio,
+                self._gearbox.config.ratios,
+                self._gearbox.config.start_gear,
+                self._gear_revision,
+                self._gear_source,
+            ),
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:

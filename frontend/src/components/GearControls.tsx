@@ -1,0 +1,55 @@
+import { useState, type FormEvent } from 'react'
+import type { GearConfiguration, GearSelection, TrainingSession } from '../api/sessions'
+import { useAccess } from '../features/accessContext'
+
+export default function GearControls({ session, busy, stale, onShift, onConfigure }: {
+  session: TrainingSession; busy: boolean; stale: boolean
+  onShift: (selection: GearSelection) => void; onConfigure: (configuration: GearConfiguration) => void
+}) {
+  const { canControl } = useAccess()
+  const [error, setError] = useState<string | null>(null)
+  const gear = session.gear
+  const allowed = canControl && !busy && !stale && ['ready', 'running'].includes(session.state)
+  const configurable = canControl && !busy && !stale && session.state === 'ready'
+  function configure(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!configurable) return
+    const data = new FormData(event.currentTarget)
+    const ratios = String(data.get('ratios')).trim().split(/\s+/).map(Number)
+    const start = Number(data.get('start'))
+    if (ratios.length !== 24 || ratios.some((r, i) => !Number.isFinite(r) || r <= 0 || (i > 0 && ratios[i - 1] >= r))
+      || !Number.isInteger(start) || start < 1 || start > 24) {
+      setError('Bitte 24 positive, streng steigende Übersetzungen und einen Startgang von 1 bis 24 eingeben.')
+      return
+    }
+    setError(null); onConfigure({ ratios, start_gear: start })
+  }
+  return <section className="gear-controls" aria-labelledby="gear-title">
+    <h3 id="gear-title">Virtuelle Gangwahl</h3>
+    <div className="gear-buttons">
+      <button aria-label="Einen Gang herunterschalten" disabled={!allowed || gear.number <= gear.min_gear}
+        onClick={() => onShift({ direction: -1 })}>−</button>
+      <output aria-label="Aktueller Gang" aria-live="polite">{stale ? 'Unbekannt' : `Gang ${gear.number} / ${gear.max_gear}`}</output>
+      <button aria-label="Einen Gang hochschalten" disabled={!allowed || gear.number >= gear.max_gear}
+        onClick={() => onShift({ direction: 1 })}>+</button>
+    </div>
+    <p>Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</p>
+    <p className="hint">Die Gangwahl verändert derzeit keine Trainerlast. Die gangabhängige Laststrategie folgt separat.
+      Schalten funktioniert hier ohne Click; Click ist noch nicht angebunden.</p>
+    <details>
+      <summary>24 Gänge konfigurieren (vor Trainingsstart)</summary>
+      <form onSubmit={configure} key={gear.ratios.join(' ') + ':' + gear.start_gear}>
+        <fieldset disabled={!configurable} className="gear-configuration">
+          <legend>Getriebekonfiguration</legend>
+          <label htmlFor="gear-ratios">24 Übersetzungen: Dezimalpunkt, durch Leerzeichen getrennt</label>
+          <textarea id="gear-ratios" name="ratios" rows={4} defaultValue={gear.ratios.join(' ')}
+            onChange={() => setError(null)} />
+          <label htmlFor="gear-start">Startgang</label>
+          <input id="gear-start" name="start" type="number" min={1} max={24} step={1} defaultValue={gear.start_gear} />
+          <button type="submit">Getriebe übernehmen</button>
+        </fieldset>
+      </form>
+      {error && <p role="alert" className="error">{error}</p>}
+    </details>
+  </section>
+}

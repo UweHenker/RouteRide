@@ -1,5 +1,5 @@
 import asyncio
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 
 import pytest
 from test_training_engine import pulse, setup
@@ -82,7 +82,7 @@ def test_engine_serializes_concurrent_inputs_and_never_sends_shift_loads() -> No
             assert engine.gearbox.number == 17
             await asyncio.gather(*(engine.change_gear(direction=1) for _ in range(30)))
             assert engine.gearbox.number == 24
-            assert not commands and engine.snapshot() == start
+            assert not commands and replace(engine.snapshot(), gear=start.gear) == start
             await engine.configure_gearbox(GearboxConfig(start_gear=2))
             assert engine.gearbox.number == 2
             await pulse(clock)
@@ -91,7 +91,7 @@ def test_engine_serializes_concurrent_inputs_and_never_sends_shift_loads() -> No
             previous = engine.snapshot()
             await engine.change_gear(number=5)
             assert len(commands) == previous_commands
-            assert engine.snapshot() == previous
+            assert replace(engine.snapshot(), gear=previous.gear) == previous
             with pytest.raises(SessionConflict):
                 await engine.configure_gearbox(GearboxConfig())
             await engine.action("pause")

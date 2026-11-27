@@ -36,6 +36,13 @@ test('two authenticated browsers share live state, only one may control, ownersh
     const trainingB = b.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
     await trainingA.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
     await expect(trainingA.getByRole('button', { name: 'Training starten' })).toBeEnabled()
+    await trainingA.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
+    await expect(trainingB.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
+    await expect(trainingB.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
+    const current = await (await second.request.get(origin + '/api/v1/sessions/current')).json()
+    expect((await second.request.post(origin + '/api/v1/sessions/' + current.id + '/gear', {
+      headers: { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }, data: { direction: 1 },
+    })).status()).toBe(409)
     await trainingA.getByRole('button', { name: 'Training starten' }).click()
     await expect(trainingB.getByText('Training läuft', { exact: true })).toBeVisible()
     await expect(trainingB.getByRole('button', { name: 'Pause', exact: true })).toBeDisabled()
