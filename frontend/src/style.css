@@ -1,11 +1,11 @@
-:root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; font-size: 16px; line-height: 1.45; }
+:root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #111; background: #f6f6f6; font-size: 16px; line-height: 1.45; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 main { max-width: 1880px; margin: 0 auto; padding: 0 26px 90px; }
 h1 { font-size: 26px; font-weight: 500; letter-spacing: -.7px; margin: 0; }
 h2 { font-size: 21px; font-weight: 500; } h3 { font-size: 18px; font-weight: 500; } h4 { font-size: 16px; font-weight: 500; }
 button,input,select,textarea { font: inherit; color: inherit; }
-button { background: #fff; border: 1px solid #888; border-radius: 0; padding: 10px 16px; min-height: 44px; cursor: pointer; }
+button { background: #fff; border: 1px solid #b5b5b5; border-radius: 9px; padding: 10px 16px; min-height: 44px; cursor: pointer; }
 button:hover:not(:disabled) { background: #eee; }
 button:disabled { color: #999; border-color: #ddd; background: #fafafa; cursor: not-allowed; }
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
@@ -17,12 +17,12 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .training-heading strong { font-weight: 500; overflow-wrap: anywhere; }
 .training-heading > span { font-size: 14px; color: #555; }
 .route-visuals { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; }
-.route-visuals > div { min-width: 0; border: 1px solid #999; display: flex; flex-direction: column; background: #fff; }
-.route-visuals h4 { margin: 0; padding: 9px 12px; border-bottom: 1px solid #ddd; }
+.route-visuals > div { min-width: 0; border: 1px solid #bbb; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; background: #fff; }
+.route-visuals h4 { margin: 0; padding: 9px 12px; border-bottom: 1px solid #e1e1e1; background: #fafafa; }
 .route-map .route-map-canvas { width: 100%; height: clamp(230px,31vh,380px); background: #f5f5f5; }
 .route-map .leaflet-tile-pane { filter: grayscale(1); }
 .route-map .leaflet-control-attribution { font-size: 11px; }
-.original-map-diamond { display: block; width: 12px; height: 12px; margin: 1px; transform: rotate(45deg); border: 2px solid #111; background: #fff; }
+.original-map-diamond { display: block; width: 12px; height: 12px; margin: 1px; transform: rotate(45deg); border: 2px solid #725500; background: #facc15; }
 .route-map .map-legend { font-size: 12px; margin: 6px 12px; }
 .route-map .actions { margin: 6px 10px; gap: 6px; }
 .route-map .actions button { padding: 7px 10px; font-size: 13px; }
@@ -36,7 +36,8 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .profile-line { stroke: #333; stroke-width: 2; fill: none; }
 .profile-sample { fill: #777; }
 .profile-marker,.live-profile-marker { fill: #111; stroke: #fff; stroke-width: 2; }
-.original-profile-marker { fill: #fff; stroke: #111; stroke-width: 2; }
+.original-profile-marker { fill: #facc15; stroke: #725500; stroke-width: 2; }
+.map-original,.legend-original { color: #a17c00; }
 .training-profile > .hint,.training-profile > p { font-size: 12px; color: #555; }
 .comparison-legend { margin: 9px 0 0; }
 .empty-visuals > div { min-height: clamp(310px,40vh,470px); }
@@ -48,7 +49,7 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .main-metrics { row-gap: 0; }
 .main-metrics dd { font-size: clamp(29px,3.2vw,43px); letter-spacing: -.6px; }
 .comparison-label { display: inline-block; font-size: 13px; color: #555; margin-left: 12px; letter-spacing: 0; }
-.training-actions { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(1828px,calc(100% - 52px)); height:76px; display:flex; justify-content:center; align-items:center; gap:24px; padding:10px 0; border-top:1px solid #aaa; background:#fff; z-index:1000; }
+.training-actions { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(1828px,calc(100% - 52px)); height:76px; display:flex; justify-content:center; align-items:center; gap:24px; padding:10px 0; border-top:1px solid #ccc; background:#f6f6f6; z-index:1000; }
 .training-actions button { width:80px; height:52px; display:grid; place-items:center; padding:10px; }
 .media-icon { display:block; width:24px; height:24px; }
 .training-actions button:first-child:not(:disabled) { background: #111; color: #fff; }
@@ -59,13 +60,13 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .gear-buttons button { min-width: 48px; font-size: 22px; padding: 4px 12px; }
 .connection-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; color: #555; font-size: 12px; border-top: 1px solid #ddd; margin-top: 12px; }
 .connection-summary button { font-size: 12px; padding: 4px 10px; border-color: transparent; }
-.app-dialog { color: #111; background: #fff; width: min(1000px,94vw); max-height: 90vh; border: 1px solid #555; border-radius: 0; padding: 22px; overflow: auto; }
+.app-dialog { color: #111; background: #fff; width: min(1000px,94vw); max-height: 90vh; border: 1px solid #aaa; border-radius: 14px; padding: 22px; overflow: auto; }
 .app-dialog::backdrop { background: rgb(0 0 0 / .28); }
 .dialog-header { display: flex; justify-content: space-between; align-items: baseline; gap: 18px; border-bottom: 1px solid #ccc; padding-bottom: 12px; margin-bottom: 18px; }
 .dialog-header h2 { margin: 0; }
 .app-dialog section { padding: 12px 0; border-bottom: 1px solid #ddd; }
 .app-dialog details { margin: 14px 0; } summary { cursor: pointer; padding: 10px 0; }
-label { display: block; } input,textarea,select { border: 1px solid #999; border-radius: 0; background: #fff; padding: 10px; max-width: 100%; min-height: 44px; }
+label { display: block; } input,textarea,select { border: 1px solid #aaa; border-radius: 7px; background: #fff; padding: 10px; max-width: 100%; min-height: 44px; }
 input[type=file],textarea,select { width: 100%; } input[type=range] { accent-color: #333; }
 input[type=checkbox] { width: auto; min-height: auto; }
 fieldset { min-width: 0; } form { margin: 14px 0; }
@@ -98,23 +99,31 @@ fieldset { min-width: 0; } form { margin: 14px 0; }
   .settings-fields,.physics-inputs { grid-template-columns: 1fr; } .app-dialog { padding: 14px; }
 }
 @media(min-width:1200px) and (min-height:850px) {
-  main { max-width:1880px; padding-bottom:88px; }
+  main { max-width:1880px; min-height:100dvh; height:100dvh; padding-bottom:88px; display:flex; flex-direction:column; }
   .app-header { padding:10px 0; margin-bottom:12px; }
+  .app-header,.training-heading,.main-metrics,.training-caption,.connection-summary { flex-shrink:0; }
+  .training-panel { flex:1; min-height:min-content; display:flex; flex-direction:column; }
   .training-heading { margin-bottom:10px; }
+  .training-profile { flex:1; min-height:360px; display:flex; flex-direction:column; }
+  .training-profile > .route-visuals,.training-panel > .route-visuals { flex:1; min-height:340px; }
   .training-panel > .training-profile > .route-visuals > div,
-  .training-panel > .route-visuals > div { height:350px; }
-  .training-panel .route-map-canvas,.training-panel .elevation-chart svg { height:220px; }
+  .training-panel > .route-visuals > div { min-height:340px; }
+  .training-panel .route-map-canvas { flex:1; min-height:220px; height:auto; }
+  .training-panel .elevation-chart { flex:1; min-height:0; display:flex; flex-direction:column; }
+  .training-panel .elevation-chart svg { flex:1; height:0; min-height:220px; }
   .training-panel .route-visuals h4 { padding:7px 12px; }
   .training-panel .route-map > .hint { font-size:12px; line-height:1.25; margin:4px 12px 6px; }
   .training-panel .route-map .map-legend { margin:3px 12px; }
   .training-panel .route-map .actions { margin:3px 10px; }
-  .main-metrics { margin:8px 0 14px; }
+  .main-metrics { order:2; margin:8px 0 0; }
   .main-metrics > div { padding:7px 0; }
   .main-metrics dt { line-height:18px; }
   .main-metrics dd { font-size:38px; line-height:1.1; margin-top:2px; }
-  .gear-shift { margin:8px 0; }
+  .gear-shift { position:fixed; bottom:12px; left:max(26px,calc((100vw - 1828px)/2)); z-index:1001; margin:0; }
   .training-caption { margin:8px 0; }
-  .connection-summary { margin-top:8px; }
+  .connection-summary { margin-top:6px; min-height:22px; }
+  .connection-summary p { margin:0; }
+  .connection-summary button { min-height:22px; padding:0 8px; }
 }
 .ended-screen + .connection-summary { display:none; }
 

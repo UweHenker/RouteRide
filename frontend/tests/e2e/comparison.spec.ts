@@ -1,6 +1,7 @@
 import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
+import { readFile } from 'node:fs/promises'
 
 test.afterEach(async ({ request }) => {
   const session = await (await request.get('/api/v1/sessions/current')).json()
@@ -9,7 +10,46 @@ test.afterEach(async ({ request }) => {
   }
 })
 
-test('training map and profile move gold and blue together, freeze on pause and restore after reload', async ({ page }) => {
+test('synthetic comparison snapshots recolor existing map/profile markers with a yellow original', async ({ page, request }) => {
+  const created = await request.post('/api/v1/sessions?track_index=0&segment_index=0', {
+    data: await readFile(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx')),
+    headers: { 'content-type': 'application/gpx+xml' },
+  })
+  expect(created.status()).toBe(201)
+  let ratio = 0.75
+  // Only the browser comparison snapshot is synthetic; no training/physics command is changed.
+  await page.routeWebSocket('**/api/v1/live', ws => {
+    const server = ws.connectToServer()
+    server.onMessage(message => {
+      const frame = JSON.parse(message.toString())
+      if (frame.session) {
+        frame.session.original.distance_m = frame.session.length_m / 2
+        frame.session.distance_m = frame.session.length_m * ratio
+        frame.session.remaining_m = frame.session.length_m - frame.session.distance_m
+      }
+      ws.send(JSON.stringify(frame))
+    })
+  })
+  await page.goto('/')
+  const training = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
+  const map = training.locator('.leaflet-container')
+  await expect(training.locator('.route-map-live')).toHaveAttribute('fill', '#15803d')
+  const originalMap = await map.elementHandle()
+  const marker = training.locator('.route-map-live')
+  const originalMarker = await marker.elementHandle()
+  await expect(training.locator('.original-map-diamond')).toHaveCSS('background-color', 'rgb(250, 204, 21)')
+  await expect(training.locator('.original-profile-marker')).toHaveCSS('fill', 'rgb(250, 204, 21)')
+  for (const [value, color, label] of [[0.25, '#b91c1c', 'Rückstand'], [0.5, '#555555', 'Gleichauf'], [0.75, '#15803d', 'Vorsprung']] as const) {
+    ratio = value
+    await expect(marker).toHaveAttribute('fill', color)
+    await expect(marker).toHaveAttribute('aria-label', `Training: ${label}`)
+    await expect(training.locator('.live-profile-marker')).toHaveCSS('fill', color === '#15803d' ? 'rgb(21, 128, 61)' : color === '#b91c1c' ? 'rgb(185, 28, 28)' : 'rgb(85, 85, 85)')
+    expect(await map.evaluate((node, previous) => node === previous, originalMap)).toBe(true)
+    expect(await marker.evaluate((node, previous) => node === previous, originalMarker)).toBe(true)
+  }
+})
+
+test('training map and profile move comparison markers together, freeze on pause and restore after reload', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   let tileRequests = 0

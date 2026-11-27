@@ -4,14 +4,15 @@ import 'leaflet/dist/leaflet.css'
 import type { RouteProfileData } from '../api/routes'
 import { mapGeometry } from '../features/mapGeometry'
 import type { MapPosition } from '../api/sessions'
+import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" '
   + 'rel="noopener noreferrer">OpenStreetMap</a> contributors'
 
-export default function RouteMap({ profile, selected = -1, position, comparison, live = false }: {
+export default function RouteMap({ profile, selected = -1, position, comparison, live = false, comparisonState = 'unavailable' }: {
   profile: RouteProfileData; selected?: number; position?: MapPosition;
-  comparison?: MapPosition; live?: boolean
+  comparison?: MapPosition; live?: boolean; comparisonState?: ComparisonState
 }) {
   const geometry = useMemo(() => ({ ...mapGeometry(profile), live }), [profile, live])
   const container = useRef<HTMLDivElement | null>(null)
@@ -77,6 +78,11 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   }, [geometry, live])
 
   useEffect(() => {
+    const appearance = comparisonAppearance[comparisonState]
+    marker.current?.setStyle({ color: live ? '#fff' : '#111',
+      fillColor: live ? appearance.color : '#111' })
+    marker.current?.setTooltipContent(live ? `Training: ${appearance.label}` : 'Gewählter Profilpunkt')
+    marker.current?.getElement()?.setAttribute('aria-label', live ? `Training: ${appearance.label}` : 'Gewählter Profilpunkt')
     const align = (point: MapPosition): L.LatLngTuple => [point.latitude_deg,
       point.longitude_deg + 360 * Math.round(((geometry.points[0]?.[1] ?? 0) - point.longitude_deg) / 360)]
     const point = live ? (position ? align(position) : undefined) : geometry.points[selected]
@@ -87,7 +93,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     }
     if (comparison) originalMarker.current?.setLatLng(align(comparison)).setOpacity(1)
     else originalMarker.current?.setOpacity(0)
-  }, [geometry, selected, position, comparison, live])
+  }, [geometry, selected, position, comparison, live, comparisonState])
 
   function fitRoute() {
     if (geometry.points.length) map.current?.fitBounds(L.latLngBounds(geometry.points),
@@ -120,8 +126,9 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start
       {' · '}<span className="map-finish">●</span> Ziel
-      {' · '}<span className="map-selected">●</span> {live ? 'Training' : 'Gewählter Profilpunkt'}
-      {live && <>{' · '}<span className="map-original">◇</span> Originalfahrt</>}</p>
+      {' · '}<span className="map-selected" style={live ? { color: comparisonAppearance[comparisonState].color } : undefined}>●</span>
+      {' '}{live ? `Training: ${comparisonAppearance[comparisonState].label}` : 'Gewählter Profilpunkt'}
+      {live && <>{' · '}<span className="map-original">◆</span> Originalfahrt (gelb)</>}</p>
     <div className="actions">
       <button type="button" className="secondary" disabled={!geometry.points.length}
         onClick={fitRoute}>Gesamte Strecke</button>
