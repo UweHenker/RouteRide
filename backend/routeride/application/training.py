@@ -74,9 +74,14 @@ class SessionSnapshot:
     latitude_deg: float
     longitude_deg: float
     original: OriginalPosition
+    route_id: str | None
 
 
 class TrainingEngine:
+    @property
+    def route_id(self) -> str | None:
+        return self._route_id
+
     @property
     def segment(self) -> SegmentProfile:
         """Immutable session route; reading it never advances training."""
@@ -119,6 +124,12 @@ class TrainingEngine:
         self._events: deque[SessionEvent] = deque(maxlen=MAX_EVENTS)
         self._sequence = 0
         self._original = OriginalRide("missing_time")
+        self._route_id: str | None = None
+
+    def configure_saved_route(self, route_id: str) -> None:
+        if self._state.phase != Phase.DISCONNECTED or self._closed:
+            raise SessionConflict("Route is fixed for this session")
+        self._route_id = route_id
 
     def configure_original(self, reference: OriginalRide) -> None:
         """Attach the immutable reference before preparation; never while training."""
@@ -180,6 +191,7 @@ class TrainingEngine:
             point.latitude_deg,
             point.longitude_deg,
             original_position(self._original, self._segment, self._state.elapsed_s),
+            self._route_id,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -415,6 +427,8 @@ class SessionManager:
         segment: SegmentProfile,
         name: str,
         original: OriginalRide | None = None,
+        *,
+        route_id: str | None = None,
     ) -> SessionSnapshot:
         async with self._lock:
             if self._closed:
@@ -424,6 +438,8 @@ class SessionManager:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
             engine = self._factory(segment, name)
+            if route_id is not None:
+                engine.configure_saved_route(route_id)
             if original is not None:
                 engine.configure_original(original)
             self.current = engine

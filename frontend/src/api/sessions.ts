@@ -1,3 +1,5 @@
+import { validRouteId } from './library'
+
 export type TrainingPhase = 'disconnected' | 'connecting' | 'ready' | 'running'
   | 'paused' | 'finished' | 'fault'
 export type TrainingAction = 'start' | 'pause' | 'resume' | 'stop' | 'fault'
@@ -17,6 +19,7 @@ export interface MapPosition {
 export interface TrainingSession {
   id: string
   route_name: string
+  route_id: string | null
   track_index: number
   segment_index: number
   state: TrainingPhase
@@ -66,6 +69,7 @@ export function validSession(value: unknown): value is TrainingSession {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
   return typeof v.id === 'string' && v.id.length > 0 && typeof v.route_name === 'string'
+    && (v.route_id === null || validRouteId(v.route_id))
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
     && v.trainer_type === 'mock' && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
@@ -118,6 +122,16 @@ export async function prepareTraining(
 ): Promise<TrainingSession> {
   const query = new URLSearchParams({ track_index: String(trackIndex), segment_index: String(segmentIndex) })
   const data = await request('?' + query.toString(), signal, file)
+  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
+  return data
+}
+
+export async function prepareSavedTraining(
+  routeId: string, trackIndex: number, segmentIndex: number, signal: AbortSignal,
+): Promise<TrainingSession> {
+  const data = await request('/from-route', signal, JSON.stringify({
+    route_id: routeId, track_index: trackIndex, segment_index: segmentIndex,
+  }))
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }

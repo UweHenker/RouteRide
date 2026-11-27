@@ -1,13 +1,14 @@
-"""Mock-only, process-local training sessions; no persistent route library."""
+"""Mock-only, process-local training sessions from uploads or saved routes."""
 
 from collections.abc import Callable, Coroutine
 from dataclasses import replace
 from typing import Any, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from routeride.adapters.gpx_import import GPXImportError, parse_gpx
@@ -64,6 +65,7 @@ class OriginalResponse(BaseModel):
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
+    route_id: str | None
     route_name: str
     track_index: int
     segment_index: int
@@ -95,6 +97,36 @@ class SessionResponse(BaseModel):
 class ActionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal["start", "pause", "resume", "stop", "fault"]
+
+
+class SavedSessionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    route_id: UUID
+    track_index: int = Field(default=0, ge=0)
+    segment_index: int = Field(default=0, ge=0)
+
+
+@router.post("/from-route", response_model=SessionResponse, status_code=201)
+async def create_saved_session(request: Request, selection: SavedSessionRequest) -> SessionResponse:
+    route_id = str(selection.route_id)
+    async with request.app.state.route_library.for_training(route_id) as record:
+        try:
+            segment, name, reference = await run_in_threadpool(
+                select_segment,
+                record.payload,
+                selection.track_index,
+                selection.segment_index,
+            )
+            state = await manager(request).create(segment, name, reference, route_id=route_id)
+            return response(state)
+        except GPXImportError:
+            raise reject(
+                409, "saved_route_corrupt", "Gespeicherte Strecke ist nicht mehr lesbar."
+            ) from None
+        except SessionConflict:
+            raise reject(
+                409, "session_conflict", "Bitte das laufende Training zuerst beenden."
+            ) from None
 
 
 def response(snapshot: SessionSnapshot) -> SessionResponse:

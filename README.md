@@ -5,7 +5,7 @@ Lokale Indoor-Cycling-Anwendung für Windows 11. Eigene Garmin-GPX-Strecken soll
 ## Stand
 RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung. RR-02: asynchroner Trainervertrag und deterministischer MockTrainer mit CLI-Beispiel. Die Oberfläche bietet jetzt eine [bedienbare Mock-Demo](docs/MOCK_DEMO.md) mit Messwerten, Steigung, Stop und simuliertem Verbindungsabbruch. GPX-Training wird im eigenen Trainingsbereich bereitgestellt. Das CLI-Beispiel bleibt in [MOCK_TRAINER.md](docs/MOCK_TRAINER.md) beschrieben. Start und Tests greifen auf keine Hardware zu. Hardwarekompatibilität ist nicht validiert. RR-07 ergänzt den [FTMS-Spike mit Fake-Transport](docs/FTMS_SPIKE.md); Beispiel: `python -m routeride.ftms_demo` im Backend.
 
-RR-03 ergänzt einen [sichtbaren GPX-Import](docs/GPX_IMPORT.md): Datei auswählen, Tracks/Segmente/Punkte prüfen und fehlende Höhen sehen. RR-04 ergänzt das [Streckenprofil](docs/ROUTE_PROFILE.md) mit Distanz, Höhengewinn, geglätteter Höhenkurve und auswählbaren Profilpunkten samt Steigung. Eine dauerhafte Streckenbibliothek folgt später.
+RR-03 ergänzt einen [sichtbaren GPX-Import](docs/GPX_IMPORT.md): Datei auswählen, Tracks/Segmente/Punkte prüfen und fehlende Höhen sehen. RR-04 ergänzt das [Streckenprofil](docs/ROUTE_PROFILE.md) mit Distanz, Höhengewinn, geglätteter Höhenkurve und auswählbaren Profilpunkten samt Steigung. RR-10 ergänzt die [lokale Streckenbibliothek mit Mac-Startanleitung](docs/ROUTE_LIBRARY.md): ausdrücklich speichern, nach Neustart auswählen und ohne erneuten Upload trainieren; bestätigtes Löschen mit Schutz aktiver Trainingsstrecken. Original-GPX und Vergleichszeitstempel bleiben erhalten.
 
 RR-05 ergänzt die [deterministische Fahrphysik](docs/PHYSICS.md) und „Fahrphysik ausprobieren“ im Browser. Leistung, Steigung, Masse und Wind verändern virtuelle Geschwindigkeit und Distanz. CLI: `python -m routeride.physics_demo`. Das Rechenbeispiel bleibt unabhängig vom GPX-Training.
 
@@ -34,7 +34,7 @@ npm ci
 cd ..
 ```
 
-Aktuellen Entwicklungsstand vor dem Merge ausprobieren sowie Mac-Start: [Trainingsanleitung](docs/TRAINING.md). main enthält die bereits freigegebenen Änderungen.
+Aktuellen Entwicklungsstand vor dem Merge ausprobieren sowie Mac-Start: [Streckenbibliothek und Startanleitung](docs/ROUTE_LIBRARY.md). main enthält die bereits freigegebenen Änderungen.
 
 ## Start
 Zwei PowerShell-Fenster im Repository öffnen; keine Aktivierung der venv nötig.

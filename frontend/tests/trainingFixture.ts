@@ -1,6 +1,6 @@
 import type { TrainingSession } from '../src/api/sessions'
 export const readySession: TrainingSession = {
-  id: 'training-1', route_name: 'Testtraining', track_index: 0, segment_index: 0,
+  id: 'training-1', route_id: null, route_name: 'Testtraining', track_index: 0, segment_index: 0,
   state: 'ready', reason: 'ready', distance_m: 0, length_m: 100, remaining_m: 100,
   speed_mps: 0, elapsed_s: 0, power_w: 150, cadence_rpm: 80, sample_age_s: 0,
   sample_timeout_s: 5, elevation_m: 100, trainer_speed_mps: 5,

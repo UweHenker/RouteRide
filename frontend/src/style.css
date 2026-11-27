@@ -94,3 +94,6 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
 .live-profile-marker { fill: #bd7e12; fill-opacity: .15; stroke: #bd7e12; stroke-width: 3; }
 .map-original { color: #1565c0; }
 .import-preview summary { cursor: pointer; font-weight: 600; margin-top: 20px; }
+ .route-library { margin-block: 2rem; }
+ .library-list { list-style: none; padding: 0; }
+ .library-list > li { padding: 1rem; margin-block: .75rem; border: 1px solid #cbd8d5; border-radius: .75rem; }

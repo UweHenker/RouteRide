@@ -1,4 +1,7 @@
 import { defineConfig } from '@playwright/test'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -6,7 +9,8 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:5173' },
   webServer: [
     { command: 'python -m uvicorn routeride.main:app --host 127.0.0.1 --port 8000',
-      cwd: '../backend', url: 'http://127.0.0.1:8000/api/v1/health' },
+      cwd: '../backend', url: 'http://127.0.0.1:8000/api/v1/health',
+      env: { ROUTERIDE_DATA_DIR: mkdtempSync(path.join(tmpdir(), 'routeride-e2e-')) } },
     { command: 'npm run dev', url: 'http://127.0.0.1:5173' },
   ],
 })

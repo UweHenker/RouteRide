@@ -25,7 +25,7 @@ Ergebnis: Trackname, Zahl der Tracks/Segmente/Punkte und ausdrückliche Warnunge
 ## Umfang
 Der Parser liefert ein unveränderliches Modell aus Tracks, Segmenten und Punkten für spätere Profilverarbeitung. Es gibt keinerlei künstliche Verbindung zwischen Segmenten oder Tracks. Mehrere Tracks, leere Tracks und kurze Segmente bleiben erhalten; sie werden bei Bedarf gemeldet. Mindestens ein Segment muss mindestens zwei Punkte enthalten.
 
-RR-03 prüft und liest die Datei ein. Die HTTP-Antwort enthält eine Importzusammenfassung und das RR-04-Profil mit stored=false. Weder Datei noch Modell werden dauerhaft gespeichert; Streckenbibliothek/Persistenz folgen in RR-10 und das Training in RR-06. RR-04 berechnet Distanz/Höhenprofil/Interpolation. Ein Import verändert die MockTrainer-Demo nicht.
+RR-03 prüft und liest die Datei ein. Die HTTP-Antwort enthält eine Importzusammenfassung und das RR-04-Profil mit stored=false. Dieser Vorschau-Endpunkt speichert weder Datei noch Modell dauerhaft. RR-10 ergänzt die separate ausdrückliche Aktion [In Bibliothek speichern](ROUTE_LIBRARY.md); das Training bietet RR-06. RR-04 berechnet Distanz/Höhenprofil/Interpolation. Ein Import verändert die MockTrainer-Demo nicht.
 
 ## Eingaben und Grenzen
 - GPX-Namespace http://www.topografix.com/GPX/1/1, version=1.1 und vorhandenes creator-Attribut.

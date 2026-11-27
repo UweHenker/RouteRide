@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { profile } from './profileFixture'
 import GPXImport from '../src/components/GPXImport'
 import { importGPX, MAX_GPX_BYTES } from '../src/api/routes'
+import { savedRoute } from './libraryFixture'
 
 const summary = {
   profile, name: 'Meine Teststrecke', track_count: 1, segment_count: 2, point_count: 4, stored: false,
@@ -15,6 +16,38 @@ function selectFile(file = new File(['<gpx/>'], 'test.gpx')) {
 }
 
 describe('GPX import', () => {
+  it('saves only after a click and refreshes the library, including duplicate feedback', async () => {
+    const onSaved = vi.fn()
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => summary })
+      .mockResolvedValue({ ok: true, json: async () => ({ route: savedRoute, created: false }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<GPXImport onSaved={onSaved} />)
+    selectFile()
+    fireEvent.click(screen.getByRole('button', { name: 'GPX einlesen' }))
+    const button = await screen.findByRole('button', { name: 'In Bibliothek speichern' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    fireEvent.click(button)
+    expect(await screen.findByText(/bereits in der Bibliothek gespeichert/)).toBeInTheDocument()
+    expect(onSaved).toHaveBeenCalledTimes(1)
+    expect(button).toBeDisabled()
+  })
+
+  it('keeps the imported profile and allows retry after a save failure', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: true, json: async () => summary })
+      .mockRejectedValueOnce(new Error('Datenträger nicht verfügbar.'))
+      .mockResolvedValue({ ok: true, json: async () => ({ route: savedRoute, created: true }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<GPXImport />)
+    selectFile()
+    fireEvent.click(screen.getByRole('button', { name: 'GPX einlesen' }))
+    const button = await screen.findByRole('button', { name: 'In Bibliothek speichern' })
+    fireEvent.click(button)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Datenträger nicht verfügbar.')
+    expect(screen.getByText('Datei erfolgreich eingelesen.')).toBeInTheDocument()
+    fireEvent.click(button)
+    expect(await screen.findByText('Strecke in der Bibliothek gespeichert.')).toBeInTheDocument()
+  })
+
   it('requires a file and shows the import summary and warnings', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => summary })
     vi.stubGlobal('fetch', fetchMock)
@@ -25,7 +58,7 @@ describe('GPX import', () => {
     expect(await screen.findByText('Meine Teststrecke')).toBeInTheDocument()
     expect(screen.getByText('Datei erfolgreich eingelesen.')).toBeInTheDocument()
     expect(screen.getByText(/Höhen fehlen und bleiben unbekannt/)).toBeInTheDocument()
-    expect(screen.getByText(/noch nicht dauerhaft gespeichert/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'In Bibliothek speichern' })).toBeEnabled()
     expect(fetchMock).toHaveBeenCalledWith('/api/v1/routes', expect.objectContaining({
       method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body: file,
     }))

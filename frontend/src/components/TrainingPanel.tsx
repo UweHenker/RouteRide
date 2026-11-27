@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, trainingAction,
+import { prepareTraining, prepareSavedTraining, trainingAction,
   type TrainingAction } from '../api/sessions'
 
 import useLiveSession from '../features/useLiveSession'
 import TrainingProfile from './TrainingProfile'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 
-export interface TrainingCandidate { file: File; profile: RouteProfileData }
+export type TrainingCandidate = { profile: RouteProfileData } & (
+  { file: File; routeId?: never } | { routeId: string; file?: never }
+)
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
   running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 const messages: Record<string, string> = {
@@ -89,8 +91,11 @@ export default function TrainingPanel({ candidate, feed }: {
     try {
       const state = action && session
         ? await trainingAction(session.id, action, controller.signal)
-        : await prepareTraining(candidate!.file, chosen!.segment.track_index,
-          chosen!.segment.segment_index, controller.signal)
+        : candidate!.file
+          ? await prepareTraining(candidate!.file, chosen!.segment.track_index,
+            chosen!.segment.segment_index, controller.signal)
+          : await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
+            chosen!.segment.segment_index, controller.signal)
       if (mounted.current) publish(state)
     } catch (failure) {
       if (mounted.current) setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
@@ -109,7 +114,7 @@ export default function TrainingPanel({ candidate, feed }: {
     </div>
     <p>Fahre einen ausgewählten GPX-Abschnitt mit simulierten 150 Watt ab.
       Jedes Segment wird einzeln gefahren; es werden keine Lücken verbunden.</p>
-    {!candidate && <p>Bitte oben eine GPX-Datei einlesen, um ein neues Training vorzubereiten.</p>}
+    {!candidate && <p>Bitte oben eine GPX-Datei einlesen oder eine Strecke aus der Bibliothek wählen.</p>}
     {candidate && <div className="training-prepare">
       <label htmlFor="training-segment">Trainingsabschnitt</label>
       <select id="training-segment" value={chosen?.key ?? ''} disabled={busy || !!active}
@@ -166,7 +171,7 @@ export default function TrainingPanel({ candidate, feed }: {
         Trainer-Geschwindigkeit ist ein eigener simulierter Sensorwert.</p>
     </>}
     <p className="hint">Nur MockTrainer, keine reale Hardware. Die Beispielmasse beträgt 85 kg.
-      Training läuft im Backend auch bei geschlossenem Browser weiter. Session und Strecke
-      werden beim Serverneustart verworfen.</p>
+      Training läuft im Backend auch bei geschlossenem Browser weiter. Die Trainingseinheit
+      wird beim Serverneustart verworfen. Gespeicherte Bibliotheksstrecken bleiben erhalten.</p>
   </section>
 }
