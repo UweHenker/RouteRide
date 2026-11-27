@@ -28,7 +28,7 @@ function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
-function validProfile(value: unknown): value is RouteProfileData {
+export function validProfile(value: unknown): value is RouteProfileData {
   if (typeof value !== 'object' || value === null) return false
   const p = value as Record<string, unknown>
   if (!finite(p.distance_m) || p.distance_m < 0

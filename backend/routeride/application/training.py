@@ -67,9 +67,17 @@ class SessionSnapshot:
     stop_confirmed: bool | None
     telemetry_ready: bool
     events: tuple[SessionEvent, ...]
+    elevation_m: float | None
+    trainer_speed_mps: float | None
+    sample_timeout_s: float
 
 
 class TrainingEngine:
+    @property
+    def segment(self) -> SegmentProfile:
+        """Immutable session route; reading it never advances training."""
+        return self._segment
+
     def __init__(
         self,
         segment: SegmentProfile,
@@ -129,13 +137,14 @@ class TrainingEngine:
             if self._sample_s is not None and isfinite(now) and now >= self._sample_s
             else None
         )
-        ready = (
+        fresh = (
             age is not None
             and age <= self._sample_timeout_s
-            and self._values.power_w is not None
             and self._state.phase in ACTIVE_PHASES
         )
+        ready = fresh and self._values.power_w is not None
         position = self._state.motion.distance_m
+        point = interpolate(self._segment, position)
         return SessionSnapshot(
             self.id,
             self._route_name,
@@ -149,13 +158,16 @@ class TrainingEngine:
             self._state.motion.speed_mps,
             self._state.elapsed_s,
             self._values.power_w if ready else None,
-            self._values.cadence_rpm if age is not None and age <= self._sample_timeout_s else None,
+            self._values.cadence_rpm if fresh else None,
             age,
-            interpolate(self._segment, position).grade_pct,
+            point.grade_pct,
             self._applied,
             self._stop_confirmed,
             ready,
             tuple(self._events),
+            point.smoothed_elevation_m,
+            self._values.speed_mps if fresh else None,
+            self._sample_timeout_s,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:

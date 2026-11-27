@@ -1,6 +1,7 @@
 """Mock-only, process-local training sessions; no persistent route library."""
 
 from collections.abc import Callable, Coroutine
+from dataclasses import replace
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request, Response
@@ -11,8 +12,14 @@ from starlette.concurrency import run_in_threadpool
 
 from routeride.adapters.gpx_import import GPXImportError, parse_gpx
 from routeride.api.gpx_upload import read_gpx_upload, reject
+from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
-from routeride.domain.route_profile import SegmentProfile, build_profile
+from routeride.domain.route_profile import (
+    SMOOTHING_WINDOW_M,
+    RouteProfile,
+    SegmentProfile,
+    build_profile,
+)
 from routeride.domain.training import InvalidTransition, Phase, validate_segment
 
 
@@ -58,6 +65,9 @@ class SessionResponse(BaseModel):
     power_w: float | None
     cadence_rpm: float | None
     sample_age_s: float | None
+    sample_timeout_s: float
+    elevation_m: float | None
+    trainer_speed_mps: float | None
     grade_pct: float | None
     applied_grade_pct: float | None
     stop_confirmed: bool | None
@@ -140,6 +150,36 @@ async def get_session(request: Request, session_id: str) -> SessionResponse:
         raise reject(
             404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
         ) from error
+
+
+def session_profile(segment: SegmentProfile) -> ProfileResponse:
+    heights = [p.elevation_m for p in segment.points]
+    ascent = sum(
+        max(0, right - left)
+        for left, right in zip(heights, heights[1:], strict=False)
+        if left is not None and right is not None
+    )
+    return profile_response(
+        RouteProfile(
+            segment.distance_m,
+            ascent,
+            True,
+            0,
+            (replace(segment, offset_m=0),),
+            SMOOTHING_WINDOW_M,
+        )
+    )
+
+
+@router.get("/{session_id}/profile", response_model=ProfileResponse)
+async def get_session_profile(request: Request, session_id: str) -> ProfileResponse:
+    try:
+        segment = manager(request).get(session_id).segment
+    except KeyError as error:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from error
+    return await run_in_threadpool(session_profile, segment)
 
 
 @router.post("/{session_id}/actions", response_model=SessionResponse)
