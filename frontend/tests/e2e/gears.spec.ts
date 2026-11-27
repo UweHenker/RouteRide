@@ -1,3 +1,4 @@
+import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
 
@@ -6,17 +7,20 @@ test('tablet gear UI configures bounds, shifts, restores after reload and blocks
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   try {
     await page.goto('/')
+    await openImport(page)
     await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     await page.getByRole('button', { name: 'GPX einlesen' }).click()
     const region = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
-    await region.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+    await prepareInWindow(page)
     await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 12 / 24')
     const before = await (await request.get('/api/v1/sessions/current')).json()
     const profile = await (await request.get('/api/v1/sessions/' + before.id + '/profile')).json()
-    await region.getByText('24 Gänge konfigurieren (vor Trainingsstart)', { exact: true }).click()
-    await region.getByLabel(/24 Übersetzungen:/).fill(Array.from({ length: 24 }, (_, i) => (i + 1) / 10).join(' '))
-    await region.getByLabel('Startgang', { exact: true }).fill('24')
-    await region.getByRole('button', { name: 'Getriebe übernehmen' }).click()
+    await openSettings(page)
+    await page.getByText('24 Gänge konfigurieren (vor Trainingsstart)', { exact: true }).click()
+    await page.getByRole('dialog').getByLabel(/24 Übersetzungen:/).fill(Array.from({ length: 24 }, (_, i) => (i + 1) / 10).join(' '))
+    await page.getByRole('dialog').getByLabel('Startgang', { exact: true }).fill('24')
+    await page.getByRole('dialog').getByRole('button', { name: 'Getriebe übernehmen' }).click()
+    await closeSettings(page)
     await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 24 / 24')
     await expect(region.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
     await region.getByRole('button', { name: 'Einen Gang herunterschalten' }).click()
@@ -34,7 +38,7 @@ test('tablet gear UI configures bounds, shifts, restores after reload and blocks
     expect(paused.gear.number).toBe(22)
     expect(paused.gear.load_effective).toBe(false)
     expect(await (await request.get('/api/v1/sessions/' + before.id + '/profile')).json()).toEqual(profile)
-    await region.getByRole('button', { name: 'Training beenden' }).click()
+    await stopTraining(page)
   } finally {
     const current = await (await request.get('/api/v1/sessions/current')).json()
     if (current && ['ready', 'running', 'paused'].includes(current.state)) {

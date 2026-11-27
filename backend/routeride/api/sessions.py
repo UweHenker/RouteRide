@@ -387,3 +387,23 @@ async def configure_load_mode(
         raise reject(
             409, "load_mode_locked", "Mock-Lastmodus nur vor Trainingsstart mit MockTrainer wählen."
         ) from None
+
+
+class SaveCheckpointResponse(BaseModel):
+    session_id: str
+    sequence: int
+
+
+@router.post("/{session_id}/save", response_model=SaveCheckpointResponse, status_code=202)
+async def save_checkpoint(request: Request, session_id: str) -> SaveCheckpointResponse:
+    try:
+        sequence = await manager(request).get(session_id).history_checkpoint()
+        return SaveCheckpointResponse(session_id=session_id, sequence=sequence)
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from None
+    except SessionConflict:
+        raise reject(
+            409, "history_not_started", "Aufzeichnung beginnt erst mit dem Trainingsstart."
+        ) from None

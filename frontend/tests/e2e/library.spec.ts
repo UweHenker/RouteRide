@@ -1,3 +1,4 @@
+import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
 
@@ -8,6 +9,7 @@ test('saves explicitly, restores from library, trains with comparison and safely
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   try {
     await page.goto('/')
+    await openImport(page)
     await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     await page.getByRole('button', { name: 'GPX einlesen' }).click()
     const save = page.getByRole('button', { name: 'In Bibliothek speichern' })
@@ -19,15 +21,18 @@ test('saves explicitly, restores from library, trains with comparison and safely
     expect(rows).toHaveLength(1)
     routeId = rows[0].id
     await page.reload()
+    await openImport(page)
     const library = page.getByRole('region', { name: 'Streckenbibliothek' })
     await library.getByRole('button', { name: /^Strecke auswählen:/ }).click()
     await expect(library.getByRole('heading', { name: /^Ausgewählt:/ })).toBeVisible()
     expect(await page.getByLabel('GPX-Datei auswählen').inputValue()).toBe('')
     const training = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
-    await training.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+    await prepareInWindow(page)
     const start = training.getByRole('button', { name: 'Training starten' })
     await expect(start).toBeEnabled()
+    await openImport(page)
     await expect(library.getByRole('button', { name: /^Strecke löschen:/ })).toBeDisabled()
+    await page.getByRole('button', { name: 'GPX-File importieren und einlesen schließen', exact: true }).click()
     const state = await (await request.get('/api/v1/sessions/current')).json()
     expect(state.route_id).toBe(routeId)
     expect(state.original.status).toBe('available')
@@ -35,7 +40,8 @@ test('saves explicitly, restores from library, trains with comparison and safely
     await expect(training.locator('.original-profile-marker')).toBeVisible()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     expect((await request.delete('/api/v1/routes/' + routeId)).status()).toBe(409)
-    await training.getByRole('button', { name: 'Training beenden' }).click()
+    await stopTraining(page)
+    await openImport(page)
     const remove = library.getByRole('button', { name: /^Strecke löschen:/ })
     await expect(remove).toBeEnabled()
     await remove.click()

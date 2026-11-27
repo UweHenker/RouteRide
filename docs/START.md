@@ -1,6 +1,6 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt **Trainingshistorie und CSV-Export (#15)** auf dem aktuellen main mit Einstellungen und gangabhängiger Mocklast. Feature-Branch: `feat/rr-14-training-history`. Main bleibt bis zur Freigabe unverändert; reale Hardwarephase bleibt offen. [Bedienung, Daten und CSV-Spalten](TRAINING_HISTORY.md).
+Dieser Stand setzt die **schlichte monochrome Oberfläche (#49)** mit getrenntem Einstellungsfenster auf dem aktuellen main einschließlich Historie um. Primärer Bildschirm: **1920 × 1080**. Feature-Branch: `feat/rr-ui-monochrome`. Main bleibt bis zur Freigabe unverändert; reale Hardwarephase bleibt offen. [Neue Bedienung](USER_INTERFACE.md), [Historie und CSV](TRAINING_HISTORY.md).
 
 Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/rr-14-training-history
+git switch feat/rr-ui-monochrome
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -26,7 +26,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 ../.venv/bin/python -m routeride.serve
 ```
 
-**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge des Historien-PRs statt des Feature-Branches `main` aktualisieren.
+**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge des UI-PRs statt des Feature-Branches `main` aktualisieren.
 
 ## Windows: vorhandenes Projekt starten
 
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/rr-14-training-history
+git switch feat/rr-ui-monochrome
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -50,12 +50,13 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 
 ## Ausprobieren
 
-1. Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor im neuen Editor speichern. Verwendete Sessionwerte bleiben nach Vorbereitung fest. GPX-Datei einlesen oder eine gespeicherte Strecke aus der Bibliothek auswählen. Für einen synthetischen Test mit blauem Vergleichspunkt eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
-2. Abschnitt wählen und **Mock-Training vorbereiten**. Der Bereich **Virtuelle Gangwahl** zeigt zunächst **Gang 12 / 24**.
-3. Mit **− / +** schalten. Am ersten bzw. letzten Gang wird die jeweilige Richtung gesperrt. Vor Trainingsstart lassen sich in **24 Gänge konfigurieren** eigene positive, streng steigende Übersetzungen und ein Startgang einstellen. Dezimalpunkte und Leerzeichen verwenden.
-4. Training ausdrücklich starten. Gangwechsel sind im Zustand bereit/laufend möglich. **Pause**, Fehler, Ende, veraltete Daten oder Lesemodus sperren Schaltbefehle. Neuladen zeigt dieselbe Session und denselben Gang; eine neue Session beginnt mit ihrer eigenen Startkonfiguration.
-5. Gold/Blau, Distanz und Trainingszeit funktionieren weiter. Standard bleibt Streckensimulation. Für die sichtbare gangabhängige Mockanforderung vor Start unter **Laststrategie** den Modus **Gangabhängige Mocklast (experimentell)** wählen. Rohmoment, bestätigtes Mockmoment, Sollleistung und Grenzen werden angezeigt. Geskriptete Sensorwerte reagieren nicht darauf; keine bestätigte Hardwarewirkung. [Details](MOCK_LOAD.md).
-6. Nach dem Beenden **Historie aktualisieren**, **Details zu …** öffnen und die drei Verläufe ansehen. **CSV herunterladen** exportiert alle gespeicherten Datensätze. Nach Serverneustart bleiben GPX, Settings und gestartete Fahrten erhalten; eine unterbrochene Fahrt wird entsprechend markiert. Die aktive Session und Browser-Anmeldung werden nicht automatisch wiederhergestellt oder gestartet.
+1. Menü **Einstellungen** öffnen, Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor speichern. Fenster schließen.
+2. Menü **GPX-File importieren und einlesen** öffnen. GPX-Datei einlesen oder eine Bibliotheksstrecke wählen. Für einen synthetischen Vergleich eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
+3. Abschnitt wählen, **Mock-Training vorbereiten**. Der Dialog schließt; Karte/Profil und acht große Werte erscheinen auf dem Hauptbildschirm.
+4. Optional **Einstellungen** öffnen und Lastmodus sowie **24 Gänge konfigurieren** vor Start setzen. Feste Werte dieser Einheit bleiben sichtbar. Schließen.
+5. **Training starten**, mit −/+ schalten, pausieren und fortsetzen. **Speichern** bestätigt den lokalen Aufzeichnungsstand, ohne die Fahrt zu beenden. **Beenden** unter den Werten beendet nach Bestätigung nur die Fahrt.
+6. **Einstellungen → Trainingshistorie und CSV** aufklappen, aktualisieren, Fahrt ansehen und CSV herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
+7. Menü **Beenden** beendet nach Bestätigung Fahrt und verwalteten Server. Anschließend das Browserfenster schließen. Bei getrenntem Entwicklungsserver zusätzlich Ctrl+C im Terminal.
 
 ## Auf dem Tablet
 

@@ -1,8 +1,10 @@
+import { openImport } from './uiHelpers'
 import { expect, test } from '@playwright/test'
 import path from 'node:path'
 
 test('imports a GPX file and explains missing elevations and segment boundaries', async ({ page }) => {
   await page.goto('/')
+  await openImport(page)
   const region = page.getByRole('region', { name: 'GPX-Datei einlesen' })
   await region.getByLabel('GPX-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-track.gpx'),
@@ -19,6 +21,7 @@ test('imports a GPX file and explains missing elevations and segment boundaries'
 
 test('reports malformed XML then accepts a valid retry', async ({ page }) => {
   await page.goto('/')
+  await openImport(page)
   const region = page.getByRole('region', { name: 'GPX-Datei einlesen' })
   await region.getByLabel('GPX-Datei auswählen').setInputFiles({
     name: 'broken.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from('<broken'),
@@ -36,6 +39,7 @@ test('reports malformed XML then accepts a valid retry', async ({ page }) => {
 
 test('shows the calculated hill profile and lets the rider inspect its grade', async ({ page }) => {
   await page.goto('/')
+  await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-profile.gpx'),
   )

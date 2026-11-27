@@ -17,7 +17,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   const container = useRef<HTMLDivElement | null>(null)
   const map = useRef<L.Map | null>(null)
   const marker = useRef<L.CircleMarker | null>(null)
-  const originalMarker = useRef<L.CircleMarker | null>(null)
+  const originalMarker = useRef<L.Marker | null>(null)
   const tiles = useRef<L.TileLayer | null>(null)
   const [onlineFor, setOnlineFor] = useState<typeof geometry | null>(null)
   const [errorFor, setErrorFor] = useState<typeof geometry | null>(null)
@@ -34,25 +34,26 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     if (!geometry.polar) L.control.scale({ imperial: false }).addTo(instance)
     geometry.segments.forEach(segment => {
       if (segment.coordinates.length === 0) return
-      L.polyline(segment.coordinates, { color: '#205d49', weight: 4,
+      L.polyline(segment.coordinates, { color: '#333', weight: 4,
         className: 'route-map-line' }).addTo(instance)
       const first = segment.coordinates[0]
       const last = segment.coordinates[segment.coordinates.length - 1]
       const label = ' · Track ' + segment.track + ', Segment ' + segment.segment
       const same = first[0] === last[0] && first[1] === last[1]
-      L.circleMarker(first, { radius: 5, color: '#fff', weight: 2, fillColor: '#21794e',
+      L.circleMarker(first, { radius: 5, color: '#fff', weight: 2, fillColor: '#555',
         fillOpacity: 1, className: 'route-map-start' }).bindTooltip(
         (same ? 'Start und Ziel' : 'Start') + label).addTo(instance)
       L.circleMarker(last, { radius: same ? 3.5 : 5, color: '#fff', weight: 2,
-        fillColor: '#a33c32', fillOpacity: 1, className: 'route-map-finish' })
+        fillColor: '#aaa', fillOpacity: 1, className: 'route-map-finish' })
         .bindTooltip('Ziel' + label).addTo(instance)
     })
-    marker.current = L.circleMarker(geometry.points[0], { radius: 9, color: '#bd7e12', weight: 3,
-      fillColor: '#bd7e12', fillOpacity: 0.1,
+    marker.current = L.circleMarker(geometry.points[0], { radius: 9, color: '#111', weight: 3,
+      fillColor: '#111', fillOpacity: 1,
       className: live ? 'route-map-live' : 'route-map-selected' })
       .bindTooltip(live ? 'Aktuelles Training' : 'Gewählter Profilpunkt').addTo(instance)
-    originalMarker.current = L.circleMarker(geometry.points[0], { radius: 5, color: '#fff', weight: 2,
-      fillColor: '#1565c0', fillOpacity: 0, opacity: 0, className: 'route-map-original' })
+    originalMarker.current = L.marker(geometry.points[0], { opacity: 0,
+      icon: L.divIcon({ className: 'route-map-original', html: '<span class="original-map-diamond"></span>',
+        iconSize: [14, 14], iconAnchor: [7, 7] }) })
       .bindTooltip('Originalfahrt bei gleicher Trainingszeit').addTo(instance)
     instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
     let needsInitialFit = container.current.clientWidth === 0
@@ -80,12 +81,12 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       point.longitude_deg + 360 * Math.round(((geometry.points[0]?.[1] ?? 0) - point.longitude_deg) / 360)]
     const point = live ? (position ? align(position) : undefined) : geometry.points[selected]
     if (point) {
-      marker.current?.setLatLng(point).setStyle({ opacity: 1, fillOpacity: 0.1 })
+      marker.current?.setLatLng(point).setStyle({ opacity: 1, fillOpacity: 1 })
     } else {
       marker.current?.setStyle({ opacity: 0, fillOpacity: 0 })
     }
-    if (comparison) originalMarker.current?.setLatLng(align(comparison)).setStyle({ opacity: 1, fillOpacity: 1 })
-    else originalMarker.current?.setStyle({ opacity: 0, fillOpacity: 0 })
+    if (comparison) originalMarker.current?.setLatLng(align(comparison)).setOpacity(1)
+    else originalMarker.current?.setOpacity(0)
   }, [geometry, selected, position, comparison, live])
 
   function fitRoute() {
@@ -119,8 +120,8 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start
       {' · '}<span className="map-finish">●</span> Ziel
-      {' · '}<span className="map-selected">●</span> {live ? 'Training (Gold)' : 'Gewählter Profilpunkt'}
-      {live && <>{' · '}<span className="map-original">●</span> Originalfahrt (Blau)</>}</p>
+      {' · '}<span className="map-selected">●</span> {live ? 'Training' : 'Gewählter Profilpunkt'}
+      {live && <>{' · '}<span className="map-original">◇</span> Originalfahrt</>}</p>
     <div className="actions">
       <button type="button" className="secondary" disabled={!geometry.points.length}
         onClick={fitRoute}>Gesamte Strecke</button>

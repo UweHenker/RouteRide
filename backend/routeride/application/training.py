@@ -2,8 +2,8 @@
 
 import asyncio
 from collections import deque
-from collections.abc import Awaitable, Callable
-from contextlib import suppress
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, replace
 from math import isfinite
 from uuid import uuid4
@@ -12,6 +12,7 @@ from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
+from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget, calculate_load
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
@@ -513,6 +514,14 @@ class TrainingEngine:
         self._tick_s = now
         return True
 
+    async def history_checkpoint(self) -> int:
+        async with self._lock:
+            if self._history is None or not self._history.sequence:
+                raise SessionConflict("Training has not recorded any samples")
+            if self._history.error:
+                raise HistoryUnavailable("Recording is incomplete")
+            return self._history.sequence
+
     async def action(self, action: str) -> SessionSnapshot:
         async with self._lock:
             try:
@@ -601,6 +610,14 @@ class SessionManager:
         self.history: HistoryService | None = None
         self._lock = asyncio.Lock()
         self._closed = False
+
+    @asynccontextmanager
+    async def for_exit(self, expected_id: str | None) -> AsyncIterator[TrainingEngine | None]:
+        async with self._lock:
+            if self._closed or (self.current.id if self.current else None) != expected_id:
+                raise SessionConflict("Session changed before exit")
+            yield self.current
+            self._closed = True
 
     def get(self, session_id: str) -> TrainingEngine:
         if self.current is None or self.current.id != session_id:

@@ -1,3 +1,4 @@
+import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Locator } from '@playwright/test'
 import path from 'node:path'
 
@@ -6,10 +7,11 @@ async function metric(region: Locator, label: string) {
 }
 async function prepare(page: import('@playwright/test').Page, file: string) {
   await page.goto('/')
+  await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/' + file))
   await page.getByRole('button', { name: 'GPX einlesen' }).click()
   const region = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
-  await region.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+  await prepareInWindow(page)
   await expect(region.getByRole('button', { name: 'Training starten' })).toBeEnabled()
   return region
 }
@@ -39,7 +41,7 @@ test('runs, pauses without progress, resumes and restores controls after reload'
   await expect.poll(async () => metric(region, 'Gefahrene Distanz')).not.toBe(distance)
   await page.reload()
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()
-  await region.getByRole('button', { name: 'Training beenden' }).click()
+  await stopTraining(page)
   await expect(region.getByText('Beendet', { exact: true })).toBeVisible()
 })
 

@@ -1,19 +1,9 @@
 import { useEffect, useState } from 'react'
 import { checkHealth } from './api/health'
-import MockDemo from './components/MockDemo'
-import PhysicsPreview from './components/PhysicsPreview'
 import TrainingWorkspace from './components/TrainingWorkspace'
 import AccessGate from './components/AccessGate'
-import { useAccess } from './features/accessContext'
 
 type Status = 'loading' | 'ok' | 'error'
-
-function Experiments() {
-  const { canControl } = useAccess()
-  return <fieldset disabled={!canControl} className="control-fieldset"><legend>Mock-Rechenbeispiele</legend>
-    <PhysicsPreview /><MockDemo />
-  </fieldset>
-}
 
 export default function App() {
   const [status, setStatus] = useState<Status>('loading')
@@ -32,11 +22,10 @@ export default function App() {
 
   return (
     <main>
-      <p className="eyebrow">Deine Strecke. Dein Tempo.</p>
-      <h1>RouteRide</h1>
-      <p>Die Grundlage für Deine lokalen Indoor-Touren.</p>
-      <section aria-labelledby="connection-title">
-        <h2 id="connection-title">Verbindung</h2>
+      {status !== 'ok' && <h1>RouteRide</h1>}
+      {status === 'ok' && <AccessGate><TrainingWorkspace /></AccessGate>}
+      <section aria-labelledby="connection-title" className="connection-summary">
+        <h2 id="connection-title" className="sr-only">Verbindung</h2>
         <p role="status" aria-live="polite">
           {status === 'loading' && 'Backend wird geprüft …'}
           {status === 'ok' && 'Backend erreichbar'}
@@ -49,10 +38,6 @@ export default function App() {
           Erneut prüfen
         </button>
       </section>
-      {status === 'ok' && <AccessGate>
-        <TrainingWorkspace />
-        <Experiments />
-      </AccessGate>}
     </main>
   )
 }

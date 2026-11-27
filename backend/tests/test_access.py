@@ -272,7 +272,18 @@ def test_invalid_lan_settings(origin: str) -> None:
 def test_launcher_refuses_unsafe_or_incomplete_start(tmp_path: Path, monkeypatch) -> None:
     tmp_path.joinpath("index.html").write_text("test")
     invoked = []
-    monkeypatch.setattr("routeride.serve.uvicorn.run", lambda *args, **kw: invoked.append(kw))
+
+    class FakeServer:
+        def __init__(self, config):
+            self.config = config
+
+        def run(self):
+            invoked.append(vars(self.config))
+            assert callable(self.config.app.state.shutdown_callback)
+            self.config.app.state.shutdown_callback()
+            assert self.should_exit
+
+    monkeypatch.setattr("routeride.serve.uvicorn.Server", FakeServer)
     for flags in [["--host", "0.0.0.0"], ["--host", "192.168.1.5"], ["--lan"]]:
         with pytest.raises(SystemExit):
             main(["--frontend", str(tmp_path), *flags])

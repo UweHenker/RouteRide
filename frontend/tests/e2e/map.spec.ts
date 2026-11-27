@@ -1,3 +1,4 @@
+import { openImport } from './uiHelpers'
 import { expect, test, type Page } from '@playwright/test'
 import path from 'node:path'
 
@@ -19,6 +20,7 @@ test('map and profile share a point, preserve segments and load street tiles onl
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOc8AAAAASUVORK5CYII=', 'base64') })
   })
   await page.goto('/')
+  await openImport(page)
   await importMap(page)
   const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
   await expect(map.locator('.route-map-line')).toHaveCount(2)
@@ -56,6 +58,7 @@ test('map and profile share a point, preserve segments and load street tiles onl
 test('failed street tiles leave the offline geometry and elevation profile available', async ({ page }) => {
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   await page.goto('/')
+  await openImport(page)
   await importMap(page)
   const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
   await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()

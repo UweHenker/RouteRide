@@ -76,7 +76,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
   }
   const canControl = access?.can_control === true && !error && !busy
   return <AccessContext.Provider value={{ canControl }}>
-    <section className="access-panel" aria-labelledby="access-title">
+    {(access?.mode !== 'local' || error) && <section className="access-panel" aria-labelledby="access-title">
       <h2 id="access-title">Browserzugriff</h2>
       {!access && <p>Zugriff wird geprüft …</p>}
       {access?.mode === 'local' && <p>Lokaler Modus · Steuerung verfügbar</p>}
@@ -100,7 +100,7 @@ export default function AccessGate({ children }: { children: ReactNode }) {
       </>}
       {error && <p role="alert" className="error">{error}</p>}
       {error && <button disabled={busy} onClick={() => setRetry(v => v + 1)}>Zugriff erneut prüfen</button>}
-    </section>
+    </section>}
     {access?.authenticated && children}
   </AccessContext.Provider>
 }

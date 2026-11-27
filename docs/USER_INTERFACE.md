@@ -1,0 +1,36 @@
+# Schlichte RouteRide-Oberfläche (#49)
+
+Die Oberfläche ist für **1920 × 1080** optimiert. Schwarz, Weiß und Grau bleiben die einzigen Farben; Rot-/Grün-/Gelbakzente werden später gemeinsam festgelegt. Der Produktname ist vorläufig. Auf kleineren Fenstern bleiben Funktionen durch Umbruch und Scrollen erreichbar. Browserleisten/Windows-Skalierung können die verfügbare Fläche verkleinern; für die volle Trainingsfläche kann der Vollbildmodus des Browsers verwendet werden.
+
+## Menü und Einstellungsfenster
+
+- **GPX-File importieren und einlesen** öffnet Dateiimport und Streckenbibliothek. Datei einlesen oder Bibliotheksstrecke wählen, Trainingsabschnitt auswählen und **Mock-Training vorbereiten** anklicken. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
+- **Einstellungen** öffnet ein eigenes Dialogfenster. Dort stehen Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor, verwendete Sessionwerte, Lastmodus und 24-Gang-Konfiguration. Persönliche Werte ausdrücklich speichern; sie gelten erst für die nächste Vorbereitung. Lastmodus/Getriebe vor Start konfigurieren. Technische Trainingsanzeigen bleiben dort sichtbar. **Trainingshistorie und CSV** sowie **Testwerkzeuge ohne Hardware** lassen sich gesondert aufklappen.
+- **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
+
+Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen Browser-Tab und benötigt keine Popup-Freigabe. **Schließen** oder Escape kehrt zur Hauptansicht zurück. Nicht gespeicherte Formulareingaben werden beim Schließen verworfen; gespeicherte Werte bleiben erhalten. Während eines laufenden Befehls kann das Fenster kurz gegen Schließen gesperrt sein. Öffnen/Schließen selbst ändert den Trainingszustand nicht. LAN-Leser können Daten ansehen, aber keine Einstellungen/Steuerbefehle schreiben.
+
+## Hauptbildschirm
+
+Oben zwei gleich große, dünn umrandete Fenster: links Karte, rechts Höhenprofil. Der ausgefüllte Kreis markiert das Training, die weiße umrandete Raute die Originalfahrt. Beide folgen derselben aktiven Trainingszeit; Pause hält sie an. Karte/Profil funktionieren offline. OSM-Straßenkarte nur auf ausdrücklichen Klick, in Graustufen und mit Attribution; wie bisher werden dabei IP/Kartenausschnitt an OSM übermittelt, keine GPX-Datei.
+
+| Zeile | Links | Rechts |
+|---|---|---|
+| 1 | Gefahrene Distanz (km, drei Nachkommastellen) | Restdistanz (km, drei Nachkommastellen) |
+| 2 | Trainingszeit (hh:mm:ss) | Virtuelle Geschwindigkeit (km/h) |
+| 3 | Geografische Steigung (%) | Höhe (m) |
+| 4 | Gefahrene Distanz der Originalfahrt (km) | Abstand zur Originalfahrt (km) |
+
+Abstand = Trainingsdistanz minus Originaldistanz: positiv = **Vorsprung**, negativ = **Rückstand**, null = **Gleichauf**. Ohne geeignete Original-Zeitstempel bleiben Vergleichswerte unbekannt. Datenverlust/Stale wird sichtbar gemeldet, Werte/Marker werden nicht weiter als aktuell behauptet. Sensorleistung, Kadenz und Trainer-Geschwindigkeit stehen in Einstellungen → Technische Trainingsanzeigen; sie sind nicht mit virtueller Geschwindigkeit gleichzusetzen.
+
+Darunter **Training starten**, **Pause**, **Fortsetzen**, **Beenden** und **Speichern**. Beenden an dieser Stelle beendet nur die Fahrt und lässt die Anwendung offen. Eine Bestätigung schützt vor versehentlichem Ende. +/- Gangwahl bleibt darunter jederzeit erreichbar, soweit Zustand und Steuerberechtigung dies erlauben. Keine automatische Fortsetzung nach Browser-/Serverneustart.
+
+## Was Speichern bedeutet
+
+Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt ausdrücklich, dass der zum Klick bekannte Aufzeichnungsstand auf diesem Rechner gespeichert ist. Die Fahrt läuft weiter, keine Duplikatfahrt entsteht. Während auf die Bestätigung gewartet wird, bleiben Pause und Beenden verfügbar. Vor Trainingsstart gibt es noch keine Aufzeichnung zu speichern. Bei Speicherfehler oder ausbleibender Bestätigung erscheint keine Erfolgsmeldung. Abgeschlossene Fahrten/CSV findest Du im Einstellungsfenster unter Trainingshistorie und CSV.
+
+## Start und Qualität
+
+[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-ui-monochrome`. Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
+
+[Issue #49](https://github.com/UweHenker/RouteRide/issues/49), [ADR 0009](adr/0009-monochrome-shell.md), [Architektur](ARCHITECTURE.md). Prüfergebnisse und synthetische Full-HD-Screenshots stehen im Feature-PR/CI.

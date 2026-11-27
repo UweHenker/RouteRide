@@ -27,7 +27,7 @@ export function HistoryChart({ samples, field, title, unit, scale = 1 }: {
       <text x="5" y="145">0</text><text x="45" y="170">00:00:00</text><text x="490" y="170">{duration(maxTime)}</text>
       <path d={path} className="history-line" />
       {known.map(s => <circle key={s.sequence} cx={45 + 540 * s.elapsed_s / maxTime}
-        cy={145 - 125 * s[field]! * scale / maxValue} r="2" fill="#147b8c" />)}
+        cy={145 - 125 * s[field]! * scale / maxValue} r="2" fill="#222" />)}
     </svg> : <p>Keine gültigen Verlaufswerte vorhanden.</p>}
   </figure>
 }

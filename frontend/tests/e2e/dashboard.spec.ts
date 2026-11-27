@@ -1,3 +1,4 @@
+import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Locator } from '@playwright/test'
 import path from 'node:path'
 
@@ -17,13 +18,17 @@ test('live dashboard shows sensor values and moving profile, survives reload and
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
+  await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
   await page.getByRole('button', { name: 'GPX einlesen' }).click()
   const region = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
-  await region.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+  await prepareInWindow(page)
   await expect(region.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-  await expect.poll(() => value(region, 'Leistung')).toBe('150,0 W')
-  await expect.poll(() => value(region, 'Trainer-Geschwindigkeit')).toBe('18,0 km/h')
+  await openSettings(page)
+  const diagnostics = page.getByRole('dialog')
+  await expect.poll(() => value(diagnostics, 'Leistung')).toBe('150,0 W')
+  await expect.poll(() => value(diagnostics, 'Trainer-Geschwindigkeit')).toBe('18,0 km/h')
+  await closeSettings(page)
   await expect(region.getByRole('img', { name: /Live-Höhenprofil/ })).toBeVisible()
   const marker = region.locator('.live-profile-marker')
   const before = await marker.getAttribute('cx')
@@ -47,7 +52,7 @@ test('live dashboard shows sensor values and moving profile, survives reload and
   await region.screenshot({ path: 'test-results/live-dashboard-mobile.png' })
   await region.getByRole('button', { name: 'Fortsetzen' }).click()
   await expect.poll(() => value(region, 'Gefahrene Distanz')).not.toBe(paused)
-  await region.getByRole('button', { name: 'Training beenden' }).click()
+  await stopTraining(page)
   await expect(region.getByText('Beendet', { exact: true })).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -72,7 +77,7 @@ test('silent live transport is marked stale; reconnect updates display without r
   const region = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()
   await expect(region.getByText('Daten nicht aktuell')).toBeVisible({ timeout: 8000 })
-  expect(await value(region, 'Leistung')).toBe('Unbekannt')
+  expect(await value(region, 'Geschwindigkeit')).toBe('Unbekannt')
   await expect(region.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled()
   blocked = false
   await region.getByRole('button', { name: 'Pause', exact: true }).click()
