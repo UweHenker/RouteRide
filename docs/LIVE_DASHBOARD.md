@@ -53,7 +53,7 @@ Nach freigegebenem Merge kann auf `main` gewechselt und mit `git pull --ff-only`
 
 1. [RouteRide öffnen](http://127.0.0.1:5173). `fixtures/gpx/synthetic-training.gpx` einlesen (künstliche 100-m-Teststrecke, keine persönliche Route).
 2. Einen vollständig auswertbaren GPX-Abschnitt wählen und „Mock-Training vorbereiten“. Auf frische Messwerte warten, dann „Training starten“.
-3. Im Trainingsbereich zeigt Gold die aktuelle Position im Höhenprofil. Dieser Marker läuft automatisch mit. Der Regler an der oberen Importkarte/-kurve bleibt eine unabhängige manuelle Vorschau; die laufende Kartenposition folgt in RR-11.
+3. Im Trainingsbereich zeigt Gold die aktuelle Position im Höhenprofil. Dieser Marker läuft automatisch mit. Der Regler an der oberen Importkarte/-kurve bleibt eine unabhängige manuelle Vorschau; Karte und blauer Originalfahrtvergleich sind inzwischen in RR-LIVE-MAP (#37) ergänzt; siehe [LIVE_ROUTE_COMPARISON.md](LIVE_ROUTE_COMPARISON.md).
 4. „Pause“ hält Distanz und Trainingszeit an; „Fortsetzen“ erfordert eine ausdrückliche Aktion und frische Leistung. „Training beenden“ beendet die Session. `synthetic-training-short.gpx` erreicht das Ziel schneller.
 5. Nach Browser-Neuladen erscheinen aktive Session und ihr Profil wieder, ohne erneuten Upload. Das Serverneustarten verwirft beide weiterhin. Ein neu importiertes File ersetzt keine laufende Session.
 

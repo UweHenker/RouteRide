@@ -3,16 +3,21 @@ import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { RouteProfileData } from '../api/routes'
 import { mapGeometry } from '../features/mapGeometry'
+import type { MapPosition } from '../api/sessions'
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" '
   + 'rel="noopener noreferrer">OpenStreetMap</a> contributors'
 
-export default function RouteMap({ profile, selected }: { profile: RouteProfileData; selected: number }) {
-  const geometry = useMemo(() => mapGeometry(profile), [profile])
+export default function RouteMap({ profile, selected = -1, position, comparison, live = false }: {
+  profile: RouteProfileData; selected?: number; position?: MapPosition;
+  comparison?: MapPosition; live?: boolean
+}) {
+  const geometry = useMemo(() => ({ ...mapGeometry(profile), live }), [profile, live])
   const container = useRef<HTMLDivElement | null>(null)
   const map = useRef<L.Map | null>(null)
   const marker = useRef<L.CircleMarker | null>(null)
+  const originalMarker = useRef<L.CircleMarker | null>(null)
   const tiles = useRef<L.TileLayer | null>(null)
   const [onlineFor, setOnlineFor] = useState<typeof geometry | null>(null)
   const [errorFor, setErrorFor] = useState<typeof geometry | null>(null)
@@ -43,10 +48,21 @@ export default function RouteMap({ profile, selected }: { profile: RouteProfileD
         .bindTooltip('Ziel' + label).addTo(instance)
     })
     marker.current = L.circleMarker(geometry.points[0], { radius: 9, color: '#bd7e12', weight: 3,
-      fillColor: '#bd7e12', fillOpacity: 0.1, className: 'route-map-selected' })
-      .bindTooltip('Gewählter Profilpunkt').addTo(instance)
+      fillColor: '#bd7e12', fillOpacity: 0.1,
+      className: live ? 'route-map-live' : 'route-map-selected' })
+      .bindTooltip(live ? 'Aktuelles Training' : 'Gewählter Profilpunkt').addTo(instance)
+    originalMarker.current = L.circleMarker(geometry.points[0], { radius: 5, color: '#fff', weight: 2,
+      fillColor: '#1565c0', fillOpacity: 0, opacity: 0, className: 'route-map-original' })
+      .bindTooltip('Originalfahrt bei gleicher Trainingszeit').addTo(instance)
     instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
-    const resize = () => { instance.invalidateSize({ pan: false }) }
+    let needsInitialFit = container.current.clientWidth === 0
+    const resize = () => {
+      instance.invalidateSize({ pan: false })
+      if (needsInitialFit && container.current && container.current.clientWidth > 0) {
+        instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
+        needsInitialFit = false
+      }
+    }
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
     observer?.observe(container.current)
     window.addEventListener('resize', resize)
@@ -54,19 +70,23 @@ export default function RouteMap({ profile, selected }: { profile: RouteProfileD
       observer?.disconnect()
       window.removeEventListener('resize', resize)
       tiles.current?.off('tileerror')
-      tiles.current = null; marker.current = null; map.current = null
+      tiles.current = null; marker.current = null; originalMarker.current = null; map.current = null
       instance.remove()
     }
-  }, [geometry])
+  }, [geometry, live])
 
   useEffect(() => {
-    const point = geometry.points[selected]
+    const align = (point: MapPosition): L.LatLngTuple => [point.latitude_deg,
+      point.longitude_deg + 360 * Math.round(((geometry.points[0]?.[1] ?? 0) - point.longitude_deg) / 360)]
+    const point = live ? (position ? align(position) : undefined) : geometry.points[selected]
     if (point) {
       marker.current?.setLatLng(point).setStyle({ opacity: 1, fillOpacity: 0.1 })
     } else {
       marker.current?.setStyle({ opacity: 0, fillOpacity: 0 })
     }
-  }, [geometry, selected])
+    if (comparison) originalMarker.current?.setLatLng(align(comparison)).setStyle({ opacity: 1, fillOpacity: 1 })
+    else originalMarker.current?.setStyle({ opacity: 0, fillOpacity: 0 })
+  }, [geometry, selected, position, comparison, live])
 
   function fitRoute() {
     if (geometry.points.length) map.current?.fitBounds(L.latLngBounds(geometry.points),
@@ -92,14 +112,15 @@ export default function RouteMap({ profile, selected }: { profile: RouteProfileD
     }
   }
 
-  return <div className="route-map" role="region" aria-label="Streckenkarte">
+  return <div className="route-map" role="region" aria-label={live ? 'Live-Streckenkarte' : 'Streckenkarte'}>
     <h4>Streckenkarte</h4>
     {geometry.points.length > 0 ? <div ref={container} className="route-map-canvas"
       aria-label="Geografische GPX-Strecke, mit Pfeiltasten verschiebbar" /> :
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start
       {' · '}<span className="map-finish">●</span> Ziel
-      {' · '}<span className="map-selected">●</span> Gewählter Profilpunkt</p>
+      {' · '}<span className="map-selected">●</span> {live ? 'Training (Gold)' : 'Gewählter Profilpunkt'}
+      {live && <>{' · '}<span className="map-original">●</span> Originalfahrt (Blau)</>}</p>
     <div className="actions">
       <button type="button" className="secondary" disabled={!geometry.points.length}
         onClick={fitRoute}>Gesamte Strecke</button>

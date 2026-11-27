@@ -20,7 +20,7 @@ test('map and profile share a point, preserve segments and load street tiles onl
   })
   await page.goto('/')
   await importMap(page)
-  const map = page.getByRole('region', { name: 'Streckenkarte' })
+  const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
   await expect(map.locator('.route-map-line')).toHaveCount(2)
   const firstPath = await map.locator('.route-map-line').first().getAttribute('d')
   expect(firstPath?.match(/L/g)?.length).toBe(3) // Includes the point without elevation.
@@ -57,7 +57,7 @@ test('failed street tiles leave the offline geometry and elevation profile avail
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   await page.goto('/')
   await importMap(page)
-  const map = page.getByRole('region', { name: 'Streckenkarte' })
+  const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
   await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()
   await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar')
   await expect(map.locator('.route-map-line')).toHaveCount(2)

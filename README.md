@@ -13,6 +13,8 @@ RR-06 ergänzt [GPX-Training mit MockTrainer](docs/TRAINING.md): Segment wählen
 
 RR-09 ergänzt das [Live-Dashboard](docs/LIVE_DASHBOARD.md): laufende Position im Höhenprofil, Leistung/Kadenz, getrennte virtuelle und Trainer-Geschwindigkeit, Steigung, Höhe und Messwertalter. Zustände kommen über einen lesenden Live-Stream; bei Unterbrechung sind Daten sichtbar veraltet. Die Mock-Session und ihr Profil lassen sich nach Browserneuladen wieder anzeigen.
 
+RR-LIVE-MAP ergänzt [gemeinsame Trainingskarte und Höhenprofil](docs/LIVE_ROUTE_COMPARISON.md): Gold zeigt das aktuelle Training, Blau die Originalfahrt anhand ihrer GPX-Zeitstempel bei gleicher aktiver Trainingszeit. Bei fehlenden/ungeeigneten Zeiten gibt es einen Hinweis statt eines erfundenen Vergleichspunkts. Die manuelle Importvorschau klappt während des Trainings ein.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 

@@ -14,6 +14,7 @@ from routeride.adapters.gpx_import import GPXImportError, parse_gpx
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
+from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
 from routeride.domain.route_profile import (
     SMOOTHING_WINDOW_M,
     RouteProfile,
@@ -49,6 +50,17 @@ class EventResponse(BaseModel):
     monotonic_s: float | None
 
 
+class OriginalResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    status: ReferenceStatus
+    distance_m: float | None
+    elevation_m: float | None
+    latitude_deg: float | None
+    longitude_deg: float | None
+    duration_s: float | None
+    finished: bool
+
+
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
@@ -67,6 +79,9 @@ class SessionResponse(BaseModel):
     sample_age_s: float | None
     sample_timeout_s: float
     elevation_m: float | None
+    latitude_deg: float
+    longitude_deg: float
+    original: OriginalResponse
     trainer_speed_mps: float | None
     grade_pct: float | None
     applied_grade_pct: float | None
@@ -92,7 +107,7 @@ def manager(request: Request) -> SessionManager:
 
 def select_segment(
     payload: bytes, track_index: int, segment_index: int
-) -> tuple[SegmentProfile, str]:
+) -> tuple[SegmentProfile, str, OriginalRide]:
     imported = parse_gpx(payload)
     profile = build_profile(imported)
     selected = next(
@@ -113,7 +128,8 @@ def select_segment(
             "segment_not_trainable",
             "Das Segment benötigt eine positive Länge und vollständige, auswertbare Höhen.",
         ) from error
-    return selected, imported.name
+    reference = build_original_ride(imported.tracks[track_index].segments[segment_index])
+    return selected, imported.name, reference
 
 
 @router.post("", response_model=SessionResponse, status_code=201)
@@ -124,8 +140,13 @@ async def create_session(
 ) -> SessionResponse:
     payload = await read_gpx_upload(request)
     try:
-        segment, name = await run_in_threadpool(select_segment, payload, track_index, segment_index)
-        return response(await manager(request).create(segment, name))
+        segment, name, reference = await run_in_threadpool(
+            select_segment,
+            payload,
+            track_index,
+            segment_index,
+        )
+        return response(await manager(request).create(segment, name, reference))
     except GPXImportError as error:
         raise reject(
             413 if error.code == "file_too_large" else 422, error.code, str(error)

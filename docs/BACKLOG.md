@@ -14,11 +14,11 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-08 | P0 | FTMS-Hardwarevalidierung | Konkrete Firmware dokumentiert; Telemetrie und bestätigte Steigungsbefehle; Stop und Funkabbruch getestet | 07, Hardware |
 | RR-09 | P0 | Live-Dashboard ([#10](https://github.com/UweHenker/RouteRide/issues/10)) | Versionierter Live-Zustand, Session-Höhenprofil mit laufender Position, Leistung/Kadenz/Geschwindigkeiten und Datenalter; Start/Pause/Fortsetzen/Stop; Unbekannt-/Verbindungsfehler und Reload geprüft | 04,06 |
 | RR-10 | P0 | Streckenbibliothek | Import, Auswahl, Persistenz nach Neustart, sicheres Löschen; Migrationstest | 03 |
-| RR-11 | P0 | Live-Kartenintegration | Aufbauend auf RR-MAP: aktuelle Trainingsposition mit Live-Dashboard synchronisieren; Offline-Rückfall und Attribution erhalten | 09,RR-MAP |
+| RR-11 | P0 | Live-Kartenintegration ([#12](https://github.com/UweHenker/RouteRide/issues/12), Umsetzung #37) | Gemeinsame Sessionkarte/-profil mit laufendem Marker; Zoom/Opt-in bleiben bei Live-Frames erhalten; Offline/Attribution und Reload geprüft | 09,RR-MAP |
 | RR-12 | P0 | Tablet/LAN | Authentisierte Bedienung im LAN; ein Steuerclient; zweiter Client lesend; unerlaubte Zugriffe abgewiesen | 09 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | Trainingshistorie/CSV | Sessions und Messwerte lokal gespeichert; Export mit Einheiten und Zeitstempeln | 13 |
-| RR-15 | P1 | Virtueller Partner | Originalfahrt mit gültigen Zeitstempeln entlang Distanz vergleichen; fehlende Zeitdaten melden | 13 |
+| RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
 | RR-16 | P2 | FIT-Import/Export | Referenzdateien einlesen; exportierte FIT-Datei mit unabhängigem Decoder validiert | 14 |
 | RR-17 | P2 | ANT+ FE-C | Zweiter Adapter erfüllt denselben Vertrag; Hardwareabnahme getrennt | 13 |
 | RR-18 | P2 | Reisefotos | Georeferenzierte lokale Bilder bei Streckenposition anzeigen; keine externen Uploads | 13 |
@@ -33,8 +33,9 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 1. Fundament: RR-01/02. Keine Hardware nötig.
 2. Früher Hardware-Spike: RR-07/08 und VS-01/02, sobald Hardware verfügbar; RR-03–05 und VS-03 parallel.
 3. Sichtbarer Kartenschritt: RR-MAP (#34) wird nach RR-06 und vor RR-09 umgesetzt. Die vollständige Live-Kartenintegration bleibt RR-11 (#12).
-4. Simulation und Cog-Laststrategie: RR-03–06, RR-09–11, VS-03–05; Hardwarevalidierung der Laststrategie nach RR-08.
-5. LAN und MVP: RR-12/13. Kein Release ohne dokumentierte Hardwarevalidierung; alternativ klar gekennzeichneter Mock-only-Prototyp.
+4. Nutzerwunsch RR-LIVE-MAP (#37) nach RR-09 und vor RR-10: RR-11-Livekarte und GPX-Zeitvergleich aus RR-15 vorziehen. Gemeinsame Ansicht statt Verwechslung mit manueller Importvorschau.
+5. Simulation und Cog-Laststrategie: RR-03–06, RR-09–11, VS-03–05; Hardwarevalidierung der Laststrategie nach RR-08.
+6. LAN und MVP: RR-12/13. Kein Release ohne dokumentierte Hardwarevalidierung; alternativ klar gekennzeichneter Mock-only-Prototyp.
 
 ## Definition of Done
 Akzeptanzkriterien erfüllt; Tests grün; Änderungen geprüft; keine Geheimnisse oder personenbezogenen Routendaten eingecheckt; Dokumentation aktualisiert; offene Risiken benannt. Hardwaretests niemals durch Mock-Tests als erledigt deklarieren.
@@ -46,3 +47,6 @@ RR-DEMO (#27), vom Nutzer freigegeben: MockTrainer im Browser verbinden, Messwer
 
 ## Live-Dashboard RR-09
 Nach RR-MAP folgt RR-09 (#10): Session-Höhenprofil und Live-Werte über den lesenden WebSocket. Die Live-Kartenintegration bleibt RR-11 (#12), Bibliothek/Persistenz RR-10 (#11), LAN-Authentisierung RR-12 (#13). Hardwarestories bleiben von ausdrücklicher Hardwarefreigabe abhängig. Details/Bedienung: [LIVE_DASHBOARD.md](LIVE_DASHBOARD.md).
+
+## Synchronisierter Streckenvergleich #37
+Auf Nutzerwunsch umgesetzt vor RR-10: RR-11 und der Original-GPX-Zeitvergleich RR-15. Die Session bleibt auf ein ausdrücklich gewähltes Segment begrenzt. Streckenbibliothek, CSV/Trainingshistorie, zusätzliche Kartenanbieter/Offline-Kachelpakete und Hardwarevalidierung sind eigenständige weitere Arbeiten. [Bedienung und Vergleichsdefinition](LIVE_ROUTE_COMPARISON.md).
