@@ -97,3 +97,9 @@ Reiner, begrenzter defusedxml-Parser liefert unveränderliche Tracks/Segmente/Pu
 
 ## 15. Streckenprofil RR-04
 Reine Route Engine berechnet segmentinterne horizontale Großkreisdistanzen, Originalhöhen-Anstieg, distanzgewichtetes 50-m-Höhenmittel und geglättete Steigungen. Explizit segmentweise lineare Interpolation; keine Extrapolation, keine Ergänzung unbekannter Höhen oder Segmentverbindungen. POST /api/v1/routes liefert Kennzahlen über alle Punkte sowie eine begrenzte SVG-Vorschau für den Browser. Kein persistenter Zustand oder Trainerkommando. Rechenmodell, Randverhalten, Einheiten und Vorschaugrenzen: [ROUTE_PROFILE.md](ROUTE_PROFILE.md).
+
+
+## 16. Fahrphysik RR-05
+Reine, deterministische Physics Engine gemäß §6: Kraftmodell mit Gesamt-/äquivalenter Rotationsmasse, Luftdichte, CdA, Crr, signiertem Wind und Wirkungsgrad. Regularisierter/kraftbegrenzter Antrieb; Integration in maximal 20-ms-Subschritten mit expliziter Stoppdistanz und ohne Rückwärtsfahrt. Fehlende Leistung oder Steigung blockiert Fortschritt. Rechenmodell und Grenzen: [PHYSICS.md](PHYSICS.md).
+
+`POST /api/v1/physics/preview` berechnet ein zustandsloses, auf 10 s begrenztes Beispiel im Threadpool. React zeigt Eingaben/Ergebnisse und wandelt nur Einheiten um. Keine Verbindung zu DemoSession, Trainer oder GPX-Fortschritt; keine zweite Sessionsteuerung. RR-06 bleibt für Trainingszustände/Zeit-/Streckensteuerung verantwortlich. Ein CLI-Beispiel prüft dieselbe Domäne ohne Server. Keine neuen Abhängigkeiten oder Baselineänderungen.

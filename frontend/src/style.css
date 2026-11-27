@@ -51,3 +51,14 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
 .profile-position p { margin: 6px 0; font-size: 16px; }
 
 .profile-sample { fill: #205d49; }
+
+.physics-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.physics-inputs input { width: 100%; box-sizing: border-box; }
+.physics-inputs label { font-size: 15px; }
+.physics-checkbox { display: flex; align-items: center; gap: 10px; margin: 20px 0; }
+.physics-checkbox input { width: auto; }
+.physics-result { background: #f1f6f3; padding: 20px; border-radius: 12px; margin-top: 24px; }
+.physics-result dl { display: flex; flex-wrap: wrap; gap: 28px; }
+.physics-result dt { font-size: 15px; }
+.physics-result dd { margin: 0; font-size: 28px; font-weight: 700; }
+@media (max-width: 650px) { .physics-inputs { grid-template-columns: 1fr; } }

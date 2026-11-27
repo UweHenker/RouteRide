@@ -7,14 +7,16 @@ RR-01: FastAPI-Backend und React/TypeScript-Oberfläche mit Verbindungsprüfung.
 
 RR-03 ergänzt einen [sichtbaren GPX-Import](docs/GPX_IMPORT.md): Datei auswählen, Tracks/Segmente/Punkte prüfen und fehlende Höhen sehen. RR-04 ergänzt das [Streckenprofil](docs/ROUTE_PROFILE.md) mit Distanz, Höhengewinn, geglätteter Höhenkurve und auswählbaren Profilpunkten samt Steigung. Noch keine dauerhafte Streckenbibliothek oder GPX-Trainingsfahrt.
 
+RR-05 ergänzt die [deterministische Fahrphysik](docs/PHYSICS.md) und „Fahrphysik ausprobieren“ im Browser. Leistung, Steigung, Masse und Wind verändern virtuelle Geschwindigkeit und Distanz. CLI: `python -m routeride.physics_demo`. Noch keine GPX-Trainingsfahrt.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 
 ```powershell
 git clone https://github.com/UweHenker/RouteRide.git
 cd RouteRide
-# Für RR-04 vor dem Merge dieses PR:
-git switch feat/rr-04-route-profile
+# Für RR-05 vor dem Merge dieses PR:
+git switch feat/rr-05-physics
 py -3.12 -m venv .venv
 ```
 
@@ -28,7 +30,7 @@ npm ci
 cd ..
 ```
 
-Mac: [Startanleitung und synthetischer Profiltest](docs/ROUTE_PROFILE.md).
+Mac: [Startanleitung und Fahrphysiktest](docs/PHYSICS.md), [synthetischer Profiltest](docs/ROUTE_PROFILE.md).
 
 ## Start
 Zwei PowerShell-Fenster im Repository öffnen; keine Aktivierung der venv nötig.
