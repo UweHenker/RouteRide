@@ -59,6 +59,8 @@ test('two authenticated browsers share live state, only one may control, ownersh
     await expect(trainingB.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
     await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
     await trainingB.getByRole('button', { name: 'Training beenden' }).click()
+    await expect.poll(async () => (await (await first.request.get(origin + '/api/v1/history/' + current.id)).json()).session?.status).toBe('stopped')
+    expect((await first.request.get(origin + '/api/v1/history/' + current.id + '/csv')).status()).toBe(200)
     await b.getByRole('button', { name: 'Abmelden' }).click()
     await expect(b.getByLabel('Zugangscode', { exact: true })).toBeVisible()
     expect(errors).toEqual([])

@@ -18,7 +18,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-12 | P0 | [Tablet/LAN](LAN.md) ([#13](https://github.com/UweHenker/RouteRide/issues/13)) | Explizites HTTPS, Anmeldung, ein Steuerbrowser mit Lease; Leser/Origin/CSRF/Ablauf geprüft | 09 |
 | RR-CONFIG | P0 | [Fahrer-/Trainingseinstellungen](TRAINING_SETTINGS.md) ([#45](https://github.com/UweHenker/RouteRide/issues/45)) | Lokale Speicherung, validierte Werte, feste Sessionsnapshots, Controller-/Migrationsprüfung | 05,06,10 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
-| RR-14 | P1 | Trainingshistorie/CSV | Sessions und Messwerte lokal gespeichert; Export mit Einheiten und Zeitstempeln | 13 |
+| RR-14 | P1 | [Trainingshistorie/CSV](TRAINING_HISTORY.md) ([#15](https://github.com/UweHenker/RouteRide/issues/15)) | Lokale Sessions/Messwerte, Settings-Snapshots, Neustart/Abbruch, Verläufe und CSV mit UTC/Einheiten/Fehlwerten | 06,10,12,RR-CONFIG (vor 13 freigegeben) |
 | RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
 | RR-16 | P2 | FIT-Import/Export | Referenzdateien einlesen; exportierte FIT-Datei mit unabhängigem Decoder validiert | 14 |
 | RR-17 | P2 | ANT+ FE-C | Zweiter Adapter erfüllt denselben Vertrag; Hardwareabnahme getrennt | 13 |
@@ -66,3 +66,7 @@ Die Dreieriteration liefert gemeinsame Auslieferung/HTTPS-Controller, 24-Gang-Mo
 
 ## Umsetzung #45 → #23 Phase A
 Persönliche Einstellungen sind in PR #46 umgesetzt. Der darauf gestapelte Branch `feat/vs-04-mock-load` ergänzt das reine gangabhängige Lastmodell, begrenzte bestätigte Mockausgänge und deren Anzeige. [ADR 0007](adr/0007-mock-gear-load.md), [Bedienung](MOCK_LOAD.md), [aktueller Start](START.md). Softwareprüfungen sind getrennt von realer Wirkung: #23 Phase B, RR-08 und MVP-Abnahme bleiben offen. Keine automatischen Hardwarezugriffe, kein Merge ohne Freigabe.
+
+
+## Vorgezogen: Trainingshistorie #15
+Nutzerfreigabe: RR-14 vor der vollständigen Hardware-/MVP-Abnahme umsetzen. Schema-4-Historie, begrenzte asynchrone Aufzeichnung, Status bei Abbruch, lesende Details/Verläufe und CSV sind ohne Trainer prüfbar. [ADR 0008](adr/0008-training-history.md), [aktueller Start](START.md). Danach als Vorschlag interaktive Mock-Leistung/Kadenz (eigenes neues Issue), anschließend Softwareteil der MVP-Abnahme #14. Diese Folge ist noch kein Auftrag für weitere Implementierungen. #9/#23 Phase B und reale MVP-Abnahme bleiben offen.

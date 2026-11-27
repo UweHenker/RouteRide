@@ -24,6 +24,7 @@ export interface TrainingSession {
   route_id: string | null
   gear: GearState
   settings: TrainingSettings
+  recording_status: 'disabled' | 'not_started' | 'recording' | 'saved' | 'error'
   load: LoadState
   track_index: number
   segment_index: number
@@ -118,6 +119,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.route_id === null || validRouteId(v.route_id))
     && validGear(v.gear)
     && validSettings(v.settings)
+    && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
     && validLoad(v.load) && v.load.mode === (v.gear as GearState).load_strategy
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
     && v.trainer_type === 'mock' && v.stored === false

@@ -1,8 +1,8 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt persönliche Einstellungen (#45, PR #46) und gangabhängige Mocklast (#23 Phase A). `feat/vs-04-mock-load` enthält beide Änderungen auf dem bereits freigegebenen LAN-/Getriebe-/Gangwahlstand. PR #46 zuerst prüfen, danach den darauf aufbauenden Mocklast-PR. Main bleibt bis zur Freigabe unverändert. Reale Hardwarephase bleibt offen.
+Dieser Stand ergänzt **Trainingshistorie und CSV-Export (#15)** auf dem aktuellen main mit Einstellungen und gangabhängiger Mocklast. Feature-Branch: `feat/rr-14-training-history`. Main bleibt bis zur Freigabe unverändert; reale Hardwarephase bleibt offen. [Bedienung, Daten und CSV-Spalten](TRAINING_HISTORY.md).
 
-Beim ersten Start erhält die lokale Datenbank Schema 3. Ältere Schema-2-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
+Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
 ## Mac: aktualisieren, bauen, starten
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/vs-04-mock-load
+git switch feat/rr-14-training-history
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -26,7 +26,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 ../.venv/bin/python -m routeride.serve
 ```
 
-**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge beider PRs statt des Feature-Branches `main` aktualisieren.
+**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge des Historien-PRs statt des Feature-Branches `main` aktualisieren.
 
 ## Windows: vorhandenes Projekt starten
 
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/vs-04-mock-load
+git switch feat/rr-14-training-history
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -55,7 +55,7 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 3. Mit **− / +** schalten. Am ersten bzw. letzten Gang wird die jeweilige Richtung gesperrt. Vor Trainingsstart lassen sich in **24 Gänge konfigurieren** eigene positive, streng steigende Übersetzungen und ein Startgang einstellen. Dezimalpunkte und Leerzeichen verwenden.
 4. Training ausdrücklich starten. Gangwechsel sind im Zustand bereit/laufend möglich. **Pause**, Fehler, Ende, veraltete Daten oder Lesemodus sperren Schaltbefehle. Neuladen zeigt dieselbe Session und denselben Gang; eine neue Session beginnt mit ihrer eigenen Startkonfiguration.
 5. Gold/Blau, Distanz und Trainingszeit funktionieren weiter. Standard bleibt Streckensimulation. Für die sichtbare gangabhängige Mockanforderung vor Start unter **Laststrategie** den Modus **Gangabhängige Mocklast (experimentell)** wählen. Rohmoment, bestätigtes Mockmoment, Sollleistung und Grenzen werden angezeigt. Geskriptete Sensorwerte reagieren nicht darauf; keine bestätigte Hardwarewirkung. [Details](MOCK_LOAD.md).
-6. Gespeicherte GPX-Strecken bleiben nach Serverneustart in der Bibliothek. Trainingseinheit, Fortschritt, Gangzustand und Browser-Anmeldungen bleiben kurzlebig und werden nicht automatisch wiederhergestellt/gestartet.
+6. Nach dem Beenden **Historie aktualisieren**, **Details zu …** öffnen und die drei Verläufe ansehen. **CSV herunterladen** exportiert alle gespeicherten Datensätze. Nach Serverneustart bleiben GPX, Settings und gestartete Fahrten erhalten; eine unterbrochene Fahrt wird entsprechend markiert. Die aktive Session und Browser-Anmeldung werden nicht automatisch wiederhergestellt oder gestartet.
 
 ## Auf dem Tablet
 

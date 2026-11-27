@@ -9,7 +9,7 @@ RR-03 ergänzt einen [sichtbaren GPX-Import](docs/GPX_IMPORT.md): Datei auswähl
 
 RR-05 ergänzt die [deterministische Fahrphysik](docs/PHYSICS.md) und „Fahrphysik ausprobieren“ im Browser. Leistung, Steigung, Masse und Wind verändern virtuelle Geschwindigkeit und Distanz. CLI: `python -m routeride.physics_demo`. Das Rechenbeispiel bleibt unabhängig vom GPX-Training.
 
-RR-06 ergänzt [GPX-Training mit MockTrainer](docs/TRAINING.md): Segment wählen, vorbereiten, starten, pausieren, fortsetzen und bis zum Ziel fahren. Nur Mock-Hardware und jeweils ein Segment; Sessiondaten bleiben im Speicher. CLI: `python -m routeride.training_demo`.
+RR-06 ergänzt [GPX-Training mit MockTrainer](docs/TRAINING.md): Segment wählen, vorbereiten, starten, pausieren, fortsetzen und bis zum Ziel fahren. Nur Mock-Hardware und jeweils ein Segment; Die aktive Session bleibt im Speicher; gestartete Fahrten werden zusätzlich in der [Trainingshistorie](docs/TRAINING_HISTORY.md) gespeichert. CLI: `python -m routeride.training_demo`.
 
 RR-09 ergänzt das [Live-Dashboard](docs/LIVE_DASHBOARD.md): laufende Position im Höhenprofil, Leistung/Kadenz, getrennte virtuelle und Trainer-Geschwindigkeit, Steigung, Höhe und Messwertalter. Zustände kommen über einen lesenden Live-Stream; bei Unterbrechung sind Daten sichtbar veraltet. Die Mock-Session und ihr Profil lassen sich nach Browserneuladen wieder anzeigen.
 
@@ -18,6 +18,8 @@ RR-LIVE-MAP ergänzt [gemeinsame Trainingskarte und Höhenprofil](docs/LIVE_ROUT
 RR-12 ergänzt [authentisierten HTTPS-Tablet-/LAN-Zugriff](docs/LAN.md) mit genau einem Steuerbrowser. VS-03/05 ergänzen [24 konfigurierbare virtuelle Gänge und UI-Gangwahl](docs/GEAR_UI.md). Der optionale [Mock-Lastmodus](docs/MOCK_LOAD.md) ergänzt gangabhängige Sollwerte ohne reale Hardwarefreigabe. [Aktuellen Stand starten](docs/START.md).
 
 RR-CONFIG ergänzt [persönliche Trainingseinstellungen](docs/TRAINING_SETTINGS.md): Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor lokal speichern und je Training fest übernehmen. SQLite-Upgrade/Backup und Feature-Start sind dort beschrieben.
+
+RR-14 ergänzt [Trainingshistorie und CSV-Export](docs/TRAINING_HISTORY.md): gestartete Fahrten und Messwerte lokal speichern, nach Neustart ansehen, Leistungs-/Kadenz-/Geschwindigkeitsverläufe und vollständigen CSV-Download öffnen. Pausen/Fehlwerte bleiben nachvollziehbar, Abbrüche werden markiert, keine automatische Wiederaufnahme. Schema-4-Upgrade vorher sichern oder separaten Testdatenordner verwenden.
 
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:

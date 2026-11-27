@@ -115,6 +115,7 @@ class SessionResponse(BaseModel):
     route_id: str | None
     gear: GearResponse
     settings: SessionSettingsResponse
+    recording_status: Literal["disabled", "not_started", "recording", "saved", "error"]
     load: LoadResponse
     route_name: str
     track_index: int

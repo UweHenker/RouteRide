@@ -1,5 +1,6 @@
 import type { TrainingSession } from '../src/api/sessions'
 export const readySession: TrainingSession = {
+  recording_status: 'not_started',
   id: 'training-1', route_id: null, route_name: 'Testtraining', track_index: 0, segment_index: 0,
   settings: { rider_mass_kg: 75, bike_mass_kg: 10, total_mass_kg: 85, crr: 0.004, grade_factor: 1, revision: 0 },
   load: { mode: 'simulation', raw_torque_nm: null, applied_torque_nm: null, target_power_w: null,
