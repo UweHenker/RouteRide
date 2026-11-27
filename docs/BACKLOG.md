@@ -17,6 +17,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-11 | P0 | Live-Kartenintegration ([#12](https://github.com/UweHenker/RouteRide/issues/12), Umsetzung #37) | Gemeinsame Sessionkarte/-profil mit laufendem Marker; Zoom/Opt-in bleiben bei Live-Frames erhalten; Offline/Attribution und Reload geprüft | 09,RR-MAP |
 | RR-12 | P0 | [Tablet/LAN](LAN.md) ([#13](https://github.com/UweHenker/RouteRide/issues/13)) | Explizites HTTPS, Anmeldung, ein Steuerbrowser mit Lease; Leser/Origin/CSRF/Ablauf geprüft | 09 |
 | RR-CONFIG | P0 | [Fahrer-/Trainingseinstellungen](TRAINING_SETTINGS.md) ([#45](https://github.com/UweHenker/RouteRide/issues/45)) | Lokale Speicherung, validierte Werte, feste Sessionsnapshots, Controller-/Migrationsprüfung | 05,06,10 |
+| RR-UI | P0 | [Monochrome Oberfläche / Einstellungen](USER_INTERFACE.md) ([#49](https://github.com/UweHenker/RouteRide/issues/49)) | Full HD, Menü/Dialoge, acht Werte, bestätigtes Speichern/Beenden, Controller und Browserprüfung | 09,11,12,RR-CONFIG,14 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | [Trainingshistorie/CSV](TRAINING_HISTORY.md) ([#15](https://github.com/UweHenker/RouteRide/issues/15)) | Lokale Sessions/Messwerte, Settings-Snapshots, Neustart/Abbruch, Verläufe und CSV mit UTC/Einheiten/Fehlwerten | 06,10,12,RR-CONFIG (vor 13 freigegeben) |
 | RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
@@ -70,3 +71,7 @@ Persönliche Einstellungen sind in PR #46 umgesetzt. Der darauf gestapelte Branc
 
 ## Vorgezogen: Trainingshistorie #15
 Nutzerfreigabe: RR-14 vor der vollständigen Hardware-/MVP-Abnahme umsetzen. Schema-4-Historie, begrenzte asynchrone Aufzeichnung, Status bei Abbruch, lesende Details/Verläufe und CSV sind ohne Trainer prüfbar. [ADR 0008](adr/0008-training-history.md), [aktueller Start](START.md). Danach als Vorschlag interaktive Mock-Leistung/Kadenz (eigenes neues Issue), anschließend Softwareteil der MVP-Abnahme #14. Diese Folge ist noch kein Auftrag für weitere Implementierungen. #9/#23 Phase B und reale MVP-Abnahme bleiben offen.
+
+
+## Beauftragt: Usability #49
+Nutzerfreigabe zur Umsetzung des monochromen Entwurfs, präzisiert auf 1920×1080. Hauptmenü/gleich große Fenster/2×4-Metriken sowie separate Einstellungen, Historie und kontrollierte Speicher-/Endeaktionen. [ADR 0009](adr/0009-monochrome-shell.md), [Bedienung](USER_INTERFACE.md), [aktueller Start](START.md). Der Produktname bleibt vorläufig RouteRide. Nach dieser Iteration fachliche Abnahme; Hardware, Farbzuordnung und Umbenennung bleiben separat.

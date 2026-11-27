@@ -1,15 +1,19 @@
+import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Locator } from '@playwright/test'
 import path from 'node:path'
 
 async function metric(region: Locator, label: string) {
-  return region.locator('dl > div').filter({ hasText: label }).locator('dd').innerText()
+  return region.locator('dl > div').filter({
+    has: region.page().locator('dt', { hasText: new RegExp('^' + label + '$') }),
+  }).locator('dd').innerText()
 }
 async function prepare(page: import('@playwright/test').Page, file: string) {
   await page.goto('/')
+  await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/' + file))
   await page.getByRole('button', { name: 'GPX einlesen' }).click()
   const region = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
-  await region.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+  await prepareInWindow(page)
   await expect(region.getByRole('button', { name: 'Training starten' })).toBeEnabled()
   return region
 }
@@ -39,7 +43,7 @@ test('runs, pauses without progress, resumes and restores controls after reload'
   await expect.poll(async () => metric(region, 'Gefahrene Distanz')).not.toBe(distance)
   await page.reload()
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()
-  await region.getByRole('button', { name: 'Training beenden' }).click()
+  await stopTraining(page)
   await expect(region.getByText('Beendet', { exact: true })).toBeVisible()
 })
 
@@ -47,7 +51,7 @@ test('finishes exactly at the target without further progress', async ({ page, r
   const region = await prepare(page, 'synthetic-training-short.gpx')
   await region.getByRole('button', { name: 'Training starten' }).click()
   await expect(region.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible()
-  await expect(region.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+  await expect(region.getByRole('button', { name: 'Training starten' })).toBeDisabled()
   const final = await (await request.get('/api/v1/sessions/current')).json()
   expect(final.distance_m).toBe(final.length_m)
   expect(final.remaining_m).toBe(0)

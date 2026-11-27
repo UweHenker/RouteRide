@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from routeride.api.gpx_upload import reject
 from routeride.api.sessions import SessionSettingsResponse
-from routeride.domain.history import TERMINAL_HISTORY
+from routeride.domain.history import TERMINAL_HISTORY, HistoryNotFound
 
 router = APIRouter(prefix="/api/v1/history", tags=["Trainingshistorie"])
 
@@ -121,4 +121,31 @@ async def history_csv(request: Request, session_id: UUID) -> StreamingResponse:
         content(),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="routeride-{session_id}.csv"'},
+    )
+
+
+class CheckpointResponse(BaseModel):
+    session_id: str
+    sequence: int
+    persisted: bool
+    failed: bool
+
+
+@router.get("/{session_id}/checkpoint", response_model=CheckpointResponse)
+async def checkpoint_status(
+    request: Request, session_id: UUID, sequence: int = Query(ge=1, le=100_000)
+) -> CheckpointResponse:
+    service = request.app.state.history
+    try:
+        row = await service.call(service.repository.get, str(session_id))
+    except HistoryNotFound:
+        return CheckpointResponse(
+            session_id=str(session_id), sequence=sequence, persisted=False, failed=service.error
+        )
+    failed = row["status"] == "recording_error"
+    return CheckpointResponse(
+        session_id=str(session_id),
+        sequence=sequence,
+        persisted=row["last_sequence"] >= sequence and not failed,
+        failed=failed,
     )

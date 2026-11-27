@@ -54,18 +54,22 @@ def main(argv: list[str] | None = None) -> None:
     ):
         parser.error("Netzwerk-/Zertifikatsoptionen erfordern ausdrücklich --lan.")
     app = create_app(access_config=config, frontend_path=args.frontend)
-    uvicorn.run(
-        app,
-        host=args.host,
-        port=port,
-        workers=1,
-        proxy_headers=False,
-        access_log=False,
-        limit_concurrency=128,
-        timeout_graceful_shutdown=5,
-        ssl_certfile=str(args.certfile) if args.lan else None,
-        ssl_keyfile=str(args.keyfile) if args.lan else None,
+    server = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host=args.host,
+            port=port,
+            workers=1,
+            proxy_headers=False,
+            access_log=False,
+            limit_concurrency=128,
+            timeout_graceful_shutdown=5,
+            ssl_certfile=str(args.certfile) if args.lan else None,
+            ssl_keyfile=str(args.keyfile) if args.lan else None,
+        )
     )
+    app.state.shutdown_callback = lambda: setattr(server, "should_exit", True)
+    server.run()
 
 
 if __name__ == "__main__":

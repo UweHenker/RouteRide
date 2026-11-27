@@ -1,8 +1,10 @@
+import { tools } from './uiHelpers'
 import { expect, test } from '@playwright/test'
 
 test('visible mock demo connects, sets grade, stops, faults and reconnects', async ({ page, request }) => {
   await request.post('/api/v1/demo/actions', { data: { action: 'disconnect' } })
   await page.goto('/')
+  await tools(page)
   const demo = page.getByRole('region', { name: 'MockTrainer-Demo' })
   await expect(demo.getByRole('button', { name: 'Mock verbinden' })).toBeEnabled()
   await demo.getByRole('button', { name: 'Mock verbinden' }).click()

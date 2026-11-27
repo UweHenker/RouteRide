@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import type { GearConfiguration, GearSelection, TrainingSession } from '../api/sessions'
 import { useAccess } from '../features/accessContext'
 
-export default function GearControls({ session, busy, stale, onShift, onConfigure }: {
+export default function GearControls({ session, busy, stale, onShift, onConfigure, view = 'full' }: {
+  view?: 'full' | 'shift' | 'configuration'
   session: TrainingSession; busy: boolean; stale: boolean
   onShift: (selection: GearSelection) => void; onConfigure: (configuration: GearConfiguration) => void
 }) {
@@ -24,15 +25,16 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
     }
     setError(null); onConfigure({ ratios, start_gear: start })
   }
-  return <section className="gear-controls" aria-labelledby="gear-title">
-    <h3 id="gear-title">Virtuelle Gangwahl</h3>
-    <div className="gear-buttons">
+  return <section className={"gear-controls gear-" + view} aria-labelledby={view === 'configuration' ? 'gear-config-title' : 'gear-title'}>
+    <h3 id={view === 'configuration' ? 'gear-config-title' : 'gear-title'} className={view === 'shift' ? 'sr-only' : ''}>{view === 'configuration' ? 'Getriebeeinstellungen' : 'Virtuelle Gangwahl'}</h3>
+    {view !== 'configuration' && <div className="gear-buttons">
       <button aria-label="Einen Gang herunterschalten" disabled={!allowed || gear.number <= gear.min_gear}
         onClick={() => onShift({ direction: -1 })}>−</button>
       <output aria-label="Aktueller Gang" aria-live="polite">{stale ? 'Unbekannt' : `Gang ${gear.number} / ${gear.max_gear}`}</output>
       <button aria-label="Einen Gang hochschalten" disabled={!allowed || gear.number >= gear.max_gear}
         onClick={() => onShift({ direction: 1 })}>+</button>
-    </div>
+    </div>}
+    {view !== 'shift' && <>
     <p>Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</p>
     <p className="hint">{session.load.mode === 'mock_gear'
       ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
@@ -53,5 +55,6 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
       </form>
       {error && <p role="alert" className="error">{error}</p>}
     </details>
+    </>}
   </section>
 }

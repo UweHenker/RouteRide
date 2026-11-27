@@ -74,6 +74,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
     <section aria-labelledby="import-title" className="gpx-import">
       <p className="eyebrow">Deine Strecke</p>
       <h2 id="import-title">GPX-Datei einlesen</h2>
+      {trainingActive && <p>Die aktuelle Trainingsstrecke bleibt unverändert. Ein anderes Training kann erst nach Beenden vorbereitet werden.</p>}
       <p>Wähle eine GPX-1.1-Datei mit aufgezeichneten Tracks. Maximal 20 MiB.</p>
       <form onSubmit={event => { event.preventDefault(); void submit() }}>
         <label htmlFor="gpx-file">GPX-Datei auswählen</label>

@@ -27,7 +27,14 @@ beforeEach(() => {
   vi.mocked(trainingAction).mockReset().mockResolvedValue(runningSession)
 })
 
+async function openImport() {
+  fireEvent.click(screen.getByRole('button', { name: 'GPX-File importieren und einlesen' }))
+}
+async function openSettings() {
+  fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
+}
 async function prepare() {
+  await openImport()
   const button = screen.getByRole('button', { name: 'Mock-Training vorbereiten' })
   await waitFor(() => expect(button).toBeEnabled())
   fireEvent.click(button)
@@ -41,6 +48,8 @@ describe('training controls', () => {
       gear: { ...readySession.gear, load_strategy: 'mock_gear' },
       load: { ...readySession.load, mode: 'mock_gear' } })
     render(<Panel candidate={null} />)
+    await screen.findByText('Bereit', { exact: true })
+    await openSettings()
     fireEvent.change(await screen.findByLabelText('Lastmodus dieser Einheit'), { target: { value: 'mock_gear' } })
     await waitFor(() => expect(screen.getByLabelText('Lastmodus dieser Einheit')).toHaveValue('mock_gear'))
     expect(configureLoadMode).toHaveBeenCalledWith(readySession.id, 'mock_gear', expect.any(AbortSignal))
@@ -72,14 +81,14 @@ describe('training controls', () => {
     await prepare()
     expect(prepareTraining).toHaveBeenCalledWith(candidate.file, 0, 0, expect.any(AbortSignal))
     expect(screen.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeDisabled()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Training starten' }))
     expect(await screen.findByText('Training läuft', { exact: true })).toBeInTheDocument()
     expect(trainingAction).toHaveBeenCalledWith('training-1', 'start', expect.any(AbortSignal))
     expect(screen.getByText('0,010 km')).toBeInTheDocument()
     expect(screen.getByText('0,090 km')).toBeInTheDocument()
     expect(screen.getByText('00:00:03')).toBeInTheDocument()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '10')
+    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(8)
   })
 
   it('restores an active session without uploading its file again', async () => {
@@ -103,7 +112,7 @@ describe('training controls', () => {
       reason: 'connection_lost', telemetry_ready: false, stop_confirmed: false })
     render(<Panel candidate={candidate} />)
     await screen.findByText('Fehler', { exact: true })
-    expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
     expect(screen.getByText('Stop wurde nicht bestätigt.')).toBeInTheDocument()
     expect(trainingAction).not.toHaveBeenCalled()
   })
@@ -112,10 +121,12 @@ describe('training controls', () => {
     const data = structuredClone(profile)
     data.segments[0].points[0].elevation_m = null
     const { unmount } = render(<Panel candidate={{ ...candidate, profile: data }} />)
+    await openImport()
     expect(screen.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeDisabled()
     unmount()
     vi.mocked(prepareTraining).mockRejectedValueOnce(new Error('Upload fehlgeschlagen.'))
     render(<Panel candidate={candidate} />)
+    await openImport()
     const button = screen.getByRole('button', { name: 'Mock-Training vorbereiten' })
     await waitFor(() => expect(button).toBeEnabled())
     fireEvent.click(button)
@@ -140,6 +151,7 @@ describe('training controls', () => {
   it('aborts pending preparation and prevents duplicate requests on unmount', async () => {
     vi.mocked(prepareTraining).mockImplementation(() => new Promise(() => {}))
     const { unmount } = render(<Panel candidate={candidate} />)
+    await openImport()
     const button = screen.getByRole('button', { name: 'Mock-Training vorbereiten' })
     await waitFor(() => expect(button).toBeEnabled())
     fireEvent.click(button)
@@ -154,11 +166,12 @@ describe('training controls', () => {
     vi.mocked(currentSession).mockResolvedValue({ ...runningSession, power_w: 0, cadence_rpm: null })
     const { container } = render(<Panel candidate={null} />)
     await screen.findByText('Training läuft', { exact: true })
+    await openSettings()
     const value = (label: string) => [...container.querySelectorAll('dl > div')]
       .find(el => el.querySelector('dt')?.textContent === label)?.querySelector('dd')?.textContent
     expect(value('Leistung')).toBe('0,0 W')
     expect(value('Trittfrequenz')).toBe('Unbekannt')
-    expect(value('Virtuelle Geschwindigkeit')).toBe('14,4 km/h')
+    expect(value('Geschwindigkeit')).toBe('14,4 km/h')
     expect(value('Trainer-Geschwindigkeit')).toBe('18,0 km/h')
   })
 
@@ -170,7 +183,7 @@ describe('training controls', () => {
     expect(screen.getByText('Daten nicht aktuell')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Training beenden' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
     expect(screen.getAllByText('Unbekannt').length).toBeGreaterThan(4)
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](pausedSession) })
@@ -195,6 +208,7 @@ describe('training controls', () => {
       render(<Panel candidate={null} />)
       await act(async () => { await Promise.resolve() })
       expect(screen.getByRole('button', { name: 'Training starten' })).toBeEnabled()
+      await openSettings()
       await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
       expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
       expect(screen.getByText(/6,0 s \(veraltet\)/)).toBeInTheDocument()

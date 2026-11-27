@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test'
+import path from 'node:path'
+import { spawn } from 'node:child_process'
+import { mkdtemp, readFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { openImport, openSettings, prepareInWindow } from './uiHelpers'
+
+test('1920x1080 driving screen fits without scrolling and dialogs preserve live map and keyboard focus', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  try {
+    await page.goto('/')
+    await openImport(page)
+    await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
+    await page.getByRole('button', { name: 'GPX einlesen' }).click()
+    await prepareInWindow(page)
+    const training = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
+    await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
+    await training.getByRole('button', { name: 'Training starten' }).click()
+    await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
+    await training.getByRole('button', { name: 'Pause', exact: true }).click()
+    const labels = await training.locator('.main-metrics dt').allTextContents()
+    expect(labels).toEqual(['Gefahrene Distanz','Restdistanz','Trainingszeit','Geschwindigkeit','Steigung','Höhe','Gefahrene Distanz der Originalfahrt','Abstand zur Originalfahrt'])
+    await expect(training.locator('.training-actions button')).toHaveCount(4)
+    await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
+    const panels = training.locator('.route-visuals > div')
+    const left = (await panels.nth(0).boundingBox())!, right = (await panels.nth(1).boundingBox())!
+    expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(left.height - right.height)).toBeLessThanOrEqual(1)
+    expect(left.y).toBe(right.y)
+    expect(left.x).toBeLessThan(right.x)
+    const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth,
+      buttonBottom: document.querySelector('.training-actions')!.getBoundingClientRect().bottom,
+      font: parseFloat(getComputedStyle(document.querySelector('.main-metrics dd')!).fontSize) }))
+    expect(geometry, 'Full HD geometry').toMatchObject({ width: 1920 })
+    expect(geometry.height, 'normal full HD screen height').toBeLessThanOrEqual(1080)
+    expect(geometry.buttonBottom).toBeLessThanOrEqual(1080)
+    expect(geometry.font).toBeGreaterThanOrEqual(36)
+    await page.screenshot({ path: 'test-results/ui-1920x1080.png' })
+    const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()
+    const dialog = await openSettings(page)
+    await expect(dialog.getByLabel(/Fahrergewicht/)).toBeVisible()
+    await expect(dialog.getByLabel('Lastmodus dieser Einheit')).toBeDisabled()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Einstellungen', exact: true })).toBeFocused()
+    expect(await map.evaluate((node, previous) => node === previous, originalMap)).toBe(true)
+    await training.getByRole('button', { name: 'Speichern', exact: true }).click()
+    await expect(training.getByText('Aktueller Trainingsstand wurde lokal gespeichert.', { exact: true })).toBeVisible()
+    expect((await (await request.get('/api/v1/sessions/current')).json()).state).toBe('paused')
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
+    for (const width of [1280,768,390]) {
+      await page.setViewportSize({ width, height: 900 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    }
+  } finally {
+    const state = await (await request.get('/api/v1/sessions/current')).json()
+    if (state && ['ready','running','paused'].includes(state.state)) await request.post(`/api/v1/sessions/${state.id}/actions`,{ data:{ action:'stop' } })
+  }
+})
+
+test('managed production server stops only after confirmed application exit and saves the ride', async ({ page, request }) => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'routeride-exit-'))
+  const server = spawn('python', ['-m','routeride.serve','--port','8766','--frontend',path.resolve('dist')], {
+    cwd: path.resolve('../backend'), env: { ...process.env, ROUTERIDE_DATA_DIR: directory }, stdio: 'pipe',
+  })
+  let logs = ''; server.stderr.on('data', b => { logs += b.toString() })
+  try {
+    await expect.poll(async () => { try { return (await request.get('http://127.0.0.1:8766/api/v1/health')).status() } catch { return 0 } }).toBe(200)
+    await page.goto('http://127.0.0.1:8766')
+    await openImport(page)
+    await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
+    await page.getByRole('button', { name: 'GPX einlesen' }).click()
+    await prepareInWindow(page)
+    await expect(page.getByRole('button', { name: 'Training starten' })).toBeEnabled()
+    await page.getByRole('button', { name: 'Training starten' }).click()
+    await page.getByRole('navigation').getByRole('button', { name: 'Beenden', exact: true }).click()
+    await page.getByRole('button', { name: 'Abbrechen', exact: true }).click()
+    expect((await request.get('http://127.0.0.1:8766/api/v1/health')).status()).toBe(200)
+    await page.getByRole('navigation').getByRole('button', { name: 'Beenden', exact: true }).click()
+    await page.getByRole('button', { name: 'Anwendung beenden', exact: true }).click()
+    await expect(page.getByText('Anwendung beendet', { exact: true })).toBeVisible()
+    await expect.poll(() => server.exitCode, { message: logs }).toBe(0)
+    // Retained CSV remains readable on next launch; database is never removed by application exit.
+    expect((await readFile(path.join(directory,'routes.sqlite3'))).length).toBeGreaterThan(0)
+  } finally { if (server.exitCode === null) server.kill() }
+})

@@ -1,14 +1,17 @@
+import { openImport } from './uiHelpers'
 import { expect, test, type Page } from '@playwright/test'
 import path from 'node:path'
 
-async function importMap(page: Page) {
-  await page.getByLabel('GPX-Datei auswählen').setInputFiles(
+async function importMap(page: Page, selectFile = true) {
+  const dialog = page.getByRole('dialog', { name: 'GPX-File importieren und einlesen', exact: true })
+  if (selectFile) await dialog.getByLabel('GPX-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-map.gpx'))
-  await page.getByRole('button', { name: 'GPX einlesen' }).click()
+  await dialog.getByRole('button', { name: 'GPX einlesen', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Synthetische Kartenstrecke' })).toBeVisible()
 }
 
 test('map and profile share a point, preserve segments and load street tiles only on request', async ({ page }) => {
+  test.setTimeout(60_000) // Includes three viewport changes, screenshots and a second import.
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   let tileRequests = 0
@@ -19,6 +22,7 @@ test('map and profile share a point, preserve segments and load street tiles onl
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOc8AAAAASUVORK5CYII=', 'base64') })
   })
   await page.goto('/')
+  await openImport(page)
   await importMap(page)
   const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
   await expect(map.locator('.route-map-line')).toHaveCount(2)
@@ -47,7 +51,7 @@ test('map and profile share a point, preserve segments and load street tiles onl
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   }
   await page.screenshot({ path: 'test-results/route-map-mobile.png', fullPage: true })
-  await importMap(page)
+  await importMap(page, false)
   await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toBeVisible()
   await expect(map.locator('img.leaflet-tile')).toHaveCount(0)
   expect(errors).toEqual([])
@@ -56,6 +60,7 @@ test('map and profile share a point, preserve segments and load street tiles onl
 test('failed street tiles leave the offline geometry and elevation profile available', async ({ page }) => {
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   await page.goto('/')
+  await openImport(page)
   await importMap(page)
   const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
   await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()

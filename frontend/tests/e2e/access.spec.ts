@@ -1,3 +1,4 @@
+import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Page } from '@playwright/test'
 import path from 'node:path'
 
@@ -24,7 +25,10 @@ test('two authenticated browsers share live state, only one may control, ownersh
     await a.getByRole('button', { name: 'Steuerung übernehmen' }).click()
     await expect(a.getByText('Du steuerst das Training.', { exact: true })).toBeVisible()
     await login(b)
+    await openImport(b)
     await expect(b.getByLabel('GPX-Datei auswählen')).toBeDisabled()
+    await b.getByRole('button', { name: 'GPX-File importieren und einlesen schließen', exact: true }).click()
+    await openImport(a)
     await expect(b.getByRole('button', { name: 'Steuerung übernehmen' })).toBeDisabled()
     const status = await (await second.request.get(origin + '/api/v1/access')).json()
     expect((await second.request.post(origin + '/api/v1/demo/actions', {
@@ -34,11 +38,15 @@ test('two authenticated browsers share live state, only one may control, ownersh
     await a.getByRole('button', { name: 'GPX einlesen' }).click()
     const trainingA = a.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
     const trainingB = b.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
-    await trainingA.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+    await prepareInWindow(a)
     await expect(trainingA.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-    await trainingA.getByLabel('Lastmodus dieser Einheit').selectOption('mock_gear')
-    await expect(trainingB.getByLabel('Lastmodus dieser Einheit')).toHaveValue('mock_gear')
-    await expect(trainingB.getByLabel('Lastmodus dieser Einheit')).toBeDisabled()
+    await openSettings(a)
+    await a.getByRole('dialog').getByLabel('Lastmodus dieser Einheit').selectOption('mock_gear')
+    await closeSettings(a)
+    await openSettings(b)
+    await expect(b.getByRole('dialog').getByLabel('Lastmodus dieser Einheit')).toHaveValue('mock_gear')
+    await expect(b.getByRole('dialog').getByLabel('Lastmodus dieser Einheit')).toBeDisabled()
+    await closeSettings(b)
     await trainingA.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
     await expect(trainingB.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
     await expect(trainingB.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
@@ -58,7 +66,7 @@ test('two authenticated browsers share live state, only one may control, ownersh
     await b.getByRole('button', { name: 'Steuerung übernehmen' }).click()
     await expect(trainingB.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
     await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
-    await trainingB.getByRole('button', { name: 'Training beenden' }).click()
+    await stopTraining(b)
     await expect.poll(async () => (await (await first.request.get(origin + '/api/v1/history/' + current.id)).json()).session?.status).toBe('stopped')
     expect((await first.request.get(origin + '/api/v1/history/' + current.id + '/csv')).status()).toBe(200)
     await b.getByRole('button', { name: 'Abmelden' }).click()

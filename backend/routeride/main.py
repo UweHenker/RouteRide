@@ -1,7 +1,7 @@
 """ASGI entry point; startup never connects a trainer."""
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from routeride.api.access import router as access_router
 from routeride.api.access_guard import AccessGuard
+from routeride.api.application import router as application_router
 from routeride.api.demo import router as demo_router
 from routeride.api.health import router
 from routeride.api.history import router as history_router
@@ -67,8 +68,10 @@ def create_app(
     library_path: Path | None = None,
     access_config: AccessConfig | None = None,
     frontend_path: Path | None = None,
+    shutdown_callback: Callable[[], None] | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
+    app.state.shutdown_callback = shutdown_callback
     app.state.training_override = training_manager
     app.state.library_path = library_path
     app.state.access = AccessManager(access_config or AccessConfig())
@@ -162,6 +165,7 @@ def create_app(
     app.include_router(history_router)
     app.include_router(settings_router)
     app.include_router(access_router)
+    app.include_router(application_router)
     app.include_router(demo_router)
     app.include_router(routes_router)
     app.include_router(physics_router)

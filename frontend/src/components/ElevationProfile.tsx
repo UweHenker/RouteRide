@@ -28,7 +28,7 @@ export default function ElevationProfile({ profile, position, comparison, live =
       <title id={`${id}-title`}>{live ? 'Live-Höhenprofil des Trainingsabschnitts' : 'Höhenprofil der importierten Strecke'}</title>
       <desc id={`${id}-desc`}>Distanz in Kilometern, Höhe in Metern. Segmentgrenzen und fehlende
         Höhen werden nicht verbunden. Glättungsfenster: {profile.smoothing_window_m} Meter.
-        {live && ' Gold markiert die Trainingsposition, Blau die Originalfahrt bei gleicher Trainingszeit.'}</desc>
+        {live && ' Kreis markiert Training, Raute die Originalfahrt bei gleicher Trainingszeit.'}</desc>
       <path d="M65,30 V215 H755" className="profile-axis" />
       <text x="5" y="40">{high} m</text><text x="5" y="215">{low} m</text>
       <text x="65" y="245">0 km</text>
@@ -41,8 +41,9 @@ export default function ElevationProfile({ profile, position, comparison, live =
       {position && position.elevation_m !== null && <circle
         cx={x(position.distance_m)} cy={y(position.elevation_m)} r={live ? 8 : 5}
         className={live ? 'profile-marker live-profile-marker' : 'profile-marker'} />}
-      {comparison && comparison.elevation_m !== null && <circle
-        cx={x(comparison.distance_m)} cy={y(comparison.elevation_m)} r="4"
+      {comparison && comparison.elevation_m !== null && <rect
+        x={x(comparison.distance_m) - 5} y={y(comparison.elevation_m) - 5} width="10" height="10"
+        transform={`rotate(45 ${x(comparison.distance_m)} ${y(comparison.elevation_m)})`}
         className="original-profile-marker" />}
     </svg>
     <figcaption>Höhenprofil und Steigung über {profile.smoothing_window_m} m geglättet.

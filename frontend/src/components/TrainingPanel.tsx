@@ -1,27 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox, configureLoadMode,
-  type TrainingAction, type LoadMode, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
-
-import useLiveSession from '../features/useLiveSession'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type useLiveSession from '../features/useLiveSession'
+import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
+import { exitApplication, saveTraining } from '../api/application'
 import TrainingProfile from './TrainingProfile'
+import RouteMap from './RouteMap'
+import ElevationProfile from './ElevationProfile'
 import GearControls from './GearControls'
 import SessionSettings from './SessionSettings'
+import TrainingSettings from './TrainingSettings'
 import LoadControls from './LoadControls'
-import { LIVE_TIMEOUT_MS } from '../api/live'
-import { useAccess } from '../features/accessContext'
+import WindowDialog from './WindowDialog'
+import TrainingHistory from './TrainingHistory'
+import PhysicsPreview from './PhysicsPreview'
+import MockDemo from './MockDemo'
 
-export type TrainingCandidate = { profile: RouteProfileData } & (
-  { file: File; routeId?: never } | { routeId: string; file?: never }
-)
+export type { TrainingCandidate } from '../features/useTrainingController'
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
   running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 const messages: Record<string, string> = {
-  ready: 'MockTrainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
-  running: 'Training läuft mit simulierten Leistungswerten.',
-  paused: 'Training pausiert. Fortschritt bleibt stehen; Fortsetzen startet aus dem Stillstand.',
-  stopped: 'Training wurde beendet.',
   completed: 'Streckenziel erreicht.',
+  stopped: 'Training wurde beendet.',
+  ready: 'MockTrainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
   missing_power: 'Leistungswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
   missing_cadence: 'Kadenz fehlt. Mocklast-Training pausiert; keine automatische Wiederaufnahme.',
   missing_grade: 'Steigung unbekannt. Training pausiert.',
@@ -35,160 +34,152 @@ const messages: Record<string, string> = {
   disconnect_failed: 'Trennen wurde nicht bestätigt. Training im Fehlerzustand.',
   action_cancelled: 'Trainingsaktion abgebrochen. Training wurde angehalten.',
 }
-const format = (value: number) => value.toLocaleString('de-DE', {
-  minimumFractionDigits: 1, maximumFractionDigits: 1,
-})
-const kilometres = (metres: number) => (metres / 1000).toLocaleString('de-DE', {
-  minimumFractionDigits: 3, maximumFractionDigits: 3,
-}) + ' km'
-const duration = (seconds: number) => {
-  const whole = Math.floor(seconds)
-  return [Math.floor(whole / 3600), Math.floor(whole % 3600 / 60), whole % 60]
-    .map(value => String(value).padStart(2, '0')).join(':')
-}
+const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const kilometres = (m: number) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' km'
+const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
-export default function TrainingPanel({ candidate, feed }: {
-  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>
+export default function TrainingPanel({ candidate, feed, importContent }: {
+  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
 }) {
-  const { canControl } = useAccess()
-  const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
-  const [now, setNow] = useState(() => performance.now())
-  const [selected, setSelected] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const commanding = useRef(false)
-  const mutation = useRef<AbortController | null>(null)
-  const mounted = useRef(false)
-
-  useEffect(() => {
-    mounted.current = true
-    const timer = setInterval(() => setNow(performance.now()), 500)
-    return () => {
-      mounted.current = false; mutation.current?.abort(); clearInterval(timer)
-    }
-  }, [])
-
-  const localAge = receivedAt === null ? 0 : Math.max(0, now - receivedAt) / 1000
-  const dataStale = feedStale || (receivedAt !== null && localAge * 1000 > LIVE_TIMEOUT_MS)
-  const sampleAge = session?.sample_age_s === null || session?.sample_age_s === undefined
-    ? null : session.sample_age_s + localAge
-  const fresh = !dataStale && sampleAge !== null && session
-    && sampleAge <= session.sample_timeout_s
-  const metric = (value: number | null, unit: string, sensor = false) =>
-    dataStale || (sensor && !fresh) || value === null ? 'Unbekannt' : format(value) + ' ' + unit
-
-  const options = candidate?.profile.segments.map(segment => ({
-    segment, key: segment.track_index + ':' + segment.segment_index,
-    trainable: segment.distance_m > 0 && segment.points.length >= 2
-      && segment.points.every((p, i) => p.elevation_m !== null && p.grade_pct !== null
-        && Math.abs(p.grade_pct) <= 100 && (i === 0 || !p.break_before)),
-  })) ?? []
-  const chosen = options.find(o => o.key === selected) ?? options.find(o => o.trainable)
-  const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
-
-  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode) {
-    if (!canControl || commanding.current) return
-    const preparing = !action && !gear && !configuration && !mode
-    if (preparing && (!candidate || !chosen?.trainable)) return
-    if (!preparing && !session) return
-    commanding.current = true; pauseFeed()
-    const controller = new AbortController()
-    mutation.current = controller
-    setBusy(true); setError(null)
+  const c = useTrainingController(candidate, feed)
+  const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
+  const [window, setWindow] = useState<'import' | 'settings' | 'stop' | 'exit' | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [exiting, setExiting] = useState(false)
+  const [ended, setEnded] = useState<boolean | null>(null)
+  const [notice, setNotice] = useState<{ id: string; text: string } | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const saveRequest = useRef<AbortController | null>(null)
+  const exitRequest = useRef<AbortController | null>(null)
+  const currentId = useRef(session?.id)
+  useEffect(() => { currentId.current = session?.id }, [session?.id])
+  useEffect(() => () => { saveRequest.current?.abort(); exitRequest.current?.abort() }, [])
+  async function save() {
+    if (!session || !canControl || saveRequest.current) return
+    const id = session.id, controller = new AbortController()
+    saveRequest.current = controller; setSaving(true); setNotice(null); setFailure(null)
     try {
-      let state: TrainingSession
-      if (mode && session) state = await configureLoadMode(session.id, mode, controller.signal)
-      else if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
-      else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
-      else if (action && session) state = await trainingAction(session.id, action, controller.signal)
-      else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
-        chosen!.segment.segment_index, controller.signal)
-      else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
-        chosen!.segment.segment_index, controller.signal)
-      if (mounted.current) publish(state)
-    } catch (failure) {
-      if (mounted.current) setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
-    } finally {
-      commanding.current = false
-      if (mutation.current === controller) mutation.current = null
-      if (mounted.current) { setBusy(false); resumeFeed() }
-    }
+      await saveTraining(id, controller.signal)
+      if (!controller.signal.aborted && currentId.current === id) setNotice({ id, text: 'Aktueller Trainingsstand wurde lokal gespeichert.' })
+    } catch (e) { if (!controller.signal.aborted && currentId.current === id) setFailure(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.') }
+    finally { if (!controller.signal.aborted) setSaving(false); if (saveRequest.current === controller) saveRequest.current = null }
   }
-
-  return <section aria-labelledby="training-title" className="training-panel">
-    <div className="demo-heading">
-      <div><p className="eyebrow">Ohne Hardware</p><h2 id="training-title">GPX-Training mit MockTrainer</h2></div>
-      <span className="badge" aria-live="polite">{dataStale ? 'Daten nicht aktuell'
-        : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span>
-    </div>
-    <p>Fahre einen ausgewählten GPX-Abschnitt mit simulierten 150 Watt ab.
-      Jedes Segment wird einzeln gefahren; es werden keine Lücken verbunden.</p>
-    {!candidate && <p>Bitte oben eine GPX-Datei einlesen oder eine Strecke aus der Bibliothek wählen.</p>}
-    {candidate && <div className="training-prepare">
-      <label htmlFor="training-segment">Trainingsabschnitt</label>
-      <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active}
-        onChange={event => { setSelected(event.target.value); setError(null) }}>
-        {options.map(option => <option key={option.key} value={option.key} disabled={!option.trainable}>
-          Track {option.segment.track_index + 1}, Segment {option.segment.segment_index + 1}
-          {' · ' + format(option.segment.distance_m) + ' m'}
-          {!option.trainable ? ' · Profil nicht vollständig auswertbar' : ''}
-        </option>)}
-      </select>
-      <button disabled={!canControl || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
-        onClick={() => { void command() }}>Mock-Training vorbereiten</button>
-      {!chosen?.trainable && <p className="hint">Für dieses Training werden positive Segmentlänge
-        und vollständige Höhen benötigt.</p>}
-    </div>}
-    {dataStale && <p role="alert" className="error">Trainingszustand nicht erreichbar.
-      Anzeigen sind nicht aktuell. Die Verbindung wird erneut geprüft. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
-    {error && <p role="alert" className="error">{error}</p>}
-    {session && <>
-      <p className="training-route">Aktive Strecke: <strong>{session.route_name}</strong>
-        {' · Track ' + (session.track_index + 1) + ', Segment ' + (session.segment_index + 1)}</p>
-      {!dataStale && <progress aria-label="Streckenfortschritt" value={session.distance_m} max={session.length_m} />}
-      <p aria-live="polite">{messages[session.reason] ?? labels[session.state]}</p>
-      {session.stop_confirmed === false && <p className="error">Stop wurde nicht bestätigt.</p>}
-      <div className="actions">
-        <button disabled={!canControl || busy || dataStale || session.state !== 'ready' || (!session.telemetry_ready || !fresh)}
-          onClick={() => { void command('start') }}>Training starten</button>
-        <button className="secondary" disabled={!canControl || busy || session.state !== 'running'}
-          onClick={() => { void command('pause') }}>Pause</button>
-        <button disabled={!canControl || busy || dataStale || session.state !== 'paused' || (!session.telemetry_ready || !fresh)}
-          onClick={() => { void command('resume') }}>Fortsetzen</button>
-        <button className="secondary" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => { void command('stop') }}>Training beenden</button>
-        <button className="danger" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
-      </div>
-      {session.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
-      <p>Historie: {{ disabled: 'Nicht eingerichtet', not_started: 'Beginnt beim Trainingsstart', recording: 'Aufzeichnung läuft', saved: 'Gespeichert', error: 'Speicherfehler' }[session.recording_status]}.</p>
-      <SessionSettings settings={session.settings} />
-      <LoadControls session={session} busy={busy} stale={dataStale}
-        onMode={mode => { void command(undefined, undefined, undefined, mode) }} />
-      <GearControls key={session.id} session={session} busy={busy} stale={dataStale}
-        onShift={selection => { void command(undefined, selection) }}
-        onConfigure={config => { void command(undefined, undefined, config) }} />
-      <TrainingProfile session={session} stale={dataStale} />
-      <dl className="training-metrics">
-        <div><dt>Gefahrene Distanz</dt><dd>{dataStale ? 'Unbekannt' : kilometres(session.distance_m)}</dd></div>
-        <div><dt>Restdistanz</dt><dd>{dataStale ? 'Unbekannt' : kilometres(session.remaining_m)}</dd></div>
-        <div><dt>Trainingszeit</dt><dd>{dataStale ? 'Unbekannt' : duration(session.elapsed_s)}</dd></div>
-        <div><dt>Virtuelle Geschwindigkeit</dt><dd>{metric(session.speed_mps * 3.6, 'km/h')}</dd></div>
-        <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div>
-        <div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>
-        <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null
-          ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
-        <div><dt>Streckensteigung</dt><dd>{metric(session.grade_pct, '%')}</dd></div>
-        <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
-        <div><dt>Aktuelle Höhe</dt><dd>{metric(session.elevation_m, 'm')}</dd></div>
-        <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s'}
-          {sampleAge !== null && !fresh ? ' (veraltet)' : ''}</dd></div>
+  async function quit() {
+    if (!canControl || busy || exitRequest.current || session === undefined || dataStale) return
+    const controller = new AbortController()
+    exitRequest.current = controller; setExiting(true); setFailure(null); feed.pauseFeed()
+    try {
+      const stoppedServer = await exitApplication(session?.id ?? null, controller.signal)
+      if (!controller.signal.aborted) { setEnded(stoppedServer); setWindow(null) }
+    } catch (e) {
+      if (!controller.signal.aborted) { setFailure(e instanceof Error ? e.message : 'Beenden fehlgeschlagen.'); feed.resumeFeed() }
+    } finally { if (!controller.signal.aborted) setExiting(false); if (exitRequest.current === controller) exitRequest.current = null }
+  }
+  if (ended !== null) return <section className="ended-screen"><h1>RouteRide</h1><h2>Anwendung beendet</h2>
+    <p>Die laufende Fahrt wurde kontrolliert beendet und die Aufzeichnung gesichert. Du kannst dieses Browserfenster schließen.</p>
+    {!ended && <p>Der separat gestartete Entwicklungsserver läuft noch. Beende ihn im Terminal mit Ctrl+C.</p>}</section>
+  const unavailable = dataStale || !session
+  const metric = (v: number | null | undefined, unit: string, sensor = false) =>
+    unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
+  const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
+  const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
+  const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v)
+  const savedNotice = notice && session && notice.id === session.id ? notice.text : null
+  return <>
+    <header className="app-header"><h1>RouteRide</h1>
+      <nav aria-label="Hauptmenü">
+        <button onClick={() => setWindow('import')} disabled={exiting}>GPX-File importieren und einlesen</button>
+        <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
+        <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
+      </nav>
+    </header>
+    <section aria-labelledby="training-title" className="training-panel">
+      <h2 id="training-title" className="sr-only">GPX-Training mit MockTrainer</h2>
+      <div className="training-heading"><strong>{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
+        <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
+      {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
+      {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
+      {session?.stop_confirmed === false && <p role="alert">Stop wurde nicht bestätigt.</p>}
+      {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
+      {session ? <TrainingProfile session={session} stale={dataStale} /> : candidate ?
+        <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} /></div></div> :
+        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
+      <dl className="training-metrics main-metrics">
+        <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
+        <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
+        <div><dt>Trainingszeit</dt><dd>{unavailable ? 'Unbekannt' : duration(session.elapsed_s)}</dd></div>
+        <div><dt>Geschwindigkeit</dt><dd>{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</dd></div>
+        <div><dt>Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
+        <div><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
+        <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
+        <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta))}
+          {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
       </dl>
-      <p className="hint">Virtuelle Geschwindigkeit berechnet den Streckenfortschritt.
-        Trainer-Geschwindigkeit ist ein eigener simulierter Sensorwert.</p>
-    </>}
-    <p className="hint">Nur MockTrainer, keine reale Hardware. Die verwendeten Einstellungen sind je Trainingseinheit fest.
-      Training läuft im Backend auch bei geschlossenem Browser weiter. Die aktive Einheit
-      wird beim Serverneustart beendet. Gestartete Fahrten bleiben in der Historie erhalten.</p>
-  </section>
+      <div className="training-actions" aria-label="Training steuern">
+        <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'}
+          disabled={!canControl || busy || exiting || dataStale || !session || !['ready', 'paused'].includes(session.state) || !session.telemetry_ready || !fresh}
+          onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><polygon points="6,3 21,12 6,21" fill="currentColor" /></svg>
+        </button>
+        <button aria-label="Pause" title="Pause" disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="5" y="3" width="5" height="18" fill="currentColor" /><rect x="14" y="3" width="5" height="18" fill="currentColor" /></svg>
+        </button>
+        <button aria-label="Training beenden" title="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => setWindow('stop')}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" fill="currentColor" /></svg>
+        </button>
+        <button aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
+          disabled={!canControl || saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
+          onClick={() => { void save() }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
+        </button>
+      </div>
+      {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
+        onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
+      <div className="training-caption"><span>Nur MockTrainer · keine reale Hardware</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+    </section>
+    {window === 'import' && <WindowDialog title="GPX-File importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
+      {importContent}
+      {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}
+      {candidate && <section className="training-prepare"><h3>Training vorbereiten</h3><label htmlFor="training-segment">Trainingsabschnitt</label>
+        <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active} onChange={e => c.setSelected(e.target.value)}>
+          {options.map(o => <option key={o.key} value={o.key} disabled={!o.trainable}>Track {o.segment.track_index + 1}, Segment {o.segment.segment_index + 1} · {kilometres(o.segment.distance_m)}{!o.trainable ? ' · Profil nicht vollständig auswertbar' : ''}</option>)}
+        </select>
+        <button disabled={!canControl || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
+          onClick={() => { void command().then(s => { if (s?.state === 'ready') setWindow(null) }) }}>Mock-Training vorbereiten</button>
+        {c.error && <p role="alert">{c.error}</p>}
+        {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
+      </section>}
+    </WindowDialog>}
+    {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting}>
+      <TrainingSettings />
+      {session && <>
+        <SessionSettings settings={session.settings} />
+        <LoadControls session={session} busy={busy} stale={dataStale} onMode={v => { void command(undefined, undefined, undefined, v) }} />
+        <GearControls view="configuration" key={session.id} session={session} busy={busy} stale={dataStale} onShift={() => {}} onConfigure={v => { void command(undefined, undefined, v) }} />
+        <section aria-label="Technische Trainingsanzeigen"><h3>Technische Trainingsanzeigen</h3><dl className="training-metrics">
+          <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div><div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>
+          <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
+          <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
+          <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s' + (!fresh ? ' (veraltet)' : '')}</dd></div>
+        </dl><p>Historie: {session.recording_status === 'saved' ? 'Gespeichert' : session.recording_status === 'not_started' ? 'Beginnt beim Trainingsstart' : session.recording_status === 'error' ? 'Speicherfehler' : 'Aufzeichnung läuft'}.</p></section>
+      </>}
+      {c.error && <p role="alert">{c.error}</p>}
+      <details><summary>Trainingshistorie und CSV</summary><TrainingHistory revision={session ? `${session.id}:${session.state}` : ''} /></details>
+      <details><summary>Testwerkzeuge ohne Hardware</summary><fieldset className="control-fieldset" disabled={!canControl || exiting}>
+        <legend>Mock-Rechenbeispiele</legend><PhysicsPreview /><MockDemo />
+        <button disabled={busy || !session || !['ready', 'running', 'paused'].includes(session.state)} onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
+      </fieldset></details>
+    </WindowDialog>}
+    {(window === 'stop' || window === 'exit') && <WindowDialog title={window === 'exit' ? 'Anwendung beenden?' : 'Training beenden?'} onClose={() => setWindow(null)} busy={busy || exiting}>
+      <p>{window === 'exit' ? 'Die laufende Fahrt wird kontrolliert beendet und die Aufzeichnung gesichert. Dies betrifft alle verbundenen Browser.' : 'Die bisherige Fahrt bleibt lokal erhalten. Das Training wird beendet.'}</p>
+      {failure && <p role="alert">{failure}</p>}
+      {c.error && <p role="alert">{c.error}</p>}
+      <div className="actions"><button disabled={busy || exiting} onClick={() => setWindow(null)}>Abbrechen</button>
+        <button disabled={!canControl || busy || exiting} onClick={() => {
+          if (window === 'exit') void quit()
+          else void command('stop').then(s => { if (s && s.state === 'finished') setWindow(null) })
+        }}>{window === 'exit' ? 'Anwendung beenden' : 'Training endgültig beenden'}</button></div>
+    </WindowDialog>}
+  </>
 }
