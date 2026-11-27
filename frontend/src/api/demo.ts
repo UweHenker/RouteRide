@@ -1,3 +1,4 @@
+import { apiFetch } from './request'
 export interface DemoState {
   state: 'disconnected' | 'connected' | 'fault'
   power_w: number | null
@@ -14,7 +15,7 @@ export type DemoAction = 'connect' | 'disconnect' | 'simulation' | 'stop' | 'fau
 export async function demoRequest(
   signal: AbortSignal, action?: DemoAction, grade_pct?: number,
 ): Promise<DemoState> {
-  const response = await fetch(action ? '/api/v1/demo/actions' : '/api/v1/demo', {
+  const response = await apiFetch(action ? '/api/v1/demo/actions' : '/api/v1/demo', {
     signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     ...(action ? {
       method: 'POST',

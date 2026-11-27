@@ -15,6 +15,8 @@ RR-09 ergänzt das [Live-Dashboard](docs/LIVE_DASHBOARD.md): laufende Position i
 
 RR-LIVE-MAP ergänzt [gemeinsame Trainingskarte und Höhenprofil](docs/LIVE_ROUTE_COMPARISON.md): Gold zeigt das aktuelle Training, Blau die Originalfahrt anhand ihrer GPX-Zeitstempel bei gleicher aktiver Trainingszeit. Bei fehlenden/ungeeigneten Zeiten gibt es einen Hinweis statt eines erfundenen Vergleichspunkts. Die manuelle Importvorschau klappt während des Trainings ein.
 
+RR-12 ergänzt [authentisierten HTTPS-Tablet-/LAN-Zugriff](docs/LAN.md) mit genau einem Steuerbrowser. VS-03/05 ergänzen [24 konfigurierbare virtuelle Gänge und UI-Gangwahl](docs/GEAR_UI.md). Gangwechsel verändern derzeit keine Trainerlast; die Laststrategie bleibt VS-04. [Alle drei Änderungen starten](docs/START.md).
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 
@@ -34,7 +36,7 @@ npm ci
 cd ..
 ```
 
-Aktuellen Entwicklungsstand vor dem Merge ausprobieren sowie Mac-Start: [Streckenbibliothek und Startanleitung](docs/ROUTE_LIBRARY.md). main enthält die bereits freigegebenen Änderungen.
+Aktuellen Entwicklungsstand vor dem Merge ausprobieren sowie Mac-Start: [Aktuelle Startanleitung für Mac und Windows](docs/START.md). main enthält die bereits freigegebenen Änderungen.
 
 ## Start
 Zwei PowerShell-Fenster im Repository öffnen; keine Aktivierung der venv nötig.
@@ -53,7 +55,7 @@ npm run dev
 
 http://127.0.0.1:5173 öffnen. „Backend erreichbar“ bestätigt die Verbindung über den Vite-Proxy. API: http://127.0.0.1:8000/api/v1/health liefert `{"status":"ok"}`; API-Dokumentation: http://127.0.0.1:8000/docs. Health ist ausschließlich Liveness, keine Hardwarebereitschaft. Stop jeweils mit Strg+C. Bei belegten Ports den vorhandenen Prozess beenden; Port 5173 ist bewusst strikt.
 
-Beide Server binden nur an Loopback. Noch kein Tablet-/LAN-Modus (RR-12). Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; ein gemeinsames Produktionshosting folgt später. `npm run build` erzeugt `frontend/dist`, startet aber keinen Server.
+Der Entwicklungsstart bindet nur an Loopback. RR-12 ergänzt den ausdrücklich aktivierten [HTTPS-Tablet-/LAN-Modus](docs/LAN.md) mit Anmeldung und einem Steuerbrowser. Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; gemeinsame Auslieferung ist über `routeride.serve` verfügbar. `npm run build` erzeugt `frontend/dist`. Danach startet im Backend `python -m routeride.serve` Oberfläche und API gemeinsam lokal auf Port 8000; für diesen Ein-Server-Start ist der Vite-Server nicht nötig. [Mac-/Windows-Start und LAN](docs/LAN.md).
 
 ## Qualitätssicherung
 ```powershell

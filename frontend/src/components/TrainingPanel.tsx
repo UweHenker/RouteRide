@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction,
-  type TrainingAction } from '../api/sessions'
+import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox,
+  type TrainingAction, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
 
 import useLiveSession from '../features/useLiveSession'
 import TrainingProfile from './TrainingProfile'
+import GearControls from './GearControls'
 import { LIVE_TIMEOUT_MS } from '../api/live'
+import { useAccess } from '../features/accessContext'
 
 export type TrainingCandidate = { profile: RouteProfileData } & (
   { file: File; routeId?: never } | { routeId: string; file?: never }
@@ -45,6 +47,7 @@ const duration = (seconds: number) => {
 export default function TrainingPanel({ candidate, feed }: {
   candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>
 }) {
+  const { canControl } = useAccess()
   const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
   const [now, setNow] = useState(() => performance.now())
   const [selected, setSelected] = useState('')
@@ -80,22 +83,24 @@ export default function TrainingPanel({ candidate, feed }: {
   const chosen = options.find(o => o.key === selected) ?? options.find(o => o.trainable)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
-  async function command(action?: TrainingAction) {
-    if (commanding.current) return
-    if (!action && (!candidate || !chosen?.trainable)) return
-    if (action && !session) return
+  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration) {
+    if (!canControl || commanding.current) return
+    const preparing = !action && !gear && !configuration
+    if (preparing && (!candidate || !chosen?.trainable)) return
+    if (!preparing && !session) return
     commanding.current = true; pauseFeed()
     const controller = new AbortController()
     mutation.current = controller
     setBusy(true); setError(null)
     try {
-      const state = action && session
-        ? await trainingAction(session.id, action, controller.signal)
-        : candidate!.file
-          ? await prepareTraining(candidate!.file, chosen!.segment.track_index,
-            chosen!.segment.segment_index, controller.signal)
-          : await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
-            chosen!.segment.segment_index, controller.signal)
+      let state: TrainingSession
+      if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
+      else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
+      else if (action && session) state = await trainingAction(session.id, action, controller.signal)
+      else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
+        chosen!.segment.segment_index, controller.signal)
+      else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
+        chosen!.segment.segment_index, controller.signal)
       if (mounted.current) publish(state)
     } catch (failure) {
       if (mounted.current) setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
@@ -117,7 +122,7 @@ export default function TrainingPanel({ candidate, feed }: {
     {!candidate && <p>Bitte oben eine GPX-Datei einlesen oder eine Strecke aus der Bibliothek wählen.</p>}
     {candidate && <div className="training-prepare">
       <label htmlFor="training-segment">Trainingsabschnitt</label>
-      <select id="training-segment" value={chosen?.key ?? ''} disabled={busy || !!active}
+      <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active}
         onChange={event => { setSelected(event.target.value); setError(null) }}>
         {options.map(option => <option key={option.key} value={option.key} disabled={!option.trainable}>
           Track {option.segment.track_index + 1}, Segment {option.segment.segment_index + 1}
@@ -125,7 +130,7 @@ export default function TrainingPanel({ candidate, feed }: {
           {!option.trainable ? ' · Profil nicht vollständig auswertbar' : ''}
         </option>)}
       </select>
-      <button disabled={busy || !!active || dataStale || session === undefined || !chosen?.trainable}
+      <button disabled={!canControl || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
         onClick={() => { void command() }}>Mock-Training vorbereiten</button>
       {!chosen?.trainable && <p className="hint">Für dieses Training werden positive Segmentlänge
         und vollständige Höhen benötigt.</p>}
@@ -140,17 +145,20 @@ export default function TrainingPanel({ candidate, feed }: {
       <p aria-live="polite">{messages[session.reason] ?? labels[session.state]}</p>
       {session.stop_confirmed === false && <p className="error">Stop wurde nicht bestätigt.</p>}
       <div className="actions">
-        <button disabled={busy || dataStale || session.state !== 'ready' || (!session.telemetry_ready || !fresh)}
+        <button disabled={!canControl || busy || dataStale || session.state !== 'ready' || (!session.telemetry_ready || !fresh)}
           onClick={() => { void command('start') }}>Training starten</button>
-        <button className="secondary" disabled={busy || session.state !== 'running'}
+        <button className="secondary" disabled={!canControl || busy || session.state !== 'running'}
           onClick={() => { void command('pause') }}>Pause</button>
-        <button disabled={busy || dataStale || session.state !== 'paused' || (!session.telemetry_ready || !fresh)}
+        <button disabled={!canControl || busy || dataStale || session.state !== 'paused' || (!session.telemetry_ready || !fresh)}
           onClick={() => { void command('resume') }}>Fortsetzen</button>
-        <button className="secondary" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
+        <button className="secondary" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('stop') }}>Training beenden</button>
-        <button className="danger" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
+        <button className="danger" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </div>
+      <GearControls key={session.id} session={session} busy={busy} stale={dataStale}
+        onShift={selection => { void command(undefined, selection) }}
+        onConfigure={config => { void command(undefined, undefined, config) }} />
       <TrainingProfile session={session} stale={dataStale} />
       <dl className="training-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{dataStale ? 'Unbekannt' : kilometres(session.distance_m)}</dd></div>

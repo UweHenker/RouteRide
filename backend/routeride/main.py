@@ -7,13 +7,17 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 
+from routeride.api.access import router as access_router
+from routeride.api.access_guard import AccessGuard
 from routeride.api.demo import router as demo_router
 from routeride.api.health import router
 from routeride.api.live import router as live_router
 from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
+from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.demo import DemoSession
 from routeride.application.library import RouteLibrary
 from routeride.application.training import SessionManager
@@ -45,10 +49,14 @@ def create_app(
     training_manager: SessionManager | None = None,
     *,
     library_path: Path | None = None,
+    access_config: AccessConfig | None = None,
+    frontend_path: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
     app.state.training_override = training_manager
     app.state.library_path = library_path
+    app.state.access = AccessManager(access_config or AccessConfig())
+    app.add_middleware(AccessGuard, access=app.state.access)
 
     @app.exception_handler(RouteNotFound)
     async def route_missing(_request: Request, _error: RouteNotFound) -> JSONResponse:
@@ -102,11 +110,14 @@ def create_app(
         )
 
     app.include_router(router)
+    app.include_router(access_router)
     app.include_router(demo_router)
     app.include_router(routes_router)
     app.include_router(physics_router)
     app.include_router(sessions_router)
     app.include_router(live_router)
+    if frontend_path is not None:
+        app.mount("/", StaticFiles(directory=frontend_path, html=True), name="frontend")
     return app
 
 

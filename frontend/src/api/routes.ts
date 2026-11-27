@@ -1,3 +1,4 @@
+import { apiFetch } from './request'
 export interface ProfilePoint {
   latitude_deg: number
   longitude_deg: number
@@ -76,7 +77,7 @@ export interface ImportResult {
 
 export async function importGPX(file: File, signal: AbortSignal): Promise<ImportResult> {
   if (file.size > MAX_GPX_BYTES) throw new Error('Die GPX-Datei darf höchstens 20 MiB groß sein.')
-  const response = await fetch('/api/v1/routes', {
+  const response = await apiFetch('/api/v1/routes', {
     method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body: file,
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
   })

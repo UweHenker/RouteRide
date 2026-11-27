@@ -1,3 +1,4 @@
+import { apiFetch } from './request'
 export interface PhysicsRequest {
   power_w: number | null
   grade_pct: number | null
@@ -15,7 +16,7 @@ export interface PhysicsResult {
 }
 
 export async function previewPhysics(input: PhysicsRequest, signal: AbortSignal): Promise<PhysicsResult> {
-  const response = await fetch('/api/v1/physics/preview', {
+  const response = await apiFetch('/api/v1/physics/preview', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input),
     signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]),
   })
