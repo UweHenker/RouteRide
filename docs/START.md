@@ -54,7 +54,7 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 2. Menü **GPX-File importieren und einlesen** öffnen. GPX-Datei einlesen oder eine Bibliotheksstrecke wählen. Für einen synthetischen Vergleich eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
 3. Abschnitt wählen, **Mock-Training vorbereiten**. Der Dialog schließt; Karte/Profil und acht große Werte erscheinen auf dem Hauptbildschirm.
 4. Optional **Einstellungen** öffnen und Lastmodus sowie **24 Gänge konfigurieren** vor Start setzen. Feste Werte dieser Einheit bleiben sichtbar. Schließen.
-5. **Training starten**, mit −/+ schalten, pausieren und fortsetzen. **Speichern** bestätigt den lokalen Aufzeichnungsstand, ohne die Fahrt zu beenden. **Beenden** unter den Werten beendet nach Bestätigung nur die Fahrt.
+5. **▶ Training starten**, mit −/+ schalten, pausieren und fortsetzen. **Speichern** bestätigt den lokalen Aufzeichnungsstand, ohne die Fahrt zu beenden. **■ Stop** in der Symbolleiste beendet nach Bestätigung nur die Fahrt.
 6. **Einstellungen → Trainingshistorie und CSV** aufklappen, aktualisieren, Fahrt ansehen und CSV herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
 7. Menü **Beenden** beendet nach Bestätigung Fahrt und verwalteten Server. Anschließend das Browserfenster schließen. Bei getrenntem Entwicklungsserver zusätzlich Ctrl+C im Terminal.
 

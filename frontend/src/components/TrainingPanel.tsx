@@ -18,6 +18,8 @@ export type { TrainingCandidate } from '../features/useTrainingController'
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
   running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 const messages: Record<string, string> = {
+  completed: 'Streckenziel erreicht.',
+  stopped: 'Training wurde beendet.',
   ready: 'MockTrainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
   missing_power: 'Leistungswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
   missing_cadence: 'Kadenz fehlt. Mocklast-Training pausiert; keine automatische Wiederaufnahme.',
@@ -114,15 +116,23 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
       </dl>
       <div className="training-actions" aria-label="Training steuern">
-        <button disabled={!canControl || busy || exiting || dataStale || session?.state !== 'ready' || !session.telemetry_ready || !fresh}
-          onClick={() => { void command('start') }}>Training starten</button>
-        <button disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>Pause</button>
-        <button disabled={!canControl || busy || exiting || dataStale || session?.state !== 'paused' || !session.telemetry_ready || !fresh}
-          onClick={() => { void command('resume') }}>Fortsetzen</button>
-        <button aria-label="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => setWindow('stop')}>Beenden</button>
-        <button disabled={!canControl || saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
-          onClick={() => { void save() }}>{saving ? 'Wird gespeichert …' : 'Speichern'}</button>
+        <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'}
+          disabled={!canControl || busy || exiting || dataStale || !session || !['ready', 'paused'].includes(session.state) || !session.telemetry_ready || !fresh}
+          onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><polygon points="6,3 21,12 6,21" fill="currentColor" /></svg>
+        </button>
+        <button aria-label="Pause" title="Pause" disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="5" y="3" width="5" height="18" fill="currentColor" /><rect x="14" y="3" width="5" height="18" fill="currentColor" /></svg>
+        </button>
+        <button aria-label="Training beenden" title="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => setWindow('stop')}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" fill="currentColor" /></svg>
+        </button>
+        <button aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
+          disabled={!canControl || saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
+          onClick={() => { void save() }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
+        </button>
       </div>
       {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
         onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}

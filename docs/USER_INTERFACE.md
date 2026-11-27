@@ -23,7 +23,7 @@ Oben zwei gleich große, dünn umrandete Fenster: links Karte, rechts Höhenprof
 
 Abstand = Trainingsdistanz minus Originaldistanz: positiv = **Vorsprung**, negativ = **Rückstand**, null = **Gleichauf**. Ohne geeignete Original-Zeitstempel bleiben Vergleichswerte unbekannt. Datenverlust/Stale wird sichtbar gemeldet, Werte/Marker werden nicht weiter als aktuell behauptet. Sensorleistung, Kadenz und Trainer-Geschwindigkeit stehen in Einstellungen → Technische Trainingsanzeigen; sie sind nicht mit virtueller Geschwindigkeit gleichzusetzen.
 
-Darunter **Training starten**, **Pause**, **Fortsetzen**, **Beenden** und **Speichern**. Beenden an dieser Stelle beendet nur die Fahrt und lässt die Anwendung offen. Eine Bestätigung schützt vor versehentlichem Ende. +/- Gangwahl bleibt darunter jederzeit erreichbar, soweit Zustand und Steuerberechtigung dies erlauben. Keine automatische Fortsetzung nach Browser-/Serverneustart.
+Am unteren Bildschirmrand stehen vier Symbolbuttons: **▶ Starten/Fortsetzen**, **Ⅱ Pause**, **■ Stop** und **Diskette Speichern**. Starten und Fortsetzen teilen sich denselben Play-Button; seine Aktion richtet sich nach dem Trainingszustand. Tooltip und Screenreader-Name benennen die Aktion eindeutig. Beenden an dieser Stelle beendet nur die Fahrt und lässt die Anwendung offen. Eine Bestätigung schützt vor versehentlichem Ende. Kompakte +/- Gangwahl bleibt über der Symbolleiste jederzeit erreichbar, soweit Zustand und Steuerberechtigung dies erlauben. Keine automatische Fortsetzung nach Browser-/Serverneustart.
 
 ## Was Speichern bedeutet
 

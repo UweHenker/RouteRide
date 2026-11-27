@@ -20,6 +20,8 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     const labels = await training.locator('.main-metrics dt').allTextContents()
     expect(labels).toEqual(['Gefahrene Distanz','Restdistanz','Trainingszeit','Geschwindigkeit','Steigung','Höhe','Gefahrene Distanz der Originalfahrt','Abstand zur Originalfahrt'])
+    await expect(training.locator('.training-actions button')).toHaveCount(4)
+    await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
     const panels = training.locator('.route-visuals > div')
     const left = (await panels.nth(0).boundingBox())!, right = (await panels.nth(1).boundingBox())!
     expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1)
@@ -31,7 +33,7 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
       font: parseFloat(getComputedStyle(document.querySelector('.main-metrics dd')!).fontSize) }))
     expect(geometry, 'Full HD geometry').toMatchObject({ width: 1920 })
     expect(geometry.height, 'normal full HD screen height').toBeLessThanOrEqual(1080)
-    expect(geometry.buttonBottom).toBeLessThan(1080)
+    expect(geometry.buttonBottom).toBeLessThanOrEqual(1080)
     expect(geometry.font).toBeGreaterThanOrEqual(36)
     await page.screenshot({ path: 'test-results/ui-1920x1080.png' })
     const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()

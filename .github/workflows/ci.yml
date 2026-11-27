@@ -67,7 +67,7 @@ jobs:
         run: npx playwright install chromium
       - name: End-to-end tests
         working-directory: frontend
-        run: npm run test:e2e
+        run: npm run test:e2e -- --max-failures=3
       - name: UI screenshots
         if: always()
         uses: actions/upload-artifact@v4

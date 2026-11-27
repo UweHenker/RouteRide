@@ -49,7 +49,7 @@ test('finishes exactly at the target without further progress', async ({ page, r
   const region = await prepare(page, 'synthetic-training-short.gpx')
   await region.getByRole('button', { name: 'Training starten' }).click()
   await expect(region.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible()
-  await expect(region.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+  await expect(region.getByRole('button', { name: 'Training starten' })).toBeDisabled()
   const final = await (await request.get('/api/v1/sessions/current')).json()
   expect(final.distance_m).toBe(final.length_m)
   expect(final.remaining_m).toBe(0)

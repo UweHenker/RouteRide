@@ -5,7 +5,7 @@ import useLiveSession from '../src/features/useLiveSession'
 import { currentSession, trainingAction, trainingProfile } from '../src/api/sessions'
 import { saveTraining, exitApplication } from '../src/api/application'
 import { AccessContext } from '../src/features/accessContext'
-import { pausedSession, recordedSession, runningSession } from './trainingFixture'
+import { pausedSession, readySession, recordedSession, runningSession } from './trainingFixture'
 import { profile } from './profileFixture'
 vi.mock('../src/api/sessions', () => ({ currentSession: vi.fn(), trainingProfile: vi.fn(), trainingAction: vi.fn(),
   prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingGear: vi.fn(), configureGearbox: vi.fn(), configureLoadMode: vi.fn() }))
@@ -34,6 +34,24 @@ describe('monochrome application shell', () => {
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))
       .toEqual(['GPX-File importieren und einlesen', 'Einstellungen', 'Beenden'])
+  })
+  it('uses one play icon for both start and resume, beside pause, stop and save', async () => {
+    vi.mocked(currentSession).mockResolvedValue(readySession)
+    vi.mocked(trainingAction).mockResolvedValueOnce(runningSession).mockResolvedValueOnce(pausedSession).mockResolvedValueOnce(runningSession)
+    const { container } = render(<Panel />)
+    const play = await screen.findByRole('button', { name: 'Training starten' })
+    await waitFor(() => expect(play).toBeEnabled())
+    expect(container.querySelectorAll('.training-actions button')).toHaveLength(4)
+    expect(container.querySelectorAll('.training-actions .media-icon')).toHaveLength(4)
+    expect(play.textContent).toBe('')
+    fireEvent.click(play)
+    await screen.findByText('Training läuft', { exact: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    await screen.findByText('Pausiert', { exact: true })
+    expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBe(play)
+    fireEvent.click(play)
+    await screen.findByText('Training läuft', { exact: true })
+    expect(vi.mocked(trainingAction).mock.calls.map(c => c[1])).toEqual(['start', 'pause', 'resume'])
   })
   it('opens an independent settings window, closes on Escape and returns focus without changing training', async () => {
     render(<Panel />)
