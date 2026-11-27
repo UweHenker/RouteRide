@@ -1,3 +1,4 @@
+import { apiFetch } from './request'
 import { MAX_GPX_BYTES, validProfile, type RouteProfileData } from './routes'
 
 export interface SavedRoute {
@@ -32,7 +33,7 @@ function validRoute(value: unknown): value is SavedRoute {
     && nonnegative(v.byte_size) && Number.isInteger(v.byte_size) && v.byte_size > 0 && v.byte_size <= MAX_GPX_BYTES
 }
 async function request(path: string, signal: AbortSignal, method = 'GET', body?: File): Promise<unknown> {
-  const response = await fetch('/api/v1/routes' + path, {
+  const response = await apiFetch('/api/v1/routes' + path, {
     method, signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
     ...(body ? { body, headers: { 'Content-Type': 'application/gpx+xml' } } : {}),
   })

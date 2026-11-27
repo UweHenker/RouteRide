@@ -53,7 +53,7 @@ npm run dev
 
 http://127.0.0.1:5173 öffnen. „Backend erreichbar“ bestätigt die Verbindung über den Vite-Proxy. API: http://127.0.0.1:8000/api/v1/health liefert `{"status":"ok"}`; API-Dokumentation: http://127.0.0.1:8000/docs. Health ist ausschließlich Liveness, keine Hardwarebereitschaft. Stop jeweils mit Strg+C. Bei belegten Ports den vorhandenen Prozess beenden; Port 5173 ist bewusst strikt.
 
-Beide Server binden nur an Loopback. Noch kein Tablet-/LAN-Modus (RR-12). Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; ein gemeinsames Produktionshosting folgt später. `npm run build` erzeugt `frontend/dist`, startet aber keinen Server.
+Der Entwicklungsstart bindet nur an Loopback. RR-12 ergänzt den ausdrücklich aktivierten [HTTPS-Tablet-/LAN-Modus](docs/LAN.md) mit Anmeldung und einem Steuerbrowser. Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; gemeinsame Auslieferung ist über `routeride.serve` verfügbar. `npm run build` erzeugt `frontend/dist`. Danach startet im Backend `python -m routeride.serve` Oberfläche und API gemeinsam lokal auf Port 8000; für diesen Ein-Server-Start ist der Vite-Server nicht nötig. [Mac-/Windows-Start und LAN](docs/LAN.md).
 
 ## Qualitätssicherung
 ```powershell

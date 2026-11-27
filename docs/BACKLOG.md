@@ -15,7 +15,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-09 | P0 | Live-Dashboard ([#10](https://github.com/UweHenker/RouteRide/issues/10)) | Versionierter Live-Zustand, Session-Höhenprofil mit laufender Position, Leistung/Kadenz/Geschwindigkeiten und Datenalter; Start/Pause/Fortsetzen/Stop; Unbekannt-/Verbindungsfehler und Reload geprüft | 04,06 |
 | RR-10 | P0 | [Streckenbibliothek](ROUTE_LIBRARY.md) ([#11](https://github.com/UweHenker/RouteRide/issues/11)) | Explizit speichern, paginiert auswählen, Original-GPX nach Neustart erhalten; Mock-Vorbereitung per ID; bestätigtes Löschen mit Schutz aktiver Strecken; Migrationserhalt/Rollback getestet | 03,04,06 |
 | RR-11 | P0 | Live-Kartenintegration ([#12](https://github.com/UweHenker/RouteRide/issues/12), Umsetzung #37) | Gemeinsame Sessionkarte/-profil mit laufendem Marker; Zoom/Opt-in bleiben bei Live-Frames erhalten; Offline/Attribution und Reload geprüft | 09,RR-MAP |
-| RR-12 | P0 | Tablet/LAN | Authentisierte Bedienung im LAN; ein Steuerclient; zweiter Client lesend; unerlaubte Zugriffe abgewiesen | 09 |
+| RR-12 | P0 | [Tablet/LAN](LAN.md) ([#13](https://github.com/UweHenker/RouteRide/issues/13)) | Explizites HTTPS, Anmeldung, ein Steuerbrowser mit Lease; Leser/Origin/CSRF/Ablauf geprüft | 09 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | Trainingshistorie/CSV | Sessions und Messwerte lokal gespeichert; Export mit Einheiten und Zeitstempeln | 13 |
 | RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
@@ -53,3 +53,6 @@ Auf Nutzerwunsch umgesetzt vor RR-10: RR-11 und der Original-GPX-Zeitvergleich R
 
 ## Streckenbibliothek RR-10 (#11)
 Nach #37 folgt RR-10: persistente lokale GPX-Bibliothek, gespeicherte ID als Trainingsquelle und sicherer Löschablauf. Keine Trainingshistorie, automatische Wiederaufnahme oder Hardwarefreigabe. [Architekturentscheidung](adr/0003-route-library.md), [Bedienung und Mac-/Windows-Start](ROUTE_LIBRARY.md). Danach RR-12 (#13) für authentisierten Tablet-/LAN-Zugriff; Hardwarevalidierung bleibt separat freigabepflichtig.
+
+## Beauftragte Dreieriteration nach RR-10
+RR-12 (#13), danach VS-03 (#22) und VS-05 (#24) auf gestapelten Feature-Branches. Das vervollständigt die nächsten hardwarefreien P0-Bausteine. RR-13/MVP sowie VS-04 bleiben durch Hardwarevalidierung RR-08 blockiert; diese werden nicht als abgenommen erklärt. Getriebe und UI-Gangwahl erzeugen noch keine gangabhängige reale Last.

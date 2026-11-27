@@ -1,0 +1,68 @@
+import { expect, test, type Page } from '@playwright/test'
+import path from 'node:path'
+
+const origin = 'https://127.0.0.1:8443'
+async function login(page: Page) {
+  await page.goto(origin)
+  await page.getByLabel('Zugangscode', { exact: true }).fill('synthetic-e2e-access-code-32-chars')
+  await page.getByRole('button', { name: 'Anmelden', exact: true }).click()
+  await expect(page.getByText('Lesemodus – Live-Anzeigen bleiben verfügbar.', { exact: true })).toBeVisible()
+}
+
+test('two authenticated browsers share live state, only one may control, ownership transfers explicitly', async ({ browser }) => {
+  const first = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 768, height: 1024 } })
+  const second = await browser.newContext({ ignoreHTTPSErrors: true })
+  const a = await first.newPage(), b = await second.newPage()
+  const errors: string[] = []
+  for (const page of [a, b]) {
+    page.on('pageerror', error => errors.push(error.message))
+    await page.route('https://tile.openstreetmap.org/**', route => route.abort())
+  }
+  try {
+    expect((await second.request.get(origin + '/api/v1/routes')).status()).toBe(401)
+    await login(a)
+    await a.getByRole('button', { name: 'Steuerung übernehmen' }).click()
+    await expect(a.getByText('Du steuerst das Training.', { exact: true })).toBeVisible()
+    await login(b)
+    await expect(b.getByLabel('GPX-Datei auswählen')).toBeDisabled()
+    await expect(b.getByRole('button', { name: 'Steuerung übernehmen' })).toBeDisabled()
+    const status = await (await second.request.get(origin + '/api/v1/access')).json()
+    expect((await second.request.post(origin + '/api/v1/demo/actions', {
+      headers: { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }, data: { action: 'connect' },
+    })).status()).toBe(409)
+    await a.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
+    await a.getByRole('button', { name: 'GPX einlesen' }).click()
+    const trainingA = a.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
+    const trainingB = b.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
+    await trainingA.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+    await expect(trainingA.getByRole('button', { name: 'Training starten' })).toBeEnabled()
+    await trainingA.getByRole('button', { name: 'Training starten' }).click()
+    await expect(trainingB.getByText('Training läuft', { exact: true })).toBeVisible()
+    await expect(trainingB.getByRole('button', { name: 'Pause', exact: true })).toBeDisabled()
+    await expect(trainingB.locator('.original-profile-marker')).toBeVisible()
+    await trainingA.getByRole('button', { name: 'Pause', exact: true }).click()
+    await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
+    await a.getByRole('button', { name: 'Steuerung freigeben' }).click()
+    // Reload preserves the login, observes the free lease, and never starts training.
+    await b.reload()
+    await b.getByRole('button', { name: 'Steuerung übernehmen' }).click()
+    await expect(trainingB.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
+    await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
+    await trainingB.getByRole('button', { name: 'Training beenden' }).click()
+    await b.getByRole('button', { name: 'Abmelden' }).click()
+    await expect(b.getByLabel('Zugangscode', { exact: true })).toBeVisible()
+    expect(errors).toEqual([])
+  } finally {
+    const status = await (await first.request.get(origin + '/api/v1/access')).json()
+    if (status.authenticated) {
+      const headers = { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }
+      await first.request.post(origin + '/api/v1/access/control', { headers, data: {} })
+      const current = await (await first.request.get(origin + '/api/v1/sessions/current')).json()
+      if (current && ['ready', 'running', 'paused'].includes(current.state)) {
+        await first.request.post(origin + '/api/v1/sessions/' + current.id + '/actions', { headers, data: { action: 'stop' } })
+      }
+      await first.request.post(origin + '/api/v1/access/logout', { headers, data: {} })
+    }
+    await first.close(); await second.close()
+  }
+})

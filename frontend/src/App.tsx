@@ -3,8 +3,17 @@ import { checkHealth } from './api/health'
 import MockDemo from './components/MockDemo'
 import PhysicsPreview from './components/PhysicsPreview'
 import TrainingWorkspace from './components/TrainingWorkspace'
+import AccessGate from './components/AccessGate'
+import { useAccess } from './features/accessContext'
 
 type Status = 'loading' | 'ok' | 'error'
+
+function Experiments() {
+  const { canControl } = useAccess()
+  return <fieldset disabled={!canControl} className="control-fieldset"><legend>Mock-Rechenbeispiele</legend>
+    <PhysicsPreview /><MockDemo />
+  </fieldset>
+}
 
 export default function App() {
   const [status, setStatus] = useState<Status>('loading')
@@ -40,10 +49,10 @@ export default function App() {
           Erneut prüfen
         </button>
       </section>
-      {status === 'ok' && <>
+      {status === 'ok' && <AccessGate>
         <TrainingWorkspace />
-        <PhysicsPreview /><MockDemo />
-      </>}
+        <Experiments />
+      </AccessGate>}
     </main>
   )
 }

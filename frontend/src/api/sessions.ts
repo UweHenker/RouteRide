@@ -1,3 +1,4 @@
+import { apiFetch } from './request'
 import { validRouteId } from './library'
 
 export type TrainingPhase = 'disconnected' | 'connecting' | 'ready' | 'running'
@@ -96,7 +97,7 @@ export function validSession(value: unknown): value is TrainingSession {
 }
 
 async function request(path: string, signal: AbortSignal, body?: File | string): Promise<unknown> {
-  const response = await fetch('/api/v1/sessions' + path, {
+  const response = await apiFetch('/api/v1/sessions' + path, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
     ...(body !== undefined ? { method: 'POST', body, headers: {
       'Content-Type': typeof body === 'string' ? 'application/json' : 'application/gpx+xml',

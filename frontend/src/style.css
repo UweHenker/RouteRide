@@ -97,3 +97,6 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
  .route-library { margin-block: 2rem; }
  .library-list { list-style: none; padding: 0; }
  .library-list > li { padding: 1rem; margin-block: .75rem; border: 1px solid #cbd8d5; border-radius: .75rem; }
+
+.control-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.access-panel input { max-width: 32rem; }
