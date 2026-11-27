@@ -1,6 +1,9 @@
 import type { TrainingSession } from '../src/api/sessions'
 export const readySession: TrainingSession = {
   id: 'training-1', route_id: null, route_name: 'Testtraining', track_index: 0, segment_index: 0,
+  gear: { number: 12, ratio: 1.398983, start_gear: 12, revision: 0, input_source: null,
+    min_gear: 1, max_gear: 24, load_strategy: 'simulation', load_effective: false, click_status: 'not_integrated',
+    ratios: Array.from({ length: 24 }, (_, i) => Math.round(0.6 * 1.08 ** i * 1e6) / 1e6) },
   state: 'ready', reason: 'ready', distance_m: 0, length_m: 100, remaining_m: 100,
   speed_mps: 0, elapsed_s: 0, power_w: 150, cadence_rpm: 80, sample_age_s: 0,
   sample_timeout_s: 5, elevation_m: 100, trainer_speed_mps: 5,

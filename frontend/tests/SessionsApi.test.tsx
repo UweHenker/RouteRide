@@ -1,11 +1,32 @@
 import { describe, expect, it, vi } from 'vitest'
-import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
+import { currentSession, prepareTraining, trainingAction, trainingProfile, trainingGear, configureGearbox } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { readySession, recordedSession } from './trainingFixture'
 
 const signal = () => new AbortController().signal
 const response = (data: unknown, ok = true) => ({ ok, json: async () => data })
 describe('training API contract', () => {
+  it('uses explicit JSON gear commands and PUT configuration', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response(readySession))
+    vi.stubGlobal('fetch', fetchMock)
+    await trainingGear('id/path', { direction: -1 }, signal())
+    await configureGearbox('id/path', { ratios: readySession.gear.ratios, start_gear: 12 }, signal())
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/sessions/id%2Fpath/gear')
+    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ direction: -1 }))
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/sessions/id%2Fpath/gearbox')
+    expect(fetchMock.mock.calls[1][1].method).toBe('PUT')
+  })
+
+  it.each([
+    { ...readySession.gear, number: 0 }, { ...readySession.gear, number: 25 },
+    { ...readySession.gear, ratios: [1] }, { ...readySession.gear, ratio: 999 },
+    { ...readySession.gear, ratios: Array(24).fill(1) }, { ...readySession.gear, revision: -1 },
+    { ...readySession.gear, load_effective: true }, { ...readySession.gear, input_source: 'click' },
+  ])('rejects malformed gear snapshots', async gear => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...readySession, gear })))
+    await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')
+  })
+
   it('supports an empty manager and safely encodes actions and upload selection', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(response(null)).mockResolvedValue(response(readySession))
     vi.stubGlobal('fetch', fetchMock)

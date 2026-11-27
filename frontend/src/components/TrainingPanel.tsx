@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction,
-  type TrainingAction } from '../api/sessions'
+import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox,
+  type TrainingAction, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
 
 import useLiveSession from '../features/useLiveSession'
 import TrainingProfile from './TrainingProfile'
+import GearControls from './GearControls'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 import { useAccess } from '../features/accessContext'
 
@@ -82,22 +83,24 @@ export default function TrainingPanel({ candidate, feed }: {
   const chosen = options.find(o => o.key === selected) ?? options.find(o => o.trainable)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
-  async function command(action?: TrainingAction) {
+  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration) {
     if (!canControl || commanding.current) return
-    if (!action && (!candidate || !chosen?.trainable)) return
-    if (action && !session) return
+    const preparing = !action && !gear && !configuration
+    if (preparing && (!candidate || !chosen?.trainable)) return
+    if (!preparing && !session) return
     commanding.current = true; pauseFeed()
     const controller = new AbortController()
     mutation.current = controller
     setBusy(true); setError(null)
     try {
-      const state = action && session
-        ? await trainingAction(session.id, action, controller.signal)
-        : candidate!.file
-          ? await prepareTraining(candidate!.file, chosen!.segment.track_index,
-            chosen!.segment.segment_index, controller.signal)
-          : await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
-            chosen!.segment.segment_index, controller.signal)
+      let state: TrainingSession
+      if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
+      else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
+      else if (action && session) state = await trainingAction(session.id, action, controller.signal)
+      else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
+        chosen!.segment.segment_index, controller.signal)
+      else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
+        chosen!.segment.segment_index, controller.signal)
       if (mounted.current) publish(state)
     } catch (failure) {
       if (mounted.current) setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
@@ -153,6 +156,9 @@ export default function TrainingPanel({ candidate, feed }: {
         <button className="danger" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </div>
+      <GearControls key={session.id} session={session} busy={busy} stale={dataStale}
+        onShift={selection => { void command(undefined, selection) }}
+        onConfigure={config => { void command(undefined, undefined, config) }} />
       <TrainingProfile session={session} stale={dataStale} />
       <dl className="training-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{dataStale ? 'Unbekannt' : kilometres(session.distance_m)}</dd></div>

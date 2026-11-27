@@ -21,7 +21,7 @@ cd ../backend
 ../.venv/bin/python -m routeride.serve
 ```
 
-[RouteRide lokal öffnen](http://127.0.0.1:8000). Das Terminal offen lassen. Lokal ist keine Anmeldung nötig. Ein abweichender Projektpfad muss angepasst werden. Nach Merge den freigegebenen `main`-Stand verwenden. Für die Dreieriteration RR-12/VS-03/VS-05 gibt die gemeinsame Startanleitung im letzten PR den Branch mit allen drei Änderungen an.
+[RouteRide lokal öffnen](http://127.0.0.1:8000). Das Terminal offen lassen. Lokal ist keine Anmeldung nötig. Ein abweichender Projektpfad muss angepasst werden. Nach Merge den freigegebenen `main`-Stand verwenden. Für alle drei Änderungen RR-12/VS-03/VS-05 siehe die [gemeinsame Startanleitung](START.md) und den Branch `feat/vs-05-ui-gears`.
 
 ## LAN ausdrücklich aktivieren
 
