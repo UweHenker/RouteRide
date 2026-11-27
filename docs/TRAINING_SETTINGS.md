@@ -50,3 +50,5 @@ Windows: dieselben Git-Schritte, im Backend `..\.venv\Scripts\python.exe -m pip 
 Domänen-/API-/Persistenztests prüfen Defaults, Grenzen/Typen, atomare Migration/Erhalt, Neustart, konkurrierende Revisionen, Controller-Schutz, unveränderliche Sessionwerte und Einstellungen-/Speicherfehler. Engineprüfungen zeigen eine tatsächliche Masse-/Crr-Wirkung und unveränderte virtuelle Fahrt trotz anderem Steigungsfaktor bei veränderter angeforderter Mock-Steigung. UI-/Browsertests prüfen explizites Speichern, Konflikt/Neuladen, Lesemodus, Reload und Sessionwechsel. Es werden nur temporäre Datenbanken und MockTrainer verwendet.
 
 Quellen: [Issue #45](https://github.com/UweHenker/RouteRide/issues/45), [Lastenheft F11](LASTENHEFT.md), [Architektur](ARCHITECTURE.md), [ADR 0006](adr/0006-training-settings.md), [Laststrategie #23](https://github.com/UweHenker/RouteRide/issues/23).
+
+Aktueller Historienstand: #15 erweitert Schema 3 auf Schema 4; Routen und Einstellungen bleiben erhalten. Für den neuesten Feature-Start und Backup-Hinweise siehe [START.md](START.md) und [Historie](TRAINING_HISTORY.md).

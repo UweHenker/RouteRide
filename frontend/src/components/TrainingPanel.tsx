@@ -160,6 +160,8 @@ export default function TrainingPanel({ candidate, feed }: {
         <button className="danger" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </div>
+      {session.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
+      <p>Historie: {{ disabled: 'Nicht eingerichtet', not_started: 'Beginnt beim Trainingsstart', recording: 'Aufzeichnung läuft', saved: 'Gespeichert', error: 'Speicherfehler' }[session.recording_status]}.</p>
       <SessionSettings settings={session.settings} />
       <LoadControls session={session} busy={busy} stale={dataStale}
         onMode={mode => { void command(undefined, undefined, undefined, mode) }} />
@@ -186,7 +188,7 @@ export default function TrainingPanel({ candidate, feed }: {
         Trainer-Geschwindigkeit ist ein eigener simulierter Sensorwert.</p>
     </>}
     <p className="hint">Nur MockTrainer, keine reale Hardware. Die verwendeten Einstellungen sind je Trainingseinheit fest.
-      Training läuft im Backend auch bei geschlossenem Browser weiter. Die Trainingseinheit
-      wird beim Serverneustart verworfen. Gespeicherte Bibliotheksstrecken bleiben erhalten.</p>
+      Training läuft im Backend auch bei geschlossenem Browser weiter. Die aktive Einheit
+      wird beim Serverneustart beendet. Gestartete Fahrten bleiben in der Historie erhalten.</p>
   </section>
 }

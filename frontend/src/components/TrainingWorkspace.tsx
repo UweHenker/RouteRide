@@ -4,6 +4,7 @@ import RouteLibrary from './RouteLibrary'
 import useLiveSession from '../features/useLiveSession'
 import GPXImport from './GPXImport'
 import TrainingSettings from './TrainingSettings'
+import TrainingHistory from './TrainingHistory'
 import TrainingPanel, { type TrainingCandidate } from './TrainingPanel'
 
 export default function TrainingWorkspace() {
@@ -25,5 +26,6 @@ export default function TrainingWorkspace() {
       onChoose={id => { setCandidate(null); setSelectedId(id) }} onLoaded={loaded}
       onDeleted={id => { if (selectedId === id) { setSelectedId(null); setCandidate(null) } }} />
     <TrainingPanel candidate={candidate} feed={feed} />
+    <TrainingHistory revision={feed.session ? `${feed.session.id}:${feed.session.state}` : ''} />
   </>
 }

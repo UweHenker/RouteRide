@@ -75,6 +75,8 @@ def test_v2_to_v3_migration_is_atomic_and_preserves_library(tmp_path: Path) -> N
     route, _ = repo.save(GPX, metadata())
     with sqlite3.connect(path) as db:
         db.execute("DROP TABLE training_settings")
+        db.execute("DROP TABLE history_samples")
+        db.execute("DROP TABLE training_history")
         db.execute("PRAGMA user_version=2")
         # Existing incompatible table makes migration fail; never overwrite it.
         db.execute("CREATE TABLE training_settings (other TEXT)")

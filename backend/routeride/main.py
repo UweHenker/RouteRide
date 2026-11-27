@@ -13,6 +13,7 @@ from routeride.api.access import router as access_router
 from routeride.api.access_guard import AccessGuard
 from routeride.api.demo import router as demo_router
 from routeride.api.health import router
+from routeride.api.history import router as history_router
 from routeride.api.live import router as live_router
 from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
@@ -20,11 +21,14 @@ from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
 from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.demo import DemoSession
+from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
 from routeride.application.settings import SettingsService
 from routeride.application.training import SessionManager
+from routeride.domain.history import HistoryNotFound, HistoryUnavailable
 from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
 from routeride.domain.settings import SettingsUnavailable
+from routeride.persistence.history import SQLiteHistoryRepository
 from routeride.persistence.route_library import SQLiteRouteRepository, default_library_path
 from routeride.persistence.settings import SQLiteSettingsRepository
 
@@ -40,6 +44,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     demo = DemoSession()
     app.state.demo_session = demo
     training = app.state.training_override or SessionManager()
+    history = HistoryService(SQLiteHistoryRepository(repository))
+    await history.start()
+    app.state.history = history
+    training.history = history
     app.state.training_sessions = training
     try:
         yield
@@ -47,7 +55,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         try:
             await training.close()
         finally:
-            await demo.close()
+            try:
+                await history.close()
+            finally:
+                await demo.close()
 
 
 def create_app(
@@ -126,7 +137,29 @@ def create_app(
             },
         )
 
+    @app.exception_handler(HistoryUnavailable)
+    async def history_unavailable(_request: Request, _error: HistoryUnavailable) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": {
+                    "code": "history_unavailable",
+                    "message": "Trainingshistorie ist vorübergehend nicht verfügbar.",
+                }
+            },
+        )
+
+    @app.exception_handler(HistoryNotFound)
+    async def history_missing(_request: Request, _error: HistoryNotFound) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "detail": {"code": "history_not_found", "message": "Training wurde nicht gefunden."}
+            },
+        )
+
     app.include_router(router)
+    app.include_router(history_router)
     app.include_router(settings_router)
     app.include_router(access_router)
     app.include_router(demo_router)

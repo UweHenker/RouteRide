@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
+from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget, calculate_load
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
@@ -110,6 +111,7 @@ class SessionSnapshot:
     gear: GearSnapshot
     settings: SettingsSnapshot
     load: LoadSnapshot
+    recording_status: str
 
 
 class TrainingEngine:
@@ -169,6 +171,7 @@ class TrainingEngine:
         self._gear_revision = 0
         self._gear_source: str | None = None
         self._settings = SettingsSnapshot()
+        self._history: HistoryRecorder | None = None
         self._load_mode = "simulation"
         self._last_mock_load: LoadTarget | None = None
         self._mock_command_gear: int | None = None
@@ -243,6 +246,15 @@ class TrainingEngine:
             raise SessionConflict("Original reference is fixed for this session")
         self._original = reference
 
+    def configure_history(self, recorder: HistoryRecorder) -> None:
+        if self._state.phase != Phase.DISCONNECTED:
+            raise SessionConflict("History attaches before preparation")
+        self._history = recorder
+
+    def _record(self, kind: str) -> None:
+        if self._history is not None:
+            self._history.capture(self.snapshot(), kind)
+
     def _commit(self, state: TrainingState) -> None:
         changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
         self._state = state
@@ -257,6 +269,8 @@ class TrainingEngine:
                     now if isfinite(now) else None,
                 )
             )
+
+        self._record("state" if changed else "telemetry")
 
     def snapshot(self) -> SessionSnapshot:
         now = self._clock.now_s()
@@ -323,6 +337,7 @@ class TrainingEngine:
                 self._mock_command_gear,
                 self._last_mock_load.limited_by if self._last_mock_load else (),
             ),
+            self._history.status if self._history is not None else "disabled",
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -434,6 +449,7 @@ class TrainingEngine:
         self._sample_s = sample.monotonic_s
         self._values = sample.values
         if self._state.phase != Phase.RUNNING:
+            self._record("telemetry")
             return True
         if self._load_mode == "mock_gear" and sample.values.cadence_rpm is None:
             if not await self._stop():
@@ -582,6 +598,7 @@ class SessionManager:
     ) -> None:
         self.current: TrainingEngine | None = None
         self._factory = factory
+        self.history: HistoryService | None = None
         self._lock = asyncio.Lock()
         self._closed = False
 
@@ -607,6 +624,8 @@ class SessionManager:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
             engine = self._factory(segment, name)
+            if self.history is not None:
+                engine.configure_history(self.history.recorder())
             if settings is not None:
                 engine.configure_settings(settings)
             if route_id is not None:

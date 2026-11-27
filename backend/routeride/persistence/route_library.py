@@ -19,8 +19,9 @@ from routeride.domain.library import (
     SavedRoute,
 )
 from routeride.persistence.database import SQLiteDatabase
+from routeride.persistence.history import HISTORY_SCHEMA
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 V1_SCHEMA = """CREATE TABLE routes (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -87,6 +88,11 @@ class SQLiteRouteRepository(SQLiteDatabase):
                 )""")
                 connection.execute("INSERT INTO training_settings VALUES (1, 75, 10, 0.004, 1, 0)")
                 connection.execute("PRAGMA user_version = 3")
+                version = 3
+            if version == 3:
+                for statement in HISTORY_SCHEMA:
+                    connection.execute(statement)
+                connection.execute("PRAGMA user_version = 4")
 
     @staticmethod
     def _summary(row: sqlite3.Row) -> SavedRoute:

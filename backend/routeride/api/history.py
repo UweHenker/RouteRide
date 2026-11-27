@@ -1,0 +1,124 @@
+"""Read-only local training archive and bounded streaming CSV export."""
+
+from typing import Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Query, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
+
+from routeride.api.gpx_upload import reject
+from routeride.api.sessions import SessionSettingsResponse
+from routeride.domain.history import TERMINAL_HISTORY
+
+router = APIRouter(prefix="/api/v1/history", tags=["Trainingshistorie"])
+
+
+class HistoryGearbox(BaseModel):
+    ratios: tuple[float, ...]
+    start_gear: int
+
+
+class HistorySummary(BaseModel):
+    id: str
+    route_name: str
+    route_id: str | None
+    track_index: int
+    segment_index: int
+    length_m: float
+    trainer_type: Literal["mock"]
+    settings: SessionSettingsResponse
+    gearbox: HistoryGearbox
+    load_mode: Literal["simulation", "mock_gear"]
+    started_at: str
+    updated_at: str
+    ended_at: str | None
+    status: Literal["active", "completed", "stopped", "fault", "interrupted", "recording_error"]
+    reason: str
+    elapsed_s: float
+    distance_m: float
+    last_sequence: int
+
+
+class HistorySample(BaseModel):
+    sequence: int
+    recorded_at: str
+    kind: Literal["state", "telemetry"]
+    state: str
+    reason: str
+    elapsed_s: float
+    distance_m: float
+    power_w: float | None
+    cadence_rpm: float | None
+    virtual_speed_mps: float | None
+    trainer_speed_mps: float | None
+    grade_pct: float | None
+    elevation_m: float | None
+    gear: int
+    gear_ratio: float
+    applied_grade_pct: float | None
+    target_torque_nm: float | None
+    target_power_w: float | None
+
+
+class HistoryPage(BaseModel):
+    sessions: list[HistorySummary]
+    next_offset: int | None
+    recording_error: bool
+
+
+class HistoryDetail(BaseModel):
+    session: HistorySummary
+    preview: list[HistorySample]
+    preview_reduced: bool
+
+
+@router.get("", response_model=HistoryPage)
+async def list_history(
+    request: Request,
+    limit: int = Query(25, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=1_000_000),
+) -> HistoryPage:
+    service = request.app.state.history
+    rows, more = await service.call(service.repository.list, limit, offset)
+    return HistoryPage(
+        sessions=rows, next_offset=offset + limit if more else None, recording_error=service.error
+    )
+
+
+@router.get("/{session_id}", response_model=HistoryDetail)
+async def history_detail(request: Request, session_id: UUID) -> HistoryDetail:
+    service = request.app.state.history
+    row = await service.call(service.repository.get, str(session_id))
+    preview = await service.call(service.repository.preview, str(session_id), row["last_sequence"])
+    return HistoryDetail(
+        session=row, preview=preview, preview_reduced=len(preview) < row["last_sequence"]
+    )
+
+
+@router.get("/{session_id}/csv")
+async def history_csv(request: Request, session_id: UUID) -> StreamingResponse:
+    service = request.app.state.history
+    row = await service.call(service.repository.get, str(session_id))
+    if row["status"] not in TERMINAL_HISTORY:
+        raise reject(
+            409,
+            "history_active",
+            "CSV ist nach Abschluss der Fahrt verfügbar. Bitte Historie aktualisieren.",
+        )
+    # Prefetch before headers so storage errors still receive the stable JSON error contract.
+    chunks = service.csv_chunks(row)
+    header = await anext(chunks)
+    first = await anext(chunks, "")
+
+    async def content():
+        yield header
+        yield first
+        async for chunk in chunks:
+            yield chunk
+
+    return StreamingResponse(
+        content(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="routeride-{session_id}.csv"'},
+    )
