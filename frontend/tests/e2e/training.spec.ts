@@ -3,7 +3,9 @@ import { expect, test, type Locator } from '@playwright/test'
 import path from 'node:path'
 
 async function metric(region: Locator, label: string) {
-  return region.locator('dl > div').filter({ hasText: label }).locator('dd').innerText()
+  return region.locator('dl > div').filter({
+    has: region.page().locator('dt', { hasText: new RegExp('^' + label + '$') }),
+  }).locator('dd').innerText()
 }
 async function prepare(page: import('@playwright/test').Page, file: string) {
   await page.goto('/')

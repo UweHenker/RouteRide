@@ -47,6 +47,7 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await training.getByRole('button', { name: 'Speichern', exact: true }).click()
     await expect(training.getByText('Aktueller Trainingsstand wurde lokal gespeichert.', { exact: true })).toBeVisible()
     expect((await (await request.get('/api/v1/sessions/current')).json()).state).toBe('paused')
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
     for (const width of [1280,768,390]) {
       await page.setViewportSize({ width, height: 900 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

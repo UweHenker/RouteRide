@@ -47,7 +47,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const [saving, setSaving] = useState(false)
   const [exiting, setExiting] = useState(false)
   const [ended, setEnded] = useState<boolean | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<{ id: string; text: string } | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const saveRequest = useRef<AbortController | null>(null)
   const exitRequest = useRef<AbortController | null>(null)
@@ -60,8 +60,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     saveRequest.current = controller; setSaving(true); setNotice(null); setFailure(null)
     try {
       await saveTraining(id, controller.signal)
-      if (!controller.signal.aborted && currentId.current === id) setNotice('Aktueller Trainingsstand wurde lokal gespeichert.')
-    } catch (e) { if (!controller.signal.aborted) setFailure(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.') }
+      if (!controller.signal.aborted && currentId.current === id) setNotice({ id, text: 'Aktueller Trainingsstand wurde lokal gespeichert.' })
+    } catch (e) { if (!controller.signal.aborted && currentId.current === id) setFailure(e instanceof Error ? e.message : 'Speichern fehlgeschlagen.') }
     finally { if (!controller.signal.aborted) setSaving(false); if (saveRequest.current === controller) saveRequest.current = null }
   }
   async function quit() {
@@ -84,6 +84,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v)
+  const savedNotice = notice && session && notice.id === session.id ? notice.text : null
   return <>
     <header className="app-header"><h1>RouteRide</h1>
       <nav aria-label="Hauptmenü">
@@ -98,7 +99,6 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
       {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
-      {notice && <p role="status">{notice}</p>}
       {session?.stop_confirmed === false && <p role="alert">Stop wurde nicht bestätigt.</p>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       {session ? <TrainingProfile session={session} stale={dataStale} /> : candidate ?
@@ -136,7 +136,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </div>
       {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
         onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
-      <div className="training-caption"><span>Nur MockTrainer · keine reale Hardware</span><span>{session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : 'Strecke über das Menü auswählen und vorbereiten.'}</span></div>
+      <div className="training-caption"><span>Nur MockTrainer · keine reale Hardware</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
     </section>
     {window === 'import' && <WindowDialog title="GPX-File importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
       {importContent}

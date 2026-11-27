@@ -73,6 +73,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ui-screenshots
-          path: frontend/test-results/*.png
+          path: |
+            frontend/test-results/*.png
+            frontend/test-results/**/error-context.md
           if-no-files-found: ignore
           retention-days: 7
