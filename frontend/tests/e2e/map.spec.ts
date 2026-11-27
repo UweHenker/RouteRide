@@ -1,0 +1,67 @@
+import { expect, test, type Page } from '@playwright/test'
+import path from 'node:path'
+
+async function importMap(page: Page) {
+  await page.getByLabel('GPX-Datei auswählen').setInputFiles(
+    path.resolve('../fixtures/gpx/synthetic-map.gpx'))
+  await page.getByRole('button', { name: 'GPX einlesen' }).click()
+  await expect(page.getByRole('heading', { name: 'Synthetische Kartenstrecke' })).toBeVisible()
+}
+
+test('map and profile share a point, preserve segments and load street tiles only on request', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', error => errors.push(error.message))
+  let tileRequests = 0
+  // Never send headless test traffic to the public OSM tile service.
+  await page.route('https://tile.openstreetmap.org/**', route => {
+    tileRequests++
+    return route.fulfill({ contentType: 'image/png', body: Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOc8AAAAASUVORK5CYII=', 'base64') })
+  })
+  await page.goto('/')
+  await importMap(page)
+  const map = page.getByRole('region', { name: 'Streckenkarte' })
+  await expect(map.locator('.route-map-line')).toHaveCount(2)
+  const firstPath = await map.locator('.route-map-line').first().getAttribute('d')
+  expect(firstPath?.match(/L/g)?.length).toBe(3) // Includes the point without elevation.
+  await expect(map.locator('.route-map-start')).toHaveCount(2)
+  await expect(map.locator('.route-map-finish')).toHaveCount(2)
+  await expect(map.locator('.route-map-line').first()).toBeVisible()
+  await map.screenshot({ path: 'test-results/route-map-desktop.png' })
+  await expect(map.locator('img.leaflet-tile')).toHaveCount(0)
+  expect(tileRequests).toBe(0)
+  const marker = map.locator('.route-map-selected')
+  const before = await marker.getAttribute('d')
+  await page.getByRole('slider', { name: 'Profilpunkt ansehen' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(marker).not.toHaveAttribute('d', before!)
+  await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()
+  await expect.poll(() => tileRequests).toBeGreaterThan(0)
+  await expect(map.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
+  await map.getByRole('button', { name: 'Vergrößern' }).click()
+  await map.getByRole('button', { name: 'Gesamte Strecke' }).click()
+  for (const width of [1440, 768, 390]) {
+    await page.setViewportSize({ width, height: 1024 })
+    await map.getByRole('button', { name: 'Gesamte Strecke' }).click()
+    await expect(map.locator('.route-map-canvas')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  }
+  await page.screenshot({ path: 'test-results/route-map-mobile.png', fullPage: true })
+  await importMap(page)
+  await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toBeVisible()
+  await expect(map.locator('img.leaflet-tile')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('failed street tiles leave the offline geometry and elevation profile available', async ({ page }) => {
+  await page.route('https://tile.openstreetmap.org/**', route => route.abort())
+  await page.goto('/')
+  await importMap(page)
+  const map = page.getByRole('region', { name: 'Streckenkarte' })
+  await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()
+  await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar')
+  await expect(map.locator('.route-map-line')).toHaveCount(2)
+  await expect(page.getByRole('img', { name: /Höhenprofil der importierten Strecke/ })).toBeVisible()
+  await map.getByRole('button', { name: 'Online-Karte ausblenden' }).click()
+  await expect(map.getByRole('alert')).toHaveCount(0)
+})

@@ -1,4 +1,6 @@
 export interface ProfilePoint {
+  latitude_deg: number
+  longitude_deg: number
   distance_m: number
   elevation_m: number | null
   grade_pct: number | null
@@ -48,6 +50,8 @@ function validProfile(value: unknown): value is RouteProfileData {
       if (typeof point !== 'object' || point === null) return false
       const v = point as Record<string, unknown>
       if (!finite(v.distance_m) || v.distance_m < 0 || v.distance_m <= previous
+        || !finite(v.latitude_deg) || v.latitude_deg < -90 || v.latitude_deg > 90
+        || !finite(v.longitude_deg) || v.longitude_deg < -180 || v.longitude_deg >= 180
         || v.distance_m > (s.distance_m as number)
         || !(v.elevation_m === null || finite(v.elevation_m))
         || !(v.grade_pct === null || finite(v.grade_pct))
