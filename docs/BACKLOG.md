@@ -16,6 +16,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-10 | P0 | [Streckenbibliothek](ROUTE_LIBRARY.md) ([#11](https://github.com/UweHenker/RouteRide/issues/11)) | Explizit speichern, paginiert auswählen, Original-GPX nach Neustart erhalten; Mock-Vorbereitung per ID; bestätigtes Löschen mit Schutz aktiver Strecken; Migrationserhalt/Rollback getestet | 03,04,06 |
 | RR-11 | P0 | Live-Kartenintegration ([#12](https://github.com/UweHenker/RouteRide/issues/12), Umsetzung #37) | Gemeinsame Sessionkarte/-profil mit laufendem Marker; Zoom/Opt-in bleiben bei Live-Frames erhalten; Offline/Attribution und Reload geprüft | 09,RR-MAP |
 | RR-12 | P0 | [Tablet/LAN](LAN.md) ([#13](https://github.com/UweHenker/RouteRide/issues/13)) | Explizites HTTPS, Anmeldung, ein Steuerbrowser mit Lease; Leser/Origin/CSRF/Ablauf geprüft | 09 |
+| RR-CONFIG | P0 | [Fahrer-/Trainingseinstellungen](TRAINING_SETTINGS.md) ([#45](https://github.com/UweHenker/RouteRide/issues/45)) | Lokale Speicherung, validierte Werte, feste Sessionsnapshots, Controller-/Migrationsprüfung | 05,06,10 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | Trainingshistorie/CSV | Sessions und Messwerte lokal gespeichert; Export mit Einheiten und Zeitstempeln | 13 |
 | RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
@@ -58,3 +59,6 @@ Nach #37 folgt RR-10: persistente lokale GPX-Bibliothek, gespeicherte ID als Tra
 RR-12 (#13), danach VS-03 (#22) und VS-05 (#24) auf gestapelten Feature-Branches. Das vervollständigt die nächsten hardwarefreien P0-Bausteine. RR-13/MVP sowie VS-04 bleiben durch Hardwarevalidierung RR-08 blockiert; diese werden nicht als abgenommen erklärt. Getriebe und UI-Gangwahl erzeugen noch keine gangabhängige reale Last.
 
 Die Dreieriteration liefert gemeinsame Auslieferung/HTTPS-Controller, 24-Gang-Modell und UI-Auswahl. [Aktueller Start für Mac/Windows](START.md), [Getriebe](GEARBOX.md), [LAN](LAN.md), [Gangwahl](GEAR_UI.md). PR-Reihenfolge #42 → #43 → UI-Gangwahl-PR; kein Merge ohne Freigabe. Nächste technische Abhängigkeit für Cog-Last bleibt RR-08/VS-04 mit gesonderter Hardwarefreigabe; MVP-Abnahme RR-13 ist deshalb weiterhin offen.
+
+## Persönliche Einstellungen und Laststrategie
+#45 schließt Lastenheft F11, danach folgt der hardwarefreie Mock-Teil von VS-04 (#23). Reale Trainer-/Cog-Freigabe RR-08/VS-04 Phase B und MVP-Abnahme bleiben offen. [Konfiguration und Start](TRAINING_SETTINGS.md).

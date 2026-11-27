@@ -80,11 +80,22 @@ class GearResponse(BaseModel):
     click_status: Literal["not_integrated"]
 
 
+class SessionSettingsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    rider_mass_kg: float
+    bike_mass_kg: float
+    total_mass_kg: float
+    crr: float
+    grade_factor: float
+    revision: int
+
+
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     route_id: str | None
     gear: GearResponse
+    settings: SessionSettingsResponse
     route_name: str
     track_index: int
     segment_index: int
@@ -163,7 +174,10 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
                 selection.track_index,
                 selection.segment_index,
             )
-            state = await manager(request).create(segment, name, reference, route_id=route_id)
+            settings = await request.app.state.settings.get()
+            state = await manager(request).create(
+                segment, name, reference, route_id=route_id, settings=settings
+            )
             return response(state)
         except GPXImportError:
             raise reject(
@@ -224,7 +238,8 @@ async def create_session(
             track_index,
             segment_index,
         )
-        return response(await manager(request).create(segment, name, reference))
+        settings = await request.app.state.settings.get()
+        return response(await manager(request).create(segment, name, reference, settings=settings))
     except GPXImportError as error:
         raise reject(
             413 if error.code == "file_too_large" else 422, error.code, str(error)

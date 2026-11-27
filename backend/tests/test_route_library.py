@@ -76,7 +76,7 @@ def test_upgrade_preserves_original_bytes_id_and_creation_time(tmp_path: Path) -
     assert record.summary.distance_m == metadata().distance_m
     assert SQLiteRouteRepository(path).get(route_id) == record
     with sqlite3.connect(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert db.execute("PRAGMA user_version").fetchone()[0] == 3
 
 
 def test_failed_migration_rolls_back_all_changes(tmp_path: Path) -> None:

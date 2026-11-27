@@ -1,5 +1,6 @@
 import { apiFetch } from './request'
 import { validRouteId } from './library'
+import { validSettings, type TrainingSettings } from './settings'
 
 export type TrainingPhase = 'disconnected' | 'connecting' | 'ready' | 'running'
   | 'paused' | 'finished' | 'fault'
@@ -22,6 +23,7 @@ export interface TrainingSession {
   route_name: string
   route_id: string | null
   gear: GearState
+  settings: TrainingSettings
   track_index: number
   segment_index: number
   state: TrainingPhase
@@ -95,6 +97,7 @@ export function validSession(value: unknown): value is TrainingSession {
   return typeof v.id === 'string' && v.id.length > 0 && typeof v.route_name === 'string'
     && (v.route_id === null || validRouteId(v.route_id))
     && validGear(v.gear)
+    && validSettings(v.settings)
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
     && v.trainer_type === 'mock' && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(

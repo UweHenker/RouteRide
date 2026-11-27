@@ -3,6 +3,7 @@ import type { RouteDetail } from '../api/library'
 import RouteLibrary from './RouteLibrary'
 import useLiveSession from '../features/useLiveSession'
 import GPXImport from './GPXImport'
+import TrainingSettings from './TrainingSettings'
 import TrainingPanel, { type TrainingCandidate } from './TrainingPanel'
 
 export default function TrainingWorkspace() {
@@ -15,6 +16,7 @@ export default function TrainingWorkspace() {
   }, [])
   const active = !!feed.session && ['connecting', 'ready', 'running', 'paused'].includes(feed.session.state)
   return <>
+    <TrainingSettings />
     <GPXImport trainingActive={active} onSelectionChange={() => { setCandidate(null); setSelectedId(null) }}
       onSaved={() => setRevision(v => v + 1)}
       onImported={(file, result) => { setSelectedId(null); setCandidate({ file, profile: result.profile }) }} />

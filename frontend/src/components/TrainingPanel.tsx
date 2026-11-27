@@ -6,6 +6,7 @@ import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, co
 import useLiveSession from '../features/useLiveSession'
 import TrainingProfile from './TrainingProfile'
 import GearControls from './GearControls'
+import SessionSettings from './SessionSettings'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 import { useAccess } from '../features/accessContext'
 
@@ -156,6 +157,7 @@ export default function TrainingPanel({ candidate, feed }: {
         <button className="danger" disabled={!canControl || busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </div>
+      <SessionSettings settings={session.settings} />
       <GearControls key={session.id} session={session} busy={busy} stale={dataStale}
         onShift={selection => { void command(undefined, selection) }}
         onConfigure={config => { void command(undefined, undefined, config) }} />
@@ -178,7 +180,7 @@ export default function TrainingPanel({ candidate, feed }: {
       <p className="hint">Virtuelle Geschwindigkeit berechnet den Streckenfortschritt.
         Trainer-Geschwindigkeit ist ein eigener simulierter Sensorwert.</p>
     </>}
-    <p className="hint">Nur MockTrainer, keine reale Hardware. Die Beispielmasse beträgt 85 kg.
+    <p className="hint">Nur MockTrainer, keine reale Hardware. Die verwendeten Einstellungen sind je Trainingseinheit fest.
       Training läuft im Backend auch bei geschlossenem Browser weiter. Die Trainingseinheit
       wird beim Serverneustart verworfen. Gespeicherte Bibliotheksstrecken bleiben erhalten.</p>
   </section>

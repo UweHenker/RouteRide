@@ -17,12 +17,16 @@ from routeride.api.live import router as live_router
 from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
+from routeride.api.settings import router as settings_router
 from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.demo import DemoSession
 from routeride.application.library import RouteLibrary
+from routeride.application.settings import SettingsService
 from routeride.application.training import SessionManager
 from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
+from routeride.domain.settings import SettingsUnavailable
 from routeride.persistence.route_library import SQLiteRouteRepository, default_library_path
+from routeride.persistence.settings import SQLiteSettingsRepository
 
 
 @asynccontextmanager
@@ -32,6 +36,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.library_path or default_library_path(),
     )
     app.state.route_library = RouteLibrary(repository)
+    app.state.settings = SettingsService(SQLiteSettingsRepository(repository))
     demo = DemoSession()
     app.state.demo_session = demo
     training = app.state.training_override or SessionManager()
@@ -109,7 +114,20 @@ def create_app(
             },
         )
 
+    @app.exception_handler(SettingsUnavailable)
+    async def settings_unavailable(_request: Request, _error: SettingsUnavailable) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": {
+                    "code": "settings_unavailable",
+                    "message": "Trainingseinstellungen sind nicht verfügbar.",
+                }
+            },
+        )
+
     app.include_router(router)
+    app.include_router(settings_router)
     app.include_router(access_router)
     app.include_router(demo_router)
     app.include_router(routes_router)

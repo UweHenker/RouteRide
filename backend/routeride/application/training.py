@@ -14,6 +14,7 @@ from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxStat
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
 from routeride.domain.route_profile import SegmentProfile, interpolate
+from routeride.domain.settings import SettingsSnapshot
 from routeride.domain.trainer import (
     SimulationParameters,
     TelemetrySample,
@@ -92,6 +93,7 @@ class SessionSnapshot:
     original: OriginalPosition
     route_id: str | None
     gear: GearSnapshot
+    settings: SettingsSnapshot
 
 
 class TrainingEngine:
@@ -150,6 +152,7 @@ class TrainingEngine:
         self._gearbox = GearboxState.start(gearbox_config)
         self._gear_revision = 0
         self._gear_source: str | None = None
+        self._settings = SettingsSnapshot()
 
     async def change_gear(
         self, *, direction: int | None = None, number: int | None = None
@@ -180,6 +183,12 @@ class TrainingEngine:
                 self._gear_source = "ui"
             self._gearbox = selected
             return self._gearbox
+
+    def configure_settings(self, settings: SettingsSnapshot) -> None:
+        if self._state.phase != Phase.DISCONNECTED or self._closed:
+            raise SessionConflict("Settings are fixed before preparation")
+        self._parameters = settings.physics(self._parameters)
+        self._settings = settings
 
     def configure_saved_route(self, route_id: str) -> None:
         if self._state.phase != Phase.DISCONNECTED or self._closed:
@@ -255,6 +264,7 @@ class TrainingEngine:
                 self._gear_revision,
                 self._gear_source,
             ),
+            self._settings,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -383,13 +393,17 @@ class TrainingEngine:
                 return False
             return True
         target = interpolate(self._segment, candidate.motion.distance_m).grade_pct
-        target = min(self._max_grade, max(self._min_grade, target))
+        target = min(self._max_grade, max(self._min_grade, target * self._settings.grade_factor))
         previous = self._applied if self._applied is not None else 0.0
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
         change = GRADE_RATE_PCT_PER_S * interval
         applied = min(previous + change, max(previous - change, target))
         try:
-            await self._command(self._trainer.set_simulation(SimulationParameters(applied)))
+            await self._command(
+                self._trainer.set_simulation(
+                    SimulationParameters(applied, rolling_resistance=self._settings.crr)
+                )
+            )
         except Exception:
             await self._fail("command_failed")
             return False
@@ -422,7 +436,11 @@ class TrainingEngine:
             if not self.snapshot().telemetry_ready:
                 raise SessionConflict("Fresh power is required")
             try:
-                await self._command(self._trainer.set_simulation(SimulationParameters(0)))
+                await self._command(
+                    self._trainer.set_simulation(
+                        SimulationParameters(0, rolling_resistance=self._settings.crr)
+                    )
+                )
             except Exception:
                 await self._fail("command_failed")
                 return self.snapshot()
@@ -492,6 +510,7 @@ class SessionManager:
         original: OriginalRide | None = None,
         *,
         route_id: str | None = None,
+        settings: SettingsSnapshot | None = None,
     ) -> SessionSnapshot:
         async with self._lock:
             if self._closed:
@@ -501,6 +520,8 @@ class SessionManager:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
             engine = self._factory(segment, name)
+            if settings is not None:
+                engine.configure_settings(settings)
             if route_id is not None:
                 engine.configure_saved_route(route_id)
             if original is not None:

@@ -107,3 +107,9 @@ input { font: inherit; width: 95px; padding: 10px; border: 1px solid #7a9186; bo
 .gear-buttons output { font-size: 1.5rem; font-weight: 700; text-align: center; }
 .gear-configuration { border: 0; padding: .5rem 0; min-width: 0; display: grid; gap: .65rem; }
 .gear-configuration textarea { width: 100%; max-width: 100%; box-sizing: border-box; font: inherit; }
+
+.training-settings { padding-block: 1rem; }
+.settings-fields { border: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.settings-fields label { display: grid; gap: .35rem; }
+.session-settings { background: #f0f6f4; border-radius: .8rem; padding: 1rem; margin-block: 1rem; }
+.session-settings dl { display: flex; flex-wrap: wrap; gap: 1.25rem; }
