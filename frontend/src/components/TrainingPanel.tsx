@@ -31,6 +31,14 @@ const messages: Record<string, string> = {
 const format = (value: number) => value.toLocaleString('de-DE', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 })
+const kilometres = (metres: number) => (metres / 1000).toLocaleString('de-DE', {
+  minimumFractionDigits: 3, maximumFractionDigits: 3,
+}) + ' km'
+const duration = (seconds: number) => {
+  const whole = Math.floor(seconds)
+  return [Math.floor(whole / 3600), Math.floor(whole % 3600 / 60), whole % 60]
+    .map(value => String(value).padStart(2, '0')).join(':')
+}
 
 export default function TrainingPanel({ candidate, feed }: {
   candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>
@@ -140,9 +148,9 @@ export default function TrainingPanel({ candidate, feed }: {
       </div>
       <TrainingProfile session={session} stale={dataStale} />
       <dl className="training-metrics">
-        <div><dt>Gefahrene Distanz</dt><dd>{metric(session.distance_m, 'm')}</dd></div>
-        <div><dt>Restdistanz</dt><dd>{metric(session.remaining_m, 'm')}</dd></div>
-        <div><dt>Trainingszeit</dt><dd>{metric(session.elapsed_s, 's')}</dd></div>
+        <div><dt>Gefahrene Distanz</dt><dd>{dataStale ? 'Unbekannt' : kilometres(session.distance_m)}</dd></div>
+        <div><dt>Restdistanz</dt><dd>{dataStale ? 'Unbekannt' : kilometres(session.remaining_m)}</dd></div>
+        <div><dt>Trainingszeit</dt><dd>{dataStale ? 'Unbekannt' : duration(session.elapsed_s)}</dd></div>
         <div><dt>Virtuelle Geschwindigkeit</dt><dd>{metric(session.speed_mps * 3.6, 'km/h')}</dd></div>
         <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div>
         <div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>

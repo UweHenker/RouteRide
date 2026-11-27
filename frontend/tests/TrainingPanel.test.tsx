@@ -45,7 +45,9 @@ describe('training controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Training starten' }))
     expect(await screen.findByText('Training läuft', { exact: true })).toBeInTheDocument()
     expect(trainingAction).toHaveBeenCalledWith('training-1', 'start', expect.any(AbortSignal))
-    expect(screen.getByText('10,0 m')).toBeInTheDocument()
+    expect(screen.getByText('0,010 km')).toBeInTheDocument()
+    expect(screen.getByText('0,090 km')).toBeInTheDocument()
+    expect(screen.getByText('00:00:03')).toBeInTheDocument()
     expect(screen.getByRole('progressbar')).toHaveAttribute('value', '10')
   })
 

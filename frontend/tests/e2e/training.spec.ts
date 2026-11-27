@@ -27,7 +27,7 @@ test('runs, pauses without progress, resumes and restores controls after reload'
   await page.setViewportSize({ width: 768, height: 1024 })
   await region.getByRole('button', { name: 'Training starten' }).click()
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()
-  await expect.poll(async () => metric(region, 'Gefahrene Distanz')).not.toBe('0,0 m')
+  await expect.poll(async () => metric(region, 'Gefahrene Distanz')).not.toBe('0,000 km')
   await region.getByRole('button', { name: 'Pause', exact: true }).click()
   await expect(region.getByText('Pausiert', { exact: true })).toBeVisible()
   const distance = await metric(region, 'Gefahrene Distanz')
