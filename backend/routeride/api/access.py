@@ -45,6 +45,7 @@ async def login(request: Request, response: Response) -> dict[str, object]:
             or not 1 <= len(data["code"]) <= 256
         ):
             raise ValueError
+        data["code"].encode("utf-8")  # JSON can contain lone surrogate escapes.
     except (ValueError, UnicodeDecodeError):
         raise reject(422, "invalid_login", "Ungültige Anmeldeanfrage.") from None
     async with manager.lock:

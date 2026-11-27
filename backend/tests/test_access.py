@@ -154,6 +154,12 @@ def test_session_and_lease_expiry_never_implicitly_reacquire() -> None:
 def test_login_size_validation_rate_limit_and_no_echo() -> None:
     app = lan_app()
     with TestClient(app, base_url=ORIGIN) as client:
+        invalid_unicode = client.post(
+            "/api/v1/access/login",
+            content=b'{"code":"\\ud800"}',
+            headers={"origin": ORIGIN, "content-type": "application/json"},
+        )
+        assert invalid_unicode.status_code == 422
         for payload in [CODE, {"code": CODE, "extra": CODE}, {"code": [CODE]}]:
             response = client.post("/api/v1/access/login", json=payload, headers={"origin": ORIGIN})
             assert response.status_code == 422 and CODE not in response.text
