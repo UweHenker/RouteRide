@@ -2,8 +2,10 @@
 
 import asyncio
 from collections.abc import AsyncGenerator, Sequence
+from math import isfinite
 from typing import Protocol
 
+from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget
 from routeride.domain.trainer import (
     SimulationParameters,
     TelemetrySample,
@@ -83,6 +85,7 @@ class MockTrainer:
         self._stream_owner: object | None = None
         self._fail_next_connect = False
         self._last_simulation: SimulationParameters | None = None
+        self._last_gear_load: LoadTarget | None = None
 
     @property
     def connected(self) -> bool:
@@ -92,6 +95,10 @@ class MockTrainer:
     def last_simulation(self) -> SimulationParameters | None:
         return self._last_simulation
 
+    @property
+    def last_gear_load(self) -> LoadTarget | None:
+        return self._last_gear_load
+
     def fail_next_connect(self) -> None:
         self._fail_next_connect = True
 
@@ -99,6 +106,7 @@ class MockTrainer:
         self._connected = False
         self._generation += 1
         self._last_simulation = None
+        self._last_gear_load = None
         self._stream_owner = None
 
     def _require_connection(self) -> None:
@@ -123,6 +131,7 @@ class MockTrainer:
         self._generation += 1
         self._sample_index = 0
         self._last_simulation = None
+        self._last_gear_load = None
         self._connected = True
 
     async def capabilities(self) -> TrainerCapabilities:
@@ -135,10 +144,25 @@ class MockTrainer:
         if not capabilities.min_grade_pct <= parameters.grade_pct <= capabilities.max_grade_pct:
             raise ValueError("grade_pct exceeds mock limits [-10, 10]")
         self._last_simulation = parameters
+        self._last_gear_load = None
+
+    async def set_gear_load(self, target: LoadTarget) -> None:
+        """Acknowledge an in-memory mock output, never send a BLE/FTMS command."""
+        self._require_connection()
+        if (
+            not isfinite(target.command_torque_nm)
+            or not isfinite(target.target_power_w)
+            or not 0 <= target.command_torque_nm <= MOCK_LOAD_LIMITS.max_torque_nm
+            or not 0 <= target.target_power_w <= MOCK_LOAD_LIMITS.max_power_w + 1e-9
+        ):
+            raise ValueError("Mock load outside software limits")
+        self._last_simulation = None
+        self._last_gear_load = target
 
     async def stop(self) -> None:
         self._require_connection()
         self._last_simulation = None
+        self._last_gear_load = None
 
     async def disconnect(self) -> None:
         self.simulate_disconnect()

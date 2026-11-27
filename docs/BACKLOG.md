@@ -62,3 +62,7 @@ Die Dreieriteration liefert gemeinsame Auslieferung/HTTPS-Controller, 24-Gang-Mo
 
 ## Persönliche Einstellungen und Laststrategie
 #45 schließt Lastenheft F11, danach folgt der hardwarefreie Mock-Teil von VS-04 (#23). Reale Trainer-/Cog-Freigabe RR-08/VS-04 Phase B und MVP-Abnahme bleiben offen. [Konfiguration und Start](TRAINING_SETTINGS.md).
+
+
+## Umsetzung #45 → #23 Phase A
+Persönliche Einstellungen sind in PR #46 umgesetzt. Der darauf gestapelte Branch `feat/vs-04-mock-load` ergänzt das reine gangabhängige Lastmodell, begrenzte bestätigte Mockausgänge und deren Anzeige. [ADR 0007](adr/0007-mock-gear-load.md), [Bedienung](MOCK_LOAD.md), [aktueller Start](START.md). Softwareprüfungen sind getrennt von realer Wirkung: #23 Phase B, RR-08 und MVP-Abnahme bleiben offen. Keine automatischen Hardwarezugriffe, kein Merge ohne Freigabe.

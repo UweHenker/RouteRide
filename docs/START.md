@@ -1,6 +1,8 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand umfasst RR-12 (authentisierter Tablet-/LAN-Modus), VS-03 (24-Gang-Getriebe) und VS-05 (UI-Gangwahl). Die drei PRs bauen aufeinander auf: #42 → #43 → UI-Gangwahl-PR. Vor deren Merge enthält `feat/vs-05-ui-gears` alle drei Änderungen. `main` wird erst nach Freigabe übernommen.
+Dieser Stand ergänzt persönliche Einstellungen (#45, PR #46) und gangabhängige Mocklast (#23 Phase A). `feat/vs-04-mock-load` enthält beide Änderungen auf dem bereits freigegebenen LAN-/Getriebe-/Gangwahlstand. PR #46 zuerst prüfen, danach den darauf aufbauenden Mocklast-PR. Main bleibt bis zur Freigabe unverändert. Reale Hardwarephase bleibt offen.
+
+Beim ersten Start erhält die lokale Datenbank Schema 3. Ältere Schema-2-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
 ## Mac: aktualisieren, bauen, starten
 
@@ -11,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/vs-05-ui-gears
+git switch feat/vs-04-mock-load
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -20,10 +22,11 @@ cd ../frontend
 npm ci
 npm run build
 cd ../backend
+export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 ../.venv/bin/python -m routeride.serve
 ```
 
-**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Nach Freigabe und Merge aller drei PRs statt des Feature-Branches `main` aktualisieren.
+**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge beider PRs statt des Feature-Branches `main` aktualisieren.
 
 ## Windows: vorhandenes Projekt starten
 
@@ -31,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/vs-05-ui-gears
+git switch feat/vs-04-mock-load
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -39,6 +42,7 @@ cd ../frontend
 npm.cmd ci
 npm.cmd run build
 cd ../backend
+$env:ROUTERIDE_DATA_DIR = "$env:USERPROFILE\RouteRide-Testdaten"
 ..\.venv\Scripts\python.exe -m routeride.serve
 ```
 
@@ -46,11 +50,11 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 
 ## Ausprobieren
 
-1. GPX-Datei einlesen oder eine gespeicherte Strecke aus der Bibliothek auswählen. Für einen synthetischen Test mit blauem Vergleichspunkt eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
+1. Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor im neuen Editor speichern. Verwendete Sessionwerte bleiben nach Vorbereitung fest. GPX-Datei einlesen oder eine gespeicherte Strecke aus der Bibliothek auswählen. Für einen synthetischen Test mit blauem Vergleichspunkt eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
 2. Abschnitt wählen und **Mock-Training vorbereiten**. Der Bereich **Virtuelle Gangwahl** zeigt zunächst **Gang 12 / 24**.
 3. Mit **− / +** schalten. Am ersten bzw. letzten Gang wird die jeweilige Richtung gesperrt. Vor Trainingsstart lassen sich in **24 Gänge konfigurieren** eigene positive, streng steigende Übersetzungen und ein Startgang einstellen. Dezimalpunkte und Leerzeichen verwenden.
 4. Training ausdrücklich starten. Gangwechsel sind im Zustand bereit/laufend möglich. **Pause**, Fehler, Ende, veraltete Daten oder Lesemodus sperren Schaltbefehle. Neuladen zeigt dieselbe Session und denselben Gang; eine neue Session beginnt mit ihrer eigenen Startkonfiguration.
-5. Gold/Blau, Distanz und Trainingszeit funktionieren weiter. **Die Gangwahl verändert derzeit keine Trainerlast.** Die validierte gangabhängige Laststrategie bleibt VS-04; reale Cog-/Click-Hardware wird nicht angesprochen.
+5. Gold/Blau, Distanz und Trainingszeit funktionieren weiter. Standard bleibt Streckensimulation. Für die sichtbare gangabhängige Mockanforderung vor Start unter **Laststrategie** den Modus **Gangabhängige Mocklast (experimentell)** wählen. Rohmoment, bestätigtes Mockmoment, Sollleistung und Grenzen werden angezeigt. Geskriptete Sensorwerte reagieren nicht darauf; keine bestätigte Hardwarewirkung. [Details](MOCK_LOAD.md).
 6. Gespeicherte GPX-Strecken bleiben nach Serverneustart in der Bibliothek. Trainingseinheit, Fortschritt, Gangzustand und Browser-Anmeldungen bleiben kurzlebig und werden nicht automatisch wiederhergestellt/gestartet.
 
 ## Auf dem Tablet

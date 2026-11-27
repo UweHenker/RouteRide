@@ -1,0 +1,138 @@
+"""Experimental crank-torque targets for MockTrainer only; no device protocol."""
+
+from dataclasses import dataclass
+from math import isfinite, pi
+
+from routeride.domain.physics import PhysicsParameters, forces
+
+
+@dataclass(frozen=True)
+class LoadLimits:
+    max_torque_nm: float = 25.0
+    max_power_w: float = 300.0
+    torque_rate_nm_s: float = 5.0
+    wheel_radius_m: float = 0.35
+    low_cadence_rpm: float = 20.0
+
+    def __post_init__(self) -> None:
+        bounds = {
+            "max_torque_nm": (0, 25),
+            "max_power_w": (0, 300),
+            "torque_rate_nm_s": (0, 5),
+            "wheel_radius_m": (0.1, 1),
+            "low_cadence_rpm": (1, 60),
+        }
+        for name, (low, high) in bounds.items():
+            v = getattr(self, name)
+            if (
+                isinstance(v, bool)
+                or not isinstance(v, (float, int))
+                or not isfinite(v)
+                or not low < v <= high
+            ):
+                raise ValueError("Invalid mock load limits")
+
+
+MOCK_LOAD_LIMITS = LoadLimits()
+
+
+@dataclass(frozen=True)
+class LoadTarget:
+    raw_torque_nm: float
+    command_torque_nm: float
+    target_power_w: float
+    cadence_factor: float
+    limited_by: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        values = (
+            self.raw_torque_nm,
+            self.command_torque_nm,
+            self.target_power_w,
+            self.cadence_factor,
+        )
+        if any(
+            isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) or v < 0
+            for v in values
+        ):
+            raise ValueError("Invalid mock load target")
+        if (
+            self.command_torque_nm > MOCK_LOAD_LIMITS.max_torque_nm
+            or self.target_power_w > MOCK_LOAD_LIMITS.max_power_w + 1e-9
+            or self.cadence_factor > 1
+        ):
+            raise ValueError("Mock load target exceeds software limits")
+
+
+def calculate_load(
+    *,
+    speed_mps: float,
+    grade_pct: float,
+    cadence_rpm: float,
+    gear_ratio: float,
+    parameters: PhysicsParameters,
+    previous_torque_nm: float,
+    duration_s: float,
+    acceleration_mps2: float = 0.0,
+    limits: LoadLimits = MOCK_LOAD_LIMITS,
+) -> LoadTarget:
+    values = (
+        speed_mps,
+        grade_pct,
+        cadence_rpm,
+        gear_ratio,
+        previous_torque_nm,
+        duration_s,
+        acceleration_mps2,
+    )
+    if any(
+        isinstance(v, bool) or not isinstance(v, (int, float)) or not isfinite(v) for v in values
+    ):
+        raise ValueError("Load inputs must be finite numbers")
+    if (
+        speed_mps < 0
+        or cadence_rpm < 0
+        or gear_ratio <= 0
+        or not 0 <= previous_torque_nm <= limits.max_torque_nm
+        or not 0 <= duration_s <= 5
+    ):
+        raise ValueError("Load input outside model range")
+    road = forces(speed_mps, 0, grade_pct, parameters)
+    resistance = (
+        road.gravity_n
+        + road.rolling_n
+        + road.aerodynamic_n
+        + parameters.effective_mass_kg * acceleration_mps2
+    )
+    if not isfinite(resistance):
+        raise ValueError("Load force exceeds finite model range")
+    raw = max(0.0, resistance * limits.wheel_radius_m * gear_ratio / parameters.efficiency)
+    if not isfinite(raw):
+        raise ValueError("Load exceeds finite model range")
+    flags: list[str] = []
+    if resistance < 0:
+        flags.append("downhill")
+    factor = min(1.0, cadence_rpm / limits.low_cadence_rpm)
+    if factor < 1:
+        flags.append("low_cadence")
+    desired = raw * factor
+    if desired > limits.max_torque_nm:
+        flags.append("torque_limit")
+    desired = min(limits.max_torque_nm, desired)
+    omega = cadence_rpm / 60 * (2 * pi)
+    power_cap = limits.max_power_w / omega if omega > 0 else 0.0
+    if desired > power_cap:
+        flags.append("power_limit")
+    desired = min(desired, power_cap)
+    change = limits.torque_rate_nm_s * duration_s
+    commanded = min(previous_torque_nm + change, max(previous_torque_nm - change, desired))
+    if abs(commanded - desired) > 1e-12:
+        flags.append("rate_limit")
+    # Safety caps override a downward ramp; a stopped crank never receives torque.
+    ramped = commanded
+    commanded = min(commanded, limits.max_torque_nm, power_cap)
+    if cadence_rpm == 0 or resistance <= 0:
+        commanded = 0.0
+    if commanded < ramped - 1e-12:
+        flags.append("safety_reduction")
+    return LoadTarget(raw, commanded, commanded * omega, factor, tuple(flags))

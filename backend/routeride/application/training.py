@@ -11,6 +11,7 @@ from uuid import uuid4
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
+from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget, calculate_load
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
 from routeride.domain.route_profile import SegmentProfile, interpolate
@@ -65,6 +66,20 @@ class GearSnapshot:
 
 
 @dataclass(frozen=True)
+class LoadSnapshot:
+    mode: str
+    raw_torque_nm: float | None
+    applied_torque_nm: float | None
+    target_power_w: float | None
+    command_gear: int | None
+    limited_by: tuple[str, ...]
+    max_torque_nm: float = MOCK_LOAD_LIMITS.max_torque_nm
+    max_power_w: float = MOCK_LOAD_LIMITS.max_power_w
+    torque_rate_nm_s: float = MOCK_LOAD_LIMITS.torque_rate_nm_s
+    hardware_validated: bool = False
+
+
+@dataclass(frozen=True)
 class SessionSnapshot:
     id: str
     route_name: str
@@ -94,6 +109,7 @@ class SessionSnapshot:
     route_id: str | None
     gear: GearSnapshot
     settings: SettingsSnapshot
+    load: LoadSnapshot
 
 
 class TrainingEngine:
@@ -153,6 +169,10 @@ class TrainingEngine:
         self._gear_revision = 0
         self._gear_source: str | None = None
         self._settings = SettingsSnapshot()
+        self._load_mode = "simulation"
+        self._last_mock_load: LoadTarget | None = None
+        self._mock_command_gear: int | None = None
+        self._mock_torque_nm = 0.0
 
     async def change_gear(
         self, *, direction: int | None = None, number: int | None = None
@@ -183,6 +203,28 @@ class TrainingEngine:
                 self._gear_source = "ui"
             self._gearbox = selected
             return self._gearbox
+
+    async def configure_load_mode(self, mode: str) -> None:
+        async with self._lock:
+            if mode not in {"simulation", "mock_gear"}:
+                raise ValueError("Unknown load mode")
+            if self._closed or self._state.phase != Phase.READY:
+                raise SessionConflict("Load mode is fixed after training starts")
+            if mode == "mock_gear" and not isinstance(self._trainer, MockTrainer):
+                raise SessionConflict("Mock gear load requires the actual MockTrainer")
+            self._load_mode = mode
+            self._last_mock_load = None
+            self._mock_command_gear = None
+            self._mock_torque_nm = 0.0
+
+    async def _mock_load(self, target: LoadTarget) -> None:
+        if not isinstance(self._trainer, MockTrainer):
+            raise SessionConflict("No mock load output available")
+        await self._command(self._trainer.set_gear_load(target))
+        self._last_mock_load = target
+        self._mock_torque_nm = target.command_torque_nm
+        self._mock_command_gear = self._gearbox.number
+        self._applied = None
 
     def configure_settings(self, settings: SettingsSnapshot) -> None:
         if self._state.phase != Phase.DISCONNECTED or self._closed:
@@ -226,7 +268,10 @@ class TrainingEngine:
         fresh = (
             age is not None and age <= self._sample_timeout_s and self._state.phase in ACTIVE_PHASES
         )
-        ready = fresh and self._values.power_w is not None
+        known_power = fresh and self._values.power_w is not None
+        ready = known_power and (
+            self._load_mode == "simulation" or self._values.cadence_rpm is not None
+        )
         position = self._state.motion.distance_m
         point = interpolate(self._segment, position)
         return SessionSnapshot(
@@ -241,7 +286,7 @@ class TrainingEngine:
             max(0.0, self._segment.distance_m - position),
             self._state.motion.speed_mps,
             self._state.elapsed_s,
-            self._values.power_w if ready else None,
+            self._values.power_w if known_power else None,
             self._values.cadence_rpm if fresh else None,
             age,
             point.grade_pct,
@@ -263,14 +308,30 @@ class TrainingEngine:
                 self._gearbox.config.start_gear,
                 self._gear_revision,
                 self._gear_source,
+                load_strategy=self._load_mode,
             ),
             self._settings,
+            LoadSnapshot(
+                self._load_mode,
+                self._last_mock_load.raw_torque_nm if self._last_mock_load else None,
+                self._last_mock_load.command_torque_nm
+                if self._last_mock_load
+                else (0.0 if self._load_mode == "mock_gear" and self._stop_confirmed else None),
+                self._last_mock_load.target_power_w
+                if self._last_mock_load
+                else (0.0 if self._load_mode == "mock_gear" and self._stop_confirmed else None),
+                self._mock_command_gear,
+                self._last_mock_load.limited_by if self._last_mock_load else (),
+            ),
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
         await asyncio.wait_for(operation, timeout=self._command_timeout_s)
 
     async def _stop(self) -> bool:
+        self._last_mock_load = None
+        self._mock_command_gear = None
+        self._mock_torque_nm = 0.0
         try:
             await self._command(self._trainer.stop())
         except Exception:
@@ -374,6 +435,13 @@ class TrainingEngine:
         self._values = sample.values
         if self._state.phase != Phase.RUNNING:
             return True
+        if self._load_mode == "mock_gear" and sample.values.cadence_rpm is None:
+            if not await self._stop():
+                await self._fail("stop_failed")
+                return False
+            self._commit(transition(self._state, "pause", reason="missing_cadence"))
+            self._tick_s = None
+            return True
         duration = now - self._tick_s if self._tick_s is not None else 0.0
         if duration > self._sample_timeout_s:
             await self._fail("tick_gap")
@@ -394,20 +462,36 @@ class TrainingEngine:
             return True
         target = interpolate(self._segment, candidate.motion.distance_m).grade_pct
         target = min(self._max_grade, max(self._min_grade, target * self._settings.grade_factor))
-        previous = self._applied if self._applied is not None else 0.0
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
-        change = GRADE_RATE_PCT_PER_S * interval
-        applied = min(previous + change, max(previous - change, target))
         try:
-            await self._command(
-                self._trainer.set_simulation(
-                    SimulationParameters(applied, rolling_resistance=self._settings.crr)
+            if self._load_mode == "mock_gear":
+                request = calculate_load(
+                    speed_mps=candidate.motion.speed_mps,
+                    grade_pct=target,
+                    cadence_rpm=sample.values.cadence_rpm,
+                    gear_ratio=self._gearbox.ratio,
+                    parameters=self._parameters,
+                    previous_torque_nm=self._mock_torque_nm,
+                    duration_s=min(self._sample_timeout_s, 5.0, interval),
+                    acceleration_mps2=(candidate.motion.speed_mps - self._state.motion.speed_mps)
+                    / duration
+                    if duration > 0
+                    else 0.0,
                 )
-            )
+                await self._mock_load(request)
+            else:
+                previous = self._applied if self._applied is not None else 0.0
+                change = GRADE_RATE_PCT_PER_S * interval
+                applied = min(previous + change, max(previous - change, target))
+                await self._command(
+                    self._trainer.set_simulation(
+                        SimulationParameters(applied, rolling_resistance=self._settings.crr)
+                    )
+                )
+                self._applied = applied
         except Exception:
             await self._fail("command_failed")
             return False
-        self._applied = applied
         self._command_s = self._clock.now_s()
         self._commit(candidate)
         self._tick_s = now
@@ -434,18 +518,21 @@ class TrainingEngine:
         candidate = transition(self._state, action)
         if action in {"start", "resume"}:
             if not self.snapshot().telemetry_ready:
-                raise SessionConflict("Fresh power is required")
+                raise SessionConflict("Fresh power and required cadence are needed")
             try:
-                await self._command(
-                    self._trainer.set_simulation(
-                        SimulationParameters(0, rolling_resistance=self._settings.crr)
+                if self._load_mode == "mock_gear":
+                    await self._mock_load(LoadTarget(0, 0, 0, 0, ("starting",)))
+                else:
+                    await self._command(
+                        self._trainer.set_simulation(
+                            SimulationParameters(0, rolling_resistance=self._settings.crr)
+                        )
                     )
-                )
+                    self._applied = 0.0
             except Exception:
                 await self._fail("command_failed")
                 return self.snapshot()
             self._stop_confirmed = None
-            self._applied = 0.0
             self._tick_s = self._command_s = self._clock.now_s()
         else:
             if not await self._stop():

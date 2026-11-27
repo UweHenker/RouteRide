@@ -24,6 +24,7 @@ export interface TrainingSession {
   route_id: string | null
   gear: GearState
   settings: TrainingSettings
+  load: LoadState
   track_index: number
   segment_index: number
   state: TrainingPhase
@@ -55,7 +56,26 @@ const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'fin
 export interface GearState {
   number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
   input_source: 'ui' | null; min_gear: 1; max_gear: 24
-  load_strategy: 'simulation'; load_effective: false; click_status: 'not_integrated'
+  load_strategy: LoadMode; load_effective: false; click_status: 'not_integrated'
+}
+export type LoadMode = 'simulation' | 'mock_gear'
+export interface LoadState {
+  mode: LoadMode; raw_torque_nm: number | null; applied_torque_nm: number | null
+  target_power_w: number | null; command_gear: number | null; limited_by: string[]
+  max_torque_nm: 25; max_power_w: 300; torque_rate_nm_s: 5; hardware_validated: false
+}
+function validLoad(value: unknown): value is LoadState {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return ['simulation', 'mock_gear'].includes(String(v.mode)) && v.hardware_validated === false
+    && v.max_torque_nm === 25 && v.max_power_w === 300 && v.torque_rate_nm_s === 5
+    && ['raw_torque_nm', 'applied_torque_nm', 'target_power_w'].every(k => v[k] === null || (finite(v[k]) && v[k] >= 0))
+    && (v.applied_torque_nm === null || (v.applied_torque_nm as number) <= 25 + 1e-9)
+    && (v.target_power_w === null || (v.target_power_w as number) <= 300 + 1e-9)
+    && (v.command_gear === null || (Number.isInteger(v.command_gear) && (v.command_gear as number) >= 1 && (v.command_gear as number) <= 24))
+    && Array.isArray(v.limited_by) && v.limited_by.length <= 8
+    && v.limited_by.every(flag => ['starting', 'downhill', 'low_cadence', 'torque_limit', 'power_limit', 'rate_limit', 'safety_reduction'].includes(String(flag)))
+    && (v.mode !== 'simulation' || (v.raw_torque_nm === null && v.applied_torque_nm === null && v.target_power_w === null && v.command_gear === null))
 }
 export type GearSelection = { direction: -1 | 1; number?: never } | { number: number; direction?: never }
 export interface GearConfiguration { ratios: number[]; start_gear: number }
@@ -66,7 +86,7 @@ export function validGear(value: unknown): value is GearState {
   if (!Number.isInteger(v.number) || (v.number as number) < 1 || (v.number as number) > 24
     || !Number.isInteger(v.start_gear) || (v.start_gear as number) < 1 || (v.start_gear as number) > 24
     || !Number.isSafeInteger(v.revision) || (v.revision as number) < 0
-    || v.min_gear !== 1 || v.max_gear !== 24 || v.load_strategy !== 'simulation'
+    || v.min_gear !== 1 || v.max_gear !== 24 || !['simulation', 'mock_gear'].includes(String(v.load_strategy))
     || v.load_effective !== false || v.click_status !== 'not_integrated'
     || !(v.input_source === null || v.input_source === 'ui')
     || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
@@ -98,6 +118,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.route_id === null || validRouteId(v.route_id))
     && validGear(v.gear)
     && validSettings(v.settings)
+    && validLoad(v.load) && v.load.mode === (v.gear as GearState).load_strategy
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
     && v.trainer_type === 'mock' && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
@@ -179,6 +200,12 @@ export async function trainingGear(id: string, selection: GearSelection, signal:
 }
 export async function configureGearbox(id: string, config: GearConfiguration, signal: AbortSignal): Promise<TrainingSession> {
   const data = await request('/' + encodeURIComponent(id) + '/gearbox', signal, JSON.stringify(config), 'PUT')
+  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
+  return data
+}
+
+export async function configureLoadMode(id: string, mode: LoadMode, signal: AbortSignal): Promise<TrainingSession> {
+  const data = await request('/' + encodeURIComponent(id) + '/load-mode', signal, JSON.stringify({ mode }), 'PUT')
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }
