@@ -37,7 +37,7 @@ Windows: dieselben Git-Schritte; Backend mit `..\.venv\Scripts\python.exe` gemä
 - **Höhengewinn:** Summe positiver Originalhöhen-Differenzen benachbarter, bekannter Profilpunkte innerhalb desselben Segments. Nicht aus der geglätteten Kurve abgeleitet. GPS-Höhenrauschen kann den Wert erhöhen; es gibt noch keine barometrische Korrektur oder Ausreißerentfernung. Fehlende Höhen machen den Wert unvollständig (`ascent_complete=false`). Gibt es keine auswertbare Kante, ist der unvollständige Wert `null`, keine behauptete Null.
 - **Glättung:** das Originalhöhenprofil ist zwischen Punkten linear. Für jeden Profilpunkt wird das Integral dieses Profils über ein zentriertes **50-m-Fenster** durch dessen tatsächliche Breite geteilt. Das Ergebnis hängt von Streckenlänge statt Punktdichte ab. Fenster werden an Segmentgrenzen und fehlenden Höhen abgeschnitten, niemals über Lücken gezogen. Dadurch werden Endhöhen und kurze Segmente gedämpft; das verändert den separat berechneten Höhengewinn nicht. Einzelne bekannte Punkte behalten ihre Höhe, ihre Steigung bleibt unbekannt.
 - **Steigung:** distanzgewichteter Mittelwert der ursprünglichen Abschnittssteigungen im selben Fenster, also `100 * (Höhe rechts - Höhe links) / Fensterbreite`. Sie ist separat geglättet und nicht durch nachträgliches Differenzieren der geglätteten Vorschau berechnet. Einheit Prozent, keine Grad. Keine Begrenzung auf Trainergrenzen in der Route Engine.
-- **Interpolation:** `interpolate(segment, position_m)` liefert Originalhöhe, geglättete Höhe und geglättete Steigung durch lineare Interpolation der berechneten Profilpunkte. Laufzeit O(log n). Segment muss explizit gewählt werden; außerhalb liegende/nicht endliche Positionen und leere Segmente ergeben `ValueError`. Enthält eine Interpolationskante unbekannte Werte, bleibt der jeweilige Wert unbekannt. Keine Extrapolation, keine Verbindung von Segmenten, keine Behauptung einer Kartenkoordinate.
+- **Interpolation:** `interpolate(segment, position_m)` liefert Originalhöhe, geglättete Höhe und geglättete Steigung durch lineare Interpolation der berechneten Profilpunkte. Laufzeit O(log n). Segment muss explizit gewählt werden; außerhalb liegende/nicht endliche Positionen und leere Segmente ergeben `ValueError`. Enthält eine Interpolationskante unbekannte Werte, bleibt der jeweilige Wert unbekannt. Keine Extrapolation, keine Verbindung von Segmenten, Koordinateninterpolation wie unten beschrieben.
 
 Alle Berechnungen sind reine Domänenfunktionen ohne API-, BLE- oder UI-Abhängigkeit. Glättung O(n log n), Speicher O(n); keine zusätzlichen Abhängigkeiten. Der 50-m-Wert ist initial festgelegt, noch keine Nutzerkonfiguration.
 
@@ -47,7 +47,9 @@ Alle Berechnungen sind reine Domänenfunktionen ohne API-, BLE- oder UI-Abhängi
 
 - `distance_m`, `ascent_m`, `ascent_complete`, `smoothing_window_m`, `preview_limited`;
 - `segments` mit nullbasiertem `track_index`, `segment_index`, `offset_m`, `distance_m`;
-- Vorschaupunkte mit lokaler `distance_m`, geglätteter `elevation_m`, `grade_pct` und `break_before`.
+- Vorschaupunkte mit lokaler `distance_m`, geglätteter `elevation_m`, `grade_pct`, originalen `latitude_deg`/`longitude_deg` und `break_before`.
+
+RR-MAP ergänzt Koordinaten in der Domäneninterpolation: Breite und Länge werden linear entlang der Profilkante interpoliert, Länge über den kürzeren Übergang der Datumsgrenze. Das ist eine Näherung, keine geodätische Interpolation. Die frühere Einschränkung auf reine Höhendaten ist damit erweitert. Die Karte trennt GPX-Segmente; fehlende Höhen unterbrechen nur die Höhenkurve. Die gemeinsame Vorschau kann auch feine Kartenkurven auslassen. Bedienung: [MAP.md](MAP.md).
 
 Parser und Profilberechnung laufen gemeinsam im Threadpool. Bestehende Upload-/XML-Grenzen und Fehlercodes bleiben bestehen. Keine persönlichen Routen, Serverzustände oder Zwischenprofile werden gespeichert oder protokolliert.
 

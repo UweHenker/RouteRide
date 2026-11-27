@@ -7,13 +7,14 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-02 | P0 | Trainerinterface und MockTrainer | Deterministische Telemetrie, Steigungsbefehle und Verbindungsfehler simulierbar; Interface-Tests | 01 |
 | RR-03 | P0 | GPX-Import | Gültiger Track importiert; defektes XML, leere Tracks und Größenlimit getestet; fehlende Höhen gemeldet | 01 |
 | RR-04 | P0 | Streckenprofil | Distanz, Höhengewinn, geglättete Steigung und Interpolation mit synthetischen Referenzdaten geprüft | 03 |
+| RR-MAP | P0 | GPX-Streckenkarte neben Höhenprofil ([#34](https://github.com/UweHenker/RouteRide/issues/34)) | Offline-Streckenlinie, getrennte Segmente, Start/Ziel und ausgewählter Profilpunkt; Zoom/Schwenken; Straßenkarte auf Klick mit Attribution; Fehler-/Datumsgrenzen-/Poltests | 03,04 |
 | RR-05 | P0 | Fahrphysik | Flache Strecke, Anstieg, Gefälle, Stillstand und fehlende Leistung getestet; keine negative Geschwindigkeit | 04 |
 | RR-06 | P0 | Trainingszustandsmaschine | Start/Pause/Resume/Stop deterministisch; keine Distanzzunahme bei Pause; Ende am Streckenziel | 02,05 |
 | RR-07 | P0 | FTMS-Spike ohne Hardware | BLE-Discovery und Capability-Auswertung; Fake-Transport prüft Opcode 0x11, Flags, Bestätigungen, Timeout | 02 |
 | RR-08 | P0 | FTMS-Hardwarevalidierung | Konkrete Firmware dokumentiert; Telemetrie und bestätigte Steigungsbefehle; Stop und Funkabbruch getestet | 07, Hardware |
 | RR-09 | P0 | Live-Dashboard | Profil und aktuelle Position, Live-Werte und Datenalter; Start/Pause/Stop; unbekannte Werte sichtbar | 04,06 |
 | RR-10 | P0 | Streckenbibliothek | Import, Auswahl, Persistenz nach Neustart, sicheres Löschen; Migrationstest | 03 |
-| RR-11 | P0 | Kartenansicht | Streckenlinie und Marker; bei fehlendem Internet bleibt Profil nutzbar; Attribution korrekt | 09 |
+| RR-11 | P0 | Live-Kartenintegration | Aufbauend auf RR-MAP: aktuelle Trainingsposition mit Live-Dashboard synchronisieren; Offline-Rückfall und Attribution erhalten | 09,RR-MAP |
 | RR-12 | P0 | Tablet/LAN | Authentisierte Bedienung im LAN; ein Steuerclient; zweiter Client lesend; unerlaubte Zugriffe abgewiesen | 09 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | Trainingshistorie/CSV | Sessions und Messwerte lokal gespeichert; Export mit Einheiten und Zeitstempeln | 13 |
@@ -31,8 +32,9 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 ## Meilensteine
 1. Fundament: RR-01/02. Keine Hardware nötig.
 2. Früher Hardware-Spike: RR-07/08 und VS-01/02, sobald Hardware verfügbar; RR-03–05 und VS-03 parallel.
-3. Simulation und Cog-Laststrategie: RR-03–06, RR-09–11, VS-03–05; Hardwarevalidierung der Laststrategie nach RR-08.
-4. LAN und MVP: RR-12/13. Kein Release ohne dokumentierte Hardwarevalidierung; alternativ klar gekennzeichneter Mock-only-Prototyp.
+3. Sichtbarer Kartenschritt: RR-MAP (#34) wird nach RR-06 und vor RR-09 umgesetzt. Die vollständige Live-Kartenintegration bleibt RR-11 (#12).
+4. Simulation und Cog-Laststrategie: RR-03–06, RR-09–11, VS-03–05; Hardwarevalidierung der Laststrategie nach RR-08.
+5. LAN und MVP: RR-12/13. Kein Release ohne dokumentierte Hardwarevalidierung; alternativ klar gekennzeichneter Mock-only-Prototyp.
 
 ## Definition of Done
 Akzeptanzkriterien erfüllt; Tests grün; Änderungen geprüft; keine Geheimnisse oder personenbezogenen Routendaten eingecheckt; Dokumentation aktualisiert; offene Risiken benannt. Hardwaretests niemals durch Mock-Tests als erledigt deklarieren.

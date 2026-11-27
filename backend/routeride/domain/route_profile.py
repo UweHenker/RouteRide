@@ -17,6 +17,8 @@ class ProfilePoint:
     elevation_m: float | None
     smoothed_elevation_m: float | None
     grade_pct: float | None
+    latitude_deg: float
+    longitude_deg: float
 
 
 @dataclass(frozen=True)
@@ -118,7 +120,7 @@ def build_profile(route: ImportedRoute, window_m: float = SMOOTHING_WINDOW_M) ->
             points, distances, duplicates = _canonical_points(segment)
             duplicate_count += duplicates
             result = [
-                ProfilePoint(d, p.elevation_m, None, None)
+                ProfilePoint(d, p.elevation_m, None, None, p.latitude_deg, p.longitude_deg)
                 for p, d in zip(points, distances, strict=True)
             ]
             start = 0
@@ -180,4 +182,12 @@ def interpolate(segment: SegmentProfile, position_m: float) -> ProfilePoint:
         blend(left.elevation_m, right.elevation_m),
         blend(left.smoothed_elevation_m, right.smoothed_elevation_m),
         blend(left.grade_pct, right.grade_pct),
+        left.latitude_deg + fraction * (right.latitude_deg - left.latitude_deg),
+        (
+            left.longitude_deg
+            + fraction * ((right.longitude_deg - left.longitude_deg + 180) % 360 - 180)
+            + 180
+        )
+        % 360
+        - 180,
     )

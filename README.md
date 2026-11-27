@@ -96,3 +96,6 @@ npm audit --audit-level=moderate
 ```
 
 Danach alle Qualitätsprüfungen ausführen und beide Lockfiles mit dem Dependency-Update committen. TypeScript 6.0 ist mit dem festgelegten Linter kompatibel; ein Wechsel auf TypeScript 7 erfordert eine neue Kompatibilitätsprüfung.
+
+## GPX-Karte neben dem Höhenprofil (RR-MAP)
+Nach dem GPX-Import erscheinen Streckenkarte und Höhenprofil gemeinsam. Der Profilregler markiert denselben GPS-Punkt auf der Karte. Die Streckenlinie funktioniert ohne externe Karten; „OpenStreetMap laden“ ergänzt nach ausdrücklichem Klick Straßen und Ortsnamen. Karte verschieben, zoomen und mit „Gesamte Strecke“ zurücksetzen. [Anleitung und Datenschutz](docs/MAP.md), [Issue #34](https://github.com/UweHenker/RouteRide/issues/34). Beispiel: `fixtures/gpx/synthetic-map.gpx` (künstliche Koordinaten, keine Fahrtroute).

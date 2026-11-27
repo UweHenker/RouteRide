@@ -109,3 +109,14 @@ Reine, deterministische Physics Engine gemäß §6: Kraftmodell mit Gesamt-/äqu
 Reine Zustandsübergänge und segmentweiser Fortschritt verbinden RR-04 und RR-05. Eine app-eigene SessionManager/TrainingEngine besitzt jeweils einen MockTrainer, Telemetrieleser und serialisierten Controller. Monotone Zeit, explizite Pause/Resume, bestätigte Kommandos und Stop, begrenzte Ereignisse, Fehler-/Shutdown-Cleanup; keine automatische Wiederaufnahme. Fahrphysik-Weg wird auf horizontale GPX-Distanz projiziert; getrennte Segmente bleiben getrennt.
 
 Die Session-API bereitet ein ausdrücklich gewähltes GPX-Segment aus einem begrenzten Rohupload vor und bietet Zustand/Aktionen. Eine aktive, ausschließlich im Speicher gehaltene Session; Zustand über GET lesbar, Fortschritt unabhängig vom Browser-Polling. UI ergänzt Vorbereitung und Grundsteuerung; RR-09/11/12 bleiben für vollständiges Live-Dashboard, Karte und LAN-Authentisierung offen. Keine reale Adapterverdrahtung, keine Persistenz oder neue Abhängigkeit. Details: [TRAINING.md](TRAINING.md).
+
+## 18. GPX-Streckenkarte RR-MAP (#34)
+Der vorgezogene Kartenbaustein ergänzt RR-04 nach RR-06 und vor RR-09. Leaflet 1.9.4 (BSD-2-Clause) mit lokal gebündeltem CSS setzt die bereits geplante Kartentechnik um; TypeScript-Typen sind nur Entwicklungsabhängigkeit. Versionen sind exakt im npm-Lockfile fixiert. Keine CDN-Skripte.
+
+Das bestehende Profilmodell trägt originale `latitude_deg`/`longitude_deg`; `POST /api/v1/routes` ergänzt diese im bereits auf insgesamt 2.000 Punkte und 100 Segmente begrenzten Vorschauvertrag. Interpolation liefert lineare Koordinaten mit kürzestem Längengradübergang, keine geodätische Vermessung. Kennzahlen und Trainingsprofil bleiben vollständig; Reduktion kann feine Kurven vereinfachen und wird angezeigt.
+
+`RouteMap` und Höhenprofil verwenden dieselbe ausgewählte Vorschaupunktnummer. Jede GPX-Segmentlinie bleibt getrennt; fehlende Höhe unterbricht nur das Höhenprofil. Längengrade werden über der Datumsgrenze fortlaufend dargestellt. Außerhalb der Mercator-Breitengrenze wird eine geografische Offline-Projektion verwendet; ungeeignete Online-Kacheln bleiben deaktiviert.
+
+Standard ist eine lokale Streckenlinie mit Start-/Zielmarkern, Zoom, Schwenken und Gesamtansicht. Erst „OpenStreetMap laden“ aktiviert Rasterkacheln mit sichtbarer Attribution. Der Hinweis erklärt die Übermittlung von IP-Adresse/Kartenausschnitt; die GPX-Datei wird nicht hochgeladen. Neuer Import setzt die Freigabe zurück. Kachelfehler lassen Geometrie und Profil verfügbar. Browser-Cache gemäß Servervorgaben; keine Vorratsdownloads oder Offline-Kachelarchive. Tests ersetzen sämtliche Kachelanfragen durch lokale Antworten/Fehler.
+
+Der Marker ist eine Profilpunktauswahl. RR-11 (#12) bleibt für Live-Trainingsposition und Integration mit RR-09 offen. Keine Hardwarezugriffe, Persistenz oder Änderung der Trainingssteuerung. Details: [MAP.md](MAP.md).

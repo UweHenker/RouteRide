@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
+import RouteMap from './RouteMap'
 
 const km = (metres: number) => (metres / 1000).toLocaleString('de-DE', {
   minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -39,6 +40,10 @@ export default function RouteProfile({ profile }: { profile: RouteProfileData })
     </dl>
     {!profile.ascent_complete && <p className="hint">Höhenangaben sind unvollständig.
       Der Höhengewinn berücksichtigt nur zusammenhängende bekannte Höhen.</p>}
+    <div className="route-visuals">
+    <RouteMap profile={profile} selected={selected} />
+    <div className="elevation-view">
+    <h4>Höhenprofil</h4>
     <figure>
       <svg viewBox="0 0 800 260" role="img" aria-labelledby={`${id}-title ${id}-desc`}>
         <title id={`${id}-title`}>Höhenprofil der importierten Strecke</title>
@@ -65,8 +70,13 @@ export default function RouteProfile({ profile }: { profile: RouteProfileData })
       {current && <div className="profile-position" aria-live="polite">
         <p>Track {current.track}, Segment {current.segment} · {km(current.total_m)} km</p>
         <p>Höhe: {number(current.elevation_m, 'm')} · Steigung: {number(current.grade_pct, '%')}</p>
+        <p>Breite {current.latitude_deg.toLocaleString('de-DE', { minimumFractionDigits: 5,
+          maximumFractionDigits: 5 })}° · Länge {current.longitude_deg.toLocaleString('de-DE',
+          { minimumFractionDigits: 5, maximumFractionDigits: 5 })}°</p>
       </div>}
     </>}
+    </div>
+    </div>
     {profile.preview_limited && <p className="hint">Vorschau reduziert: höchstens 2.000 Punkte
       und die ersten 100 Segmente. Distanz und Höhengewinn nutzen die vollständige Datei.</p>}
   </div>

@@ -13,6 +13,8 @@ class PreviewPoint(BaseModel):
     elevation_m: float | None
     grade_pct: float | None
     break_before: bool
+    latitude_deg: float
+    longitude_deg: float
 
 
 class PreviewSegment(BaseModel):
@@ -58,6 +60,8 @@ def profile_response(profile: RouteProfile) -> ProfileResponse:
                     distance_m=point.distance_m,
                     elevation_m=point.smoothed_elevation_m,
                     grade_pct=point.grade_pct,
+                    latitude_deg=point.latitude_deg,
+                    longitude_deg=point.longitude_deg,
                     break_before=(
                         not samples or missing_prefix[index + 1] > missing_prefix[previous]
                     ),

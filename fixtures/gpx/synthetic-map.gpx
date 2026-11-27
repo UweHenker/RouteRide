@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RouteRide synthetic tests" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Synthetische Kartenstrecke</name></metadata>
+  <trk><name>Synthetische Kartenstrecke</name>
+    <trkseg>
+      <trkpt lat="52.52" lon="13.4"><ele>40</ele></trkpt>
+      <trkpt lat="52.525" lon="13.4"><ele>55</ele></trkpt>
+      <trkpt lat="52.525" lon="13.41"/>
+      <trkpt lat="52.52" lon="13.41"><ele>42</ele></trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="52.518" lon="13.415"><ele>42</ele></trkpt>
+      <trkpt lat="52.515" lon="13.42"><ele>45</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
