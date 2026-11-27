@@ -69,6 +69,7 @@ describe('training history', () => {
     const d = view.container.querySelector('.history-line')!.getAttribute('d')!
     expect(d.match(/M/g)).toHaveLength(2)
     expect(d).not.toContain('L')
+    expect(view.container.querySelectorAll('circle')).toHaveLength(2)
     view.rerender(<HistoryChart samples={[{ ...sample, state: 'paused' }]} field="power_w" title="Leistung" unit="W" />)
     expect(screen.getByText('Keine gültigen Verlaufswerte vorhanden.')).toBeVisible()
   })
