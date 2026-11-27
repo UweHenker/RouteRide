@@ -14,7 +14,7 @@ describe('virtual gear controls', () => {
     expect(p.onShift).toHaveBeenCalledWith({ direction: 1 })
     fireEvent.click(screen.getByRole('button', { name: 'Einen Gang herunterschalten' }))
     expect(p.onShift).toHaveBeenLastCalledWith({ direction: -1 })
-    expect(screen.getByText(/verändert derzeit keine Trainerlast/)).toBeInTheDocument()
+    expect(screen.getByText(/verändert in der Streckensimulation keine Trainerlast/)).toBeInTheDocument()
   })
   it.each([1, 24])('disables shifting beyond boundary %s', number => {
     const p = props()

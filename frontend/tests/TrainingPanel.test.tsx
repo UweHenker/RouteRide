@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear, configureGearbox } from '../src/api/sessions'
+import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear, configureGearbox, configureLoadMode } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
@@ -10,7 +10,7 @@ import { pausedSession, readySession, runningSession } from './trainingFixture'
 vi.mock('../src/api/sessions', () => ({
   currentSession: vi.fn(), prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingAction: vi.fn(),
   trainingProfile: vi.fn(),
-  trainingGear: vi.fn(), configureGearbox: vi.fn(),
+  trainingGear: vi.fn(), configureGearbox: vi.fn(), configureLoadMode: vi.fn(),
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
@@ -35,6 +35,17 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('changes load mode through the shared training command guard', async () => {
+    vi.mocked(currentSession).mockResolvedValue(readySession)
+    vi.mocked(configureLoadMode).mockResolvedValue({ ...readySession,
+      gear: { ...readySession.gear, load_strategy: 'mock_gear' },
+      load: { ...readySession.load, mode: 'mock_gear' } })
+    render(<Panel candidate={null} />)
+    fireEvent.change(await screen.findByLabelText('Lastmodus dieser Einheit'), { target: { value: 'mock_gear' } })
+    await waitFor(() => expect(screen.getByLabelText('Lastmodus dieser Einheit')).toHaveValue('mock_gear'))
+    expect(configureLoadMode).toHaveBeenCalledWith(readySession.id, 'mock_gear', expect.any(AbortSignal))
+  })
+
   it('serializes a gear command through the same feed guard as training actions', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
     vi.mocked(trainingGear).mockResolvedValue({ ...readySession, gear: { ...readySession.gear, number: 13 } })

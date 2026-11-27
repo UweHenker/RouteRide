@@ -34,7 +34,9 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>
     <p>Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</p>
-    <p className="hint">Die Gangwahl verändert derzeit keine Trainerlast. Die gangabhängige Laststrategie folgt separat.
+    <p className="hint">{session.load.mode === 'mock_gear'
+      ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
+      : 'Die Gangwahl verändert in der Streckensimulation keine Trainerlast. Gangabhängige Mocklast kann vor Start gewählt werden.'}
       Schalten funktioniert hier ohne Click; Click ist noch nicht angebunden.</p>
     <details>
       <summary>24 Gänge konfigurieren (vor Trainingsstart)</summary>

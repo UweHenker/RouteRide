@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox,
-  type TrainingAction, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
+import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox, configureLoadMode,
+  type TrainingAction, type LoadMode, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
 
 import useLiveSession from '../features/useLiveSession'
 import TrainingProfile from './TrainingProfile'
 import GearControls from './GearControls'
 import SessionSettings from './SessionSettings'
+import LoadControls from './LoadControls'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 import { useAccess } from '../features/accessContext'
 
@@ -22,6 +23,7 @@ const messages: Record<string, string> = {
   stopped: 'Training wurde beendet.',
   completed: 'Streckenziel erreicht.',
   missing_power: 'Leistungswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
+  missing_cadence: 'Kadenz fehlt. Mocklast-Training pausiert; keine automatische Wiederaufnahme.',
   missing_grade: 'Steigung unbekannt. Training pausiert.',
   connection_lost: 'Mock-Verbindung unterbrochen. Bitte ein neues Training vorbereiten.',
   telemetry_lost: 'Keine gültigen Messwerte mehr empfangen. Bitte ein neues Training vorbereiten.',
@@ -84,9 +86,9 @@ export default function TrainingPanel({ candidate, feed }: {
   const chosen = options.find(o => o.key === selected) ?? options.find(o => o.trainable)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
-  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration) {
+  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode) {
     if (!canControl || commanding.current) return
-    const preparing = !action && !gear && !configuration
+    const preparing = !action && !gear && !configuration && !mode
     if (preparing && (!candidate || !chosen?.trainable)) return
     if (!preparing && !session) return
     commanding.current = true; pauseFeed()
@@ -95,7 +97,8 @@ export default function TrainingPanel({ candidate, feed }: {
     setBusy(true); setError(null)
     try {
       let state: TrainingSession
-      if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
+      if (mode && session) state = await configureLoadMode(session.id, mode, controller.signal)
+      else if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
       else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
       else if (action && session) state = await trainingAction(session.id, action, controller.signal)
       else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
@@ -158,6 +161,8 @@ export default function TrainingPanel({ candidate, feed }: {
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </div>
       <SessionSettings settings={session.settings} />
+      <LoadControls session={session} busy={busy} stale={dataStale}
+        onMode={mode => { void command(undefined, undefined, undefined, mode) }} />
       <GearControls key={session.id} session={session} busy={busy} stale={dataStale}
         onShift={selection => { void command(undefined, selection) }}
         onConfigure={config => { void command(undefined, undefined, config) }} />
@@ -172,7 +177,7 @@ export default function TrainingPanel({ candidate, feed }: {
         <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null
           ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
         <div><dt>Streckensteigung</dt><dd>{metric(session.grade_pct, '%')}</dd></div>
-        <div><dt>Bestätigte Mock-Steigung</dt><dd>{metric(session.applied_grade_pct, '%')}</dd></div>
+        <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
         <div><dt>Aktuelle Höhe</dt><dd>{metric(session.elevation_m, 'm')}</dd></div>
         <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s'}
           {sampleAge !== null && !fresh ? ' (veraltet)' : ''}</dd></div>
