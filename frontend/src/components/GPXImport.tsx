@@ -2,7 +2,10 @@ import RouteProfile from './RouteProfile'
 import { useEffect, useRef, useState } from 'react'
 import { importGPX, MAX_GPX_BYTES, type ImportResult } from '../api/routes'
 
-export default function GPXImport() {
+export default function GPXImport({ onImported, onSelectionChange }: {
+  onImported?: (file: File, result: ImportResult) => void
+  onSelectionChange?: () => void
+} = {}) {
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -15,6 +18,7 @@ export default function GPXImport() {
     if (!file || active.current) return
     setError(null)
     setResult(null)
+    onSelectionChange?.()
     if (file.size > MAX_GPX_BYTES) {
       setError('Die GPX-Datei darf höchstens 20 MiB groß sein.')
       return
@@ -24,7 +28,10 @@ export default function GPXImport() {
     setBusy(true)
     try {
       const imported = await importGPX(file, controller.signal)
-      if (!controller.signal.aborted) setResult(imported)
+      if (!controller.signal.aborted) {
+        setResult(imported)
+        onImported?.(file, imported)
+      }
     } catch (failure) {
       if (!controller.signal.aborted) {
         setError(failure instanceof Error ? failure.message : 'Import fehlgeschlagen.')
@@ -45,6 +52,7 @@ export default function GPXImport() {
         <input id="gpx-file" type="file" accept=".gpx,application/gpx+xml" disabled={busy}
           onChange={event => {
             setFile(event.target.files?.[0] ?? null)
+            onSelectionChange?.()
             setResult(null)
             setError(null)
           }} />
@@ -65,7 +73,7 @@ export default function GPXImport() {
         </ul>}
         <RouteProfile profile={result.profile} />
         <p className="hint">Der Import ist geprüft. Die Datei wird in diesem Schritt noch nicht
-          dauerhaft gespeichert. Eine GPX-Trainingsfahrt folgt später.</p>
+          dauerhaft gespeichert. Einzelne Segmente können unten mit dem MockTrainer gefahren werden.</p>
       </div>}
     </section>
   )

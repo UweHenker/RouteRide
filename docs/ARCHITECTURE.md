@@ -103,3 +103,9 @@ Reine Route Engine berechnet segmentinterne horizontale Großkreisdistanzen, Ori
 Reine, deterministische Physics Engine gemäß §6: Kraftmodell mit Gesamt-/äquivalenter Rotationsmasse, Luftdichte, CdA, Crr, signiertem Wind und Wirkungsgrad. Regularisierter/kraftbegrenzter Antrieb; Integration in maximal 20-ms-Subschritten mit expliziter Stoppdistanz und ohne Rückwärtsfahrt. Fehlende Leistung oder Steigung blockiert Fortschritt. Rechenmodell und Grenzen: [PHYSICS.md](PHYSICS.md).
 
 `POST /api/v1/physics/preview` berechnet ein zustandsloses, auf 10 s begrenztes Beispiel im Threadpool. React zeigt Eingaben/Ergebnisse und wandelt nur Einheiten um. Keine Verbindung zu DemoSession, Trainer oder GPX-Fortschritt; keine zweite Sessionsteuerung. RR-06 bleibt für Trainingszustände/Zeit-/Streckensteuerung verantwortlich. Ein CLI-Beispiel prüft dieselbe Domäne ohne Server. Keine neuen Abhängigkeiten oder Baselineänderungen.
+
+
+## 17. Trainingszustandsmaschine RR-06
+Reine Zustandsübergänge und segmentweiser Fortschritt verbinden RR-04 und RR-05. Eine app-eigene SessionManager/TrainingEngine besitzt jeweils einen MockTrainer, Telemetrieleser und serialisierten Controller. Monotone Zeit, explizite Pause/Resume, bestätigte Kommandos und Stop, begrenzte Ereignisse, Fehler-/Shutdown-Cleanup; keine automatische Wiederaufnahme. Fahrphysik-Weg wird auf horizontale GPX-Distanz projiziert; getrennte Segmente bleiben getrennt.
+
+Die Session-API bereitet ein ausdrücklich gewähltes GPX-Segment aus einem begrenzten Rohupload vor und bietet Zustand/Aktionen. Eine aktive, ausschließlich im Speicher gehaltene Session; Zustand über GET lesbar, Fortschritt unabhängig vom Browser-Polling. UI ergänzt Vorbereitung und Grundsteuerung; RR-09/11/12 bleiben für vollständiges Live-Dashboard, Karte und LAN-Authentisierung offen. Keine reale Adapterverdrahtung, keine Persistenz oder neue Abhängigkeit. Details: [TRAINING.md](TRAINING.md).

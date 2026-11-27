@@ -1,0 +1,16 @@
+import type { TrainingSession } from '../src/api/sessions'
+export const readySession: TrainingSession = {
+  id: 'training-1', route_name: 'Testtraining', track_index: 0, segment_index: 0,
+  state: 'ready', reason: 'ready', distance_m: 0, length_m: 100, remaining_m: 100,
+  speed_mps: 0, elapsed_s: 0, power_w: 150, cadence_rpm: 80, sample_age_s: 0,
+  grade_pct: 0, applied_grade_pct: null, stop_confirmed: null, telemetry_ready: true,
+  trainer_type: 'mock', stored: false, events: [],
+}
+export const runningSession: TrainingSession = {
+  ...readySession, state: 'running', reason: 'running', distance_m: 10, remaining_m: 90,
+  speed_mps: 4, elapsed_s: 3, applied_grade_pct: 0,
+}
+export const pausedSession: TrainingSession = {
+  ...runningSession, state: 'paused', reason: 'paused', speed_mps: 0,
+  applied_grade_pct: null, stop_confirmed: true,
+}

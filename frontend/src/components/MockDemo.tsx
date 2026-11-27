@@ -117,7 +117,7 @@ export default function MockDemo() {
       </div>
       <p aria-live="polite">{busy ? 'Befehl wird ausgeführt …' : demo?.message}</p>
       <p className="hint">Die Steigung bestätigt eine Mock-Vorgabe. Die Skriptmesswerte ändern sich
-        dadurch nicht. GPX-Fahrt und echtes Training folgen später.</p>
+        dadurch nicht. GPX-Training lässt sich im eigenen Trainingsbereich ausprobieren.</p>
     </section>
   )
 }

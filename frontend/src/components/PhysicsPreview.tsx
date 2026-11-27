@@ -92,6 +92,6 @@ export default function PhysicsPreview() {
       </dl>
     </div>}
     <p className="hint">0 Watt bedeutet Ausrollen. Fehlt der Leistungswert, wird die Bewegung
-      nicht fortgeschrieben. Das Rechenbeispiel steuert keinen Trainer; GPX-Trainingsfahrten folgen später.</p>
+      nicht fortgeschrieben. Das Rechenbeispiel bleibt unabhängig vom GPX-Training mit MockTrainer.</p>
   </section>
 }

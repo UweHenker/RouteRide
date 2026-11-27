@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="RouteRide synthetic test">
+<metadata><name>Synthetisches Kurztraining</name></metadata>
+<trk><trkseg>
+<trkpt lat="0" lon="0"><ele>100</ele></trkpt>
+<trkpt lat="0" lon="0.000001"><ele>100</ele></trkpt>
+</trkseg></trk></gpx>

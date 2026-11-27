@@ -1,0 +1,405 @@
+"""One owned mock trainer, telemetry reader and serialized controller per session."""
+
+import asyncio
+from collections import deque
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
+from dataclasses import dataclass, replace
+from math import isfinite
+from uuid import uuid4
+
+from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
+from routeride.application.clock import RealtimeClock
+from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
+from routeride.domain.route_profile import SegmentProfile, interpolate
+from routeride.domain.trainer import (
+    SimulationParameters,
+    TelemetrySample,
+    TelemetryValues,
+    Trainer,
+)
+from routeride.domain.training import (
+    ACTIVE_PHASES,
+    TERMINAL_PHASES,
+    InvalidTransition,
+    Phase,
+    TrainingState,
+    advance_training,
+    transition,
+    validate_segment,
+)
+
+MAX_EVENTS = 200
+GRADE_LIMIT_PCT = 10.0
+GRADE_RATE_PCT_PER_S = 2.0
+
+
+class SessionConflict(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class SessionEvent:
+    sequence: int
+    phase: Phase
+    reason: str
+    monotonic_s: float | None
+
+
+@dataclass(frozen=True)
+class SessionSnapshot:
+    id: str
+    route_name: str
+    track_index: int
+    segment_index: int
+    state: Phase
+    reason: str
+    distance_m: float
+    length_m: float
+    remaining_m: float
+    speed_mps: float
+    elapsed_s: float
+    power_w: float | None
+    cadence_rpm: float | None
+    sample_age_s: float | None
+    grade_pct: float | None
+    applied_grade_pct: float | None
+    stop_confirmed: bool | None
+    telemetry_ready: bool
+    events: tuple[SessionEvent, ...]
+
+
+class TrainingEngine:
+    def __init__(
+        self,
+        segment: SegmentProfile,
+        route_name: str,
+        trainer: Trainer,
+        clock: Clock,
+        *,
+        parameters: PhysicsParameters = DEFAULT_PARAMETERS,
+        sample_timeout_s: float = 5.0,
+        command_timeout_s: float = 3.0,
+    ) -> None:
+        validate_segment(segment)
+        if not all(isfinite(v) and v > 0 for v in (sample_timeout_s, command_timeout_s)):
+            raise ValueError("Timeouts must be finite and positive")
+        self.id = str(uuid4())
+        self._segment = segment
+        self._route_name = route_name[:200]
+        self._trainer = trainer
+        self._clock = clock
+        self._parameters = parameters
+        self._sample_timeout_s = sample_timeout_s
+        self._command_timeout_s = command_timeout_s
+        self._state = TrainingState()
+        self._lock = asyncio.Lock()
+        self._reader: asyncio.Task[None] | None = None
+        self._closed = False
+        self._values = TelemetryValues(None, None, None)
+        self._sample_s: float | None = None
+        self._tick_s: float | None = None
+        self._command_s: float | None = None
+        self._applied: float | None = None
+        self._stop_confirmed: bool | None = None
+        self._min_grade = -GRADE_LIMIT_PCT
+        self._max_grade = GRADE_LIMIT_PCT
+        self._events: deque[SessionEvent] = deque(maxlen=MAX_EVENTS)
+        self._sequence = 0
+
+    def _commit(self, state: TrainingState) -> None:
+        changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
+        self._state = state
+        if changed:
+            self._sequence += 1
+            now = self._clock.now_s()
+            self._events.append(
+                SessionEvent(
+                    self._sequence,
+                    state.phase,
+                    state.reason,
+                    now if isfinite(now) else None,
+                )
+            )
+
+    def snapshot(self) -> SessionSnapshot:
+        now = self._clock.now_s()
+        age = (
+            now - self._sample_s
+            if self._sample_s is not None and isfinite(now) and now >= self._sample_s
+            else None
+        )
+        ready = (
+            age is not None
+            and age <= self._sample_timeout_s
+            and self._values.power_w is not None
+            and self._state.phase in ACTIVE_PHASES
+        )
+        position = self._state.motion.distance_m
+        return SessionSnapshot(
+            self.id,
+            self._route_name,
+            self._segment.track_index,
+            self._segment.segment_index,
+            self._state.phase,
+            self._state.reason,
+            position,
+            self._segment.distance_m,
+            max(0.0, self._segment.distance_m - position),
+            self._state.motion.speed_mps,
+            self._state.elapsed_s,
+            self._values.power_w if ready else None,
+            self._values.cadence_rpm if age is not None and age <= self._sample_timeout_s else None,
+            age,
+            interpolate(self._segment, position).grade_pct,
+            self._applied,
+            self._stop_confirmed,
+            ready,
+            tuple(self._events),
+        )
+
+    async def _command(self, operation: Awaitable[None]) -> None:
+        await asyncio.wait_for(operation, timeout=self._command_timeout_s)
+
+    async def _stop(self) -> bool:
+        try:
+            await self._command(self._trainer.stop())
+        except Exception:
+            self._stop_confirmed = False
+            return False
+        self._stop_confirmed = True
+        self._applied = None
+        return True
+
+    async def _disconnect(self) -> bool:
+        try:
+            await self._command(self._trainer.disconnect())
+        except Exception:
+            return False
+        return True
+
+    async def _fail(self, reason: str) -> None:
+        if self._state.phase not in ACTIVE_PHASES:
+            return
+        await self._cancel_reader()
+        await self._stop()
+        await self._disconnect()
+        self._applied = None
+        self._commit(transition(self._state, "fault", reason=reason))
+        self._tick_s = None
+
+    async def prepare(self) -> SessionSnapshot:
+        async with self._lock:
+            if self._closed:
+                raise SessionConflict("Session is closed")
+            try:
+                return await self._prepare_locked()
+            except asyncio.CancelledError:
+                await self._fail("action_cancelled")
+                raise
+
+    async def _prepare_locked(self) -> SessionSnapshot:
+        self._commit(transition(self._state, "connect"))
+        try:
+            await self._command(self._trainer.connect(MOCK_DEVICE.device_id))
+            caps = await asyncio.wait_for(
+                self._trainer.capabilities(),
+                timeout=self._command_timeout_s,
+            )
+            if (
+                not caps.simulation
+                or not isfinite(caps.min_grade_pct)
+                or not isfinite(caps.max_grade_pct)
+                or not caps.min_grade_pct <= 0 <= caps.max_grade_pct
+            ):
+                raise ValueError("Unsupported simulation capabilities")
+            self._min_grade = max(-GRADE_LIMIT_PCT, caps.min_grade_pct)
+            self._max_grade = min(GRADE_LIMIT_PCT, caps.max_grade_pct)
+        except Exception:
+            await self._fail("connection_failed")
+        else:
+            self._commit(transition(self._state, "ready"))
+            self._reader = asyncio.create_task(self._collect())
+        return self.snapshot()
+
+    async def _cancel_reader(self) -> None:
+        if self._reader is not None and self._reader is not asyncio.current_task():
+            self._reader.cancel()
+            with suppress(asyncio.CancelledError):
+                await self._reader
+            self._reader = None
+
+    async def _collect(self) -> None:
+        stream = self._trainer.telemetry()
+        try:
+            while True:
+                sample = await asyncio.wait_for(anext(stream), timeout=self._sample_timeout_s)
+                async with self._lock:
+                    if not await self._receive(sample):
+                        break
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            async with self._lock:
+                await self._fail("telemetry_lost")
+        finally:
+            await stream.aclose()
+            if self._reader is asyncio.current_task():
+                self._reader = None
+
+    async def _receive(self, sample: TelemetrySample) -> bool:
+        if self._state.phase not in ACTIVE_PHASES:
+            return False
+        now = self._clock.now_s()
+        if (
+            not isfinite(now)
+            or not isfinite(sample.monotonic_s)
+            or sample.monotonic_s > now
+            or now - sample.monotonic_s > self._sample_timeout_s
+            or (self._sample_s is not None and sample.monotonic_s <= self._sample_s)
+            or (self._tick_s is not None and now < self._tick_s)
+        ):
+            await self._fail("invalid_telemetry_time")
+            return False
+        self._sample_s = sample.monotonic_s
+        self._values = sample.values
+        if self._state.phase != Phase.RUNNING:
+            return True
+        duration = now - self._tick_s if self._tick_s is not None else 0.0
+        if duration > self._sample_timeout_s:
+            await self._fail("tick_gap")
+            return False
+        candidate = advance_training(
+            self._state, self._segment, duration, sample.values.power_w, self._parameters
+        )
+        if candidate.phase in {Phase.PAUSED, Phase.FINISHED}:
+            if not await self._stop():
+                await self._fail("stop_failed")
+                return False
+            self._commit(candidate)
+            self._tick_s = None
+            if candidate.phase == Phase.FINISHED:
+                if not await self._disconnect():
+                    self._commit(replace(candidate, phase=Phase.FAULT, reason="disconnect_failed"))
+                return False
+            return True
+        target = interpolate(self._segment, candidate.motion.distance_m).grade_pct
+        target = min(self._max_grade, max(self._min_grade, target))
+        previous = self._applied if self._applied is not None else 0.0
+        interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
+        change = GRADE_RATE_PCT_PER_S * interval
+        applied = min(previous + change, max(previous - change, target))
+        try:
+            await self._command(self._trainer.set_simulation(SimulationParameters(applied)))
+        except Exception:
+            await self._fail("command_failed")
+            return False
+        self._applied = applied
+        self._command_s = self._clock.now_s()
+        self._commit(candidate)
+        self._tick_s = now
+        return True
+
+    async def action(self, action: str) -> SessionSnapshot:
+        async with self._lock:
+            try:
+                return await self._action_locked(action)
+            except asyncio.CancelledError:
+                await self._fail("action_cancelled")
+                raise
+
+    async def _action_locked(self, action: str) -> SessionSnapshot:
+        if self._closed:
+            raise InvalidTransition("Session is closed")
+        if action == "fault":
+            if self._state.phase not in ACTIVE_PHASES:
+                raise InvalidTransition("Session is not active")
+            await self._cancel_reader()
+            await self._disconnect()
+            await self._fail("connection_lost")
+            return self.snapshot()
+        candidate = transition(self._state, action)
+        if action in {"start", "resume"}:
+            if not self.snapshot().telemetry_ready:
+                raise SessionConflict("Fresh power is required")
+            try:
+                await self._command(self._trainer.set_simulation(SimulationParameters(0)))
+            except Exception:
+                await self._fail("command_failed")
+                return self.snapshot()
+            self._stop_confirmed = None
+            self._applied = 0.0
+            self._tick_s = self._command_s = self._clock.now_s()
+        else:
+            if not await self._stop():
+                await self._fail("stop_failed")
+                return self.snapshot()
+            self._tick_s = None
+        self._commit(candidate)
+        if action == "stop":
+            await self._cancel_reader()
+            if not await self._disconnect():
+                self._commit(replace(candidate, phase=Phase.FAULT, reason="disconnect_failed"))
+        return self.snapshot()
+
+    async def close(self) -> None:
+        async with self._lock:
+            if self._closed:
+                return
+            self._closed = True
+            await self._cancel_reader()
+            was_active = self._state.phase in ACTIVE_PHASES
+            stopped = True
+            if self._state.phase in ACTIVE_PHASES:
+                stopped = await self._stop()
+            disconnected = await self._disconnect()
+            self._applied = None
+            self._tick_s = None
+            if was_active:
+                self._commit(
+                    replace(
+                        self._state,
+                        phase=Phase.DISCONNECTED if stopped and disconnected else Phase.FAULT,
+                        motion=replace(self._state.motion, speed_mps=0),
+                        reason="shutdown" if stopped and disconnected else "shutdown_failed",
+                    )
+                )
+
+
+def create_training_engine(segment: SegmentProfile, name: str) -> TrainingEngine:
+    clock = RealtimeClock()
+    return TrainingEngine(segment, name, MockTrainer(clock=clock), clock)
+
+
+class SessionManager:
+    def __init__(
+        self,
+        factory: Callable[[SegmentProfile, str], TrainingEngine] = create_training_engine,
+    ) -> None:
+        self.current: TrainingEngine | None = None
+        self._factory = factory
+        self._lock = asyncio.Lock()
+        self._closed = False
+
+    def get(self, session_id: str) -> TrainingEngine:
+        if self.current is None or self.current.id != session_id:
+            raise KeyError(session_id)
+        return self.current
+
+    async def create(self, segment: SegmentProfile, name: str) -> SessionSnapshot:
+        async with self._lock:
+            if self._closed:
+                raise SessionConflict("Session manager is closed")
+            if self.current is not None:
+                if self.current.snapshot().state not in TERMINAL_PHASES:
+                    raise SessionConflict("An active session already exists")
+                await self.current.close()
+            engine = self._factory(segment, name)
+            self.current = engine
+            return await engine.prepare()
+
+    async def close(self) -> None:
+        async with self._lock:
+            self._closed = True
+            if self.current is not None:
+                await self.current.close()

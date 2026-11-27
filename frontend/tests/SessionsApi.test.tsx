@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from 'vitest'
+import { currentSession, prepareTraining, trainingAction } from '../src/api/sessions'
+import { readySession } from './trainingFixture'
+
+const signal = () => new AbortController().signal
+const response = (data: unknown, ok = true) => ({ ok, json: async () => data })
+describe('training API contract', () => {
+  it('supports an empty manager and safely encodes actions and upload selection', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(response(null)).mockResolvedValue(response(readySession))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await currentSession(signal())).toBeNull()
+    const file = new File(['<gpx/>'], 'test.gpx')
+    await prepareTraining(file, 1, 2, signal())
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/sessions?track_index=1&segment_index=2',
+      expect.objectContaining({ method: 'POST', body: file }))
+    await trainingAction('id/path', 'pause', signal())
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/sessions/id%2Fpath/actions',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ action: 'pause' }) }))
+  })
+  it.each([{}, { ...readySession, state: 'unknown' }, { ...readySession, distance_m: -1 },
+    { ...readySession, distance_m: 101 }, { ...readySession, elapsed_s: Infinity },
+    { ...readySession, trainer_type: 'real' }, { ...readySession, events: [null] },
+  ])('rejects malformed states', async data => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
+    await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')
+  })
+  it('presents stable server error messages', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({
+      detail: { code: 'invalid_transition', message: 'Aktion nicht möglich.' },
+    }, false)))
+    await expect(trainingAction('id', 'start', signal())).rejects.toThrow('Aktion nicht möglich.')
+  })
+})
