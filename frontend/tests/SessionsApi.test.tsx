@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
-import { readySession } from './trainingFixture'
+import { readySession, recordedSession } from './trainingFixture'
 
 const signal = () => new AbortController().signal
 const response = (data: unknown, ok = true) => ({ ok, json: async () => data })
@@ -23,6 +23,11 @@ describe('training API contract', () => {
     { ...readySession, trainer_type: 'real' }, { ...readySession, events: [null] },
     { ...readySession, sample_timeout_s: 0 }, { ...readySession, elevation_m: Infinity },
     { ...readySession, trainer_speed_mps: -1 },
+    { ...readySession, latitude_deg: 91 }, { ...readySession, longitude_deg: 180 },
+    { ...recordedSession, original: { ...recordedSession.original, duration_s: 0 } },
+    { ...recordedSession, original: { ...recordedSession.original, distance_m: 101 } },
+    { ...recordedSession, original: { ...recordedSession.original, latitude_deg: null } },
+    { ...readySession, original: { ...readySession.original, distance_m: 0 } },
   ])('rejects malformed states', async data => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
     await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')

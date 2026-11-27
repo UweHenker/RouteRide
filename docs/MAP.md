@@ -1,6 +1,6 @@
 # RR-MAP – Streckenkarte und Höhenprofil
 
-[Issue #34](https://github.com/UweHenker/RouteRide/issues/34) wird auf Nutzerwunsch nach RR-06 vorgezogen. Live-Trainingsposition bleibt RR-11/RR-09.
+[Issue #34](https://github.com/UweHenker/RouteRide/issues/34) wird auf Nutzerwunsch nach RR-06 vorgezogen. RR-LIVE-MAP (#37) ergänzt inzwischen die gemeinsame Live-Karte/-kurve und den blauen Originalfahrtvergleich: [Bedienung](LIVE_ROUTE_COMPARISON.md).
 
 ## Auf dem Mac ausprobieren
 
@@ -43,7 +43,7 @@ Der öffentliche Kachelserver ist ein externer Dienst ohne zugesicherte Verfügb
 
 ## Grenzen und Architektur
 
-Karte und Profil teilen dieselbe Vorschau mit maximal **2.000 Punkten insgesamt und den ersten 100 Segmenten**. Reduktion wird angezeigt; feine Kurven/Gipfel können fehlen. Kennzahlen und interne Berechnung verwenden alle Punkte. Die Karte zeichnet gerade Linien zwischen Vorschaupunkten und ist keine Navigationskarte. Der Marker bezeichnet einen ausgewählten Punkt, noch keine laufende Trainingsposition.
+Karte und Profil teilen dieselbe Vorschau mit maximal **2.000 Punkten insgesamt und den ersten 100 Segmenten**. Reduktion wird angezeigt; feine Kurven/Gipfel können fehlen. Kennzahlen und interne Berechnung verwenden alle Punkte. Die Karte zeichnet gerade Linien zwischen Vorschaupunkten und ist keine Navigationskarte. In dieser manuellen Importvorschau bezeichnet der Marker einen ausgewählten Punkt. Die mitlaufenden Gold-/Blau-Marker stehen in der separaten Trainingsansicht (RR-LIVE-MAP).
 
 Datumsgrenzen werden je Segment über den kürzeren Längengradabstand dargestellt. Bei Breiten außerhalb ±85,0511287798° wird geografisch statt Mercator projiziert; OSM-Kacheln sind dort deaktiviert. Koordinaten werden nicht auf die Projektionsgrenze gesetzt.
 

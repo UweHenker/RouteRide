@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react'
 import { checkHealth } from './api/health'
 import MockDemo from './components/MockDemo'
 import PhysicsPreview from './components/PhysicsPreview'
-import GPXImport from './components/GPXImport'
-import TrainingPanel, { type TrainingCandidate } from './components/TrainingPanel'
+import TrainingWorkspace from './components/TrainingWorkspace'
 
 type Status = 'loading' | 'ok' | 'error'
 
 export default function App() {
   const [status, setStatus] = useState<Status>('loading')
   const [attempt, setAttempt] = useState(0)
-  const [candidate, setCandidate] = useState<TrainingCandidate | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -43,9 +41,7 @@ export default function App() {
         </button>
       </section>
       {status === 'ok' && <>
-        <GPXImport onSelectionChange={() => setCandidate(null)}
-          onImported={(file, result) => setCandidate({ file, profile: result.profile })} />
-        <TrainingPanel candidate={candidate} />
+        <TrainingWorkspace />
         <PhysicsPreview /><MockDemo />
       </>}
     </main>

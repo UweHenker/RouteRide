@@ -32,8 +32,10 @@ const format = (value: number) => value.toLocaleString('de-DE', {
   minimumFractionDigits: 1, maximumFractionDigits: 1,
 })
 
-export default function TrainingPanel({ candidate }: { candidate: TrainingCandidate | null }) {
-  const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = useLiveSession()
+export default function TrainingPanel({ candidate, feed }: {
+  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>
+}) {
+  const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
   const [now, setNow] = useState(() => performance.now())
   const [selected, setSelected] = useState('')
   const [busy, setBusy] = useState(false)
@@ -121,6 +123,22 @@ export default function TrainingPanel({ candidate }: { candidate: TrainingCandid
     {session && <>
       <p className="training-route">Aktive Strecke: <strong>{session.route_name}</strong>
         {' · Track ' + (session.track_index + 1) + ', Segment ' + (session.segment_index + 1)}</p>
+      {!dataStale && <progress aria-label="Streckenfortschritt" value={session.distance_m} max={session.length_m} />}
+      <p aria-live="polite">{messages[session.reason] ?? labels[session.state]}</p>
+      {session.stop_confirmed === false && <p className="error">Stop wurde nicht bestätigt.</p>}
+      <div className="actions">
+        <button disabled={busy || dataStale || session.state !== 'ready' || (!session.telemetry_ready || !fresh)}
+          onClick={() => { void command('start') }}>Training starten</button>
+        <button className="secondary" disabled={busy || session.state !== 'running'}
+          onClick={() => { void command('pause') }}>Pause</button>
+        <button disabled={busy || dataStale || session.state !== 'paused' || (!session.telemetry_ready || !fresh)}
+          onClick={() => { void command('resume') }}>Fortsetzen</button>
+        <button className="secondary" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => { void command('stop') }}>Training beenden</button>
+        <button className="danger" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
+      </div>
+      <TrainingProfile session={session} stale={dataStale} />
       <dl className="training-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{metric(session.distance_m, 'm')}</dd></div>
         <div><dt>Restdistanz</dt><dd>{metric(session.remaining_m, 'm')}</dd></div>
@@ -138,22 +156,6 @@ export default function TrainingPanel({ candidate }: { candidate: TrainingCandid
       </dl>
       <p className="hint">Virtuelle Geschwindigkeit berechnet den Streckenfortschritt.
         Trainer-Geschwindigkeit ist ein eigener simulierter Sensorwert.</p>
-      {!dataStale && <progress aria-label="Streckenfortschritt" value={session.distance_m} max={session.length_m} />}
-      <p aria-live="polite">{messages[session.reason] ?? labels[session.state]}</p>
-      {session.stop_confirmed === false && <p className="error">Stop wurde nicht bestätigt.</p>}
-      <div className="actions">
-        <button disabled={busy || dataStale || session.state !== 'ready' || (!session.telemetry_ready || !fresh)}
-          onClick={() => { void command('start') }}>Training starten</button>
-        <button className="secondary" disabled={busy || session.state !== 'running'}
-          onClick={() => { void command('pause') }}>Pause</button>
-        <button disabled={busy || dataStale || session.state !== 'paused' || (!session.telemetry_ready || !fresh)}
-          onClick={() => { void command('resume') }}>Fortsetzen</button>
-        <button className="secondary" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => { void command('stop') }}>Training beenden</button>
-        <button className="danger" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
-      </div>
-      <TrainingProfile session={session} stale={dataStale} />
     </>}
     <p className="hint">Nur MockTrainer, keine reale Hardware. Die Beispielmasse beträgt 85 kg.
       Training läuft im Backend auch bei geschlossenem Browser weiter. Session und Strecke

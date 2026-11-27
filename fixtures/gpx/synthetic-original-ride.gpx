@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RouteRide synthetic tests" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Synthetische Originalfahrt</name></metadata>
+  <trk><name>Synthetische Originalfahrt</name><trkseg>
+    <trkpt lat="52.52" lon="13.4"><ele>100</ele><time>2026-01-01T10:00:00Z</time></trkpt>
+    <trkpt lat="52.52045" lon="13.4"><ele>102</ele><time>2026-01-01T10:00:04Z</time></trkpt>
+    <trkpt lat="52.52045" lon="13.4"><ele>102</ele><time>2026-01-01T10:00:06Z</time></trkpt>
+    <trkpt lat="52.5209" lon="13.4"><ele>100</ele><time>2026-01-01T10:00:10Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

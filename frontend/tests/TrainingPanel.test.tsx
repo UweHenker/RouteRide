@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import TrainingPanel from '../src/components/TrainingPanel'
+import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
+import useLiveSession from '../src/features/useLiveSession'
 import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
@@ -12,6 +13,10 @@ vi.mock('../src/api/sessions', () => ({
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
+function Panel({ candidate }: { candidate: TrainingCandidate | null }) {
+  const feed = useLiveSession()
+  return <TrainingPanel candidate={candidate} feed={feed} />
+}
 
 beforeEach(() => {
   vi.mocked(subscribeLive).mockClear()
@@ -30,7 +35,7 @@ async function prepare() {
 
 describe('training controls', () => {
   it('only prepares after a user action and passes explicit segment indices', async () => {
-    render(<TrainingPanel candidate={candidate} />)
+    render(<Panel candidate={candidate} />)
     expect(prepareTraining).not.toHaveBeenCalled()
     expect(trainingAction).not.toHaveBeenCalled()
     await prepare()
@@ -47,7 +52,7 @@ describe('training controls', () => {
   it('restores an active session without uploading its file again', async () => {
     vi.mocked(currentSession).mockResolvedValue(runningSession)
     vi.mocked(trainingAction).mockResolvedValue(pausedSession)
-    render(<TrainingPanel candidate={null} />)
+    render(<Panel candidate={null} />)
     expect(await screen.findByText('Training läuft', { exact: true })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     expect(await screen.findByText('Pausiert', { exact: true })).toBeInTheDocument()
@@ -57,13 +62,13 @@ describe('training controls', () => {
 
   it('waits for fresh power and never offers automatic recovery from fault', async () => {
     vi.mocked(currentSession).mockResolvedValue({ ...readySession, telemetry_ready: false, power_w: null })
-    const { unmount } = render(<TrainingPanel candidate={candidate} />)
+    const { unmount } = render(<Panel candidate={candidate} />)
     await screen.findByText('Bereit', { exact: true })
     expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
     unmount()
     vi.mocked(currentSession).mockResolvedValue({ ...readySession, state: 'fault',
       reason: 'connection_lost', telemetry_ready: false, stop_confirmed: false })
-    render(<TrainingPanel candidate={candidate} />)
+    render(<Panel candidate={candidate} />)
     await screen.findByText('Fehler', { exact: true })
     expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
     expect(screen.getByText('Stop wurde nicht bestätigt.')).toBeInTheDocument()
@@ -73,11 +78,11 @@ describe('training controls', () => {
   it('rejects unusable segment previews and permits retry after preparation failure', async () => {
     const data = structuredClone(profile)
     data.segments[0].points[0].elevation_m = null
-    const { unmount } = render(<TrainingPanel candidate={{ ...candidate, profile: data }} />)
+    const { unmount } = render(<Panel candidate={{ ...candidate, profile: data }} />)
     expect(screen.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeDisabled()
     unmount()
     vi.mocked(prepareTraining).mockRejectedValueOnce(new Error('Upload fehlgeschlagen.'))
-    render(<TrainingPanel candidate={candidate} />)
+    render(<Panel candidate={candidate} />)
     const button = screen.getByRole('button', { name: 'Mock-Training vorbereiten' })
     await waitFor(() => expect(button).toBeEnabled())
     fireEvent.click(button)
@@ -90,7 +95,7 @@ describe('training controls', () => {
   it('does not let an older stream overwrite a completed pause command', async () => {
     vi.mocked(currentSession).mockResolvedValue(runningSession)
     vi.mocked(trainingAction).mockResolvedValue(pausedSession)
-    render(<TrainingPanel candidate={null} />)
+    render(<Panel candidate={null} />)
     await screen.findByText('Training läuft', { exact: true })
     const oldFrame = vi.mocked(subscribeLive).mock.calls[0][0]
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
@@ -101,7 +106,7 @@ describe('training controls', () => {
 
   it('aborts pending preparation and prevents duplicate requests on unmount', async () => {
     vi.mocked(prepareTraining).mockImplementation(() => new Promise(() => {}))
-    const { unmount } = render(<TrainingPanel candidate={candidate} />)
+    const { unmount } = render(<Panel candidate={candidate} />)
     const button = screen.getByRole('button', { name: 'Mock-Training vorbereiten' })
     await waitFor(() => expect(button).toBeEnabled())
     fireEvent.click(button)
@@ -114,7 +119,7 @@ describe('training controls', () => {
 
   it('shows zero power, unknown cadence and a distinct trainer speed', async () => {
     vi.mocked(currentSession).mockResolvedValue({ ...runningSession, power_w: 0, cadence_rpm: null })
-    const { container } = render(<TrainingPanel candidate={null} />)
+    const { container } = render(<Panel candidate={null} />)
     await screen.findByText('Training läuft', { exact: true })
     const value = (label: string) => [...container.querySelectorAll('dl > div')]
       .find(el => el.querySelector('dt')?.textContent === label)?.querySelector('dd')?.textContent
@@ -126,7 +131,7 @@ describe('training controls', () => {
 
   it('marks a lost stream stale, hides values and keeps pause/stop available without resuming', async () => {
     vi.mocked(currentSession).mockResolvedValue(runningSession)
-    render(<TrainingPanel candidate={null} />)
+    render(<Panel candidate={null} />)
     await screen.findByText('Training läuft', { exact: true })
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
     expect(screen.getByText('Daten nicht aktuell')).toBeInTheDocument()
@@ -143,7 +148,7 @@ describe('training controls', () => {
   it('never lets late bootstrap state replace a newer live frame', async () => {
     let resolveRest: ((state: typeof readySession) => void) | undefined
     vi.mocked(currentSession).mockImplementationOnce(() => new Promise(resolve => { resolveRest = resolve }))
-    render(<TrainingPanel candidate={null} />)
+    render(<Panel candidate={null} />)
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](runningSession) })
     await screen.findByText('Training läuft', { exact: true })
     await act(async () => { resolveRest?.(readySession) })
@@ -154,7 +159,7 @@ describe('training controls', () => {
     vi.useFakeTimers()
     try {
       vi.mocked(currentSession).mockResolvedValue({ ...readySession, sample_age_s: 4 })
-      render(<TrainingPanel candidate={null} />)
+      render(<Panel candidate={null} />)
       await act(async () => { await Promise.resolve() })
       expect(screen.getByRole('button', { name: 'Training starten' })).toBeEnabled()
       await act(async () => { await vi.advanceTimersByTimeAsync(2000) })

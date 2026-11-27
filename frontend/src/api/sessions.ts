@@ -1,6 +1,19 @@
 export type TrainingPhase = 'disconnected' | 'connecting' | 'ready' | 'running'
   | 'paused' | 'finished' | 'fault'
 export type TrainingAction = 'start' | 'pause' | 'resume' | 'stop' | 'fault'
+export interface OriginalPosition {
+  status: 'available' | 'missing_time' | 'invalid_time'
+  distance_m: number | null
+  elevation_m: number | null
+  latitude_deg: number | null
+  longitude_deg: number | null
+  duration_s: number | null
+  finished: boolean
+}
+export interface MapPosition {
+  latitude_deg: number
+  longitude_deg: number
+}
 export interface TrainingSession {
   id: string
   route_name: string
@@ -18,6 +31,9 @@ export interface TrainingSession {
   sample_age_s: number | null
   sample_timeout_s: number
   elevation_m: number | null
+  latitude_deg: number
+  longitude_deg: number
+  original: OriginalPosition
   trainer_speed_mps: number | null
   grade_pct: number | null
   applied_grade_pct: number | null
@@ -31,6 +47,20 @@ export interface TrainingSession {
 const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'finished', 'fault']
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
+}
+function coordinate(latitude: unknown, longitude: unknown): boolean {
+  return finite(latitude) && latitude >= -90 && latitude <= 90
+    && finite(longitude) && longitude >= -180 && longitude < 180
+}
+function validOriginal(value: unknown, length: number): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  if (v.status === 'available') return finite(v.distance_m) && v.distance_m >= 0 && v.distance_m <= length
+    && (v.elevation_m === null || finite(v.elevation_m))
+    && coordinate(v.latitude_deg, v.longitude_deg) && finite(v.duration_s) && v.duration_s > 0
+    && typeof v.finished === 'boolean'
+  return ['missing_time', 'invalid_time'].includes(String(v.status)) && v.finished === false
+    && ['distance_m', 'elevation_m', 'latitude_deg', 'longitude_deg', 'duration_s'].every(k => v[k] === null)
 }
 export function validSession(value: unknown): value is TrainingSession {
   if (typeof value !== 'object' || value === null) return false
@@ -47,6 +77,8 @@ export function validSession(value: unknown): value is TrainingSession {
       v[key] === null || (finite(v[key]) && v[key] >= 0))
     && ['grade_pct', 'applied_grade_pct'].every(key => v[key] === null || finite(v[key]))
     && (v.elevation_m === null || finite(v.elevation_m))
+    && coordinate(v.latitude_deg, v.longitude_deg)
+    && validOriginal(v.original, v.length_m as number)
     && finite(v.sample_timeout_s) && v.sample_timeout_s > 0
     && (v.stop_confirmed === null || typeof v.stop_confirmed === 'boolean')
     && typeof v.telemetry_ready === 'boolean'

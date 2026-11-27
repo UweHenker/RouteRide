@@ -2,13 +2,14 @@ import { useId } from 'react'
 import type { RouteProfileData } from '../api/routes'
 
 export interface ProfilePosition { distance_m: number; elevation_m: number | null }
-export default function ElevationProfile({ profile, position, live = false }: {
-  profile: RouteProfileData; position?: ProfilePosition; live?: boolean
+export default function ElevationProfile({ profile, position, comparison, live = false }: {
+  profile: RouteProfileData; position?: ProfilePosition; comparison?: ProfilePosition; live?: boolean
 }) {
   const id = useId()
   const points = profile.segments.flatMap(s => s.points)
   const heights = points.flatMap(p => p.elevation_m === null ? [] : [p.elevation_m])
   if (position?.elevation_m !== null && position?.elevation_m !== undefined) heights.push(position.elevation_m)
+  if (comparison?.elevation_m !== null && comparison?.elevation_m !== undefined) heights.push(comparison.elevation_m)
   const low = heights.length ? Math.floor(Math.min(...heights) / 10) * 10 : 0
   const high = heights.length ? Math.max(low + 10, Math.ceil(Math.max(...heights) / 10) * 10) : 10
   const x = (distance: number) => 65 + 690 * distance / Math.max(1, profile.distance_m)
@@ -27,7 +28,7 @@ export default function ElevationProfile({ profile, position, live = false }: {
       <title id={`${id}-title`}>{live ? 'Live-Höhenprofil des Trainingsabschnitts' : 'Höhenprofil der importierten Strecke'}</title>
       <desc id={`${id}-desc`}>Distanz in Kilometern, Höhe in Metern. Segmentgrenzen und fehlende
         Höhen werden nicht verbunden. Glättungsfenster: {profile.smoothing_window_m} Meter.
-        {live && ' Gold markiert die aktuelle serverseitige Trainingsposition.'}</desc>
+        {live && ' Gold markiert die Trainingsposition, Blau die Originalfahrt bei gleicher Trainingszeit.'}</desc>
       <path d="M65,30 V215 H755" className="profile-axis" />
       <text x="5" y="40">{high} m</text><text x="5" y="215">{low} m</text>
       <text x="65" y="245">0 km</text>
@@ -38,8 +39,11 @@ export default function ElevationProfile({ profile, position, live = false }: {
         && <circle key={`${segment.track_index}:${segment.segment_index}:${index}`}
           cx={x(segment.offset_m + p.distance_m)} cy={y(p.elevation_m)} r="2" className="profile-sample" />))}
       {position && position.elevation_m !== null && <circle
-        cx={x(position.distance_m)} cy={y(position.elevation_m)} r="5"
+        cx={x(position.distance_m)} cy={y(position.elevation_m)} r={live ? 8 : 5}
         className={live ? 'profile-marker live-profile-marker' : 'profile-marker'} />}
+      {comparison && comparison.elevation_m !== null && <circle
+        cx={x(comparison.distance_m)} cy={y(comparison.elevation_m)} r="4"
+        className="original-profile-marker" />}
     </svg>
     <figcaption>Höhenprofil und Steigung über {profile.smoothing_window_m} m geglättet.
       Segmentgrenzen und fehlende Höhen bleiben getrennt. Höhengewinn aus Originalhöhen.</figcaption>

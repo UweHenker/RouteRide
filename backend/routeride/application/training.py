@@ -10,6 +10,7 @@ from uuid import uuid4
 
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
+from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
 from routeride.domain.route_profile import SegmentProfile, interpolate
 from routeride.domain.trainer import (
@@ -70,6 +71,9 @@ class SessionSnapshot:
     elevation_m: float | None
     trainer_speed_mps: float | None
     sample_timeout_s: float
+    latitude_deg: float
+    longitude_deg: float
+    original: OriginalPosition
 
 
 class TrainingEngine:
@@ -114,6 +118,13 @@ class TrainingEngine:
         self._max_grade = GRADE_LIMIT_PCT
         self._events: deque[SessionEvent] = deque(maxlen=MAX_EVENTS)
         self._sequence = 0
+        self._original = OriginalRide("missing_time")
+
+    def configure_original(self, reference: OriginalRide) -> None:
+        """Attach the immutable reference before preparation; never while training."""
+        if self._state.phase != Phase.DISCONNECTED or self._closed:
+            raise SessionConflict("Original reference is fixed for this session")
+        self._original = reference
 
     def _commit(self, state: TrainingState) -> None:
         changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
@@ -138,9 +149,7 @@ class TrainingEngine:
             else None
         )
         fresh = (
-            age is not None
-            and age <= self._sample_timeout_s
-            and self._state.phase in ACTIVE_PHASES
+            age is not None and age <= self._sample_timeout_s and self._state.phase in ACTIVE_PHASES
         )
         ready = fresh and self._values.power_w is not None
         position = self._state.motion.distance_m
@@ -168,6 +177,9 @@ class TrainingEngine:
             point.smoothed_elevation_m,
             self._values.speed_mps if fresh else None,
             self._sample_timeout_s,
+            point.latitude_deg,
+            point.longitude_deg,
+            original_position(self._original, self._segment, self._state.elapsed_s),
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -398,7 +410,12 @@ class SessionManager:
             raise KeyError(session_id)
         return self.current
 
-    async def create(self, segment: SegmentProfile, name: str) -> SessionSnapshot:
+    async def create(
+        self,
+        segment: SegmentProfile,
+        name: str,
+        original: OriginalRide | None = None,
+    ) -> SessionSnapshot:
         async with self._lock:
             if self._closed:
                 raise SessionConflict("Session manager is closed")
@@ -407,6 +424,8 @@ class SessionManager:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
             engine = self._factory(segment, name)
+            if original is not None:
+                engine.configure_original(original)
             self.current = engine
             return await engine.prepare()
 

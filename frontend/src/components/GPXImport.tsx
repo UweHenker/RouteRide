@@ -2,9 +2,10 @@ import RouteProfile from './RouteProfile'
 import { useEffect, useRef, useState } from 'react'
 import { importGPX, MAX_GPX_BYTES, type ImportResult } from '../api/routes'
 
-export default function GPXImport({ onImported, onSelectionChange }: {
+export default function GPXImport({ onImported, onSelectionChange, trainingActive = false }: {
   onImported?: (file: File, result: ImportResult) => void
   onSelectionChange?: () => void
+  trainingActive?: boolean
 } = {}) {
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
@@ -71,7 +72,12 @@ export default function GPXImport({ onImported, onSelectionChange }: {
           {result.warnings.map((warning, index) =>
             <li key={index}>{warning.message} ({warning.count})</li>)}
         </ul>}
-        <RouteProfile profile={result.profile} />
+        <details className="import-preview" open={!trainingActive}>
+          <summary>Importvorschau (manuell)</summary>
+          <p className="hint">Diese Vorschau dient der Punktauswahl. Die mitlaufende Karte und
+            das Höhenprofil findest Du im GPX-Trainingsbereich.</p>
+          <RouteProfile profile={result.profile} />
+        </details>
         <p className="hint">Der Import ist geprüft. Die Datei wird in diesem Schritt noch nicht
           dauerhaft gespeichert. Einzelne Segmente können unten mit dem MockTrainer gefahren werden.</p>
       </div>}

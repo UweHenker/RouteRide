@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingProfile from '../src/components/TrainingProfile'
 import { trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
-import { runningSession } from './trainingFixture'
+import { runningSession, recordedSession } from './trainingFixture'
 
 vi.mock('../src/api/sessions', () => ({ trainingProfile: vi.fn() }))
 beforeEach(() => { vi.mocked(trainingProfile).mockReset().mockResolvedValue(profile) })
+afterEach(() => { vi.restoreAllMocks() })
 
 describe('session elevation profile', () => {
   it('loads once per session and moves the exact server position without changing the path', async () => {
@@ -39,5 +40,38 @@ describe('session elevation profile', () => {
     await act(async () => { resolveOld?.({ ...profile, distance_m: 999 }) })
     expect(screen.queryByText('1,00 km')).not.toBeInTheDocument()
     expect(screen.getByText('0,10 km')).toBeInTheDocument()
+  })
+  it('moves both map/profile markers from one snapshot without rebuilding the map or losing tile consent', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(340)
+    const { container, rerender } = render(<TrainingProfile session={recordedSession} stale={false} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    const map = container.querySelector('.leaflet-container')
+    const gold = container.querySelector('.route-map-live')?.getAttribute('d')
+    const blue = container.querySelector('.route-map-original')?.getAttribute('d')
+    const profileBlue = container.querySelector('.original-profile-marker')?.getAttribute('cx')
+    fireEvent.click(screen.getByRole('button', { name: 'OpenStreetMap laden' }))
+    const next = { ...recordedSession, distance_m: 50, latitude_deg: 52.5205,
+      original: { ...recordedSession.original, distance_m: 80, latitude_deg: 52.5208 } }
+    rerender(<TrainingProfile session={next} stale={false} />)
+    expect(container.querySelector('.leaflet-container')).toBe(map)
+    expect(container.querySelector('.route-map-live')?.getAttribute('d')).not.toBe(gold)
+    expect(container.querySelector('.route-map-original')?.getAttribute('d')).not.toBe(blue)
+    expect(container.querySelector('.original-profile-marker')?.getAttribute('cx')).not.toBe(profileBlue)
+    expect(screen.getByRole('button', { name: 'Online-Karte ausblenden' })).toBeInTheDocument()
+    expect(trainingProfile).toHaveBeenCalledTimes(1)
+    rerender(<TrainingProfile session={next} stale />)
+    expect(container.querySelector('.route-map-live')).toHaveAttribute('stroke-opacity', '0')
+    expect(container.querySelector('.route-map-original')).toHaveAttribute('fill-opacity', '0')
+    expect(container.querySelector('.original-profile-marker')).toBeNull()
+  })
+  it('explains missing or unusable recorded times and shows no blue marker', async () => {
+    const { container, rerender } = render(<TrainingProfile session={runningSession} stale={false} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    expect(screen.getByText(/GPX-Zeitstempel fehlen/)).toBeInTheDocument()
+    expect(container.querySelector('.original-profile-marker')).toBeNull()
+    rerender(<TrainingProfile session={{ ...runningSession,
+      original: { ...runningSession.original, status: 'invalid_time' } }} stale={false} />)
+    expect(screen.getByText(/nicht streng aufsteigend/)).toBeInTheDocument()
   })
 })
