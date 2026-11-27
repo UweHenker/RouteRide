@@ -75,9 +75,38 @@ class GearResponse(BaseModel):
     input_source: Literal["ui"] | None
     min_gear: Literal[1]
     max_gear: Literal[24]
-    load_strategy: Literal["simulation"]
+    load_strategy: Literal["simulation", "mock_gear"]
     load_effective: Literal[False]
     click_status: Literal["not_integrated"]
+
+
+class SessionSettingsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    rider_mass_kg: float
+    bike_mass_kg: float
+    total_mass_kg: float
+    crr: float
+    grade_factor: float
+    revision: int
+
+
+class LoadResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    mode: Literal["simulation", "mock_gear"]
+    raw_torque_nm: float | None
+    applied_torque_nm: float | None
+    target_power_w: float | None
+    command_gear: int | None
+    limited_by: tuple[str, ...]
+    max_torque_nm: float
+    max_power_w: float
+    torque_rate_nm_s: float
+    hardware_validated: Literal[False]
+
+
+class LoadModeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["simulation", "mock_gear"]
 
 
 class SessionResponse(BaseModel):
@@ -85,6 +114,8 @@ class SessionResponse(BaseModel):
     id: str
     route_id: str | None
     gear: GearResponse
+    settings: SessionSettingsResponse
+    load: LoadResponse
     route_name: str
     track_index: int
     segment_index: int
@@ -163,7 +194,10 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
                 selection.track_index,
                 selection.segment_index,
             )
-            state = await manager(request).create(segment, name, reference, route_id=route_id)
+            settings = await request.app.state.settings.get()
+            state = await manager(request).create(
+                segment, name, reference, route_id=route_id, settings=settings
+            )
             return response(state)
         except GPXImportError:
             raise reject(
@@ -224,7 +258,8 @@ async def create_session(
             track_index,
             segment_index,
         )
-        return response(await manager(request).create(segment, name, reference))
+        settings = await request.app.state.settings.get()
+        return response(await manager(request).create(segment, name, reference, settings=settings))
     except GPXImportError as error:
         raise reject(
             413 if error.code == "file_too_large" else 422, error.code, str(error)
@@ -332,4 +367,22 @@ async def configure_gears(
     except SessionConflict:
         raise reject(
             409, "gear_configuration_locked", "Getriebe nur vor dem Trainingsstart konfigurieren."
+        ) from None
+
+
+@router.put("/{session_id}/load-mode", response_model=SessionResponse)
+async def configure_load_mode(
+    request: Request, session_id: str, choice: LoadModeRequest
+) -> SessionResponse:
+    try:
+        engine = manager(request).get(session_id)
+        await engine.configure_load_mode(choice.mode)
+        return response(engine.snapshot())
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from None
+    except SessionConflict:
+        raise reject(
+            409, "load_mode_locked", "Mock-Lastmodus nur vor Trainingsstart mit MockTrainer wählen."
         ) from None

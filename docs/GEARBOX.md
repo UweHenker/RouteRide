@@ -6,7 +6,7 @@ Das Getriebe besitzt genau 24 konfigurierbare, endliche, positive und streng ste
 
 Jede TrainingEngine besitzt einen eigenen Getriebezustand. `change_gear` und `configure_gearbox` verwenden denselben Lock wie Training/Befehle. Damit werden gleichzeitige relative Eingaben einzeln angewendet statt durch gegenseitiges Überschreiben verloren zu gehen. Gangwahl ist im Zustand ready/running möglich, Konfiguration nur vor Vorbereitung bzw. im Zustand ready. Pause/Fault/Ende lassen keine Gangwechsel zu; Resume erhält den gewählten Gang, eine neue Session beginnt mit ihrem konfigurierten Startgang.
 
-Dieser Schritt erzeugt **keine gangabhängige Last** und verändert weder Streckensteigung noch virtuelle Geschwindigkeit/Fahrphysik. `Gearbox` hat keine BLE-/FastAPI-Abhängigkeit. UI/API/Live-Anzeige werden in [VS-05 (#24)](GEAR_UI.md) ergänzt, die Laststrategie und deren Hardwarevalidierung bleiben VS-04 (#23) und RR-08 (#9).
+Das Getriebemodell selbst erzeugt **keine Lastkommandos** und verändert weder Streckensteigung noch virtuelle Geschwindigkeit/Fahrphysik. `Gearbox` hat keine BLE-/FastAPI-Abhängigkeit. UI/API/Live-Anzeige werden in [VS-05 (#24)](GEAR_UI.md) ergänzt, [VS-04 Phase A](MOCK_LOAD.md) ergänzt den Mock-Ausgang; Hardwarevalidierung bleibt #23 Phase B und RR-08 (#9).
 
 Tests prüfen unveränderliche Zustände, eigene Konfiguration, ungültige Werte, Start-/Grenzgänge, gleichzeitige Eingaben unter Engine-Lock, verbotene Zustände und ausdrücklich ausbleibende Shift-Lastkommandos. Ausführen im Backend: `python -m pytest -q tests/test_gearbox.py`; vollständige Prüfung über die bestehenden CI-Befehle im README. Ergebnisse und Pull Request stehen in [Issue #22](https://github.com/UweHenker/RouteRide/issues/22).
 

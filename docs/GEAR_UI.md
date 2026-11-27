@@ -2,7 +2,7 @@
 
 Die vorbereitete GPX-Session zeigt die Gangnummer, Übersetzung und große +/- Tasten auf PC/Tablet. Das funktioniert unabhängig von einem Click-Gerät. Die Engine besitzt das Getriebe und veröffentlicht dessen Zustand in jedem REST-/Live-Snapshot. Der Browser berechnet weder einen eigenen Gang noch eine Last.
 
-Die Gangwahl wirkt in diesem Schritt ausschließlich auf den Getriebezustand. Das aktuelle Lastmodell bleibt Streckensimulation; `load_effective=false` kennzeichnet die ausstehende gangabhängige Laststrategie VS-04. Keine veränderte Topografie, keine vorgetäuschte Cog-/Click-Kompatibilität und keine neuen Trainerkommandos durch Schalten.
+Standard bleibt Streckensimulation. #23 Phase A ergänzt einen vor Start ausdrücklich wählbaren [Mock-Lastmodus](MOCK_LOAD.md). Ein Gangwechsel ändert zunächst nur den Getriebezustand; der nächste gültige Datentakt übernimmt den Gang in die begrenzte Mockanforderung. `load_effective=false` bezeichnet die weiterhin unbestätigte reale Lastwirkung. Topografie und virtuelle Physik bleiben unverändert.
 
 ## Bedienung und Zustände
 
@@ -20,7 +20,7 @@ Gang-/Konfigurationskommandos verwenden denselben UI-Busy-/Live-Generationsschut
 | PUT | `/api/v1/sessions/{id}/gearbox` | `{"ratios":[24 Zahlen],"start_gear":12}`, nur vor Trainingsstart |
 | GET / WS | bestehende Session-/Live-Endpunkte | zusätzlicher `gear`-Snapshot |
 
-Der verschachtelte Snapshot enthält `number`, `ratio`, die 24 `ratios`, `start_gear`, `revision`, nullable `input_source` (`ui`), `min_gear=1`, `max_gear=24`, `load_strategy=simulation`, `load_effective=false`, `click_status=not_integrated`. Revision steigt bei tatsächlichen Zustandsänderungen; eine relative Auswahl am Rand verändert nichts. Absolute Auswahl außerhalb 1–24 ist ungültig. Fehlende/ersetzte Session: 404; gesperrter Zustand: 409; fehlerhafte Auswahl/Konfiguration: bestehender sicherer 422-Vertrag `invalid_session_input`. Im LAN gelten zusätzlich Anmeldung/CSRF/Steuerberechtigung.
+Der verschachtelte Snapshot enthält `number`, `ratio`, die 24 `ratios`, `start_gear`, `revision`, nullable `input_source` (`ui`), `min_gear=1`, `max_gear=24`, `load_strategy=simulation|mock_gear`, `load_effective=false`, `click_status=not_integrated`. Revision steigt bei tatsächlichen Zustandsänderungen; eine relative Auswahl am Rand verändert nichts. Absolute Auswahl außerhalb 1–24 ist ungültig. Fehlende/ersetzte Session: 404; gesperrter Zustand: 409; fehlerhafte Auswahl/Konfiguration: bestehender sicherer 422-Vertrag `invalid_session_input`. Im LAN gelten zusätzlich Anmeldung/CSRF/Steuerberechtigung.
 
 ## Prüfung und Start
 

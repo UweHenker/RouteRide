@@ -3,8 +3,6 @@
 import os
 import sqlite3
 import sys
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -14,15 +12,15 @@ from uuid import uuid4
 from routeride.adapters.gpx_import import MAX_GPX_BYTES
 from routeride.domain.library import (
     LibrarySchemaError,
-    LibraryUnavailable,
     RouteCorrupt,
     RouteMetadata,
     RouteNotFound,
     RouteRecord,
     SavedRoute,
 )
+from routeride.persistence.database import SQLiteDatabase
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 V1_SCHEMA = """CREATE TABLE routes (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -54,42 +52,13 @@ def default_library_path() -> Path:
     return directory / "routes.sqlite3"
 
 
-class SQLiteRouteRepository:
+class SQLiteRouteRepository(SQLiteDatabase):
     def __init__(self, path: Path) -> None:
-        self.path = path
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            raise LibraryUnavailable("Route storage is unavailable") from None
+        super().__init__(path)
         self._migrate()
 
-    @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
-        connection = None
-        try:
-            connection = sqlite3.connect(self.path, timeout=3, isolation_level=None)
-            connection.row_factory = sqlite3.Row
-            connection.execute("PRAGMA foreign_keys = ON")
-            yield connection
-        except sqlite3.Error:
-            raise LibraryUnavailable("Route storage is unavailable") from None
-        finally:
-            if connection is not None:
-                connection.close()
-
-    @contextmanager
-    def _transaction(self) -> Iterator[sqlite3.Connection]:
-        with self._connection() as connection:
-            connection.execute("BEGIN IMMEDIATE")
-            try:
-                yield connection
-                connection.commit()
-            except BaseException:
-                connection.rollback()
-                raise
-
     def _migrate(self) -> None:
-        with self._transaction() as connection:
+        with self.transaction() as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version > SCHEMA_VERSION:
                 raise LibrarySchemaError("Route library needs a newer RouteRide version")
@@ -106,6 +75,18 @@ class SQLiteRouteRepository:
                     "CREATE INDEX routes_created ON routes(created_at DESC, id DESC)"
                 )
                 connection.execute("PRAGMA user_version = 2")
+                version = 2
+            if version == 2:
+                connection.execute("""CREATE TABLE training_settings (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    rider_mass_kg REAL NOT NULL CHECK (rider_mass_kg BETWEEN 20 AND 400),
+                    bike_mass_kg REAL NOT NULL CHECK (bike_mass_kg BETWEEN 1 AND 100),
+                    crr REAL NOT NULL CHECK (crr BETWEEN 0 AND 0.02),
+                    grade_factor REAL NOT NULL CHECK (grade_factor BETWEEN 0 AND 2),
+                    revision INTEGER NOT NULL CHECK (revision >= 0)
+                )""")
+                connection.execute("INSERT INTO training_settings VALUES (1, 75, 10, 0.004, 1, 0)")
+                connection.execute("PRAGMA user_version = 3")
 
     @staticmethod
     def _summary(row: sqlite3.Row) -> SavedRoute:
@@ -117,7 +98,7 @@ class SQLiteRouteRepository:
         if not 0 < len(payload) <= MAX_GPX_BYTES:
             raise ValueError("GPX payload outside storage limit")
         digest = sha256(payload).hexdigest()
-        with self._transaction() as connection:
+        with self.transaction() as connection:
             existing = connection.execute(
                 "SELECT * FROM routes WHERE source_hash = ?", (digest,)
             ).fetchone()
@@ -148,7 +129,7 @@ class SQLiteRouteRepository:
     def list(self, limit: int, offset: int) -> tuple[tuple[SavedRoute, ...], bool]:
         if not 1 <= limit <= 100 or offset < 0:
             raise ValueError("Invalid library page")
-        with self._connection() as connection:
+        with self.connection() as connection:
             rows = connection.execute(
                 """SELECT id, name, track_count, segment_count, point_count,
                 distance_m, ascent_m, ascent_complete, created_at, byte_size FROM routes
@@ -158,7 +139,7 @@ class SQLiteRouteRepository:
             return tuple(self._summary(row) for row in rows[:limit]), len(rows) > limit
 
     def get(self, route_id: str) -> RouteRecord:
-        with self._connection() as connection:
+        with self.connection() as connection:
             row = connection.execute("SELECT * FROM routes WHERE id = ?", (route_id,)).fetchone()
             if row is None:
                 raise RouteNotFound(route_id)
@@ -172,7 +153,7 @@ class SQLiteRouteRepository:
             return RouteRecord(self._summary(row), payload)
 
     def delete(self, route_id: str) -> None:
-        with self._transaction() as connection:
+        with self.transaction() as connection:
             cursor = connection.execute("DELETE FROM routes WHERE id = ?", (route_id,))
             if cursor.rowcount != 1:
                 raise RouteNotFound(route_id)
