@@ -13,7 +13,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-07 | P0 | FTMS-Spike ohne Hardware | BLE-Discovery und Capability-Auswertung; Fake-Transport prüft Opcode 0x11, Flags, Bestätigungen, Timeout | 02 |
 | RR-08 | P0 | FTMS-Hardwarevalidierung | Konkrete Firmware dokumentiert; Telemetrie und bestätigte Steigungsbefehle; Stop und Funkabbruch getestet | 07, Hardware |
 | RR-09 | P0 | Live-Dashboard ([#10](https://github.com/UweHenker/RouteRide/issues/10)) | Versionierter Live-Zustand, Session-Höhenprofil mit laufender Position, Leistung/Kadenz/Geschwindigkeiten und Datenalter; Start/Pause/Fortsetzen/Stop; Unbekannt-/Verbindungsfehler und Reload geprüft | 04,06 |
-| RR-10 | P0 | Streckenbibliothek | Import, Auswahl, Persistenz nach Neustart, sicheres Löschen; Migrationstest | 03 |
+| RR-10 | P0 | [Streckenbibliothek](ROUTE_LIBRARY.md) ([#11](https://github.com/UweHenker/RouteRide/issues/11)) | Explizit speichern, paginiert auswählen, Original-GPX nach Neustart erhalten; Mock-Vorbereitung per ID; bestätigtes Löschen mit Schutz aktiver Strecken; Migrationserhalt/Rollback getestet | 03,04,06 |
 | RR-11 | P0 | Live-Kartenintegration ([#12](https://github.com/UweHenker/RouteRide/issues/12), Umsetzung #37) | Gemeinsame Sessionkarte/-profil mit laufendem Marker; Zoom/Opt-in bleiben bei Live-Frames erhalten; Offline/Attribution und Reload geprüft | 09,RR-MAP |
 | RR-12 | P0 | Tablet/LAN | Authentisierte Bedienung im LAN; ein Steuerclient; zweiter Client lesend; unerlaubte Zugriffe abgewiesen | 09 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
@@ -50,3 +50,6 @@ Nach RR-MAP folgt RR-09 (#10): Session-Höhenprofil und Live-Werte über den les
 
 ## Synchronisierter Streckenvergleich #37
 Auf Nutzerwunsch umgesetzt vor RR-10: RR-11 und der Original-GPX-Zeitvergleich RR-15. Die Session bleibt auf ein ausdrücklich gewähltes Segment begrenzt. Streckenbibliothek, CSV/Trainingshistorie, zusätzliche Kartenanbieter/Offline-Kachelpakete und Hardwarevalidierung sind eigenständige weitere Arbeiten. [Bedienung und Vergleichsdefinition](LIVE_ROUTE_COMPARISON.md).
+
+## Streckenbibliothek RR-10 (#11)
+Nach #37 folgt RR-10: persistente lokale GPX-Bibliothek, gespeicherte ID als Trainingsquelle und sicherer Löschablauf. Keine Trainingshistorie, automatische Wiederaufnahme oder Hardwarefreigabe. [Architekturentscheidung](adr/0003-route-library.md), [Bedienung und Mac-/Windows-Start](ROUTE_LIBRARY.md). Danach RR-12 (#13) für authentisierten Tablet-/LAN-Zugriff; Hardwarevalidierung bleibt separat freigabepflichtig.

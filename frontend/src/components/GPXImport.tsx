@@ -1,24 +1,49 @@
 import RouteProfile from './RouteProfile'
 import { useEffect, useRef, useState } from 'react'
 import { importGPX, MAX_GPX_BYTES, type ImportResult } from '../api/routes'
+import { saveRoute } from '../api/library'
 
-export default function GPXImport({ onImported, onSelectionChange, trainingActive = false }: {
+export default function GPXImport({ onImported, onSelectionChange, onSaved, trainingActive = false }: {
   onImported?: (file: File, result: ImportResult) => void
   onSelectionChange?: () => void
   trainingActive?: boolean
+  onSaved?: () => void
 } = {}) {
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState<string | null>(null)
+  const savingRequest = useRef<AbortController | null>(null)
   const active = useRef<AbortController | null>(null)
 
-  useEffect(() => () => { active.current?.abort() }, [])
+  useEffect(() => () => { active.current?.abort(); savingRequest.current?.abort() }, [])
+
+  async function save() {
+    if (!file || !result || savingRequest.current) return
+    const controller = new AbortController()
+    savingRequest.current = controller
+    setSaving(true); setError(null)
+    try {
+      const response = await saveRoute(file, controller.signal)
+      if (!controller.signal.aborted) {
+        setSaved(response.created ? 'Strecke in der Bibliothek gespeichert.' : 'Diese Datei ist bereits in der Bibliothek gespeichert.')
+        onSaved?.()
+      }
+    } catch (failure) {
+      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Speichern fehlgeschlagen.')
+    } finally {
+      if (!controller.signal.aborted) setSaving(false)
+      if (savingRequest.current === controller) savingRequest.current = null
+    }
+  }
 
   async function submit() {
     if (!file || active.current) return
     setError(null)
     setResult(null)
+    setSaved(null)
     onSelectionChange?.()
     if (file.size > MAX_GPX_BYTES) {
       setError('Die GPX-Datei darf höchstens 20 MiB groß sein.')
@@ -50,14 +75,15 @@ export default function GPXImport({ onImported, onSelectionChange, trainingActiv
       <p>Wähle eine GPX-1.1-Datei mit aufgezeichneten Tracks. Maximal 20 MiB.</p>
       <form onSubmit={event => { event.preventDefault(); void submit() }}>
         <label htmlFor="gpx-file">GPX-Datei auswählen</label>
-        <input id="gpx-file" type="file" accept=".gpx,application/gpx+xml" disabled={busy}
+        <input id="gpx-file" type="file" accept=".gpx,application/gpx+xml" disabled={busy || saving}
           onChange={event => {
             setFile(event.target.files?.[0] ?? null)
             onSelectionChange?.()
             setResult(null)
             setError(null)
+            setSaved(null)
           }} />
-        <button type="submit" disabled={!file || busy}>{busy ? 'Wird eingelesen …' : 'GPX einlesen'}</button>
+        <button type="submit" disabled={!file || busy || saving}>{busy ? 'Wird eingelesen …' : 'GPX einlesen'}</button>
       </form>
       {error && <p role="alert" className="error">{error}</p>}
       {result && <div className="import-result" role="status">
@@ -78,8 +104,11 @@ export default function GPXImport({ onImported, onSelectionChange, trainingActiv
             das Höhenprofil findest Du im GPX-Trainingsbereich.</p>
           <RouteProfile profile={result.profile} />
         </details>
-        <p className="hint">Der Import ist geprüft. Die Datei wird in diesem Schritt noch nicht
-          dauerhaft gespeichert. Einzelne Segmente können unten mit dem MockTrainer gefahren werden.</p>
+        <button disabled={saving || saved !== null} onClick={() => { void save() }}>
+          {saving ? 'Wird gespeichert …' : 'In Bibliothek speichern'}</button>
+        {saved && <p>{saved}</p>}
+        <p className="hint">Erst „In Bibliothek speichern“ legt die Strecke dauerhaft auf diesem Rechner ab.
+          Einzelne Segmente können unten mit dem MockTrainer gefahren werden.</p>
       </div>}
     </section>
   )

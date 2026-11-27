@@ -11,7 +11,7 @@ test('imports a GPX file and explains missing elevations and segment boundaries'
   await expect(region.getByRole('heading', { name: 'Synthetische Teststrecke' })).toBeVisible()
   await expect(region.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
   await expect(region.getByText(/Höhen fehlen/)).toBeVisible()
-  await expect(region.getByText(/noch nicht dauerhaft gespeichert/)).toBeVisible()
+  await expect(region.getByRole('button', { name: 'In Bibliothek speichern' })).toBeVisible()
   await expect(region.locator('dl > div').filter({ hasText: 'Tracks' }).locator('dd')).toHaveText('1')
   await expect(region.locator('dl > div').filter({ hasText: 'Segmente' }).locator('dd')).toHaveText('2')
   await expect(region.locator('dl > div').filter({ hasText: 'Trackpunkte' }).locator('dd')).toHaveText('4')

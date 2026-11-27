@@ -1,9 +1,12 @@
 """ASGI entry point; startup never connects a trainer."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
 from routeride.api.demo import router as demo_router
 from routeride.api.health import router
@@ -12,11 +15,19 @@ from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.application.demo import DemoSession
+from routeride.application.library import RouteLibrary
 from routeride.application.training import SessionManager
+from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
+from routeride.persistence.route_library import SQLiteRouteRepository, default_library_path
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    repository = await asyncio.to_thread(
+        SQLiteRouteRepository,
+        app.state.library_path or default_library_path(),
+    )
+    app.state.route_library = RouteLibrary(repository)
     demo = DemoSession()
     app.state.demo_session = demo
     training = app.state.training_override or SessionManager()
@@ -30,9 +41,66 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await demo.close()
 
 
-def create_app(training_manager: SessionManager | None = None) -> FastAPI:
+def create_app(
+    training_manager: SessionManager | None = None,
+    *,
+    library_path: Path | None = None,
+) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
     app.state.training_override = training_manager
+    app.state.library_path = library_path
+
+    @app.exception_handler(RouteNotFound)
+    async def route_missing(_request: Request, _error: RouteNotFound) -> JSONResponse:
+        return JSONResponse(
+            status_code=404,
+            content={
+                "detail": {
+                    "code": "route_not_found",
+                    "message": "Gespeicherte Strecke wurde nicht gefunden.",
+                }
+            },
+        )
+
+    @app.exception_handler(RouteInUse)
+    async def route_used(_request: Request, _error: RouteInUse) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": {
+                    "code": "route_in_use",
+                    "message": (
+                        "Diese Strecke wird im Training verwendet. "
+                        "Bitte das Training zuerst beenden."
+                    ),
+                }
+            },
+        )
+
+    @app.exception_handler(RouteCorrupt)
+    async def route_corrupt(_request: Request, _error: RouteCorrupt) -> JSONResponse:
+        return JSONResponse(
+            status_code=409,
+            content={
+                "detail": {
+                    "code": "saved_route_corrupt",
+                    "message": "Gespeicherte Strecke ist nicht mehr lesbar.",
+                }
+            },
+        )
+
+    @app.exception_handler(LibraryUnavailable)
+    async def library_unavailable(_request: Request, _error: LibraryUnavailable) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": {
+                    "code": "library_unavailable",
+                    "message": "Streckenbibliothek ist vorübergehend nicht verfügbar.",
+                }
+            },
+        )
+
     app.include_router(router)
     app.include_router(demo_router)
     app.include_router(routes_router)

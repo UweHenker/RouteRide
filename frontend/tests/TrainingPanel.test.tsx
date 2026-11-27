@@ -2,13 +2,13 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
+import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
 
 vi.mock('../src/api/sessions', () => ({
-  currentSession: vi.fn(), prepareTraining: vi.fn(), trainingAction: vi.fn(),
+  currentSession: vi.fn(), prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingAction: vi.fn(),
   trainingProfile: vi.fn(),
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
@@ -34,6 +34,15 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('prepares a library route without retaining the original browser file', async () => {
+    const routeId = '66666666-1111-4444-8888-111111111111'
+    vi.mocked(prepareSavedTraining).mockResolvedValue({ ...readySession, route_id: routeId })
+    render(<Panel candidate={{ routeId, profile }} />)
+    await prepare()
+    expect(prepareSavedTraining).toHaveBeenCalledWith(routeId, 0, 0, expect.any(AbortSignal))
+    expect(prepareTraining).not.toHaveBeenCalled()
+  })
+
   it('only prepares after a user action and passes explicit segment indices', async () => {
     render(<Panel candidate={candidate} />)
     expect(prepareTraining).not.toHaveBeenCalled()

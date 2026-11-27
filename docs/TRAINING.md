@@ -58,7 +58,7 @@ fixtures/gpx/synthetic-training-short.gpx ist absichtlich nur ca. 0,11 m lang un
 
 Die Mock-Demo und das Fahrphysik-Rechenbeispiel bleiben unabhängig. Das Training nutzt einen eigenen MockTrainer mit konstant 150 W und Beispielparametern von RR-05 (85 kg Gesamtmasse). Werte aus dem separaten Rechenbeispiel verändern das Training nicht.
 
-**Wichtig für die Bedienung:** Training läuft im Backend auch bei geschlossenem Browser weiter. Nach Seitenneuladen werden die aktuellen Trainingskontrollen wiederhergestellt, ohne die Fahrt neu zu starten. Zum Anhalten Pause/Beenden verwenden oder den Backendserver beenden. Nach Serverneustart sind Session und GPX-Segment verworfen.
+**Wichtig für die Bedienung:** Training läuft im Backend auch bei geschlossenem Browser weiter. Nach Seitenneuladen werden die aktuellen Trainingskontrollen wiederhergestellt, ohne die Fahrt neu zu starten. Zum Anhalten Pause/Beenden verwenden oder den Backendserver beenden. Nach Serverneustart ist die Trainingseinheit verworfen. Ausdrücklich gespeicherte Strecken bleiben in der [Streckenbibliothek](ROUTE_LIBRARY.md) erhalten und können erneut ausgewählt werden.
 
 ## Zustände
 
@@ -93,7 +93,7 @@ Pause, Beenden, Ziel und Fehler versuchen einen bestätigten Stop. Kann ein Stop
 
 Der SessionManager hält genau eine kurzlebige Trainingssession und höchstens 200 Zustandsereignisse (Sequenz, Phase, Grund, monotone Zeit). Neue Vorbereitung ersetzt nur eine beendete/fehlerhafte Session; deren alte ID ist danach nicht mehr erreichbar. Ereignisse enthalten keine GPX-Koordinaten oder Dateiinhalte. Startup verbindet keinen Trainer. Shutdown beendet Leser, versucht Stop/Disconnect und verwirft den Zustand. Abgebrochene Serveraktionen führen ebenfalls zu einem sicheren Fehlerzustand und Cleanup.
 
-Der Server-Lock verhindert konkurrierende Schreiboperationen; er ist noch keine Client-Authentisierung oder exklusiver Benutzerbesitz. Es gibt keine neue LAN-Freigabe. WebSocket, vollständiges Live-Dashboard, Kartenansicht und Client-Authentisierung bleiben RR-09/11/12. Persistenz/Bibliothek bleiben RR-10.
+Der Server-Lock verhindert konkurrierende Schreiboperationen; er ist noch keine Client-Authentisierung oder exklusiver Benutzerbesitz. Es gibt keine neue LAN-Freigabe. WebSocket, vollständiges Live-Dashboard, Kartenansicht und Client-Authentisierung bleiben RR-09/11/12. RR-10 ergänzt die [Streckenbibliothek](ROUTE_LIBRARY.md) mit Vorbereitung per gespeicherter ID; die Trainingseinheit bleibt kurzlebig.
 
 ## API
 
