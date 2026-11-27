@@ -74,3 +74,5 @@ typing-inspection==0.4.5
     #   pydantic
 uvicorn==0.54.0
     # via routeride
+websockets==17.4
+    # via routeride

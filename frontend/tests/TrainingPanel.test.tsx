@@ -1,16 +1,21 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel from '../src/components/TrainingPanel'
-import { currentSession, prepareTraining, trainingAction, type TrainingSession } from '../src/api/sessions'
+import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
+import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
 
 vi.mock('../src/api/sessions', () => ({
   currentSession: vi.fn(), prepareTraining: vi.fn(), trainingAction: vi.fn(),
+  trainingProfile: vi.fn(),
 }))
+vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
 
 beforeEach(() => {
+  vi.mocked(subscribeLive).mockClear()
+  vi.mocked(trainingProfile).mockReset().mockResolvedValue(profile)
   vi.mocked(currentSession).mockReset().mockResolvedValue(null)
   vi.mocked(prepareTraining).mockReset().mockResolvedValue(readySession)
   vi.mocked(trainingAction).mockReset().mockResolvedValue(runningSession)
@@ -82,23 +87,16 @@ describe('training controls', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('does not let an older poll overwrite a completed pause command', async () => {
-    vi.useFakeTimers()
-    try {
-      let resolvePoll: ((state: TrainingSession) => void) | undefined
-      vi.mocked(currentSession).mockResolvedValueOnce(runningSession)
-        .mockImplementationOnce(() => new Promise(resolve => { resolvePoll = resolve }))
-      vi.mocked(trainingAction).mockResolvedValue(pausedSession)
-      render(<TrainingPanel candidate={null} />)
-      await act(async () => { await Promise.resolve() })
-      await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-      fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
-      await act(async () => { await Promise.resolve() })
-      await act(async () => { resolvePoll?.(runningSession); await Promise.resolve() })
-      expect(screen.getByText('Pausiert', { exact: true })).toBeInTheDocument()
-    } finally {
-      vi.useRealTimers()
-    }
+  it('does not let an older stream overwrite a completed pause command', async () => {
+    vi.mocked(currentSession).mockResolvedValue(runningSession)
+    vi.mocked(trainingAction).mockResolvedValue(pausedSession)
+    render(<TrainingPanel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const oldFrame = vi.mocked(subscribeLive).mock.calls[0][0]
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
+    await screen.findByText('Pausiert', { exact: true })
+    await act(async () => { oldFrame(runningSession) })
+    expect(screen.getByText('Pausiert', { exact: true })).toBeInTheDocument()
   })
 
   it('aborts pending preparation and prevents duplicate requests on unmount', async () => {
@@ -112,5 +110,56 @@ describe('training controls', () => {
     const signal = vi.mocked(prepareTraining).mock.calls[0][3]
     unmount()
     expect(signal.aborted).toBe(true)
+  })
+
+  it('shows zero power, unknown cadence and a distinct trainer speed', async () => {
+    vi.mocked(currentSession).mockResolvedValue({ ...runningSession, power_w: 0, cadence_rpm: null })
+    const { container } = render(<TrainingPanel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const value = (label: string) => [...container.querySelectorAll('dl > div')]
+      .find(el => el.querySelector('dt')?.textContent === label)?.querySelector('dd')?.textContent
+    expect(value('Leistung')).toBe('0,0 W')
+    expect(value('Trittfrequenz')).toBe('Unbekannt')
+    expect(value('Virtuelle Geschwindigkeit')).toBe('14,4 km/h')
+    expect(value('Trainer-Geschwindigkeit')).toBe('18,0 km/h')
+  })
+
+  it('marks a lost stream stale, hides values and keeps pause/stop available without resuming', async () => {
+    vi.mocked(currentSession).mockResolvedValue(runningSession)
+    render(<TrainingPanel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
+    expect(screen.getByText('Daten nicht aktuell')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Training beenden' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+    expect(screen.getAllByText('Unbekannt').length).toBeGreaterThan(4)
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](pausedSession) })
+    expect(screen.getByText('Pausiert', { exact: true })).toBeInTheDocument()
+    expect(trainingAction).not.toHaveBeenCalled()
+  })
+
+  it('never lets late bootstrap state replace a newer live frame', async () => {
+    let resolveRest: ((state: typeof readySession) => void) | undefined
+    vi.mocked(currentSession).mockImplementationOnce(() => new Promise(resolve => { resolveRest = resolve }))
+    render(<TrainingPanel candidate={null} />)
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](runningSession) })
+    await screen.findByText('Training läuft', { exact: true })
+    await act(async () => { resolveRest?.(readySession) })
+    expect(screen.getByText('Training läuft', { exact: true })).toBeInTheDocument()
+  })
+
+  it('ages telemetry locally and disables start when the sample has expired', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(currentSession).mockResolvedValue({ ...readySession, sample_age_s: 4 })
+      render(<TrainingPanel candidate={null} />)
+      await act(async () => { await Promise.resolve() })
+      expect(screen.getByRole('button', { name: 'Training starten' })).toBeEnabled()
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
+      expect(screen.getByText(/6,0 s \(veraltet\)/)).toBeInTheDocument()
+    } finally { vi.useRealTimers() }
   })
 })

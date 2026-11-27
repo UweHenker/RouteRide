@@ -16,6 +16,9 @@ export interface TrainingSession {
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
+  sample_timeout_s: number
+  elevation_m: number | null
+  trainer_speed_mps: number | null
   grade_pct: number | null
   applied_grade_pct: number | null
   stop_confirmed: boolean | null
@@ -29,7 +32,7 @@ const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'fin
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
-function validSession(value: unknown): value is TrainingSession {
+export function validSession(value: unknown): value is TrainingSession {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
   return typeof v.id === 'string' && v.id.length > 0 && typeof v.route_name === 'string'
@@ -40,9 +43,11 @@ function validSession(value: unknown): value is TrainingSession {
     && (v.length_m as number) > 0 && (v.distance_m as number) <= (v.length_m as number)
     && ['track_index', 'segment_index'].every(key =>
       finite(v[key]) && Number.isInteger(v[key]) && v[key] >= 0)
-    && ['power_w', 'cadence_rpm', 'sample_age_s'].every(key =>
+    && ['power_w', 'cadence_rpm', 'sample_age_s', 'trainer_speed_mps'].every(key =>
       v[key] === null || (finite(v[key]) && v[key] >= 0))
     && ['grade_pct', 'applied_grade_pct'].every(key => v[key] === null || finite(v[key]))
+    && (v.elevation_m === null || finite(v.elevation_m))
+    && finite(v.sample_timeout_s) && v.sample_timeout_s > 0
     && (v.stop_confirmed === null || typeof v.stop_confirmed === 'boolean')
     && typeof v.telemetry_ready === 'boolean'
     && Array.isArray(v.events) && v.events.length <= 200 && v.events.every((item: unknown) => {
@@ -90,5 +95,13 @@ export async function trainingAction(
 ): Promise<TrainingSession> {
   const data = await request('/' + encodeURIComponent(id) + '/actions', signal, JSON.stringify({ action }))
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
+  return data
+}
+import { validProfile, type RouteProfileData } from './routes'
+
+
+export async function trainingProfile(id: string, signal: AbortSignal): Promise<RouteProfileData> {
+  const data = await request('/' + encodeURIComponent(id) + '/profile', signal)
+  if (!validProfile(data) || data.segments.length !== 1) throw new Error('Ungültiges Trainingsprofil.')
   return data
 }

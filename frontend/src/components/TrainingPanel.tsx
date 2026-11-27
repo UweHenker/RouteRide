@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { currentSession, prepareTraining, trainingAction,
-  type TrainingAction, type TrainingSession } from '../api/sessions'
+import { prepareTraining, trainingAction,
+  type TrainingAction } from '../api/sessions'
+
+import useLiveSession from '../features/useLiveSession'
+import TrainingProfile from './TrainingProfile'
+import { LIVE_TIMEOUT_MS } from '../api/live'
 
 export interface TrainingCandidate { file: File; profile: RouteProfileData }
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
@@ -29,40 +33,31 @@ const format = (value: number) => value.toLocaleString('de-DE', {
 })
 
 export default function TrainingPanel({ candidate }: { candidate: TrainingCandidate | null }) {
-  const [session, setSession] = useState<TrainingSession | null | undefined>(undefined)
+  const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = useLiveSession()
+  const [now, setNow] = useState(() => performance.now())
   const [selected, setSelected] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [pollError, setPollError] = useState(false)
-  const revision = useRef(0)
   const commanding = useRef(false)
   const mutation = useRef<AbortController | null>(null)
   const mounted = useRef(false)
 
   useEffect(() => {
     mounted.current = true
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout>
-    async function poll() {
-      const version = revision.current
-      try {
-        if (!commanding.current) {
-          const state = await currentSession(controller.signal)
-          if (!controller.signal.aborted && version === revision.current) {
-            setSession(state); setPollError(false)
-          }
-        }
-      } catch {
-        if (!controller.signal.aborted && version === revision.current) setPollError(true)
-      } finally {
-        if (!controller.signal.aborted) timer = setTimeout(() => { void poll() }, 1000)
-      }
-    }
-    void poll()
+    const timer = setInterval(() => setNow(performance.now()), 500)
     return () => {
-      mounted.current = false; controller.abort(); mutation.current?.abort(); clearTimeout(timer)
+      mounted.current = false; mutation.current?.abort(); clearInterval(timer)
     }
   }, [])
+
+  const localAge = receivedAt === null ? 0 : Math.max(0, now - receivedAt) / 1000
+  const dataStale = feedStale || (receivedAt !== null && localAge * 1000 > LIVE_TIMEOUT_MS)
+  const sampleAge = session?.sample_age_s === null || session?.sample_age_s === undefined
+    ? null : session.sample_age_s + localAge
+  const fresh = !dataStale && sampleAge !== null && session
+    && sampleAge <= session.sample_timeout_s
+  const metric = (value: number | null, unit: string, sensor = false) =>
+    dataStale || (sensor && !fresh) || value === null ? 'Unbekannt' : format(value) + ' ' + unit
 
   const options = candidate?.profile.segments.map(segment => ({
     segment, key: segment.track_index + ':' + segment.segment_index,
@@ -77,7 +72,7 @@ export default function TrainingPanel({ candidate }: { candidate: TrainingCandid
     if (commanding.current) return
     if (!action && (!candidate || !chosen?.trainable)) return
     if (action && !session) return
-    commanding.current = true; revision.current += 1
+    commanding.current = true; pauseFeed()
     const controller = new AbortController()
     mutation.current = controller
     setBusy(true); setError(null)
@@ -86,20 +81,20 @@ export default function TrainingPanel({ candidate }: { candidate: TrainingCandid
         ? await trainingAction(session.id, action, controller.signal)
         : await prepareTraining(candidate!.file, chosen!.segment.track_index,
           chosen!.segment.segment_index, controller.signal)
-      if (mounted.current) { setSession(state); setPollError(false) }
+      if (mounted.current) publish(state)
     } catch (failure) {
       if (mounted.current) setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
     } finally {
       commanding.current = false
       if (mutation.current === controller) mutation.current = null
-      if (mounted.current) setBusy(false)
+      if (mounted.current) { setBusy(false); resumeFeed() }
     }
   }
 
   return <section aria-labelledby="training-title" className="training-panel">
     <div className="demo-heading">
       <div><p className="eyebrow">Ohne Hardware</p><h2 id="training-title">GPX-Training mit MockTrainer</h2></div>
-      <span className="badge" aria-live="polite">{pollError ? 'Daten nicht aktuell'
+      <span className="badge" aria-live="polite">{dataStale ? 'Daten nicht aktuell'
         : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span>
     </div>
     <p>Fahre einen ausgewählten GPX-Abschnitt mit simulierten 150 Watt ab.
@@ -115,38 +110,50 @@ export default function TrainingPanel({ candidate }: { candidate: TrainingCandid
           {!option.trainable ? ' · Profil nicht vollständig auswertbar' : ''}
         </option>)}
       </select>
-      <button disabled={busy || !!active || pollError || session === undefined || !chosen?.trainable}
+      <button disabled={busy || !!active || dataStale || session === undefined || !chosen?.trainable}
         onClick={() => { void command() }}>Mock-Training vorbereiten</button>
       {!chosen?.trainable && <p className="hint">Für dieses Training werden positive Segmentlänge
         und vollständige Höhen benötigt.</p>}
     </div>}
-    {pollError && <p role="alert" className="error">Trainingszustand nicht erreichbar.
-      Anzeigen sind nicht aktuell. Die Verbindung wird erneut geprüft.</p>}
+    {dataStale && <p role="alert" className="error">Trainingszustand nicht erreichbar.
+      Anzeigen sind nicht aktuell. Die Verbindung wird erneut geprüft. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
     {error && <p role="alert" className="error">{error}</p>}
     {session && <>
       <p className="training-route">Aktive Strecke: <strong>{session.route_name}</strong>
         {' · Track ' + (session.track_index + 1) + ', Segment ' + (session.segment_index + 1)}</p>
       <dl className="training-metrics">
-        <div><dt>Gefahrene Distanz</dt><dd>{format(session.distance_m)} m</dd></div>
-        <div><dt>Restdistanz</dt><dd>{format(session.remaining_m)} m</dd></div>
-        <div><dt>Trainingszeit</dt><dd>{format(session.elapsed_s)} s</dd></div>
-        <div><dt>Virtuelle Geschwindigkeit</dt><dd>{format(session.speed_mps * 3.6)} km/h</dd></div>
+        <div><dt>Gefahrene Distanz</dt><dd>{metric(session.distance_m, 'm')}</dd></div>
+        <div><dt>Restdistanz</dt><dd>{metric(session.remaining_m, 'm')}</dd></div>
+        <div><dt>Trainingszeit</dt><dd>{metric(session.elapsed_s, 's')}</dd></div>
+        <div><dt>Virtuelle Geschwindigkeit</dt><dd>{metric(session.speed_mps * 3.6, 'km/h')}</dd></div>
+        <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div>
+        <div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>
+        <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null
+          ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
+        <div><dt>Streckensteigung</dt><dd>{metric(session.grade_pct, '%')}</dd></div>
+        <div><dt>Bestätigte Mock-Steigung</dt><dd>{metric(session.applied_grade_pct, '%')}</dd></div>
+        <div><dt>Aktuelle Höhe</dt><dd>{metric(session.elevation_m, 'm')}</dd></div>
+        <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s'}
+          {sampleAge !== null && !fresh ? ' (veraltet)' : ''}</dd></div>
       </dl>
-      <progress aria-label="Streckenfortschritt" value={session.distance_m} max={session.length_m} />
+      <p className="hint">Virtuelle Geschwindigkeit berechnet den Streckenfortschritt.
+        Trainer-Geschwindigkeit ist ein eigener simulierter Sensorwert.</p>
+      {!dataStale && <progress aria-label="Streckenfortschritt" value={session.distance_m} max={session.length_m} />}
       <p aria-live="polite">{messages[session.reason] ?? labels[session.state]}</p>
       {session.stop_confirmed === false && <p className="error">Stop wurde nicht bestätigt.</p>}
       <div className="actions">
-        <button disabled={busy || pollError || session.state !== 'ready' || !session.telemetry_ready}
+        <button disabled={busy || dataStale || session.state !== 'ready' || (!session.telemetry_ready || !fresh)}
           onClick={() => { void command('start') }}>Training starten</button>
         <button className="secondary" disabled={busy || session.state !== 'running'}
           onClick={() => { void command('pause') }}>Pause</button>
-        <button disabled={busy || pollError || session.state !== 'paused' || !session.telemetry_ready}
+        <button disabled={busy || dataStale || session.state !== 'paused' || (!session.telemetry_ready || !fresh)}
           onClick={() => { void command('resume') }}>Fortsetzen</button>
         <button className="secondary" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('stop') }}>Training beenden</button>
         <button className="danger" disabled={busy || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </div>
+      <TrainingProfile session={session} stale={dataStale} />
     </>}
     <p className="hint">Nur MockTrainer, keine reale Hardware. Die Beispielmasse beträgt 85 kg.
       Training läuft im Backend auch bei geschlossenem Browser weiter. Session und Strecke

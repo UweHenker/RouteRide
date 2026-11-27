@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from routeride.api.demo import router as demo_router
 from routeride.api.health import router
+from routeride.api.live import router as live_router
 from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
@@ -37,6 +38,7 @@ def create_app(training_manager: SessionManager | None = None) -> FastAPI:
     app.include_router(routes_router)
     app.include_router(physics_router)
     app.include_router(sessions_router)
+    app.include_router(live_router)
     return app
 
 

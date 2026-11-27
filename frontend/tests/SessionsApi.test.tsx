@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { currentSession, prepareTraining, trainingAction } from '../src/api/sessions'
+import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
+import { profile } from './profileFixture'
 import { readySession } from './trainingFixture'
 
 const signal = () => new AbortController().signal
@@ -20,6 +21,8 @@ describe('training API contract', () => {
   it.each([{}, { ...readySession, state: 'unknown' }, { ...readySession, distance_m: -1 },
     { ...readySession, distance_m: 101 }, { ...readySession, elapsed_s: Infinity },
     { ...readySession, trainer_type: 'real' }, { ...readySession, events: [null] },
+    { ...readySession, sample_timeout_s: 0 }, { ...readySession, elevation_m: Infinity },
+    { ...readySession, trainer_speed_mps: -1 },
   ])('rejects malformed states', async data => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(data)))
     await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')
@@ -29,5 +32,13 @@ describe('training API contract', () => {
       detail: { code: 'invalid_transition', message: 'Aktion nicht möglich.' },
     }, false)))
     await expect(trainingAction('id', 'start', signal())).rejects.toThrow('Aktion nicht möglich.')
+  })
+  it('fetches and validates the profile of exactly one session segment', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(response(profile))
+      .mockResolvedValueOnce(response({ ...profile, segments: [] }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await trainingProfile('id/path', signal())).toEqual(profile)
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/sessions/id%2Fpath/profile', expect.any(Object))
+    await expect(trainingProfile('id', signal())).rejects.toThrow('Ungültiges Trainingsprofil')
   })
 })

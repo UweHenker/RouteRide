@@ -11,6 +11,8 @@ RR-05 ergänzt die [deterministische Fahrphysik](docs/PHYSICS.md) und „Fahrphy
 
 RR-06 ergänzt [GPX-Training mit MockTrainer](docs/TRAINING.md): Segment wählen, vorbereiten, starten, pausieren, fortsetzen und bis zum Ziel fahren. Nur Mock-Hardware und jeweils ein Segment; Sessiondaten bleiben im Speicher. CLI: `python -m routeride.training_demo`.
 
+RR-09 ergänzt das [Live-Dashboard](docs/LIVE_DASHBOARD.md): laufende Position im Höhenprofil, Leistung/Kadenz, getrennte virtuelle und Trainer-Geschwindigkeit, Steigung, Höhe und Messwertalter. Zustände kommen über einen lesenden Live-Stream; bei Unterbrechung sind Daten sichtbar veraltet. Die Mock-Session und ihr Profil lassen sich nach Browserneuladen wieder anzeigen.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 
@@ -70,7 +72,7 @@ npm run test:e2e
 E2E startet Backend und Frontend selbst; Ports 8000/5173 müssen frei sein. Nur lokale HTTP-Kommunikation, kein BLE. Tests decken Health-Vertrag, Fehlerantworten, UI-Laden, Wiederholen und echte Frontend/API-Verbindung ab. Windows-CI verwendet Python 3.12 und Node 22.
 
 ## Abhängigkeiten
-FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server. pytest/httpx und Ruff: Backendtests/Lint. React/TypeScript/Vite: UI und lokaler Proxy. Vitest/Testing Library/jsdom: Komponententests; ESLint: statische Prüfung; Playwright: Browserintegration. Python-Abhängigkeiten in `backend/requirements.lock`, npm-Abhängigkeiten in `frontend/package-lock.json` fixiert. Updates bewusst auf einem Branch prüfen.
+FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server; exakt gepinntes websockets 17.4: WebSocket-Protokollunterstützung für den Live-Datenstrom. pytest/httpx und Ruff: Backendtests/Lint. React/TypeScript/Vite: UI und lokaler Proxy. Vitest/Testing Library/jsdom: Komponententests; ESLint: statische Prüfung; Playwright: Browserintegration. Python-Abhängigkeiten in `backend/requirements.lock`, npm-Abhängigkeiten in `frontend/package-lock.json` fixiert. Updates bewusst auf einem Branch prüfen.
 
 ## Dokumentation und Arbeitsprozess
 - [Lastenheft](docs/LASTENHEFT.md)

@@ -12,7 +12,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-06 | P0 | Trainingszustandsmaschine | Start/Pause/Resume/Stop deterministisch; keine Distanzzunahme bei Pause; Ende am Streckenziel | 02,05 |
 | RR-07 | P0 | FTMS-Spike ohne Hardware | BLE-Discovery und Capability-Auswertung; Fake-Transport prüft Opcode 0x11, Flags, Bestätigungen, Timeout | 02 |
 | RR-08 | P0 | FTMS-Hardwarevalidierung | Konkrete Firmware dokumentiert; Telemetrie und bestätigte Steigungsbefehle; Stop und Funkabbruch getestet | 07, Hardware |
-| RR-09 | P0 | Live-Dashboard | Profil und aktuelle Position, Live-Werte und Datenalter; Start/Pause/Stop; unbekannte Werte sichtbar | 04,06 |
+| RR-09 | P0 | Live-Dashboard ([#10](https://github.com/UweHenker/RouteRide/issues/10)) | Versionierter Live-Zustand, Session-Höhenprofil mit laufender Position, Leistung/Kadenz/Geschwindigkeiten und Datenalter; Start/Pause/Fortsetzen/Stop; Unbekannt-/Verbindungsfehler und Reload geprüft | 04,06 |
 | RR-10 | P0 | Streckenbibliothek | Import, Auswahl, Persistenz nach Neustart, sicheres Löschen; Migrationstest | 03 |
 | RR-11 | P0 | Live-Kartenintegration | Aufbauend auf RR-MAP: aktuelle Trainingsposition mit Live-Dashboard synchronisieren; Offline-Rückfall und Attribution erhalten | 09,RR-MAP |
 | RR-12 | P0 | Tablet/LAN | Authentisierte Bedienung im LAN; ein Steuerclient; zweiter Client lesend; unerlaubte Zugriffe abgewiesen | 09 |
@@ -43,3 +43,6 @@ Hinweis: VS-01/02 sind P1, aber die Machbarkeitsprüfung erfolgt früh. UI-Gangw
 
 ## Vorgezogener sichtbarer Zwischenschritt
 RR-DEMO (#27), vom Nutzer freigegeben: MockTrainer im Browser verbinden, Messwerte/Datenalter sehen, Steigung setzen, Stop und Verbindungsfehler testen. Dieser isolierte lokale Demo-Umfang wird vor RR-07 umgesetzt; er ersetzt keine Abnahme von RR-06/RR-09/RR-12. Hardwareverbot bleibt bestehen.
+
+## Live-Dashboard RR-09
+Nach RR-MAP folgt RR-09 (#10): Session-Höhenprofil und Live-Werte über den lesenden WebSocket. Die Live-Kartenintegration bleibt RR-11 (#12), Bibliothek/Persistenz RR-10 (#11), LAN-Authentisierung RR-12 (#13). Hardwarestories bleiben von ausdrücklicher Hardwarefreigabe abhängig. Details/Bedienung: [LIVE_DASHBOARD.md](LIVE_DASHBOARD.md).
