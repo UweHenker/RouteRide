@@ -25,9 +25,9 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 
 | VS-01 | P1 | Click-Discovery | Generation/Firmware soweit verfügbar, Dienste und Verbindungsstatus erfassen; unbekanntes Gerät verständlich melden | 02, Hardware |
 | VS-02 | P1 | Click-Eingabe | +/- korrekt dekodiert; Duplikate, Disconnect und Wiederverbindung getestet; Lizenz/Protokoll dokumentiert | VS-01 |
-| VS-03 | P0 | Virtuelles Getriebe | 24 konfigurierbare monotone Stufen; Grenzwerte, Startgang und gleichzeitige Eingaben getestet | 02 |
+| VS-03 | P0 | [Virtuelles Getriebe](GEARBOX.md) ([#22](https://github.com/UweHenker/RouteRide/issues/22)) | 24 konfigurierbare monotone Stufen; Grenzwerte, Startgang und gleichzeitige Eingaben getestet | 02 |
 | VS-04 | P0 | Gangabhängige Laststrategie | Strategie per ADR begründet; Mock- und Hardwaretest mit niedriger Last; keine abrupten Lastwechsel; Topografie unverändert; Fehlerzustand bei fehlender Telemetrie | VS-03, RR-05, RR-08 |
-| VS-05 | P0 | UI-Gangwahl | +/- und Gangnummer auf PC/Tablet; Controller-Lock; Eingabe ohne Click möglich; kein Lastbefehl bei Pause/Fault | VS-03,09 |
+| VS-05 | P0 | [UI-Gangwahl](GEAR_UI.md) ([#24](https://github.com/UweHenker/RouteRide/issues/24)) | +/- und Gangnummer auf PC/Tablet; Controller-Lock; Eingabe ohne Click möglich; kein Lastbefehl bei Pause/Fault | VS-03,09 |
 
 ## Meilensteine
 1. Fundament: RR-01/02. Keine Hardware nötig.
@@ -56,3 +56,5 @@ Nach #37 folgt RR-10: persistente lokale GPX-Bibliothek, gespeicherte ID als Tra
 
 ## Beauftragte Dreieriteration nach RR-10
 RR-12 (#13), danach VS-03 (#22) und VS-05 (#24) auf gestapelten Feature-Branches. Das vervollständigt die nächsten hardwarefreien P0-Bausteine. RR-13/MVP sowie VS-04 bleiben durch Hardwarevalidierung RR-08 blockiert; diese werden nicht als abgenommen erklärt. Getriebe und UI-Gangwahl erzeugen noch keine gangabhängige reale Last.
+
+Die Dreieriteration liefert gemeinsame Auslieferung/HTTPS-Controller, 24-Gang-Modell und UI-Auswahl. [Aktueller Start für Mac/Windows](START.md), [Getriebe](GEARBOX.md), [LAN](LAN.md), [Gangwahl](GEAR_UI.md). PR-Reihenfolge #42 → #43 → UI-Gangwahl-PR; kein Merge ohne Freigabe. Nächste technische Abhängigkeit für Cog-Last bleibt RR-08/VS-04 mit gesonderter Hardwarefreigabe; MVP-Abnahme RR-13 ist deshalb weiterhin offen.

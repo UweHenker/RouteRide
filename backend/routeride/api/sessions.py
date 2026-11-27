@@ -8,13 +8,14 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.routing import APIRoute
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from routeride.adapters.gpx_import import GPXImportError, parse_gpx
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
+from routeride.domain.gearbox import GearboxConfig
 from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
 from routeride.domain.route_profile import (
     SMOOTHING_WINDOW_M,
@@ -34,7 +35,9 @@ class SessionRoute(APIRoute):
                 return await handler(request)
             except RequestValidationError as error:
                 raise reject(
-                    422, "invalid_session_input", "Ungültige Trainingsaktion oder Segmentwahl."
+                    422,
+                    "invalid_session_input",
+                    "Ungültige Trainingsaktion, Segment- oder Gangwahl.",
                 ) from error
 
         return safe_handler
@@ -62,10 +65,26 @@ class OriginalResponse(BaseModel):
     finished: bool
 
 
+class GearResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    number: int
+    ratio: float
+    ratios: tuple[float, ...]
+    start_gear: int
+    revision: int
+    input_source: Literal["ui"] | None
+    min_gear: Literal[1]
+    max_gear: Literal[24]
+    load_strategy: Literal["simulation"]
+    load_effective: Literal[False]
+    click_status: Literal["not_integrated"]
+
+
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
     route_id: str | None
+    gear: GearResponse
     route_name: str
     track_index: int
     segment_index: int
@@ -104,6 +123,33 @@ class SavedSessionRequest(BaseModel):
     route_id: UUID
     track_index: int = Field(default=0, ge=0)
     segment_index: int = Field(default=0, ge=0)
+
+
+class GearRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    direction: StrictInt | None = None
+    number: StrictInt | None = None
+
+    @model_validator(mode="after")
+    def selection(self) -> "GearRequest":
+        if (self.direction is None) == (self.number is None):
+            raise ValueError("Exactly one selection is required")
+        if self.direction is not None and self.direction not in {-1, 1}:
+            raise ValueError("Invalid direction")
+        if self.number is not None and not 1 <= self.number <= 24:
+            raise ValueError("Invalid gear number")
+        return self
+
+
+class GearConfigRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ratios: tuple[StrictFloat, ...] = Field(min_length=24, max_length=24)
+    start_gear: StrictInt = Field(ge=1, le=24)
+
+    @model_validator(mode="after")
+    def configuration(self) -> "GearConfigRequest":
+        GearboxConfig(self.ratios, self.start_gear)
+        return self
 
 
 @router.post("/from-route", response_model=SessionResponse, status_code=201)
@@ -251,3 +297,39 @@ async def session_action(
             "invalid_transition",
             "Aktion im aktuellen Zustand nicht möglich; frische Leistungswerte abwarten.",
         ) from error
+
+
+@router.post("/{session_id}/gear", response_model=SessionResponse)
+async def change_gear(request: Request, session_id: str, selection: GearRequest) -> SessionResponse:
+    try:
+        engine = manager(request).get(session_id)
+        await engine.change_gear(direction=selection.direction, number=selection.number)
+        return response(engine.snapshot())
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from None
+    except SessionConflict:
+        raise reject(
+            409,
+            "gear_unavailable",
+            "Gangwahl ist nur bei bereitem oder laufendem Training möglich.",
+        ) from None
+
+
+@router.put("/{session_id}/gearbox", response_model=SessionResponse)
+async def configure_gears(
+    request: Request, session_id: str, config: GearConfigRequest
+) -> SessionResponse:
+    try:
+        engine = manager(request).get(session_id)
+        await engine.configure_gearbox(GearboxConfig(config.ratios, config.start_gear))
+        return response(engine.snapshot())
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from None
+    except SessionConflict:
+        raise reject(
+            409, "gear_configuration_locked", "Getriebe nur vor dem Trainingsstart konfigurieren."
+        ) from None

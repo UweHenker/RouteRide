@@ -21,6 +21,7 @@ export interface TrainingSession {
   id: string
   route_name: string
   route_id: string | null
+  gear: GearState
   track_index: number
   segment_index: number
   state: TrainingPhase
@@ -49,6 +50,28 @@ export interface TrainingSession {
 }
 
 const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'finished', 'fault']
+export interface GearState {
+  number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
+  input_source: 'ui' | null; min_gear: 1; max_gear: 24
+  load_strategy: 'simulation'; load_effective: false; click_status: 'not_integrated'
+}
+export type GearSelection = { direction: -1 | 1; number?: never } | { number: number; direction?: never }
+export interface GearConfiguration { ratios: number[]; start_gear: number }
+
+export function validGear(value: unknown): value is GearState {
+  if (typeof value !== 'object' || value === null) return false
+  const v = value as Record<string, unknown>
+  if (!Number.isInteger(v.number) || (v.number as number) < 1 || (v.number as number) > 24
+    || !Number.isInteger(v.start_gear) || (v.start_gear as number) < 1 || (v.start_gear as number) > 24
+    || !Number.isSafeInteger(v.revision) || (v.revision as number) < 0
+    || v.min_gear !== 1 || v.max_gear !== 24 || v.load_strategy !== 'simulation'
+    || v.load_effective !== false || v.click_status !== 'not_integrated'
+    || !(v.input_source === null || v.input_source === 'ui')
+    || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
+  return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0
+    && (i === 0 || (v.ratios as number[])[i - 1] < r))
+    && v.ratio === v.ratios[(v.number as number) - 1]
+}
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
@@ -71,6 +94,7 @@ export function validSession(value: unknown): value is TrainingSession {
   const v = value as Record<string, unknown>
   return typeof v.id === 'string' && v.id.length > 0 && typeof v.route_name === 'string'
     && (v.route_id === null || validRouteId(v.route_id))
+    && validGear(v.gear)
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
     && v.trainer_type === 'mock' && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
@@ -96,10 +120,10 @@ export function validSession(value: unknown): value is TrainingSession {
     })
 }
 
-async function request(path: string, signal: AbortSignal, body?: File | string): Promise<unknown> {
+async function request(path: string, signal: AbortSignal, body?: File | string, method = 'POST'): Promise<unknown> {
   const response = await apiFetch('/api/v1/sessions' + path, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-    ...(body !== undefined ? { method: 'POST', body, headers: {
+    ...(body !== undefined ? { method, body, headers: {
       'Content-Type': typeof body === 'string' ? 'application/json' : 'application/gpx+xml',
     } } : {}),
   })
@@ -141,6 +165,17 @@ export async function trainingAction(
   id: string, action: TrainingAction, signal: AbortSignal,
 ): Promise<TrainingSession> {
   const data = await request('/' + encodeURIComponent(id) + '/actions', signal, JSON.stringify({ action }))
+  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
+  return data
+}
+
+export async function trainingGear(id: string, selection: GearSelection, signal: AbortSignal): Promise<TrainingSession> {
+  const data = await request('/' + encodeURIComponent(id) + '/gear', signal, JSON.stringify(selection))
+  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
+  return data
+}
+export async function configureGearbox(id: string, config: GearConfiguration, signal: AbortSignal): Promise<TrainingSession> {
+  const data = await request('/' + encodeURIComponent(id) + '/gearbox', signal, JSON.stringify(config), 'PUT')
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }

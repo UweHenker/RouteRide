@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile } from '../src/api/sessions'
+import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear, configureGearbox } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
@@ -10,6 +10,7 @@ import { pausedSession, readySession, runningSession } from './trainingFixture'
 vi.mock('../src/api/sessions', () => ({
   currentSession: vi.fn(), prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingAction: vi.fn(),
   trainingProfile: vi.fn(),
+  trainingGear: vi.fn(), configureGearbox: vi.fn(),
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
@@ -34,6 +35,16 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('serializes a gear command through the same feed guard as training actions', async () => {
+    vi.mocked(currentSession).mockResolvedValue(readySession)
+    vi.mocked(trainingGear).mockResolvedValue({ ...readySession, gear: { ...readySession.gear, number: 13 } })
+    render(<Panel candidate={null} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Einen Gang hochschalten' }))
+    expect(await screen.findByText('Gang 13 / 24')).toBeInTheDocument()
+    expect(trainingGear).toHaveBeenCalledWith(readySession.id, { direction: 1 }, expect.any(AbortSignal))
+    expect(configureGearbox).not.toHaveBeenCalled()
+  })
+
   it('prepares a library route without retaining the original browser file', async () => {
     const routeId = '66666666-1111-4444-8888-111111111111'
     vi.mocked(prepareSavedTraining).mockResolvedValue({ ...readySession, route_id: routeId })
