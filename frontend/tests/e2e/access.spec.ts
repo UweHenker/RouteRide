@@ -1,5 +1,5 @@
 import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import path from 'node:path'
 
 const origin = 'https://127.0.0.1:8443'

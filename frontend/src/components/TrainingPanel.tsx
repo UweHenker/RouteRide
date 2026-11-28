@@ -121,7 +121,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
         <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta))}
           {delta !== null && <span className="comparison-trend" role="img" aria-label={trendStyle.label}
-            title={trendStyle.label} style={{ color: trendStyle.color }}>{trendStyle.arrow}</span>}
+            title={trendStyle.label} style={{ color: trendStyle.color }}>
+            {trend === 'improving' || trend === 'worsening' ? <>
+              <span className="sr-only" aria-hidden="true">{trendStyle.arrow}</span>
+              <svg viewBox="0 0 24 28" aria-hidden="true" focusable="false">
+                <path d="M12 1 24 13H17V27H7V13H0Z" fill="currentColor"
+                  transform={trend === 'worsening' ? 'rotate(180 12 14)' : undefined} />
+              </svg>
+            </> : trendStyle.arrow}</span>}
           {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
       </dl>
       <div className="training-actions" aria-label="Training steuern">

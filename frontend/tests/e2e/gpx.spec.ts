@@ -1,5 +1,5 @@
 import { openImport } from './uiHelpers'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import path from 'node:path'
 
 test('imports a GPX file and explains missing elevations and segment boundaries', async ({ page }) => {

@@ -23,3 +23,7 @@ Jeder Originalpunkt benötigt einen gültigen, streng steigenden Zeitstempel. Be
 ## Nachweis
 
 Analytische Referenzpunkte, Originalstopps, Zeitzonen/fehlende/gleiche/rückläufige Zeiten, Datumsgrenze, Segmentwahl, Pause/Resume/Ende, API/WS-Gleichheit, Clientvertrag, Marker-/Kachel-Lifecycle und Browser-Reload werden automatisiert geprüft. Tatsächliche Ergebnisse im Issue/PR. Offline-/Attributionsvertrag bleibt unverändert.
+
+
+## Ergänzung #59 – automatischer Kartenstart
+Der ausdrückliche Nutzerauftrag ersetzt frühere OSM-Opt-in-Aussagen dieser Entscheidung: geeignete Straßenkacheln laden automatisch. Attribution, Übertragungshinweis und normaler Browsercache bleiben erhalten; Polbereiche bleiben offline, Kachelfehler verdecken die lokale Geometrie nicht. Neue Karten starten mit 500 m in der Maßstabsleiste am Streckenbeginn bzw. aktuellen Training, Folgedaten/Resize erhalten den gewählten Zoom. Die gefüllten SVG-Abstandspfeile ersetzen die dünnen Schriftzeichen für Verbesserung/Verschlechterung, Semantik und zugängliche Beschriftung bleiben erhalten.

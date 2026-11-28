@@ -1,5 +1,5 @@
 import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import path from 'node:path'
 
 test('saves explicitly, restores from library, trains with comparison and safely deletes', async ({ page, request }) => {

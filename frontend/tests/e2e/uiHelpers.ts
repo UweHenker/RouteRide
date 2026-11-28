@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Page } from './fixtures'
 export async function openImport(page: Page) {
   await page.getByRole('button', { name: 'GPX-File importieren und einlesen', exact: true }).click()
   return page.getByRole('dialog', { name: 'GPX-File importieren und einlesen', exact: true })
