@@ -1,5 +1,5 @@
 import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './fixtures'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 import type { TrainingSession } from '../../src/api/sessions'
@@ -59,6 +59,7 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     sendFrame!(frame(delta))
     await expect(trend).toHaveAccessibleName(`Du ${direction} gegenüber der Originalfahrt`)
     await expect(trend).toHaveText(glyph)
+    await expect(trend.locator('svg path')).toHaveAttribute('fill', 'currentColor')
     await expect(trend).toHaveCSS('color', color)
     await expect(gap).toContainText(position)
   }
@@ -142,6 +143,7 @@ test('training map and profile move comparison markers together, freeze on pause
   const goldProfile = training.locator('.live-profile-marker')
   const blueProfile = training.locator('.original-profile-marker')
   await expect(blueMap).toHaveCSS('opacity', '1')
+  await expect(map.locator('.leaflet-control-scale-line')).toHaveText('500 m')
   await map.getByRole('button', { name: 'Vergrößern' }).click()
   await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   const chosenScale = await routeScale(map)
@@ -189,6 +191,7 @@ test('training map and profile move comparison markers together, freeze on pause
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
   await expect(blueMap).toHaveCSS('opacity', '1')
   await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
+  await expect(map.locator('.leaflet-control-scale-line')).toHaveText('500 m')
   // Importing another route must not replace the prepared session's live geometry.
   await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-map.gpx'))
@@ -196,7 +199,7 @@ test('training map and profile move comparison markers together, freeze on pause
   await page.getByRole('button', { name: 'GPX-File importieren und einlesen schließen', exact: true }).click()
   await expect(training.getByText('Synthetische Originalfahrt', { exact: true })).toBeVisible()
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
-  expect(tileRequests).toBe(0)
+  expect(tileRequests).toBeGreaterThan(0)
   await training.getByRole('button', { name: 'Fortsetzen' }).click()
   await expect(goldProfile).not.toHaveAttribute('cx', pausedGold!)
   await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
@@ -220,11 +223,10 @@ test('GPX without timestamps still trains, explicitly explains the missing blue 
   await expect(training.locator('.original-profile-marker')).toHaveCount(0)
   const map = training.getByRole('region', { name: 'Live-Streckenkarte' })
   await expect(map.locator('.route-map-original')).toHaveCSS('opacity', '0')
-  await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()
   await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar')
   await training.getByRole('button', { name: 'Training starten' }).click()
   await expect(training.getByText('Training läuft', { exact: true })).toBeVisible()
-  await expect(map.getByRole('button', { name: 'Online-Karte ausblenden' })).toBeVisible()
+  await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toHaveCount(0)
   await page.setViewportSize({ width: 768, height: 1024 })
   await training.locator('.training-profile').screenshot({ path: 'test-results/live-comparison-profile.png' })
 })

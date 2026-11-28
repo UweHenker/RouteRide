@@ -1,5 +1,5 @@
 import { openImport } from './uiHelpers'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page } from './fixtures'
 import path from 'node:path'
 
 async function importMap(page: Page, selectFile = true) {
@@ -10,14 +10,16 @@ async function importMap(page: Page, selectFile = true) {
   await expect(page.getByRole('heading', { name: 'Synthetische Kartenstrecke' })).toBeVisible()
 }
 
-test('map and profile share a point, preserve segments and load street tiles only on request', async ({ page }) => {
+test('map and profile share a point, preserve segments and load street tiles automatically at a 500-m scale', async ({ page }) => {
   test.setTimeout(60_000) // Includes three viewport changes, screenshots and a second import.
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   let tileRequests = 0
+  const referers: string[] = []
   // Never send headless test traffic to the public OSM tile service.
   await page.route('https://tile.openstreetmap.org/**', route => {
     tileRequests++
+    referers.push(route.request().headers().referer ?? '')
     return route.fulfill({ contentType: 'image/png', body: Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOc8AAAAASUVORK5CYII=', 'base64') })
   })
@@ -32,14 +34,15 @@ test('map and profile share a point, preserve segments and load street tiles onl
   await expect(map.locator('.route-map-finish')).toHaveCount(2)
   await expect(map.locator('.route-map-line').first()).toBeVisible()
   await map.screenshot({ path: 'test-results/route-map-desktop.png' })
-  await expect(map.locator('img.leaflet-tile')).toHaveCount(0)
-  expect(tileRequests).toBe(0)
+  await expect.poll(() => tileRequests).toBeGreaterThan(0)
+  await expect(map.locator('.leaflet-control-scale-line')).toHaveText('500 m')
+  await expect(map.locator('img.leaflet-tile').first()).toHaveAttribute('referrerpolicy', 'strict-origin-when-cross-origin')
+  expect(referers.every(value => value === 'http://127.0.0.1:5173/')).toBe(true)
   const marker = map.locator('.route-map-selected')
   const before = await marker.getAttribute('d')
   await page.getByRole('slider', { name: 'Profilpunkt ansehen' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(marker).not.toHaveAttribute('d', before!)
-  await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()
   await expect.poll(() => tileRequests).toBeGreaterThan(0)
   await expect(map.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible()
   await map.getByRole('button', { name: 'Vergrößern' }).click()
@@ -52,8 +55,8 @@ test('map and profile share a point, preserve segments and load street tiles onl
   }
   await page.screenshot({ path: 'test-results/route-map-mobile.png', fullPage: true })
   await importMap(page, false)
-  await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toBeVisible()
-  await expect(map.locator('img.leaflet-tile')).toHaveCount(0)
+  await expect(map.locator('img.leaflet-tile').first()).toBeVisible()
+  await expect(map.locator('.leaflet-control-scale-line')).toHaveText('500 m')
   expect(errors).toEqual([])
 })
 
@@ -63,10 +66,8 @@ test('failed street tiles leave the offline geometry and elevation profile avail
   await openImport(page)
   await importMap(page)
   const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
-  await map.getByRole('button', { name: 'OpenStreetMap laden' }).click()
   await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar')
   await expect(map.locator('.route-map-line')).toHaveCount(2)
   await expect(page.getByRole('img', { name: /Höhenprofil der importierten Strecke/ })).toBeVisible()
-  await map.getByRole('button', { name: 'Online-Karte ausblenden' }).click()
-  await expect(map.getByRole('alert')).toHaveCount(0)
+  await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toHaveCount(0)
 })

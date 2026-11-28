@@ -1,5 +1,5 @@
 import { tools } from './uiHelpers'
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './fixtures'
 
 async function speed(region: Locator) {
   const text = await region.locator('dl > div').filter({ hasText: 'Geschwindigkeit' }).locator('dd').innerText()

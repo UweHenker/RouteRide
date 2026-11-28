@@ -1,5 +1,5 @@
 import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './fixtures'
 import path from 'node:path'
 
 async function value(region: Locator, label: string) {

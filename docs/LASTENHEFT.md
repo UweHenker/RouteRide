@@ -29,7 +29,7 @@ Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahr
 | F20 | Gangabhängige Laststeuerung mit Cog; Streckentopografie unverändert lassen | Muss |
 
 ## 3. Qualitätsanforderungen
-- Q01: Training ohne Internet; Online-Karten optional, Höhenprofil und Streckenlinie stets offline verfügbar.
+- Q01: Training ohne Internet; Höhenprofil und Streckenlinie stets offline verfügbar. Auf ausdrücklichen Nutzerauftrag #59 werden OSM-Straßenkacheln automatisch geladen, soweit verfügbar und für die Koordinaten geeignet. Neue Karten starten mit 500 m in der Maßstabsleiste.
 - Q02: Responsives UI für PC und Tablet; genau eine steuernde Trainingssession, weitere Clients lesend.
 - Q03: Keine automatische Wiederaufnahme nach Verbindungsabbruch; explizite Nutzerfreigabe.
 - Q04: Telemetriealter sichtbar; fehlende Leistung ist nicht gleich 0 W.

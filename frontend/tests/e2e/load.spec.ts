@@ -1,5 +1,5 @@
 import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import path from 'node:path'
 
 test('explicit mock gear load responds to gears, stays bounded and stops on pause', async ({ page, request }) => {

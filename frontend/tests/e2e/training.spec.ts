@@ -1,5 +1,5 @@
 import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator } from './fixtures'
 import path from 'node:path'
 
 async function metric(region: Locator, label: string) {
@@ -7,7 +7,7 @@ async function metric(region: Locator, label: string) {
     has: region.page().locator('dt', { hasText: new RegExp('^' + label + '$') }),
   }).locator('dd').innerText()
 }
-async function prepare(page: import('@playwright/test').Page, file: string) {
+async function prepare(page: import('./fixtures').Page, file: string) {
   await page.goto('/')
   await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/' + file))
