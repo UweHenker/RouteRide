@@ -55,7 +55,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       fillColor: '#111', fillOpacity: 1,
       className: live ? 'route-map-live' : 'route-map-selected' })
       .bindTooltip(live ? 'Aktuelles Training' : 'Gewählter Profilpunkt').addTo(instance)
-    originalMarker.current = L.marker(geometry.points[0], { opacity: 0,
+    originalMarker.current = L.marker(geometry.points[0], { opacity: 0, autoPanOnFocus: !live,
       icon: L.divIcon({ className: 'route-map-original', html: '<span class="original-map-diamond"></span>',
         iconSize: [14, 14], iconAnchor: [7, 7] }) })
       .bindTooltip('Originalfahrt bei gleicher Trainingszeit').addTo(instance)

@@ -25,6 +25,7 @@ describe('route map', () => {
     const next = { latitude_deg: 52.521, longitude_deg: 13.401 }
     rerender(<RouteMap profile={profile} live position={next}
       comparison={{ latitude_deg: 52.53, longitude_deg: 13.42 }} comparisonState="behind" />)
+    fireEvent.focus(container.querySelector('.route-map-original')!)
     expect(map.getCenter().lat).toBeCloseTo(next.latitude_deg, 4)
     expect(map.getCenter().lng).toBeCloseTo(next.longitude_deg, 4)
     expect(map.getZoom()).toBe(zoom)
