@@ -18,6 +18,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   const container = useRef<HTMLDivElement | null>(null)
   const map = useRef<L.Map | null>(null)
   const marker = useRef<L.CircleMarker | null>(null)
+  const followPoint = useRef<L.LatLngTuple | null>(null)
   const originalMarker = useRef<L.Marker | null>(null)
   const tiles = useRef<L.TileLayer | null>(null)
   const [onlineFor, setOnlineFor] = useState<typeof geometry | null>(null)
@@ -29,6 +30,8 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     const instance = L.map(container.current, {
       crs: geometry.polar ? L.CRS.EPSG4326 : L.CRS.EPSG3857,
       zoomControl: false, scrollWheelZoom: false, zoomAnimation: false, minZoom: 0, maxZoom: 19,
+      dragging: !live, boxZoom: !live, keyboardPanDelta: live ? 0 : 80,
+      doubleClickZoom: live ? 'center' : true, touchZoom: live ? 'center' : true,
     })
     map.current = instance
     L.control.zoom({ zoomInTitle: 'Vergrößern', zoomOutTitle: 'Verkleinern' }).addTo(instance)
@@ -64,6 +67,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
         instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
         needsInitialFit = false
       }
+      if (live && followPoint.current) instance.panTo(followPoint.current, { animate: false })
     }
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
     observer?.observe(container.current)
@@ -72,7 +76,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       observer?.disconnect()
       window.removeEventListener('resize', resize)
       tiles.current?.off('tileerror')
-      tiles.current = null; marker.current = null; originalMarker.current = null; map.current = null
+      tiles.current = null; marker.current = null; originalMarker.current = null; map.current = null; followPoint.current = null
       instance.remove()
     }
   }, [geometry, live])
@@ -86,8 +90,10 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     const align = (point: MapPosition): L.LatLngTuple => [point.latitude_deg,
       point.longitude_deg + 360 * Math.round(((geometry.points[0]?.[1] ?? 0) - point.longitude_deg) / 360)]
     const point = live ? (position ? align(position) : undefined) : geometry.points[selected]
+    followPoint.current = live && point ? point : null
     if (point) {
       marker.current?.setLatLng(point).setStyle({ opacity: 1, fillOpacity: 1 })
+      if (live) map.current?.panTo(point, { animate: false })
     } else {
       marker.current?.setStyle({ opacity: 0, fillOpacity: 0 })
     }
@@ -96,6 +102,10 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   }, [geometry, selected, position, comparison, live, comparisonState])
 
   function fitRoute() {
+    if (live) {
+      if (followPoint.current) map.current?.panTo(followPoint.current, { animate: false })
+      return
+    }
     if (geometry.points.length) map.current?.fitBounds(L.latLngBounds(geometry.points),
       { padding: [24, 24], maxZoom: 16 })
   }
@@ -122,7 +132,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   return <div className="route-map" role="region" aria-label={live ? 'Live-Streckenkarte' : 'Streckenkarte'}>
     <h4>Streckenkarte</h4>
     {geometry.points.length > 0 ? <div ref={container} className="route-map-canvas"
-      aria-label="Geografische GPX-Strecke, mit Pfeiltasten verschiebbar" /> :
+      aria-label={live ? 'Geografische GPX-Strecke, folgt dem Trainingspunkt' : 'Geografische GPX-Strecke, mit Pfeiltasten verschiebbar'} /> :
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start
       {' · '}<span className="map-finish">●</span> Ziel
@@ -130,8 +140,8 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       {' '}{live ? `Training: ${comparisonAppearance[comparisonState].label}` : 'Gewählter Profilpunkt'}
       {live && <>{' · '}<span className="map-original">◆</span> Originalfahrt (gelb)</>}</p>
     <div className="actions">
-      <button type="button" className="secondary" disabled={!geometry.points.length}
-        onClick={fitRoute}>Gesamte Strecke</button>
+      <button type="button" className="secondary" disabled={!geometry.points.length || (live && !position)}
+        onClick={fitRoute}>{live ? 'Training zentrieren' : 'Gesamte Strecke'}</button>
       <button type="button" className="secondary" disabled={geometry.polar || !geometry.points.length}
         onClick={toggleOnline}>{online ? 'Online-Karte ausblenden' : 'OpenStreetMap laden'}</button>
     </div>
