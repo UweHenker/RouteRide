@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 import time
 from collections.abc import Callable
+from contextlib import closing
 from pathlib import Path
 
 from routeride.persistence.route_library import SCHEMA_VERSION, SQLiteRouteRepository
@@ -44,7 +45,7 @@ class BackupRepository:
     def snapshot(self) -> bytes:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "snapshot.sqlite3"
-            with self.database.connection() as source, sqlite3.connect(path) as destination:
+            with self.database.connection() as source, closing(sqlite3.connect(path)) as destination:
                 source.backup(destination)
             if path.stat().st_size > MAX_BACKUP_BYTES:
                 raise BackupInvalid("Die Sicherung überschreitet die Grenze von 256 MiB.")

@@ -1,5 +1,6 @@
 import hashlib
 import sqlite3
+from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -32,7 +33,7 @@ def restore(c, data, sid=None, **kwargs):
 def change(payload, tmp_path, sql):
     path = tmp_path / "modified.sqlite3"
     path.write_bytes(payload)
-    with sqlite3.connect(path) as db:
+    with closing(sqlite3.connect(path)) as db:
         db.executescript(sql)
     return path.read_bytes()
 
