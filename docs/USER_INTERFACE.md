@@ -43,6 +43,8 @@ Verbesserung/Verschlechterung werden mit kräftigen, ausgefüllten SVG-Pfeilen d
 
 Am unteren Bildschirmrand stehen vier Symbolbuttons: **▶ Starten/Fortsetzen**, **Ⅱ Pause**, **■ Stop** und **Diskette Speichern**. Starten und Fortsetzen teilen sich denselben Play-Button; seine Aktion richtet sich nach dem Trainingszustand. Tooltip und Screenreader-Name benennen die Aktion eindeutig. Beenden an dieser Stelle beendet nur die Fahrt und lässt die Anwendung offen. Eine Bestätigung schützt vor versehentlichem Ende. Kompakte +/- Gangwahl bleibt über der Symbolleiste jederzeit erreichbar, soweit Zustand und Steuerberechtigung dies erlauben. Keine automatische Fortsetzung nach Browser-/Serverneustart.
 
+Die Symbole der Trainingssteuerung sind farbig (#75): **Start/Fortsetzen grün, Pause gelb und Stop rot**. Das gelbe Pausensymbol hat eine dunklere Kontur. Deaktivierte Symbole erscheinen abgeschwächt; ihre Form und Beschriftung bleiben erkennbar. Speichern behält seine neutrale Darstellung.
+
 ## Was Speichern bedeutet
 
 Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt ausdrücklich, dass der zum Klick bekannte Aufzeichnungsstand auf diesem Rechner gespeichert ist. Die Fahrt läuft weiter, keine Duplikatfahrt entsteht. Während auf die Bestätigung gewartet wird, bleiben Pause und Beenden verfügbar. Vor Trainingsstart gibt es noch keine Aufzeichnung zu speichern. Bei Speicherfehler oder ausbleibender Bestätigung erscheint keine Erfolgsmeldung. Abgeschlossene Fahrten/CSV findest Du im Einstellungsfenster unter Trainingshistorie und CSV.
