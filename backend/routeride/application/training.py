@@ -194,6 +194,7 @@ class TrainingEngine:
         self._mock_command_gear: int | None = None
         self._mock_torque_nm = 0.0
         self._mock_input_revision = 0
+        self._diagnostic_capabilities: dict[str, bool | float] | None = None
 
     async def set_mock_inputs(self, values: MockInputs) -> SessionSnapshot:
         async with self._lock:
@@ -305,6 +306,25 @@ class TrainingEngine:
             )
 
         self._record("state" if changed else "telemetry")
+
+    def diagnostics(self) -> dict[str, object]:
+        """Read cached state only; never poll the adapter or expose route/device identifiers."""
+        state = self.snapshot()
+        return {
+            "source": self._trainer_type,
+            "state": str(state.state), "reason": state.reason,
+            "connected": not self._closed and state.state in ACTIVE_PHASES
+            and state.state != Phase.CONNECTING,
+            "sample_age_s": state.sample_age_s,
+            "sample_timeout_s": state.sample_timeout_s,
+            "fresh": state.sample_age_s is not None
+            and state.sample_age_s <= state.sample_timeout_s and state.state in ACTIVE_PHASES,
+            "power_w": state.power_w, "cadence_rpm": state.cadence_rpm,
+            "trainer_speed_mps": state.trainer_speed_mps,
+            "capabilities": self._diagnostic_capabilities,
+            "reported_features": getattr(self._trainer, "reported_features", None),
+            "hardware_validated": False,
+        }
 
     def snapshot(self) -> SessionSnapshot:
         now = self._clock.now_s()
@@ -446,6 +466,10 @@ class TrainingEngine:
                 or not caps.min_grade_pct <= 0 <= caps.max_grade_pct
             ):
                 raise ValueError("Unsupported simulation capabilities")
+            self._diagnostic_capabilities = {
+                "simulation": caps.simulation, "telemetry_only": caps.telemetry_only,
+                "min_grade_pct": caps.min_grade_pct, "max_grade_pct": caps.max_grade_pct,
+            }
             self._min_grade = max(-GRADE_LIMIT_PCT, caps.min_grade_pct)
             self._max_grade = min(GRADE_LIMIT_PCT, caps.max_grade_pct)
         except Exception:

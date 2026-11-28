@@ -119,3 +119,5 @@ Danach alle Qualitätsprüfungen ausführen und beide Lockfiles mit dem Dependen
 
 ## GPX-Karte neben dem Höhenprofil (RR-MAP)
 Nach dem GPX-Import erscheinen Streckenkarte und Höhenprofil gemeinsam. Der Profilregler markiert denselben GPS-Punkt auf der Karte. OpenStreetMap lädt Straßen und Ortsnamen automatisch; Streckenlinie und Profil bleiben auch ohne verfügbare Kacheln sichtbar. Neue Karten starten mit 500 m in der Maßstabsleiste. Karte verschieben, zoomen und mit „Gesamte Strecke“ zurücksetzen. [Anleitung und Datenschutz](docs/MAP.md), [Issue #34](https://github.com/UweHenker/RouteRide/issues/34). Beispiel: `fixtures/gpx/synthetic-map.gpx` (künstliche Koordinaten, keine Fahrtroute).
+
+RR-DIAG (#65) ergänzt die [Trainerdiagnose mit technischem Bericht](docs/TRAINER_DIAGNOSTICS.md) in den Einstellungen. Vorhandene Daten werden gelesen, keine neue Hardwareverbindung ausgelöst.

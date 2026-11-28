@@ -1,4 +1,5 @@
 import MockTrainerControls from './MockTrainerControls'
+import TrainerDiagnostics from './TrainerDiagnostics'
 import TrainerSelection from './TrainerSelection'
 import { trainerLabels } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -176,6 +177,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {c.error && <p role="alert">{c.error}</p>}
     </WindowDialog>}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting}>
+      <details><summary>Trainerdiagnose und Bericht</summary><TrainerDiagnostics /></details>
       <TrainingSettings />
       {session && <>
         <p>Quelle: {trainerLabels[session.trainer_type]}. {session.trainer_type !== 'mock' && 'Start, Pause und Stop betreffen nur die virtuelle Fahrt; kein physischer Stop wird gesendet. Gänge ändern den Widerstand nicht.'}</p>

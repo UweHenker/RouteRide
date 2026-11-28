@@ -215,3 +215,6 @@ Formatadapter erweitert den bestehenden ImportedRoute-/REST-/Bibliothekspfad ohn
 
 ## 32. Regelbare Mock-Telemetrie #63
 Validierte MockInputs ersetzen nach expliziter Session-Mutation nur künftige Mock-Samples. Engine-Lock/Zustands-/Quellprüfung, Controllerregeln und bestehender Feed-Generationsschutz bleiben. Keine direkte Physik-/Telemetrie-/Frischemutation, keine Auto-Wiederaufnahme. REST/Live ergänzen optionale Vorgaben mit Revision, die React im eigenen Mock-Fenster bedient. Haupt-Distanzformatierung (3×1, Abstand×2 Nachkommastellen) verändert keine Rohdaten/Exporte. [ADR 0012](adr/0012-manual-mock-inputs.md), [Bedienung](MOCK_INPUTS.md). Keine Schema-/Baseline-/Abhängigkeitsänderung oder Hardwaresteuerung.
+
+## 33. Trainerdiagnose (#65)
+Die Engine liefert einen explizit ausgewählten technischen Diagnosesnapshot ohne Route/GPS/IDs. TelemetryTrainer cached beim bestehenden Feature-Read die gemeldeten Bits. GET und Bericht lesen ausschließlich diesen Cache und denselben Enginezustand, ohne Adapter-I/O oder zweiten Consumer. App-Modus und gemeldete Features bleiben getrennt; unbekannt/veraltet und Hardwarevalidierung werden nicht überschrieben. [Bedienung](TRAINER_DIAGNOSTICS.md).

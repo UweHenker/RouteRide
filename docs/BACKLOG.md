@@ -107,3 +107,6 @@ Nutzerfreigabe nach Software-Abnahme #14/Merge #61. FIT-Activity/Course mit GPS 
 
 ## Beauftragt: Mock-Regler und Distanzgenauigkeit #63
 Nutzer hat Höhenprofil/Kartennachführung positiv bewertet und die regelbare Mock-Leistung/Kadenz beauftragt. Zusätzlich drei Hauptdistanzen auf eine, Abstand zur Originalfahrt auf zwei Nachkommastellen. Sessiongebundene Vorgaben über bestehenden Engine-/REST-/Live-Pfad, keine realen Trainerkommandos oder Datenmigration. [Bedienung](MOCK_INPUTS.md), [ADR 0012](adr/0012-manual-mock-inputs.md), [Mac-/Windows-Start](START.md). Prüfungen für Frische/Nullwerte/Pause/Controller/Reset/Export sowie echten Browserablauf; Main erst nach Freigabe.
+
+## Beauftragte Vorbereitung vor Lieferung (#65–#68)
+Trainerdiagnose #65, Doppelklick-Start #66, Sicherung/Wiederherstellung #67 und zusätzliche dritte Metrikspalte #68 sind beauftragt. Getrennte gestapelte Feature-PRs, Main nur nach Freigabe. Diagnose/Mock-/Fakeprüfungen ersetzen keine reale Gerätevalidierung. [Diagnose](TRAINER_DIAGNOSTICS.md).
