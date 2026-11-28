@@ -83,3 +83,7 @@ Nutzerauftrag nach Merge #50: dezente Rundungen, große flexible Karte/Profil un
 
 ## Mitwandernde Trainingskarte #53
 Live-Training stets mittig, gewählter Zoom bei Fortschritt/Resize erhalten, Pause/Stale korrekt. Zentrierbutton und Zoom um die Mitte, freie Ansicht in manueller Importvorschau. Tests einschließlich Antimeridian/Pol und Browsermessung von Mittelpunkt/Zoom, Bewegung der Strecke und Pause/Resume. [Bedienung](USER_INTERFACE.md), [Start](START.md), [Issue #53](https://github.com/UweHenker/RouteRide/issues/53). Danach visuelle Abnahme; weitere Stories bleiben getrennt.
+
+
+## Abstandstrend #55
+Nutzerauftrag nach Merge #54: Im bestehenden Abstandsfeld Grün ↑ beim Aufholen oder Vorsprungsausbau, Rot ↓ beim Zurückfallen oder Vorsprungsverlust, Grau → bei unverändertem Abstand. Vergleich aufeinanderfolgender frischer laufender Snapshots derselben Session nach aktiver Trainingszeit; Unterbrechungen/Sessionwechsel setzen zurück. Tooltip/Screenreader, Überholen, Pause/Stale und Full-HD-/Tablet-Layout prüfen. [Issue #55](https://github.com/UweHenker/RouteRide/issues/55), [Bedienung](USER_INTERFACE.md), [Start](START.md). Keine Backend-/Daten-/Hardwareänderung; Nutzerabnahme und Mergefreigabe bleiben offen.
