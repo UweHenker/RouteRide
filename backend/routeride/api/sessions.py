@@ -18,6 +18,7 @@ from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
 from routeride.domain.gearbox import GearboxConfig
+from routeride.domain.mock_inputs import MAX_MOCK_CADENCE_RPM, MAX_MOCK_POWER_W, MockInputs
 from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
 from routeride.domain.route_profile import (
     SMOOTHING_WINDOW_M,
@@ -111,6 +112,19 @@ class LoadModeRequest(BaseModel):
     mode: Literal["simulation", "mock_gear"]
 
 
+class MockInputsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    power_w: float | None
+    cadence_rpm: float | None
+    revision: int
+
+
+class MockInputsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    power_w: StrictFloat = Field(ge=0, le=MAX_MOCK_POWER_W)
+    cadence_rpm: StrictFloat = Field(ge=0, le=MAX_MOCK_CADENCE_RPM)
+
+
 class SessionResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: str
@@ -144,6 +158,7 @@ class SessionResponse(BaseModel):
     telemetry_ready: bool
     events: tuple[EventResponse, ...]
     trainer_type: Literal["mock", "ble", "ble_test"] = "mock"
+    mock_inputs: MockInputsResponse | None = None
     stored: Literal[False] = False
 
 
@@ -200,8 +215,12 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
             )
             settings = await request.app.state.settings.get()
             state = await manager(request).create(
-                segment, name, reference, route_id=route_id, settings=settings,
-                engine_factory=trainer_factory(request, selection.trainer_id)
+                segment,
+                name,
+                reference,
+                route_id=route_id,
+                settings=settings,
+                engine_factory=trainer_factory(request, selection.trainer_id),
             )
             return response(state)
         except TrainerSelectionError as error:
@@ -219,8 +238,10 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
 def trainer_factory(request: Request, token: UUID | None):
     if token is None:
         return None
+
     def selected(segment: SegmentProfile, name: str):
         return request.app.state.trainer_discovery.engine(str(token), segment, name)
+
     return selected
 
 
@@ -275,10 +296,15 @@ async def create_session(
             segment_index,
         )
         settings = await request.app.state.settings.get()
-        return response(await manager(request).create(
-            segment, name, reference, settings=settings,
-            engine_factory=trainer_factory(request, trainer_id),
-        ))
+        return response(
+            await manager(request).create(
+                segment,
+                name,
+                reference,
+                settings=settings,
+                engine_factory=trainer_factory(request, trainer_id),
+            )
+        )
     except TrainerSelectionError as error:
         raise reject(409, "trainer_selection_expired", str(error)) from None
     except GPXImportError as error:
@@ -412,6 +438,28 @@ async def configure_load_mode(
 class SaveCheckpointResponse(BaseModel):
     session_id: str
     sequence: int
+
+
+@router.put("/{session_id}/mock-inputs", response_model=SessionResponse)
+async def set_mock_inputs(
+    request: Request, session_id: str, values: MockInputsRequest
+) -> SessionResponse:
+    try:
+        return response(
+            await manager(request)
+            .get(session_id)
+            .set_mock_inputs(MockInputs(values.power_w, values.cadence_rpm))
+        )
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from None
+    except SessionConflict:
+        raise reject(
+            409,
+            "mock_inputs_unavailable",
+            "Mock-Werte sind nur bei bereitem, laufendem oder pausiertem Mock-Training änderbar.",
+        ) from None
 
 
 @router.post("/{session_id}/save", response_model=SaveCheckpointResponse, status_code=202)

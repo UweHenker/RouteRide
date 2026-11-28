@@ -14,7 +14,7 @@ test.afterEach(async ({ request }) => {
   }
 })
 
-test('live dashboard shows sensor values and moving profile, survives reload and pauses exactly', async ({ page }) => {
+test('live dashboard shows sensor values and moving profile, survives reload and pauses exactly', async ({ page, request }) => {
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
@@ -36,6 +36,7 @@ test('live dashboard shows sensor values and moving profile, survives reload and
   await expect(marker).not.toHaveAttribute('cx', before!)
   await region.getByRole('button', { name: 'Pause', exact: true }).click()
   await expect(region.getByText('Pausiert', { exact: true })).toBeVisible()
+  const pausedState = await (await request.get('/api/v1/sessions/current')).json()
   const paused = await value(region, 'Gefahrene Distanz')
   const pausedMarker = await marker.getAttribute('cx')
   await page.waitForTimeout(1400)
@@ -51,7 +52,7 @@ test('live dashboard shows sensor values and moving profile, survives reload and
   }
   await region.screenshot({ path: 'test-results/live-dashboard-mobile.png' })
   await region.getByRole('button', { name: 'Fortsetzen' }).click()
-  await expect.poll(() => value(region, 'Gefahrene Distanz')).not.toBe(paused)
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(pausedState.distance_m)
   await stopTraining(page)
   await expect(region.getByText('Beendet', { exact: true })).toBeVisible()
   expect(errors).toEqual([])

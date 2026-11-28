@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear, configureGearbox, configureLoadMode } from '../src/api/sessions'
+import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear, configureGearbox, configureLoadMode, configureMockInputs } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
@@ -10,7 +10,7 @@ import { pausedSession, readySession, runningSession } from './trainingFixture'
 vi.mock('../src/api/sessions', () => ({
   currentSession: vi.fn(), prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingAction: vi.fn(),
   trainingProfile: vi.fn(),
-  trainingGear: vi.fn(), configureGearbox: vi.fn(), configureLoadMode: vi.fn(),
+  trainingGear: vi.fn(), configureGearbox: vi.fn(), configureLoadMode: vi.fn(), configureMockInputs: vi.fn(),
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
@@ -42,6 +42,29 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('rounds only the four main distances and sends mock inputs through the shared guard', async () => {
+    const first = { ...runningSession, length_m: 10000, distance_m: 2678.94, remaining_m: 7321.06,
+      mock_inputs: { power_w: 150, cadence_rpm: 80, revision: 0 },
+      original: { ...runningSession.original, status: 'available' as const, distance_m: 1234.56 } }
+    vi.mocked(currentSession).mockResolvedValue(first)
+    const changed = { ...first, mock_inputs: { power_w: 300, cadence_rpm: 100, revision: 1 } }
+    vi.mocked(configureMockInputs).mockResolvedValue(changed)
+    const { container } = render(<Panel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const value = (label: string) => [...container.querySelectorAll('.main-metrics > div')]
+      .find(el => el.querySelector('dt')?.textContent === label)!.querySelector('dd')!
+    expect(value('Gefahrene Distanz')).toHaveTextContent('2,7 km')
+    expect(value('Restdistanz')).toHaveTextContent('7,3 km')
+    expect(value('Gefahrene Distanz der Originalfahrt')).toHaveTextContent('1,2 km')
+    expect(value('Abstand zur Originalfahrt')).toHaveTextContent('+1,44 km')
+    fireEvent.click(screen.getByRole('button', { name: 'Mock-Trainer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Schneller · 300 W' }))
+    await waitFor(() => expect(configureMockInputs).toHaveBeenCalledWith(first.id,
+      { power_w: 300, cadence_rpm: 100 }, expect.any(AbortSignal)))
+    expect(trainingAction).not.toHaveBeenCalled()
+    expect(first.distance_m).toBe(2678.94)
+  })
+
 
   it('shows the trend in the gap metric and clears it when the stream is stale', async () => {
     const first = { ...runningSession, distance_m: 20, elapsed_s: 10,
@@ -54,7 +77,7 @@ describe('training controls', () => {
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
     const emit = vi.mocked(subscribeLive).mock.calls[0][0]
     await act(async () => { emit({ ...first, distance_m: 30, elapsed_s: 11 }) })
-    expect(gap).toHaveTextContent('−0,010 km')
+    expect(gap).toHaveTextContent('−0,01 km')
     expect(gap).toHaveTextContent('Rückstand')
     const arrow = screen.getByRole('img', { name: 'Du gewinnst gegenüber der Originalfahrt' })
     expect(arrow).toHaveTextContent('↑')
@@ -111,8 +134,8 @@ describe('training controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Training starten' }))
     expect(await screen.findByText('Training läuft', { exact: true })).toBeInTheDocument()
     expect(trainingAction).toHaveBeenCalledWith('training-1', 'start', expect.any(AbortSignal))
-    expect(screen.getByText('0,010 km')).toBeInTheDocument()
-    expect(screen.getByText('0,090 km')).toBeInTheDocument()
+    expect(screen.getByText('0,0 km')).toBeInTheDocument()
+    expect(screen.getByText('0,1 km')).toBeInTheDocument()
     expect(screen.getByText('00:00:03')).toBeInTheDocument()
     expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(8)
   })

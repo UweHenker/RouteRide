@@ -29,7 +29,7 @@ describe('monochrome application shell', () => {
       'Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Geschwindigkeit', 'Steigung', 'Höhe',
       'Gefahrene Distanz der Originalfahrt', 'Abstand zur Originalfahrt',
     ])
-    expect(screen.getByText('−0,030 km')).toBeInTheDocument()
+    expect(screen.getByText('−0,03 km')).toBeInTheDocument()
     expect(screen.getByText('Rückstand')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))

@@ -1,3 +1,4 @@
+import MockTrainerControls from './MockTrainerControls'
 import TrainerSelection from './TrainerSelection'
 import { trainerLabels } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -38,7 +39,7 @@ const messages: Record<string, string> = {
   action_cancelled: 'Trainingsaktion abgebrochen. Training wurde angehalten.',
 }
 const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const kilometres = (m: number) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) + ' km'
+const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
 export default function TrainingPanel({ candidate, feed, importContent }: {
@@ -50,7 +51,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
-  const [window, setWindow] = useState<'import' | 'settings' | 'stop' | 'exit' | null>(null)
+  const [window, setWindow] = useState<'import' | 'settings' | 'mock' | 'stop' | 'exit' | null>(null)
   const [saving, setSaving] = useState(false)
   const [exiting, setExiting] = useState(false)
   const [ended, setEnded] = useState<boolean | null>(null)
@@ -90,12 +91,13 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
-  const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v)
+  const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v, 1)
   const savedNotice = notice && session && notice.id === session.id ? notice.text : null
   return <>
     <header className="app-header"><h1>RouteRide</h1>
       <nav aria-label="Hauptmenü">
         <button onClick={() => setWindow('import')} disabled={exiting}>Strecke importieren und einlesen</button>
+        {session?.trainer_type === 'mock' && session.mock_inputs && <button onClick={() => setWindow('mock')} disabled={exiting || busy}>Mock-Trainer</button>}
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
         <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
@@ -119,7 +121,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
         <div><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
         <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
-        <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta))}
+        <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta), 2)}
           {delta !== null && <span className="comparison-trend" role="img" aria-label={trendStyle.label}
             title={trendStyle.label} style={{ color: trendStyle.color }}>
             {trend === 'improving' || trend === 'worsening' ? <>
@@ -167,6 +169,11 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         {c.error && <p role="alert">{c.error}</p>}
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
+    </WindowDialog>}
+    {window === 'mock' && session?.mock_inputs && <WindowDialog title="Mock-Trainer" onClose={() => setWindow(null)} busy={busy || exiting}>
+      <MockTrainerControls key={session.id + ':' + session.mock_inputs.revision} session={session}
+        disabled={!canControl || busy || exiting || dataStale} onApply={values => command(undefined, undefined, undefined, undefined, values)} />
+      {c.error && <p role="alert">{c.error}</p>}
     </WindowDialog>}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting}>
       <TrainingSettings />

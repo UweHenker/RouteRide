@@ -26,21 +26,22 @@ test.afterEach(async ({ request }) => {
   }
 })
 
-test('runs, pauses without progress, resumes and restores controls after reload', async ({ page }) => {
+test('runs, pauses without progress, resumes and restores controls after reload', async ({ page, request }) => {
   const region = await prepare(page, 'synthetic-training.gpx')
   await page.setViewportSize({ width: 768, height: 1024 })
   await region.getByRole('button', { name: 'Training starten' }).click()
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()
-  await expect.poll(async () => metric(region, 'Gefahrene Distanz')).not.toBe('0,000 km')
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
   await region.getByRole('button', { name: 'Pause', exact: true }).click()
   await expect(region.getByText('Pausiert', { exact: true })).toBeVisible()
+  const paused = await (await request.get('/api/v1/sessions/current')).json()
   const distance = await metric(region, 'Gefahrene Distanz')
   const elapsed = await metric(region, 'Trainingszeit')
   await page.waitForTimeout(1500)
   expect(await metric(region, 'Gefahrene Distanz')).toBe(distance)
   expect(await metric(region, 'Trainingszeit')).toBe(elapsed)
   await region.getByRole('button', { name: 'Fortsetzen' }).click()
-  await expect.poll(async () => metric(region, 'Gefahrene Distanz')).not.toBe(distance)
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(paused.distance_m)
   await page.reload()
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()
   await stopTraining(page)

@@ -6,6 +6,7 @@ from math import isfinite
 from typing import Protocol
 
 from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget
+from routeride.domain.mock_inputs import MockInputs
 from routeride.domain.trainer import (
     SimulationParameters,
     TelemetrySample,
@@ -82,6 +83,7 @@ class MockTrainer:
         self._connected = False
         self._generation = 0
         self._sample_index = 0
+        self._manual_values: TelemetryValues | None = None
         self._stream_owner: object | None = None
         self._fail_next_connect = False
         self._last_simulation: SimulationParameters | None = None
@@ -90,6 +92,17 @@ class MockTrainer:
     @property
     def connected(self) -> bool:
         return self._connected
+
+    @property
+    def input_values(self) -> TelemetryValues:
+        return (
+            self._manual_values or self._script[max(0, self._sample_index - 1) % len(self._script)]
+        )
+
+    def set_inputs(self, values: MockInputs) -> None:
+        """Only override future samples; never emit or refresh telemetry here."""
+        self._require_connection()
+        self._manual_values = TelemetryValues(values.power_w, None, values.cadence_rpm)
 
     @property
     def last_simulation(self) -> SimulationParameters | None:
@@ -130,6 +143,7 @@ class MockTrainer:
             raise TrainerConnectionError("Simulated connection failure")
         self._generation += 1
         self._sample_index = 0
+        self._manual_values = None
         self._last_simulation = None
         self._last_gear_load = None
         self._connected = True
@@ -187,7 +201,7 @@ class MockTrainer:
                 self._require_generation(generation)
                 sample = TelemetrySample(
                     self._clock.now_s(),
-                    self._script[self._sample_index % len(self._script)],
+                    self._manual_values or self._script[self._sample_index % len(self._script)],
                 )
                 self._sample_index += 1
                 yield sample

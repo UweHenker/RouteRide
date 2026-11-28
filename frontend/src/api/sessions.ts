@@ -20,6 +20,8 @@ export interface MapPosition {
   latitude_deg: number
   longitude_deg: number
 }
+export interface MockInputs { power_w: number; cadence_rpm: number }
+export interface MockInputState { power_w: number | null; cadence_rpm: number | null; revision: number }
 export interface TrainingSession {
   id: string
   route_name: string
@@ -51,6 +53,7 @@ export interface TrainingSession {
   stop_confirmed: boolean | null
   telemetry_ready: boolean
   trainer_type: TrainerKind
+  mock_inputs?: MockInputState | null
   stored: false
   events: { sequence: number; phase: TrainingPhase; reason: string; monotonic_s: number | null }[]
 }
@@ -114,11 +117,18 @@ function validOriginal(value: unknown, length: number): boolean {
   return ['missing_time', 'invalid_time'].includes(String(v.status)) && v.finished === false
     && ['distance_m', 'elevation_m', 'latitude_deg', 'longitude_deg', 'duration_s'].every(k => v[k] === null)
 }
+function validMockInputs(value: unknown): value is MockInputState {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return Number.isSafeInteger(v.revision) && (v.revision as number) >= 0
+    && ['power_w', 'cadence_rpm'].every(k => v[k] === null || (finite(v[k]) && v[k] >= 0))
+}
 export function validSession(value: unknown): value is TrainingSession {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
   return typeof v.id === 'string' && v.id.length > 0 && typeof v.route_name === 'string'
     && (v.route_id === null || validRouteId(v.route_id))
+    && (v.mock_inputs === undefined || v.mock_inputs === null || (v.trainer_type === 'mock' && validMockInputs(v.mock_inputs)))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
@@ -221,5 +231,11 @@ import { validProfile, type RouteProfileData } from './routes'
 export async function trainingProfile(id: string, signal: AbortSignal): Promise<RouteProfileData> {
   const data = await request('/' + encodeURIComponent(id) + '/profile', signal)
   if (!validProfile(data) || data.segments.length !== 1) throw new Error('Ungültiges Trainingsprofil.')
+  return data
+}
+
+export async function configureMockInputs(id: string, values: MockInputs, signal: AbortSignal): Promise<TrainingSession> {
+  const data = await request('/' + encodeURIComponent(id) + '/mock-inputs', signal, JSON.stringify(values), 'PUT')
+  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }
