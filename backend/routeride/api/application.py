@@ -59,3 +59,8 @@ async def exit_application(
     if callback is not None:
         tasks.add_task(callback)
     return ExitResponse(server_shutdown=callback is not None)
+
+
+@router.get("/instance")
+async def instance(request: Request) -> dict[str, str | None]:
+    return {"instance_id": getattr(request.app.state, "instance_id", None)}

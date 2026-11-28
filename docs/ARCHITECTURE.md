@@ -218,3 +218,6 @@ Validierte MockInputs ersetzen nach expliziter Session-Mutation nur künftige Mo
 
 ## 33. Trainerdiagnose (#65)
 Die Engine liefert einen explizit ausgewählten technischen Diagnosesnapshot ohne Route/GPS/IDs. TelemetryTrainer cached beim bestehenden Feature-Read die gemeldeten Bits. GET und Bericht lesen ausschließlich diesen Cache und denselben Enginezustand, ohne Adapter-I/O oder zweiten Consumer. App-Modus und gemeldete Features bleiben getrennt; unbekannt/veraltet und Hardwarevalidierung werden nicht überschrieben. [Bedienung](TRAINER_DIAGNOSTICS.md).
+
+## 34. Doppelklick-Start (#66)
+Dünne Mac-/Windows-Wrapper verwenden die Projekt-venv. Ein Standardbibliothek-Launcher prüft Port und Source-Fingerprint, baut bei geändertem Stand und startet ausschließlich den bestehenden Managed-Server lokal. Eine zufällige Instanz-ID bestätigt die eigene HTTP-Bereitschaft vor Browseröffnung. Nur der eigene Kindprozess wird bei Abbruch beendet; Datenordner unverändert, keine Hardware-/LAN-Aktivierung. [Bedienung](DESKTOP_START.md).
