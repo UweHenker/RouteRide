@@ -141,3 +141,6 @@ input { accent-color:#333; }
   .main-metrics > div:nth-child(11) { grid-row: 3; }
   .main-metrics > div:nth-child(12) { grid-row: 4; }
 }
+
+.analysis-coverage { display:block; margin-top:4px; color:#555; }
+.analysis-metrics dd { font-size:28px; }

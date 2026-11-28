@@ -18,6 +18,7 @@ from routeride.domain.history import (
     HistoryUnavailable,
 )
 from routeride.domain.library import LibraryUnavailable
+from routeride.domain.training_analysis import TrainingAnalysis, analyse_training
 
 if TYPE_CHECKING:
     from routeride.application.training import SessionSnapshot
@@ -196,6 +197,28 @@ class HistoryService:
             await self.queue.put(None)
             await self.worker
             self.worker = None
+
+    async def analysis(self, summary: dict[str, Any]) -> TrainingAnalysis:
+        def calculate() -> TrainingAnalysis:
+            def rows():
+                after = 0
+                while page := self.repository.samples(
+                    summary["id"], after, summary["last_sequence"]
+                ):
+                    yield from page
+                    last = page[-1]["sequence"]
+                    if last <= after:
+                        raise ValueError("History page did not advance")
+                    after = last
+
+            return analyse_training(
+                rows(),
+                active_s=summary["elapsed_s"],
+                last_sequence=summary["last_sequence"],
+                recording_incomplete=summary["status"] in {"interrupted", "recording_error"},
+            )
+
+        return await self.call(calculate)
 
     async def csv_chunks(self, summary: dict[str, Any]) -> AsyncIterator[str]:
         meta_keys = (

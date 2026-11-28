@@ -227,3 +227,6 @@ SQLite-Backup-API exportiert konsistent; kanonisches Schema und Inhalte vor Rest
 
 ## 36. Zusätzliche Metriken (#68)
 Optionaler Puls im bestehenden TelemetryValues-/Engine-/REST-/Live-/History-/CSV-/FIT-Pfad, ohne Schemawechsel und ohne zusätzliche Hardwareverbindung. Der FTMS-Decoder liest das vorhandene HR-Feld; alte Samples bleiben ohne HR gültig. Die reine Originalleistungsfunktion berechnet ein begrenztes zeitlich geglättetes Arbeitsmodell aus OriginalRide und Sessionparametern, ohne Simulation/Quelle zu verändern. UI trennt Messwerte und ≈-Schätzung und ordnet die vier neuen Werte rechts an. [Annahmen/Grenzen](EXTRA_METRICS.md).
+
+## 37. Abgeleitete Trainingsbilanz (#73)
+Reine Streaming-Auswertung in domain/training_analysis.py verwendet volle Historienseiten statt Diagrammvorschau. HistoryService führt die begrenzten Repositoryseiten im I/O-Worker aus, terminaler last_sequence-Snapshot bleibt fest. Lesende Analysis-API ergänzt bestehende Historie; keine Recorder-/Schema-/Physikänderung. UI zeigt die Bilanz im eigenen Menüfenster nach Ende und in den Historiendetails, HR-Verlauf auf bestehender Vorschau mit Unterbrechungen. Zeitgewichte, rechte Intervallwerte, Nullwerte/fehlende Daten und Abdeckung sind definiert in [TRAINING_ANALYSIS.md](TRAINING_ANALYSIS.md).

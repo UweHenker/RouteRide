@@ -42,6 +42,23 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('opens a read-only balance for a completed recorded ride without changing training', async () => {
+    const ended = { ...runningSession, state: 'finished' as const, recording_status: 'saved' as const }
+    vi.mocked(currentSession).mockResolvedValue(ended)
+    const { analysisFor } = await import('./analysisFixture')
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve({ ok: true, status: 200,
+      json: async () => ({ ...analysisFor(ended.id, ended.elapsed_s), trainer_type: 'mock' }) })))
+    render(<Panel candidate={null} />)
+    const button = await screen.findByRole('button', { name: 'Trainingsbilanz' })
+    fireEvent.click(button)
+    const dialog = screen.getByRole('dialog', { name: 'Trainingsbilanz' })
+    await waitFor(() => expect(dialog).toHaveTextContent('Durchschnittsleistung'))
+    expect(trainingAction).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Trainingsbilanz schließen' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('shows live sensors and a separate approximate original power, hiding sensors when stale', async () => {
     const first = { ...runningSession, heart_rate_bpm: 123, original_power_w: 182.4 }
     vi.mocked(currentSession).mockResolvedValue(first)

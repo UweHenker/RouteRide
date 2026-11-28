@@ -1,4 +1,5 @@
 import { trainerLabels } from '../api/trainers'
+import TrainingAnalysis from './TrainingAnalysis'
 import FITDownload from './FITDownload'
 import { useEffect, useState } from 'react'
 import { listHistory, loadHistory, type HistoryDetail, type HistoryPage, type HistorySample, type HistoryStatus } from '../api/history'
@@ -10,14 +11,14 @@ const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, 
 const when = (s: string) => new Date(s).toLocaleString('de-DE')
 
 export function HistoryChart({ samples, field, title, unit, scale = 1 }: {
-  samples: HistorySample[]; field: 'power_w' | 'cadence_rpm' | 'virtual_speed_mps'; title: string; unit: string; scale?: number
+  samples: HistorySample[]; field: 'power_w' | 'cadence_rpm' | 'virtual_speed_mps' | 'heart_rate_bpm'; title: string; unit: string; scale?: number
 }) {
-  const known = samples.filter(s => s.state === 'running' && s[field] !== null)
+  const known = samples.filter(s => s.state === 'running' && s[field] !== null && s[field] !== undefined)
   const maxTime = Math.max(1, ...samples.map(s => s.elapsed_s))
   const maxValue = Math.max(1, ...known.map(s => s[field]! * scale))
   let path = ''; let connected = false
   for (const s of samples) {
-    if (s.state !== 'running' || s[field] === null) { connected = false; continue }
+    if (s.state !== 'running' || s[field] === null || s[field] === undefined) { connected = false; continue }
     const x = 45 + 540 * s.elapsed_s / maxTime, y = 145 - 125 * s[field]! * scale / maxValue
     path += `${connected ? ' L' : ' M'}${x.toFixed(2)},${y.toFixed(2)}`; connected = true
   }
@@ -90,6 +91,8 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
       <p>FIT enthält Messwerte und vorhandene virtuelle Streckenpositionen. Ältere Aufzeichnungen
         ohne gespeicherte Positionen werden ohne GPS exportiert. CSV enthält weiterhin alle Felder.</p>
       {detail.preview_reduced && <p>Vorschau auf höchstens 1.000 Stützpunkte reduziert; CSV enthält alle gespeicherten Datensätze. Lücken bleiben sichtbar, Spitzen können fehlen.</p>}
+      {detail.session.status !== 'active' && <TrainingAnalysis key={`${detail.session.id}:${detail.session.last_sequence}:${detail.session.status}:${detail.session.updated_at}`} sessionId={detail.session.id} />}
+      <HistoryChart samples={detail.preview} field="heart_rate_bpm" title="Herzfrequenzverlauf" unit="bpm" />
       <HistoryChart samples={detail.preview} field="power_w" title="Leistungsverlauf" unit="W" />
       <HistoryChart samples={detail.preview} field="cadence_rpm" title="Trittfrequenzverlauf" unit="U/min" />
       <HistoryChart samples={detail.preview} field="virtual_speed_mps" title="Virtueller Geschwindigkeitsverlauf" unit="km/h" scale={3.6} />
