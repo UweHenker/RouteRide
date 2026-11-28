@@ -25,6 +25,8 @@ RR-UI ergänzt die [Oberfläche für 1920 × 1080](docs/USER_INTERFACE.md): Men�
 
 RR-BLE (#57) ergänzt [Trainerquellen und Bluetooth-Telemetrie](docs/BLUETOOTH_TELEMETRY.md): explizite Suche/Auswahl, lesende Messwerte als GPX-Quelle und ein gekennzeichneter Bluetooth-Testtrainer ohne Hardware. MockTrainer bleibt Standard. Echte Suche benötigt die optionale Bleak-Installation und `--bluetooth`; es werden keine physischen Last-/Start-/Stopbefehle gesendet. Historie/CSV unterscheiden die Quellen. Reale Geräte-/Cog-/Click-Abnahme bleibt offen.
 
+RR-13 ergänzt die [reproduzierbare Software-Abnahme](docs/MVP_ACCEPTANCE.md): vollständige synthetische GPX-Fahrt mit Bibliothek, Mock-Gangwahl, Pause/Reload, automatischem Zielabschluss, Historie und CSV. App-Neustart und Fehlerfälle werden separat integriert geprüft; Windows-CI stellt einen HTML-Bericht mit synthetischen Exportdaten bereit. Reale Trainer-/Cog-/Tablet-Abnahme bleibt offen.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 

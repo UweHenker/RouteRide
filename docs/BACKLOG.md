@@ -95,3 +95,7 @@ Erste reale OS-Anbindung vor Hardwarelieferung implementieren und vollständig p
 
 ## Kartenstandard und Abstandspfeil #59
 Nutzerauftrag auf dem aktuellen #58-Stand: OpenStreetMap automatisch laden, 500 m in der Maßstabsleiste beim Erstellen/Neuladen der Karte und kräftiger ausgefüllter Abstandspfeil. Nachführung erhält manuell gewählten Zoom; Attribution/Übertragungshinweis, Kachelfehler und Polprojektion bleiben korrekt. Browserprüfungen ersetzen externe Tile-Anfragen vollständig. [Issue #59](https://github.com/UweHenker/RouteRide/issues/59), [Bedienung](MAP.md), [Start](START.md). Gestapelter Feature-PR gegen `feat/rr-ble-telemetry`; Mergefolge #58, danach dieser PR. Keine Backend-/Hardwareänderung; Abnahme bleibt offen.
+
+
+## Beauftragt: RR-13 Software-Abnahme (#14)
+Nutzerauftrag „nächstes Issue“ nach Merge #58/#60. Der noch offene hardwarefreie P0-Teil wird auf `feat/rr-13-software-acceptance` umgesetzt: durchgehende synthetische GPX-Fahrt mit Bibliothek, Mocklast/Gangwahl, Pause/Reload, Zielabschluss, Historie/CSV; App-Neustart und Telemetrie-/Verbindungsfehler separat als Integration. [Abnahmematrix, Testbefehle und offenes Hardwareprotokoll](MVP_ACCEPTANCE.md), [Mac-/Windows-Start](START.md). Keine neue Trainersteuerung oder Datenmigration. #14 bleibt für Hardware-/Nutzerabnahme offen; #9 und #23 Phase B sind weiterhin Voraussetzung für ein reales Cog-MVP. Danach reale Validierung bei vorhandener Hardware; weitere Softwarefunktionen als getrennte Stories.

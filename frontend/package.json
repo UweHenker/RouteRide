@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:acceptance": "playwright test mvp-acceptance.spec.ts"
   },
   "dependencies": {
     "leaflet": "1.9.4",
