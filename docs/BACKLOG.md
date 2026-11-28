@@ -75,3 +75,7 @@ Nutzerfreigabe: RR-14 vor der vollständigen Hardware-/MVP-Abnahme umsetzen. Sch
 
 ## Beauftragt: Usability #49
 Nutzerfreigabe zur Umsetzung des monochromen Entwurfs, präzisiert auf 1920×1080. Hauptmenü/gleich große Fenster/2×4-Metriken sowie separate Einstellungen, Historie und kontrollierte Speicher-/Endeaktionen. [ADR 0009](adr/0009-monochrome-shell.md), [Bedienung](USER_INTERFACE.md), [aktueller Start](START.md). Der Produktname bleibt vorläufig RouteRide. Nach dieser Iteration fachliche Abnahme; Hardware, Farbzuordnung und Umbenennung bleiben separat.
+
+
+## Oberflächenpräzisierung #51
+Nutzerauftrag nach Merge #50: dezente Rundungen, große flexible Karte/Profil und acht Werte unten nahe der Medienleiste. Vergleichspunkte Grün bei Vorsprung/Rot bei Rückstand zur Originalfahrt bei gleicher aktiver Zeit, Original Gelb; neutral bei Gleichstand/unverfügbarem Vergleich, Text/Form zusätzlich. Keine neue Fahrphysik oder Hardware. [Bedienung](USER_INTERFACE.md), [Start](START.md), [Issue #51](https://github.com/UweHenker/RouteRide/issues/51). Danach Nutzerabnahme; weitere Mock-/Hardwarestories bleiben separat.

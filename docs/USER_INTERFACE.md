@@ -1,6 +1,6 @@
 # Schlichte RouteRide-Oberfläche (#49)
 
-Die Oberfläche ist für **1920 × 1080** optimiert. Schwarz, Weiß und Grau bleiben die einzigen Farben; Rot-/Grün-/Gelbakzente werden später gemeinsam festgelegt. Der Produktname ist vorläufig. Auf kleineren Fenstern bleiben Funktionen durch Umbruch und Scrollen erreichbar. Browserleisten/Windows-Skalierung können die verfügbare Fläche verkleinern; für die volle Trainingsfläche kann der Vollbildmodus des Browsers verwendet werden.
+Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalten Buttons und Fenster dezente Rundungen, weiße Darstellungsflächen und einen hellgrauen Hintergrund. Karte und Höhenprofil nutzen flexibel die verbleibende Höhe; die acht Werte stehen unten nahe der Symbolleiste. Größere Fenster vergrößern auch die Darstellungen. Auf kleineren Fenstern bleiben Funktionen durch Umbruch und Scrollen erreichbar. Browserleisten/Windows-Skalierung können die verfügbare Fläche verkleinern; für die volle Trainingsfläche kann der Vollbildmodus des Browsers verwendet werden. Der Produktname ist vorläufig.
 
 ## Menü und Einstellungsfenster
 
@@ -12,7 +12,7 @@ Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen B
 
 ## Hauptbildschirm
 
-Oben zwei gleich große, dünn umrandete Fenster: links Karte, rechts Höhenprofil. Der ausgefüllte Kreis markiert das Training, die weiße umrandete Raute die Originalfahrt. Beide folgen derselben aktiven Trainingszeit; Pause hält sie an. Karte/Profil funktionieren offline. OSM-Straßenkarte nur auf ausdrücklichen Klick, in Graustufen und mit Attribution; wie bisher werden dabei IP/Kartenausschnitt an OSM übermittelt, keine GPX-Datei.
+Oben zwei gleich große, abgerundete und dünn umrandete Fenster: links Karte, rechts Höhenprofil. Der ausgefüllte Kreis markiert das Training, die gelbe umrandete Raute die Originalfahrt. Training ist **grün bei Vorsprung**, **rot bei Rückstand** gegenüber der Originalfahrt bei gleicher aktiver Trainingszeit. Gleichstand und fehlender Vergleich bleiben neutral grau. Maßgeblich ist die gefahrene Distanz bei gleicher aktiver Zeit, keine momentane Sensor-Geschwindigkeit. Legende und Tooltip nennen den Zustand zusätzlich in Text. Die Farben gelten konsistent für Karte und Profil; beide Punkte halten bei Pause an. Karte/Profil funktionieren offline. OSM-Straßenkarte nur auf ausdrücklichen Klick, in Graustufen und mit Attribution; wie bisher werden dabei IP/Kartenausschnitt an OSM übermittelt, keine GPX-Datei.
 
 | Zeile | Links | Rechts |
 |---|---|---|
@@ -31,6 +31,6 @@ Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt 
 
 ## Start und Qualität
 
-[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-ui-monochrome`. Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
+[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-ui-roomy-dashboard` für [#51](https://github.com/UweHenker/RouteRide/issues/51). Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
 
 [Issue #49](https://github.com/UweHenker/RouteRide/issues/49), [ADR 0009](adr/0009-monochrome-shell.md), [Architektur](ARCHITECTURE.md). Prüfergebnisse und synthetische Full-HD-Screenshots stehen im Feature-PR/CI.
