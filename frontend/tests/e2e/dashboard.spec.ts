@@ -25,7 +25,7 @@ test('live dashboard shows sensor values and moving profile, survives reload and
   await prepareInWindow(page)
   await expect(region.getByRole('button', { name: 'Training starten' })).toBeEnabled()
   await openSettings(page)
-  const diagnostics = page.getByRole('dialog')
+  const diagnostics = page.getByRole('region', { name: 'Technische Trainingsanzeigen' })
   await expect.poll(() => value(diagnostics, 'Leistung')).toBe('150,0 W')
   await expect.poll(() => value(diagnostics, 'Trainer-Geschwindigkeit')).toBe('18,0 km/h')
   await closeSettings(page)
