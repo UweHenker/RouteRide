@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('frontend reaches the real local API through the proxy', async ({ page }) => {
   await page.goto('/')

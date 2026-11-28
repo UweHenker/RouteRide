@@ -10,6 +10,7 @@ export default function LoadControls({ session, busy, stale, onMode }: {
   const load = session.load
   const metric = (value: number | null, unit: string) => stale || value === null
     ? 'Unbekannt' : (value > 1e6 ? value.toExponential(2).replace('.', ',') : value.toLocaleString('de-DE', { maximumFractionDigits: 2 })) + ' ' + unit
+  if (session.trainer_type !== 'mock') return <section><h3>Laststrategie</h3><p>Nur Messwerte: keine Widerstandssteuerung, keine gangabhängige Last.</p></section>
   return <section aria-labelledby="load-title" className="load-controls">
     <h3 id="load-title">Laststrategie</h3>
     <label htmlFor="load-mode">Lastmodus dieser Einheit</label>

@@ -1,8 +1,8 @@
-"""Mock-only, process-local training sessions from uploads or saved routes."""
+"""Process-local GPX sessions with explicit mock or read-only telemetry source."""
 
 from collections.abc import Callable, Coroutine
 from dataclasses import replace
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response
@@ -14,6 +14,7 @@ from starlette.concurrency import run_in_threadpool
 from routeride.adapters.gpx_import import GPXImportError, parse_gpx
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
+from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
 from routeride.domain.gearbox import GearboxConfig
 from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
@@ -43,7 +44,7 @@ class SessionRoute(APIRoute):
         return safe_handler
 
 
-router = APIRouter(prefix="/api/v1/sessions", tags=["Mock-Training"], route_class=SessionRoute)
+router = APIRouter(prefix="/api/v1/sessions", tags=["Training"], route_class=SessionRoute)
 
 
 class EventResponse(BaseModel):
@@ -141,7 +142,7 @@ class SessionResponse(BaseModel):
     stop_confirmed: bool | None
     telemetry_ready: bool
     events: tuple[EventResponse, ...]
-    trainer_type: Literal["mock"] = "mock"
+    trainer_type: Literal["mock", "ble", "ble_test"] = "mock"
     stored: Literal[False] = False
 
 
@@ -153,6 +154,7 @@ class ActionRequest(BaseModel):
 class SavedSessionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     route_id: UUID
+    trainer_id: UUID | None = None
     track_index: int = Field(default=0, ge=0)
     segment_index: int = Field(default=0, ge=0)
 
@@ -197,9 +199,12 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
             )
             settings = await request.app.state.settings.get()
             state = await manager(request).create(
-                segment, name, reference, route_id=route_id, settings=settings
+                segment, name, reference, route_id=route_id, settings=settings,
+                engine_factory=trainer_factory(request, selection.trainer_id)
             )
             return response(state)
+        except TrainerSelectionError as error:
+            raise reject(409, "trainer_selection_expired", str(error)) from None
         except GPXImportError:
             raise reject(
                 409, "saved_route_corrupt", "Gespeicherte Strecke ist nicht mehr lesbar."
@@ -208,6 +213,14 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
             raise reject(
                 409, "session_conflict", "Bitte das laufende Training zuerst beenden."
             ) from None
+
+
+def trainer_factory(request: Request, token: UUID | None):
+    if token is None:
+        return None
+    def selected(segment: SegmentProfile, name: str):
+        return request.app.state.trainer_discovery.engine(str(token), segment, name)
+    return selected
 
 
 def response(snapshot: SessionSnapshot) -> SessionResponse:
@@ -250,6 +263,7 @@ async def create_session(
     request: Request,
     track_index: int = Query(ge=0),
     segment_index: int = Query(ge=0),
+    trainer_id: Annotated[UUID | None, Query()] = None,
 ) -> SessionResponse:
     payload = await read_gpx_upload(request)
     try:
@@ -260,7 +274,12 @@ async def create_session(
             segment_index,
         )
         settings = await request.app.state.settings.get()
-        return response(await manager(request).create(segment, name, reference, settings=settings))
+        return response(await manager(request).create(
+            segment, name, reference, settings=settings,
+            engine_factory=trainer_factory(request, trainer_id),
+        ))
+    except TrainerSelectionError as error:
+        raise reject(409, "trainer_selection_expired", str(error)) from None
     except GPXImportError as error:
         raise reject(
             413 if error.code == "file_too_large" else 422, error.code, str(error)

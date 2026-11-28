@@ -1,3 +1,4 @@
+import type { TrainerKind } from './trainers'
 import { apiFetch } from './request'
 import { validRouteId } from './library'
 import { validSettings, type TrainingSettings } from './settings'
@@ -5,7 +6,7 @@ import { validSettings, type TrainingSettings } from './settings'
 export type HistoryStatus = 'active' | 'completed' | 'stopped' | 'fault' | 'interrupted' | 'recording_error'
 export interface HistorySession {
   id: string; route_name: string; route_id: string | null; track_index: number; segment_index: number
-  length_m: number; trainer_type: 'mock'; settings: TrainingSettings
+  length_m: number; trainer_type: TrainerKind; settings: TrainingSettings
   gearbox: { ratios: number[]; start_gear: number }; load_mode: 'simulation' | 'mock_gear'
   started_at: string; updated_at: string; ended_at: string | null; status: HistoryStatus; reason: string
   elapsed_s: number; distance_m: number; last_sequence: number
@@ -29,7 +30,7 @@ export function validHistory(value: unknown): value is HistorySession {
   const v = value as Record<string, unknown>
   const g = v.gearbox as HistorySession['gearbox'] | undefined
   return validRouteId(v.id) && (v.route_id === null || validRouteId(v.route_id))
-    && typeof v.route_name === 'string' && v.route_name.length <= 200 && v.trainer_type === 'mock'
+    && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test'].includes(String(v.trainer_type))
     && integer(v.track_index) && integer(v.segment_index) && positive(v.length_m)
     && validSettings(v.settings) && !!g && Array.isArray(g.ratios) && g.ratios.length === 24
     && g.ratios.every((r, i, all) => positive(r) && r > 0 && (i === 0 || r > all[i - 1]))

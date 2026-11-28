@@ -1,3 +1,4 @@
+import { trainerLabels } from '../api/trainers'
 import { useEffect, useState } from 'react'
 import { listHistory, loadHistory, type HistoryDetail, type HistoryPage, type HistorySample, type HistoryStatus } from '../api/history'
 
@@ -61,7 +62,7 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
     {page && <>
       {page.sessions.length === 0 ? <p>Noch keine Trainingseinheiten aufgezeichnet.</p> : <ul className="history-list">
         {page.sessions.map(s => <li key={s.id}>
-          <strong>{s.route_name}</strong> · {when(s.started_at)} · MockTrainer<br />
+          <strong>{s.route_name}</strong> · {when(s.started_at)} · {trainerLabels[s.trainer_type]}<br />
           {statuses[s.status]} · {distance(s.distance_m)} · {duration(s.elapsed_s)}{' '}
           <button aria-pressed={selected === s.id} onClick={() => setSelected(s.id)}>Details zu {when(s.started_at)}</button>
         </li>)}
@@ -73,14 +74,14 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
     </>}
     {detail && detail.session.id === selected && <section aria-labelledby="history-detail-title">
       <h3 id="history-detail-title">Training: {detail.session.route_name}</h3>
-      <p>{statuses[detail.session.status]} · {distance(detail.session.distance_m)} · {duration(detail.session.elapsed_s)} · MockTrainer</p>
+      <p>{statuses[detail.session.status]} · {distance(detail.session.distance_m)} · {duration(detail.session.elapsed_s)} · {trainerLabels[detail.session.trainer_type]}</p>
       <p>Beginn: {when(detail.session.started_at)} · Ende: {detail.session.ended_at ? when(detail.session.ended_at) : 'Noch offen'}.
         Track {detail.session.track_index + 1}, Abschnitt {detail.session.segment_index + 1} · {detail.session.last_sequence} Datensätze.</p>
       <p>Grund: {detail.session.reason}. Lastmodus: {detail.session.load_mode === 'mock_gear' ? 'Gangabhängige Mocklast' : 'Streckensimulation'}.</p>
       <p>Feste Einstellungen: Fahrer {detail.session.settings.rider_mass_kg} kg, Fahrrad {detail.session.settings.bike_mass_kg} kg,
         Crr {detail.session.settings.crr}, Steigungsfaktor {detail.session.settings.grade_factor} (Revision {detail.session.settings.revision}).
         Startgang {detail.session.gearbox.start_gear}; Übersetzungen: {detail.session.gearbox.ratios.join(' / ')}.</p>
-      <p>Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung. Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
+      <p>{detail.session.trainer_type === 'ble' ? 'Bluetooth-Messwerte; keine Widerstandssteuerung.' : 'Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung.'} Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
       {detail.session.status !== 'active' ? <a className="history-download" href={`/api/v1/history/${detail.session.id}/csv`}>CSV herunterladen</a>
         : <p>CSV ist nach Abschluss der Fahrt verfügbar.</p>}
       {detail.preview_reduced && <p>Vorschau auf höchstens 1.000 Stützpunkte reduziert; CSV enthält alle gespeicherten Datensätze. Lücken bleiben sichtbar, Spitzen können fehlen.</p>}

@@ -10,7 +10,7 @@ export type TrainingCandidate = { profile: RouteProfileData; name?: string } & (
   { file: File; routeId?: never } | { routeId: string; file?: never }
 )
 
-export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>) {
+export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null) {
   const { canControl } = useAccess()
   const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
   const [now, setNow] = useState(() => performance.now())
@@ -61,9 +61,9 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
       else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
       else if (action && session) state = await trainingAction(session.id, action, controller.signal)
       else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
-        chosen!.segment.segment_index, controller.signal)
+        chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
       else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
-        chosen!.segment.segment_index, controller.signal)
+        chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
       if (mounted.current) publish(state)
       return state
     } catch (failure) {

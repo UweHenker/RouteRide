@@ -31,3 +31,7 @@ Backend: idempotenter/pending/fehlerhafter Checkpoint, Pause bei langsamer Speic
 
 ## Ergänzung #53 – mitwandernde Trainingskarte
 Auf Nutzerwunsch bleibt Training in der Live-Karte stets mittig. Positions-/Resize-Updates verschieben nur den Mittelpunkt, nie den gewählten Zoom. Vergleichsfarben und Originalpunkt bleiben erhalten. Live-Drag/Boxzoom sind gesperrt; Zoominteraktionen arbeiten um die Mitte, Zentrierbutton ohne Zoomänderung. Freie Ansicht/Gesamtstrecke bleiben in der manuellen Importvorschau. Kein Kartenneubau bei Snapshots, kein Nachführen mit Stale-Daten; initialer Zoom nach Browserneuladen wie bisher.
+
+
+## Ergänzung #59 – automatischer Kartenstart
+Der ausdrückliche Nutzerauftrag ersetzt frühere OSM-Opt-in-Aussagen dieser Entscheidung: geeignete Straßenkacheln laden automatisch. Attribution, Übertragungshinweis und normaler Browsercache bleiben erhalten; Polbereiche bleiben offline, Kachelfehler verdecken die lokale Geometrie nicht. Neue Karten starten mit 500 m in der Maßstabsleiste am Streckenbeginn bzw. aktuellen Training, Folgedaten/Resize erhalten den gewählten Zoom. Die gefüllten SVG-Abstandspfeile ersetzen die dünnen Schriftzeichen für Verbesserung/Verschlechterung, Semantik und zugängliche Beschriftung bleiben erhalten.

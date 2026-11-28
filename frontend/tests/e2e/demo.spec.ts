@@ -1,5 +1,5 @@
 import { tools } from './uiHelpers'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('visible mock demo connects, sets grade, stops, faults and reconnects', async ({ page, request }) => {
   await request.post('/api/v1/demo/actions', { data: { action: 'disconnect' } })

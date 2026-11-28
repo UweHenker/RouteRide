@@ -6,6 +6,20 @@ import { mapGeometry } from '../features/mapGeometry'
 import type { MapPosition } from '../api/sessions'
 import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
 
+const START_SCALE_M = 500
+const SCALE_WIDTH_PX = 100
+const MAX_ZOOM = 19
+
+function startZoom(map: L.Map, point: L.LatLngTuple) {
+  // Choose the closest integer zoom whose 100-px scale rounds to 500 m.
+  // Measuring with the map CRS also handles latitude and the antimeridian.
+  for (let zoom = MAX_ZOOM; zoom >= 0; zoom--) {
+    const pixel = map.project(point, zoom).add([SCALE_WIDTH_PX, 0])
+    if (map.distance(point, map.unproject(pixel, zoom)) >= START_SCALE_M) return zoom
+  }
+  return 0
+}
+
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" '
   + 'rel="noopener noreferrer">OpenStreetMap</a> contributors'
@@ -21,21 +35,21 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   const followPoint = useRef<L.LatLngTuple | null>(null)
   const originalMarker = useRef<L.Marker | null>(null)
   const tiles = useRef<L.TileLayer | null>(null)
-  const [onlineFor, setOnlineFor] = useState<typeof geometry | null>(null)
+  const initialTrainingScale = useRef(false)
   const [errorFor, setErrorFor] = useState<typeof geometry | null>(null)
-  const online = onlineFor === geometry
+  const online = !geometry.polar && geometry.points.length > 0
 
   useEffect(() => {
     if (!container.current || geometry.points.length === 0) return
     const instance = L.map(container.current, {
       crs: geometry.polar ? L.CRS.EPSG4326 : L.CRS.EPSG3857,
-      zoomControl: false, scrollWheelZoom: false, zoomAnimation: false, minZoom: 0, maxZoom: 19,
+      zoomControl: false, scrollWheelZoom: false, zoomAnimation: false, minZoom: 0, maxZoom: MAX_ZOOM,
       dragging: !live, boxZoom: !live, keyboardPanDelta: live ? 0 : 80,
       doubleClickZoom: live ? 'center' : true, touchZoom: live ? 'center' : true,
     })
     map.current = instance
     L.control.zoom({ zoomInTitle: 'Vergrößern', zoomOutTitle: 'Verkleinern' }).addTo(instance)
-    if (!geometry.polar) L.control.scale({ imperial: false }).addTo(instance)
+    if (!geometry.polar) L.control.scale({ imperial: false, maxWidth: SCALE_WIDTH_PX }).addTo(instance)
     geometry.segments.forEach(segment => {
       if (segment.coordinates.length === 0) return
       L.polyline(segment.coordinates, { color: '#333', weight: 4,
@@ -59,13 +73,24 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       icon: L.divIcon({ className: 'route-map-original', html: '<span class="original-map-diamond"></span>',
         iconSize: [14, 14], iconAnchor: [7, 7] }) })
       .bindTooltip('Originalfahrt bei gleicher Trainingszeit').addTo(instance)
-    instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
-    let needsInitialFit = container.current.clientWidth === 0
+    if (geometry.polar) {
+      instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
+    } else {
+      instance.setView(geometry.points[0], startZoom(instance, geometry.points[0]))
+    }
+    initialTrainingScale.current = live && !geometry.polar
+    instance.on('zoomend', () => { initialTrainingScale.current = false })
+    let needsInitialFit = geometry.polar && container.current.clientWidth === 0
+    let needsInitialCenter = !geometry.polar && (container.current.clientWidth === 0 || container.current.clientHeight === 0)
     const resize = () => {
       instance.invalidateSize({ pan: false })
       if (needsInitialFit && container.current && container.current.clientWidth > 0) {
         instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
         needsInitialFit = false
+      }
+      if (needsInitialCenter && container.current && container.current.clientWidth > 0 && container.current.clientHeight > 0) {
+        instance.panTo(followPoint.current ?? geometry.points[0], { animate: false })
+        needsInitialCenter = false
       }
       if (live && followPoint.current) instance.panTo(followPoint.current, { animate: false })
     }
@@ -93,7 +118,14 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     followPoint.current = live && point ? point : null
     if (point) {
       marker.current?.setLatLng(point).setStyle({ opacity: 1, fillOpacity: 1 })
-      if (live) map.current?.panTo(point, { animate: false })
+      if (live && map.current) {
+        if (initialTrainingScale.current) {
+          initialTrainingScale.current = false
+          map.current.setView(point, startZoom(map.current, point), { animate: false })
+        } else {
+          map.current.panTo(point, { animate: false })
+        }
+      }
     } else {
       marker.current?.setStyle({ opacity: 0, fillOpacity: 0 })
     }
@@ -110,24 +142,21 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       { padding: [24, 24], maxZoom: 16 })
   }
 
-  function toggleOnline() {
-    if (!map.current || geometry.polar) return
-    if (online) {
-      tiles.current?.off('tileerror')
-      tiles.current?.remove()
-      tiles.current = null
-      setOnlineFor(null)
-    } else {
-      const layer = L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19,
-        keepBuffer: 0, updateWhenIdle: true, updateWhenZooming: false,
-        referrerPolicy: 'strict-origin-when-cross-origin' })
-      tiles.current = layer
-      layer.on('tileerror', () => { if (tiles.current === layer) setErrorFor(geometry) })
-      layer.addTo(map.current)
-      setErrorFor(null)
-      setOnlineFor(geometry)
+  useEffect(() => {
+    const instance = map.current
+    if (!instance || geometry.polar || !geometry.points.length) return
+    const layer = L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: MAX_ZOOM,
+      keepBuffer: 0, updateWhenIdle: true, updateWhenZooming: false,
+      referrerPolicy: 'strict-origin-when-cross-origin' })
+    tiles.current = layer
+    layer.on('tileerror', () => { if (tiles.current === layer) setErrorFor(geometry) })
+    layer.addTo(instance)
+    return () => {
+      layer.off('tileerror')
+      layer.remove()
+      if (tiles.current === layer) tiles.current = null
     }
-  }
+  }, [geometry])
 
   return <div className="route-map" role="region" aria-label={live ? 'Live-Streckenkarte' : 'Streckenkarte'}>
     <h4>Streckenkarte</h4>
@@ -142,13 +171,11 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     <div className="actions">
       <button type="button" className="secondary" disabled={!geometry.points.length || (live && !position)}
         onClick={fitRoute}>{live ? 'Training zentrieren' : 'Gesamte Strecke'}</button>
-      <button type="button" className="secondary" disabled={geometry.polar || !geometry.points.length}
-        onClick={toggleOnline}>{online ? 'Online-Karte ausblenden' : 'OpenStreetMap laden'}</button>
     </div>
-    <p className="hint">{online ? 'Straßenkarte von OpenStreetMap ist eingeschaltet.' :
-      'Streckenlinie ist offline verfügbar. Für Straßen und Ortsnamen OpenStreetMap laden.'}
-      {' '}Dabei werden IP-Adresse und angefragter Kartenbereich an OpenStreetMap übermittelt.
-      Die GPX-Datei wird nicht übertragen.</p>
+    <p className="hint">{online ? 'OpenStreetMap wird automatisch geladen.' :
+      'Streckenlinie ist offline verfügbar.'}
+      {online && <> Dabei werden IP-Adresse und angefragter Kartenbereich an OpenStreetMap übermittelt.
+        Die GPX-Datei wird nicht übertragen.</>}</p>
     {geometry.polar && <p className="hint">Polbereich: geografische Offline-Darstellung.
       OpenStreetMap-Kacheln sind für diese Breiten nicht geeignet.</p>}
     {online && errorFor === geometry && <p role="alert" className="error">

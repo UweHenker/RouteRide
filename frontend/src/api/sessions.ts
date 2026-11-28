@@ -1,3 +1,4 @@
+import type { TrainerKind } from './trainers'
 import { apiFetch } from './request'
 import { validRouteId } from './library'
 import { validSettings, type TrainingSettings } from './settings'
@@ -48,7 +49,7 @@ export interface TrainingSession {
   applied_grade_pct: number | null
   stop_confirmed: boolean | null
   telemetry_ready: boolean
-  trainer_type: 'mock'
+  trainer_type: TrainerKind
   stored: false
   events: { sequence: number; phase: TrainingPhase; reason: string; monotonic_s: number | null }[]
 }
@@ -122,7 +123,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
     && validLoad(v.load) && v.load.mode === (v.gear as GearState).load_strategy
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
-    && v.trainer_type === 'mock' && v.stored === false
+    && ['mock', 'ble', 'ble_test'].includes(String(v.trainer_type)) && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
       key => finite(v[key]) && v[key] >= 0)
     && (v.length_m as number) > 0 && (v.distance_m as number) <= (v.length_m as number)
@@ -169,19 +170,21 @@ export async function currentSession(signal: AbortSignal): Promise<TrainingSessi
 }
 
 export async function prepareTraining(
-  file: File, trackIndex: number, segmentIndex: number, signal: AbortSignal,
+  file: File, trackIndex: number, segmentIndex: number, signal: AbortSignal, trainerId?: string,
 ): Promise<TrainingSession> {
   const query = new URLSearchParams({ track_index: String(trackIndex), segment_index: String(segmentIndex) })
+  if (trainerId) query.set('trainer_id', trainerId)
   const data = await request('?' + query.toString(), signal, file)
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }
 
 export async function prepareSavedTraining(
-  routeId: string, trackIndex: number, segmentIndex: number, signal: AbortSignal,
+  routeId: string, trackIndex: number, segmentIndex: number, signal: AbortSignal, trainerId?: string,
 ): Promise<TrainingSession> {
   const data = await request('/from-route', signal, JSON.stringify({
     route_id: routeId, track_index: trackIndex, segment_index: segmentIndex,
+    ...(trainerId ? { trainer_id: trainerId } : {}),
   }))
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data

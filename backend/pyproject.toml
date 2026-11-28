@@ -9,6 +9,9 @@ description = "Local RouteRide API"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi==0.165.0", "uvicorn==0.54.0", "defusedxml==0.7.1", "websockets==17.4"]
 
+[project.optional-dependencies]
+bluetooth = ["bleak==3.1.0"]
+
 [tool.setuptools.packages.find]
 include = ["routeride*"]
 

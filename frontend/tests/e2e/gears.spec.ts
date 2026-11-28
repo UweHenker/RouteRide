@@ -1,5 +1,5 @@
 import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import path from 'node:path'
 
 test('tablet gear UI configures bounds, shifts, restores after reload and blocks pause changes', async ({ page, request }) => {

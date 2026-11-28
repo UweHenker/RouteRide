@@ -41,7 +41,7 @@ describe('session elevation profile', () => {
     expect(screen.queryByText('1,00 km')).not.toBeInTheDocument()
     expect(screen.getByText('0,10 km')).toBeInTheDocument()
   })
-  it('moves both map/profile markers from one snapshot without rebuilding the map or losing tile consent', async () => {
+  it('moves both map/profile markers from one snapshot without rebuilding the map or losing automatic tiles', async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(340)
     const { container, rerender } = render(<TrainingProfile session={recordedSession} stale={false} />)
@@ -50,7 +50,6 @@ describe('session elevation profile', () => {
     const gold = container.querySelector('.route-map-live')?.getAttribute('d')
     const blue = container.querySelector('.route-map-original')?.getAttribute('style')
     const profileBlue = container.querySelector('.original-profile-marker')?.getAttribute('x')
-    fireEvent.click(screen.getByRole('button', { name: 'OpenStreetMap laden' }))
     const next = { ...recordedSession, distance_m: 50, latitude_deg: 52.5205,
       original: { ...recordedSession.original, distance_m: 80, latitude_deg: 52.5208 } }
     rerender(<TrainingProfile session={next} stale={false} />)
@@ -58,7 +57,7 @@ describe('session elevation profile', () => {
     expect(container.querySelector('.route-map-live')?.getAttribute('d')).not.toBe(gold)
     expect(container.querySelector('.route-map-original')?.getAttribute('style')).not.toBe(blue)
     expect(container.querySelector('.original-profile-marker')?.getAttribute('x')).not.toBe(profileBlue)
-    expect(screen.getByRole('button', { name: 'Online-Karte ausblenden' })).toBeInTheDocument()
+    expect(container.querySelectorAll('img.leaflet-tile').length).toBeGreaterThan(0)
     expect(trainingProfile).toHaveBeenCalledTimes(1)
     rerender(<TrainingProfile session={next} stale />)
     expect(container.querySelector('.route-map-live')).toHaveAttribute('stroke-opacity', '0')
@@ -82,7 +81,6 @@ describe('session elevation profile', () => {
     const profileMarker = () => container.querySelector('.live-profile-marker')!
     expect(marker).toHaveAttribute('fill', '#b91c1c')
     expect(profileMarker()).toHaveStyle({ fill: '#b91c1c' })
-    fireEvent.click(screen.getByRole('button', { name: 'OpenStreetMap laden' }))
     const ahead = { ...recordedSession, state: 'paused' as const, speed_mps: 0, distance_m: 60 }
     rerender(<TrainingProfile session={ahead} stale={false} />)
     expect(container.querySelector('.leaflet-container')).toBe(map)
@@ -90,7 +88,7 @@ describe('session elevation profile', () => {
     expect(marker).toHaveAttribute('fill', '#15803d')
     expect(marker).toHaveAttribute('aria-label', 'Training: Vorsprung')
     expect(profileMarker()).toHaveStyle({ fill: '#15803d' })
-    expect(screen.getByRole('button', { name: 'Online-Karte ausblenden' })).toBeInTheDocument()
+    expect(container.querySelectorAll('img.leaflet-tile').length).toBeGreaterThan(0)
     rerender(<TrainingProfile session={{ ...ahead, distance_m: 40 }} stale={false} />)
     expect(marker).toHaveAttribute('fill', '#555555')
     expect(marker).toHaveAttribute('aria-label', 'Training: Gleichauf')

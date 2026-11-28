@@ -37,6 +37,7 @@ class TrainerCapabilities:
     simulation: bool = True
     min_grade_pct: float = -10.0
     max_grade_pct: float = 10.0
+    telemetry_only: bool = False
 
 
 def require_finite(value: float, name: str) -> None:

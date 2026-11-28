@@ -26,7 +26,7 @@ class HistorySummary(BaseModel):
     track_index: int
     segment_index: int
     length_m: float
-    trainer_type: Literal["mock"]
+    trainer_type: Literal["mock", "ble", "ble_test"]
     settings: SessionSettingsResponse
     gearbox: HistoryGearbox
     load_mode: Literal["simulation", "mock_gear"]
