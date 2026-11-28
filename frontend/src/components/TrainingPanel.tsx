@@ -150,10 +150,10 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
           <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><polygon points="6,3 21,12 6,21" fill="currentColor" /></svg>
         </button>
-        <button aria-label="Pause" title="Pause" disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
+        <button data-control="pause" aria-label="Pause" title="Pause" disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
           <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="5" y="3" width="5" height="18" fill="currentColor" /><rect x="14" y="3" width="5" height="18" fill="currentColor" /></svg>
         </button>
-        <button aria-label="Training beenden" title="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
+        <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => setWindow('stop')}>
           <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" fill="currentColor" /></svg>
         </button>
