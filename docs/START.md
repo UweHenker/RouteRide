@@ -1,6 +1,6 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt **FIT-Import/Export (#17)** auf main nach Merge #61. Feature-Branch: `feat/rr-16-fit`, PR gegen main; main bleibt bis Freigabe unverändert. Das Höhenprofil zeigt eine homogene weich gezeichnete Linie ohne Messpunktmarkierungen. Der Button „Training zentrieren“ entfällt; automatische Nachführung und Zoom-Erhalt bleiben. Primärer Bildschirm: **1920 × 1080**. [FIT-Bedienung](FIT.md), [Oberfläche](USER_INTERFACE.md), [Bluetooth-Testtrainer](BLUETOOTH_TELEMETRY.md).
+Dieser Stand ergänzt **regelbare Mock-Leistung/Kadenz und gerundete Hauptdistanzen (#63)** auf main nach Merge #62. Feature-Branch: `feat/rr-mock-inputs`, PR gegen main; main bleibt bis Freigabe unverändert. Karte und Höhenprofil bleiben wie abgenommen. [Mock-Bedienung](MOCK_INPUTS.md), [FIT](FIT.md), [Oberfläche](USER_INTERFACE.md).
 
 Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/rr-16-fit
+git switch feat/rr-mock-inputs
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/rr-16-fit
+git switch feat/rr-mock-inputs
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -74,3 +74,8 @@ Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #
 ## FIT ausprobieren
 
 `fixtures/fit/synthetic-course.fit` einlesen, in der Bibliothek speichern und wie GPX mit MockTrainer fahren. Nach Ziel/Stop in der Historie **FIT herunterladen** wählen. Neue Trainingsdateien enthalten virtuelle Streckenpositionen, alte Historien ohne Koordinaten werden ohne GPS exportiert. Die normale Installation aus `requirements.lock` richtet die zwei neuen Python-Pakete ein. [Umfang und unabhängige Prüfung](FIT.md).
+
+
+## Mock-Regler und Distanzanzeigen
+
+Nach **Mock-Training vorbereiten** im Menü **Mock-Trainer** öffnen. Leistung/Kadenz einstellen und **Mock-Werte übernehmen** wählen oder eine schnelle Vorgabe verwenden. Bereit/laufend/pausiert möglich; Pause bleibt Pause. In der laufenden Fahrt bedeutet **Ausrollen · 0 W** kein Pedalieren. Fenster schließen, um Karten-/Abstandstrend zu beobachten. Vorgaben überleben Browserneuladen, eine neue Session setzt sie zurück. Drei Hauptdistanzen zeigen eine, Abstand zwei Nachkommastellen. [Ausführlicher Ablauf und Grenzen](MOCK_INPUTS.md).

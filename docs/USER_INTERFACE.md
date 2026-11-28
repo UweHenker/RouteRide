@@ -56,3 +56,7 @@ Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt 
 
 ## Nutzerpräzisierung bei FIT-Import/Export (#17)
 Das Höhenprofil zeichnet eine homogene monotone kubische Linie ohne einzelne Messpunktkreise. Kurven bleiben zwischen benachbarten Höhen; keine erfundenen Spitzen oder Verbindung über Höhenlücken/Segmentgrenzen. Training und Original behalten ihre Positionsmarker. Höhendaten, Steigung, Fahrphysik und Originalvergleich bleiben unverändert. Die Live-Karte zentriert automatisch ohne zusätzlichen Button. Menü **Strecke importieren und einlesen** unterstützt GPX/FIT, die Historie ergänzt **FIT herunterladen**.
+
+
+## Distanzgenauigkeit und Mock-Fenster (#63)
+Gefahrene Distanz, Restdistanz und gefahrene Originaldistanz: eine Nachkommastelle in km. Abstand zur Originalfahrt: zwei, Vorzeichen/Text/Trend bleiben. Originalvergleich/Physik verwenden ungerundete Meter. Nach vorbereiteter Mockfahrt öffnet **Mock-Trainer** ein eigenes Steuerfenster mit Leistung/Kadenz und schnellen Vorgaben; das Hauptbild behält acht Werte und vier Medienbuttons. [Ablauf und Grenzen](MOCK_INPUTS.md).

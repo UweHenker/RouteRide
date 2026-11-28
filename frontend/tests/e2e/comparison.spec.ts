@@ -47,7 +47,7 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     original: { ...base.original, distance_m: 40 },
   })
   sendFrame!(frame(-20))
-  await expect(gap).toContainText('−0,020 km')
+  await expect(gap).toContainText('−0,02 km')
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
   for (const [delta, direction, glyph, color, position] of [
     [-10, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Rückstand'],

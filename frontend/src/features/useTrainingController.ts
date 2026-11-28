@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox, configureLoadMode,
-  type TrainingAction, type LoadMode, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
+import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox, configureLoadMode, configureMockInputs,
+  type MockInputs, type TrainingAction, type LoadMode, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
 import type useLiveSession from './useLiveSession'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 import { useAccess } from './accessContext'
@@ -45,9 +45,9 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
   const chosen = options.find(o => o.key === selected) ?? options.find(o => o.trainable)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
-  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode) {
+  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode, inputs?: MockInputs) {
     if (!canControl || commanding.current) return
-    const preparing = !action && !gear && !configuration && !mode
+    const preparing = !action && !gear && !configuration && !mode && !inputs
     if (preparing && (!candidate || !chosen?.trainable)) return
     if (!preparing && !session) return
     commanding.current = true; pauseFeed()
@@ -56,7 +56,8 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     setBusy(true); setError(null)
     try {
       let state: TrainingSession
-      if (mode && session) state = await configureLoadMode(session.id, mode, controller.signal)
+      if (inputs && session) state = await configureMockInputs(session.id, inputs, controller.signal)
+      else if (mode && session) state = await configureLoadMode(session.id, mode, controller.signal)
       else if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
       else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
       else if (action && session) state = await trainingAction(session.id, action, controller.signal)

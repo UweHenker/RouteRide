@@ -211,3 +211,7 @@ Keine Produktarchitekturänderung. Ein synthetisches Referenz-GPX verbindet best
 
 ## 31. FIT-Import/Export RR-16 (#17)
 Formatadapter erweitert den bestehenden ImportedRoute-/REST-/Bibliothekspfad ohne Umkodierung oder Schemawechsel. FIT wird begrenzt gestreamt und mit CRC geprüft; Quellbytes bleiben im vorhandenen Blob. Neue History-Sample-JSONs ergänzen optionale virtuelle Koordinaten; Altbestände bleiben lesbar. Terminaler Archivstand wird außerhalb des Eventloops als Indoor-FIT-Activity kodiert und unabhängig geprüft; Auth/Controllerregeln bleiben erhalten. [ADR 0011](adr/0011-fit-import-export.md), [Bedienung](FIT.md). Nutzerpräzisierungen: kein Live-Zentrierbutton, monotone kubische Zeicheninterpolation ohne Messpunktkreise im ElevationProfile. Lücken/Segmente und Training-/Originalmarker bleiben erhalten, numerische Höhen und Fahrphysik bleiben unverändert.
+
+
+## 32. Regelbare Mock-Telemetrie #63
+Validierte MockInputs ersetzen nach expliziter Session-Mutation nur künftige Mock-Samples. Engine-Lock/Zustands-/Quellprüfung, Controllerregeln und bestehender Feed-Generationsschutz bleiben. Keine direkte Physik-/Telemetrie-/Frischemutation, keine Auto-Wiederaufnahme. REST/Live ergänzen optionale Vorgaben mit Revision, die React im eigenen Mock-Fenster bedient. Haupt-Distanzformatierung (3×1, Abstand×2 Nachkommastellen) verändert keine Rohdaten/Exporte. [ADR 0012](adr/0012-manual-mock-inputs.md), [Bedienung](MOCK_INPUTS.md). Keine Schema-/Baseline-/Abhängigkeitsänderung oder Hardwaresteuerung.

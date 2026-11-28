@@ -29,6 +29,8 @@ RR-13 ergänzt die [reproduzierbare Software-Abnahme](docs/MVP_ACCEPTANCE.md): v
 
 RR-16 ergänzt [FIT-Import/Export](docs/FIT.md): FIT-Aktivitäten/-Strecken neben GPX einlesen, lokal speichern und trainieren; abgeschlossene Fahrten als unabhängig geprüfte FIT-Activity herunterladen. Neue Historien speichern virtuelle Koordinaten; ältere bleiben ohne Migration nutzbar. Nutzerpräzisierungen entfernen den Live-Zentrierbutton und Messpunktkreise im Höhenprofil; die weich gezeichnete Linie erhält Höhen und Fahrphysik.
 
+RR-MOCK-INPUT (#63) ergänzt [regelbare Mock-Leistung/Kadenz](docs/MOCK_INPUTS.md) im eigenen Menüfenster: Anfahren, Ausrollen und Aufholen ohne Trainer. Änderungen wirken über den regulären Telemetrietakt; Pause/Quellen-/Controllerregeln bleiben. Drei Hauptdistanzen zeigen eine, der Abstand zwei Nachkommastellen; Rechen- und Exportgenauigkeit bleibt erhalten.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 

@@ -14,6 +14,7 @@ from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget, calculate_load
+from routeride.domain.mock_inputs import MockInputs
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
 from routeride.domain.route_profile import SegmentProfile, interpolate
@@ -82,6 +83,13 @@ class LoadSnapshot:
 
 
 @dataclass(frozen=True)
+class MockInputSnapshot:
+    power_w: float | None
+    cadence_rpm: float | None
+    revision: int
+
+
+@dataclass(frozen=True)
 class SessionSnapshot:
     id: str
     route_name: str
@@ -114,6 +122,7 @@ class SessionSnapshot:
     load: LoadSnapshot
     recording_status: str
     trainer_type: str = "mock"
+    mock_inputs: MockInputSnapshot | None = None
 
 
 class TrainingEngine:
@@ -184,6 +193,23 @@ class TrainingEngine:
         self._last_mock_load: LoadTarget | None = None
         self._mock_command_gear: int | None = None
         self._mock_torque_nm = 0.0
+        self._mock_input_revision = 0
+
+    async def set_mock_inputs(self, values: MockInputs) -> SessionSnapshot:
+        async with self._lock:
+            if (
+                self._closed
+                or self._state.phase not in {Phase.READY, Phase.RUNNING, Phase.PAUSED}
+                or self._trainer_type != "mock"
+                or not isinstance(self._trainer, MockTrainer)
+                or not self._trainer.connected
+            ):
+                raise SessionConflict("Mock inputs require an active actual MockTrainer")
+            before = self._trainer.input_values
+            self._trainer.set_inputs(values)
+            if (before.power_w, before.cadence_rpm) != (values.power_w, values.cadence_rpm):
+                self._mock_input_revision += 1
+            return self.snapshot()
 
     async def change_gear(
         self, *, direction: int | None = None, number: int | None = None
@@ -347,6 +373,13 @@ class TrainingEngine:
             ),
             self._history.status if self._history is not None else "disabled",
             self._trainer_type,
+            MockInputSnapshot(
+                self._trainer.input_values.power_w,
+                self._trainer.input_values.cadence_rpm,
+                self._mock_input_revision,
+            )
+            if isinstance(self._trainer, MockTrainer) and self._trainer_type == "mock"
+            else None,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
