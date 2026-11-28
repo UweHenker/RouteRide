@@ -43,7 +43,7 @@ test('manual mock values drive a real ride, coast, survive paused reload and ent
       const metric = training.locator('.main-metrics > div').filter({ has: page.locator('dt', { hasText: new RegExp('^' + label + '$') }) })
       await expect(metric.locator('dd')).toHaveText(/^\d+,\d km$/)
     }
-    await expect(training.locator('.main-metrics > div').last()).toContainText(/[+−]?\d+,\d{2} km/)
+    await expect(training.locator('.main-metrics > div').filter({ has: page.getByText('Abstand zur Originalfahrt', { exact: true }) })).toContainText(/[+−]?\d+,\d{2} km/)
     await openMock()
     await page.getByRole('button', { name: 'Ausrollen · 0 W' }).click()
     await expect.poll(async () => (await current()).power_w).toBe(0)

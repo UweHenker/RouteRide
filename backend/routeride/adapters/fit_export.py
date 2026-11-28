@@ -117,6 +117,8 @@ def encode_activity(summary: dict[str, Any], samples: Iterable[dict[str, Any]]) 
             if (value := sample.get(source)) is not None:
                 number = _number(value, lower, upper)
                 record[target] = round(number) if target == "power" else number
+        if (heart_rate := sample.get("heart_rate_bpm")) is not None:
+            record["heart_rate"] = round(_number(heart_rate, 1, 254))
         if (cadence := sample.get("cadence_rpm")) is not None:
             cadence = _number(cadence, 0, 254)
             record["cadence"] = floor(cadence)

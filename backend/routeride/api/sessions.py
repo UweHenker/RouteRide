@@ -159,6 +159,8 @@ class SessionResponse(BaseModel):
     events: tuple[EventResponse, ...]
     trainer_type: Literal["mock", "ble", "ble_test"] = "mock"
     mock_inputs: MockInputsResponse | None = None
+    heart_rate_bpm: int | None = None
+    original_power_w: float | None = None
     stored: Literal[False] = False
 
 

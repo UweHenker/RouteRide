@@ -27,6 +27,7 @@ export default function TrainerDiagnostics() {
           <div><dt>Messwertalter bei Abruf</dt><dd>{value(t.sample_age_s, 's')}</dd></div>
           <div><dt>Leistung</dt><dd>{value(t.power_w, 'W')}</dd></div><div><dt>Kadenz</dt><dd>{value(t.cadence_rpm, 'U/min')}</dd></div>
           <div><dt>Trainer-Geschwindigkeit</dt><dd>{value(t.trainer_speed_mps === null ? null : t.trainer_speed_mps * 3.6, 'km/h')}</dd></div>
+          <div><dt>Herzfrequenz</dt><dd>{value(t.heart_rate_bpm ?? null, 'bpm')}</dd></div>
           <div><dt>App-Modus</dt><dd>{t.capabilities ? t.capabilities.telemetry_only ? 'Nur Messwerte' : 'Mock-Simulation' : 'Noch nicht ermittelt'}</dd></div>
         </dl>
         <p>{t.reason === 'missing_power' ? 'Leistung fehlt. Verbindung und Trainer prüfen, danach ausdrücklich fortsetzen.'

@@ -125,3 +125,5 @@ RR-DIAG (#65) ergänzt die [Trainerdiagnose mit technischem Bericht](docs/TRAINE
 RR-START (#66): Nach einmaliger Einrichtung startet **RouteRide.command** (Mac) bzw. **RouteRide.cmd** (Windows) Oberfläche und API gemeinsam. [Doppelklick-Start](docs/DESKTOP_START.md).
 
 RR-BACKUP (#67): [Datensicherung und Wiederherstellung](docs/DATA_BACKUP.md) in den Einstellungen: gesamte Bibliothek/Settings/Historie sichern, prüfen und ausdrücklich ersetzen; automatischer vorheriger Stand.
+
+RR-METRICS (#68): [Dritte Wertespalte](docs/EXTRA_METRICS.md) mit Kadenz, Leistung, optionaler FTMS-Herzfrequenz und ausdrücklich geschätzter Originalleistung. Puls bleibt bei fehlenden/veralteten Daten unbekannt; keine zusätzliche Sensorsuche.

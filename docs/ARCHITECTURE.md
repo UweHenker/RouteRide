@@ -224,3 +224,6 @@ Dünne Mac-/Windows-Wrapper verwenden die Projekt-venv. Ein Standardbibliothek-L
 
 ## 35. Sicherung und Wiederherstellung (#67)
 SQLite-Backup-API exportiert konsistent; kanonisches Schema und Inhalte vor Restore geprüft. Datenimport in eine Transaktion der bestehenden Datei mit automatischer Recoverydatei, erhöhter Settingsrevision und verworfenem terminalem Sessionzustand. HTTP-Gate verhindert parallele Mutationen/gemischte Datenantworten; aktive Fahrten sperren Backup/Restore. [ADR 0013](adr/0013-data-backup.md), [Bedienung](DATA_BACKUP.md).
+
+## 36. Zusätzliche Metriken (#68)
+Optionaler Puls im bestehenden TelemetryValues-/Engine-/REST-/Live-/History-/CSV-/FIT-Pfad, ohne Schemawechsel und ohne zusätzliche Hardwareverbindung. Der FTMS-Decoder liest das vorhandene HR-Feld; alte Samples bleiben ohne HR gültig. Die reine Originalleistungsfunktion berechnet ein begrenztes zeitlich geglättetes Arbeitsmodell aus OriginalRide und Sessionparametern, ohne Simulation/Quelle zu verändern. UI trennt Messwerte und ≈-Schätzung und ordnet die vier neuen Werte rechts an. [Annahmen/Grenzen](EXTRA_METRICS.md).
