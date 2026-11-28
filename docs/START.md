@@ -1,6 +1,6 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt die **reproduzierbare Software-Abnahme RR-13 (#14)** auf dem zusammengeführten Karten-/BLE-Stand. Der Funktionsumfang bleibt erhalten: automatische OpenStreetMap-Karten, 500-m-Startmaßstab, kräftige Abstandspfeile und Trainerquellen. Primärer Bildschirm: **1920 × 1080**. Feature-Branch: `feat/rr-13-software-acceptance`, PR gegen main; main bleibt bis zur Freigabe unverändert. [Abnahme und Testbefehle](MVP_ACCEPTANCE.md), [Bedienung](USER_INTERFACE.md), [Bluetooth-Testtrainer](BLUETOOTH_TELEMETRY.md).
+Dieser Stand ergänzt **FIT-Import/Export (#17)** auf main nach Merge #61. Feature-Branch: `feat/rr-16-fit`, PR gegen main; main bleibt bis Freigabe unverändert. Das Höhenprofil zeigt eine homogene weich gezeichnete Linie ohne Messpunktmarkierungen. Der Button „Training zentrieren“ entfällt; automatische Nachführung und Zoom-Erhalt bleiben. Primärer Bildschirm: **1920 × 1080**. [FIT-Bedienung](FIT.md), [Oberfläche](USER_INTERFACE.md), [Bluetooth-Testtrainer](BLUETOOTH_TELEMETRY.md).
 
 Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/rr-13-software-acceptance
+git switch feat/rr-16-fit
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/rr-13-software-acceptance
+git switch feat/rr-16-fit
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -51,11 +51,11 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 ## Ausprobieren
 
 1. Menü **Einstellungen** öffnen, Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor speichern. Fenster schließen.
-2. Menü **GPX-File importieren und einlesen** öffnen. GPX-Datei einlesen oder eine Bibliotheksstrecke wählen. Für einen synthetischen Vergleich eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
+2. Menü **Strecke importieren und einlesen** öffnen. GPX-/FIT-Datei einlesen oder eine Bibliotheksstrecke wählen. Für einen synthetischen Vergleich eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
 3. Abschnitt wählen, **Mock-Training vorbereiten**. Der Dialog schließt; große Karte/Profil und acht Werte unten erscheinen. Grün = Vorsprung, Rot = Rückstand, Gelb = Originalfahrt; bei Gleichstand/fehlendem Vergleich bleibt Training neutral.
 4. Optional **Einstellungen** öffnen und Lastmodus sowie **24 Gänge konfigurieren** vor Start setzen. Feste Werte dieser Einheit bleiben sichtbar. Schließen.
 5. **▶ Training starten**, mit −/+ schalten, pausieren und fortsetzen. Im Abstandsfeld zeigt Grün ↑ Aufholen/Vorsprungsausbau, Rot ↓ Zurückfallen/Vorsprungsverlust, Grau → unveränderten Abstand. Vor dem zweiten Trainingsstand und bei Pause steht —. Neue Karten starten mit **500 m** in der Maßstabsleiste und laden OpenStreetMap automatisch. Die Karte hält den Trainingspunkt mittig. Die Zoomstufe mit den Zoomtasten wählen; sie bleibt bei Fortschritt und Größenänderung erhalten. Freie Kartenansicht bleibt in der manuellen Importvorschau möglich. **Speichern** bestätigt den lokalen Aufzeichnungsstand, ohne die Fahrt zu beenden. **■ Stop** in der Symbolleiste beendet nach Bestätigung nur die Fahrt.
-6. **Einstellungen → Trainingshistorie und CSV** aufklappen, aktualisieren, Fahrt ansehen und CSV herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
+6. **Einstellungen → Trainingshistorie und CSV** aufklappen, aktualisieren, Fahrt ansehen und CSV oder FIT herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
 7. Menü **Beenden** beendet nach Bestätigung Fahrt und verwalteten Server. Anschließend das Browserfenster schließen. Bei getrenntem Entwicklungsserver zusätzlich Ctrl+C im Terminal.
 
 ## Trainerwahl ohne Hardware
@@ -69,3 +69,8 @@ Für Zugriff vom Tablet den LAN-Modus ausdrücklich mit privater IP, lokal vertr
 Keine Firewall-/Routeränderung erfolgt automatisch. Die physische Tablet-/Zertifikatsinstallation beim Nutzer und reale Trainerabnahme bleiben eigene Prüfschritte.
 
 Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #22](https://github.com/UweHenker/RouteRide/issues/22), [VS-05 #24](https://github.com/UweHenker/RouteRide/issues/24), [Getriebe](GEARBOX.md), [UI/API](GEAR_UI.md), [Bibliothek](ROUTE_LIBRARY.md).
+
+
+## FIT ausprobieren
+
+`fixtures/fit/synthetic-course.fit` einlesen, in der Bibliothek speichern und wie GPX mit MockTrainer fahren. Nach Ziel/Stop in der Historie **FIT herunterladen** wählen. Neue Trainingsdateien enthalten virtuelle Streckenpositionen, alte Historien ohne Koordinaten werden ohne GPS exportiert. Die normale Installation aus `requirements.lock` richtet die zwei neuen Python-Pakete ein. [Umfang und unabhängige Prüfung](FIT.md).

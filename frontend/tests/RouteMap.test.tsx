@@ -53,7 +53,7 @@ describe('route map', () => {
     expect(map.getCenter().lat).toBeCloseTo(52.52, 4)
     expect(map.getCenter().lng).toBeCloseTo(13.4, 4)
   })
-  it('keeps the live training centered at the chosen zoom on updates, resize and explicit centering', () => {
+  it('keeps the live training centered at the chosen zoom on updates and resize without a centering button', () => {
     const view = vi.spyOn(L.Map.prototype, 'setView')
     const fit = vi.spyOn(L.Map.prototype, 'fitBounds')
     const first = { latitude_deg: 52.52, longitude_deg: 13.4 }
@@ -72,7 +72,7 @@ describe('route map', () => {
     expect(map.getCenter().lng).toBeCloseTo(next.longitude_deg, 4)
     expect(map.getZoom()).toBe(zoom)
     fireEvent(window, new Event('resize'))
-    fireEvent.click(screen.getByRole('button', { name: 'Training zentrieren' }))
+    expect(screen.queryByRole('button', { name: 'Training zentrieren' })).not.toBeInTheDocument()
     expect(map.getZoom()).toBe(zoom)
     expect(map.getCenter().lat).toBeCloseTo(next.latitude_deg, 4)
     expect(container.querySelector('.leaflet-container')).toBe(element)
@@ -83,7 +83,7 @@ describe('route map', () => {
     rerender(<RouteMap profile={profile} live />)
     fireEvent(window, new Event('resize'))
     expect(pan).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Training zentrieren' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Training zentrieren' })).not.toBeInTheDocument()
     expect(container.querySelector('.route-map-live')).toHaveAttribute('fill-opacity', '0')
   })
   it.each([false, true])('centers unwrapped dateline coordinates with polar projection %s', polar => {

@@ -134,10 +134,6 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   }, [geometry, selected, position, comparison, live, comparisonState])
 
   function fitRoute() {
-    if (live) {
-      if (followPoint.current) map.current?.panTo(followPoint.current, { animate: false })
-      return
-    }
     if (geometry.points.length) map.current?.fitBounds(L.latLngBounds(geometry.points),
       { padding: [24, 24], maxZoom: 16 })
   }
@@ -161,21 +157,21 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   return <div className="route-map" role="region" aria-label={live ? 'Live-Streckenkarte' : 'Streckenkarte'}>
     <h4>Streckenkarte</h4>
     {geometry.points.length > 0 ? <div ref={container} className="route-map-canvas"
-      aria-label={live ? 'Geografische GPX-Strecke, folgt dem Trainingspunkt' : 'Geografische GPX-Strecke, mit Pfeiltasten verschiebbar'} /> :
+      aria-label={live ? 'Geografische Strecke, folgt dem Trainingspunkt' : 'Geografische Strecke, mit Pfeiltasten verschiebbar'} /> :
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start
       {' · '}<span className="map-finish">●</span> Ziel
       {' · '}<span className="map-selected" style={live ? { color: comparisonAppearance[comparisonState].color } : undefined}>●</span>
       {' '}{live ? `Training: ${comparisonAppearance[comparisonState].label}` : 'Gewählter Profilpunkt'}
       {live && <>{' · '}<span className="map-original">◆</span> Originalfahrt (gelb)</>}</p>
-    <div className="actions">
-      <button type="button" className="secondary" disabled={!geometry.points.length || (live && !position)}
-        onClick={fitRoute}>{live ? 'Training zentrieren' : 'Gesamte Strecke'}</button>
-    </div>
+    {!live && <div className="actions">
+      <button type="button" className="secondary" disabled={!geometry.points.length}
+        onClick={fitRoute}>Gesamte Strecke</button>
+    </div>}
     <p className="hint">{online ? 'OpenStreetMap wird automatisch geladen.' :
       'Streckenlinie ist offline verfügbar.'}
       {online && <> Dabei werden IP-Adresse und angefragter Kartenbereich an OpenStreetMap übermittelt.
-        Die GPX-Datei wird nicht übertragen.</>}</p>
+        Die Streckendatei wird nicht übertragen.</>}</p>
     {geometry.polar && <p className="hint">Polbereich: geografische Offline-Darstellung.
       OpenStreetMap-Kacheln sind für diese Breiten nicht geeignet.</p>}
     {online && errorFor === geometry && <p role="alert" className="error">

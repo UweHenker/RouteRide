@@ -4,9 +4,11 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
+from routeride.adapters.fit_export import FITExportError, encode_activity
 from routeride.api.gpx_upload import reject
 from routeride.api.sessions import SessionSettingsResponse
 from routeride.domain.history import TERMINAL_HISTORY, HistoryNotFound
@@ -54,6 +56,8 @@ class HistorySample(BaseModel):
     trainer_speed_mps: float | None
     grade_pct: float | None
     elevation_m: float | None
+    latitude_deg: float | None = None
+    longitude_deg: float | None = None
     gear: int
     gear_ratio: float
     applied_grade_pct: float | None
@@ -148,4 +152,29 @@ async def checkpoint_status(
         sequence=sequence,
         persisted=row["last_sequence"] >= sequence and not failed,
         failed=failed,
+    )
+
+
+@router.get("/{session_id}/fit")
+async def history_fit(request: Request, session_id: UUID) -> Response:
+    service = request.app.state.history
+    row = await service.call(service.repository.get, str(session_id))
+    if row["status"] not in TERMINAL_HISTORY:
+        raise reject(409, "history_active", "FIT ist nach Abschluss der Fahrt verfügbar.")
+
+    def encode() -> bytes:
+        def samples():
+            after = 0
+            while page := service.repository.samples(str(session_id), after, row["last_sequence"]):
+                yield from page
+                after = page[-1]["sequence"]
+        return encode_activity(row, samples())
+
+    try:
+        payload = await run_in_threadpool(encode)
+    except FITExportError as error:
+        raise reject(409, "fit_export_unavailable", str(error)) from None
+    return Response(
+        payload, media_type="application/vnd.ant.fit",
+        headers={"Content-Disposition": f'attachment; filename="routeride-{session_id}.fit"'},
     )

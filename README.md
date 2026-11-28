@@ -27,6 +27,8 @@ RR-BLE (#57) ergänzt [Trainerquellen und Bluetooth-Telemetrie](docs/BLUETOOTH_T
 
 RR-13 ergänzt die [reproduzierbare Software-Abnahme](docs/MVP_ACCEPTANCE.md): vollständige synthetische GPX-Fahrt mit Bibliothek, Mock-Gangwahl, Pause/Reload, automatischem Zielabschluss, Historie und CSV. App-Neustart und Fehlerfälle werden separat integriert geprüft; Windows-CI stellt einen HTML-Bericht mit synthetischen Exportdaten bereit. Reale Trainer-/Cog-/Tablet-Abnahme bleibt offen.
 
+RR-16 ergänzt [FIT-Import/Export](docs/FIT.md): FIT-Aktivitäten/-Strecken neben GPX einlesen, lokal speichern und trainieren; abgeschlossene Fahrten als unabhängig geprüfte FIT-Activity herunterladen. Neue Historien speichern virtuelle Koordinaten; ältere bleiben ohne Migration nutzbar. Nutzerpräzisierungen entfernen den Live-Zentrierbutton und Messpunktkreise im Höhenprofil; die weich gezeichnete Linie erhält Höhen und Fahrphysik.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 

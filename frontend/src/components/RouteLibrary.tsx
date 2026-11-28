@@ -69,7 +69,7 @@ export default function RouteLibrary({ revision, selectedId, activeId, trainingA
     {error && <p role="alert" className="error">{error}</p>}
     {!page && !error && <p>Bibliothek wird geladen …</p>}
     {page && <>
-      {!page.routes.length && <p>Noch keine Strecken gespeichert. GPX-Datei einlesen und in der Bibliothek speichern.</p>}
+      {!page.routes.length && <p>Noch keine Strecken gespeichert. GPX-/FIT-Datei einlesen und in der Bibliothek speichern.</p>}
       <ul className="library-list">
         {page.routes.map(route => <li key={route.id}>
           <div><strong>{route.name}</strong>

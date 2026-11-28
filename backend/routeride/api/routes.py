@@ -7,7 +7,8 @@ from fastapi import APIRouter, Query, Request, Response
 from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
-from routeride.adapters.gpx_import import MAX_GPX_BYTES, GPXImportError, parse_gpx
+from routeride.adapters.gpx_import import MAX_GPX_BYTES, GPXImportError
+from routeride.adapters.route_import import parse_route
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.domain.library import RouteMetadata
@@ -131,7 +132,7 @@ async def import_route(request: Request) -> ImportResponse:
 
 
 def import_with_profile(payload: bytes) -> ImportResponse:
-    imported = parse_gpx(payload)
+    imported = parse_route(payload)
     profile = build_profile(imported)
     warnings = [
         WarningResponse(code=item.code, message=item.message, count=item.count)

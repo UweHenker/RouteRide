@@ -190,7 +190,7 @@ Buttons/Fenster erhalten dezente Radien. Auf großen Ansichten verteilt ein flex
 ### Mitwandernde Live-Karte – #53
 `RouteMap` hält die zuletzt frische, in den entfalteten Längengradbereich projizierte Trainingsposition in einer komponentenlokalen Referenz. Positionsupdates und Resize zentrieren per `panTo(..., {animate:false})`, ohne Zoomänderung oder Map-Neubau. Die Originalposition steuert niemals den Mittelpunkt. Pause bleibt positionsstabil; Stale leert die Referenz und verbirgt die Marker bis zu frischen Snapshots. Die einmalige Streckenanpassung liefert nur den anfänglichen Zoom.
 
-Live-Interaktionen: Drag/Boxzoom aus, Tastatur-Panweite 0, Doppelklick-/Touchzoom um die Mitte. Livebutton zentriert ohne Zoomänderung; Importvorschau behält freie Ansicht/Gesamtstrecke. Initialer Zoom startet seit #59 nach Browserneuladen bei 500 m in der Maßstabsleiste. Antimeridian/Polprojektion bleiben erhalten, geeignete OSM-Kacheln laden automatisch; keine Backend-/Daten-/Hardwareänderung.
+Live-Interaktionen: Drag/Boxzoom aus, Tastatur-Panweite 0, Doppelklick-/Touchzoom um die Mitte. Seit Nutzerpräzisierung #17 entfällt der Live-Zentrierbutton; Importvorschau behält freie Ansicht/Gesamtstrecke. Initialer Zoom startet seit #59 nach Browserneuladen bei 500 m in der Maßstabsleiste. Antimeridian/Polprojektion bleiben erhalten, geeignete OSM-Kacheln laden automatisch; keine Backend-/Daten-/Hardwareänderung.
 
 
 ### Trend im Abstandsfeld – #55
@@ -207,3 +207,7 @@ Der ausdrückliche Nutzerauftrag ersetzt die frühere Klickfreigabe. RouteMap h�
 
 ## 30. Software-Abnahme RR-13 (#14)
 Keine Produktarchitekturänderung. Ein synthetisches Referenz-GPX verbindet bestehende Import-, Bibliotheks-, Engine-, Live-, Gangwahl- und Historienverträge in einem Browserlauf mit echter API und Persistenz. Backendintegration ersetzt nur Trainer/Uhr, beendet den App-Lebenszyklus vollständig und prüft denselben Datenbestand in einer neuen App. Fehlerfälle weisen Nichtwiederaufnahme und Archivierung nach. Playwright erzeugt einen HTML-Bericht mit synthetischer CSV/JSON als CI-Artefakt; OSM bleibt in Tests lokal ersetzt. [Matrix, reproduzierbare Befehle und getrennte offene Hardware-Abnahme](MVP_ACCEPTANCE.md). Keine Baseline-, Schema-, Laufzeitabhängigkeits- oder Hardwareänderung.
+
+
+## 31. FIT-Import/Export RR-16 (#17)
+Formatadapter erweitert den bestehenden ImportedRoute-/REST-/Bibliothekspfad ohne Umkodierung oder Schemawechsel. FIT wird begrenzt gestreamt und mit CRC geprüft; Quellbytes bleiben im vorhandenen Blob. Neue History-Sample-JSONs ergänzen optionale virtuelle Koordinaten; Altbestände bleiben lesbar. Terminaler Archivstand wird außerhalb des Eventloops als Indoor-FIT-Activity kodiert und unabhängig geprüft; Auth/Controllerregeln bleiben erhalten. [ADR 0011](adr/0011-fit-import-export.md), [Bedienung](FIT.md). Nutzerpräzisierungen: kein Live-Zentrierbutton, monotone kubische Zeicheninterpolation ohne Messpunktkreise im ElevationProfile. Lücken/Segmente und Training-/Originalmarker bleiben erhalten, numerische Höhen und Fahrphysik bleiben unverändert.

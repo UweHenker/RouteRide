@@ -21,7 +21,7 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
 | RR-14 | P1 | [Trainingshistorie/CSV](TRAINING_HISTORY.md) ([#15](https://github.com/UweHenker/RouteRide/issues/15)) | Lokale Sessions/Messwerte, Settings-Snapshots, Neustart/Abbruch, Verläufe und CSV mit UTC/Einheiten/Fehlwerten | 06,10,12,RR-CONFIG (vor 13 freigegeben) |
 | RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
-| RR-16 | P2 | FIT-Import/Export | Referenzdateien einlesen; exportierte FIT-Datei mit unabhängigem Decoder validiert | 14 |
+| RR-16 | P2 | [FIT-Import/Export](FIT.md) ([#17](https://github.com/UweHenker/RouteRide/issues/17)) | Referenzdateien einlesen; exportierte FIT-Datei mit unabhängigem Decoder validiert | 14 |
 | RR-17 | P2 | ANT+ FE-C | Zweiter Adapter erfüllt denselben Vertrag; Hardwareabnahme getrennt | 13 |
 | RR-18 | P2 | Reisefotos | Georeferenzierte lokale Bilder bei Streckenposition anzeigen; keine externen Uploads | 13 |
 
@@ -99,3 +99,7 @@ Nutzerauftrag auf dem aktuellen #58-Stand: OpenStreetMap automatisch laden, 500 
 
 ## Beauftragt: RR-13 Software-Abnahme (#14)
 Nutzerauftrag „nächstes Issue“ nach Merge #58/#60. Der noch offene hardwarefreie P0-Teil wird auf `feat/rr-13-software-acceptance` umgesetzt: durchgehende synthetische GPX-Fahrt mit Bibliothek, Mocklast/Gangwahl, Pause/Reload, Zielabschluss, Historie/CSV; App-Neustart und Telemetrie-/Verbindungsfehler separat als Integration. [Abnahmematrix, Testbefehle und offenes Hardwareprotokoll](MVP_ACCEPTANCE.md), [Mac-/Windows-Start](START.md). Keine neue Trainersteuerung oder Datenmigration. #14 bleibt für Hardware-/Nutzerabnahme offen; #9 und #23 Phase B sind weiterhin Voraussetzung für ein reales Cog-MVP. Danach reale Validierung bei vorhandener Hardware; weitere Softwarefunktionen als getrennte Stories.
+
+
+## Beauftragt: RR-16 FIT-Import/Export (#17)
+Nutzerfreigabe nach Software-Abnahme #14/Merge #61. FIT-Activity/Course mit GPS im bestehenden Import-/Bibliotheks-/Trainingspfad, Originalbytes-Erhalt und unabhängig geprüfter FIT-Historienexport. Altbestände bleiben ohne erfundene GPS-Werte exportierbar; Authregeln unverändert. Kein Schemawechsel oder reale Trainersteuerung. [Bedienung](FIT.md), [ADR 0011](adr/0011-fit-import-export.md), [Mac-/Windows-Start](START.md). Zusätzliche Nutzerwünsche: Live-Zentrierbutton entfällt bei automatischer Nachführung; Höhenprofil ohne Messpunktkreise und mit monotoner glatter Zeichenkurve ohne Topografie-/Physikänderung. Hardwareabnahme #9/#23 Phase B bleibt offen.

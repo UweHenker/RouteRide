@@ -1,4 +1,5 @@
 import { trainerLabels } from '../api/trainers'
+import FITDownload from './FITDownload'
 import { useEffect, useState } from 'react'
 import { listHistory, loadHistory, type HistoryDetail, type HistoryPage, type HistorySample, type HistoryStatus } from '../api/history'
 
@@ -82,8 +83,12 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
         Crr {detail.session.settings.crr}, Steigungsfaktor {detail.session.settings.grade_factor} (Revision {detail.session.settings.revision}).
         Startgang {detail.session.gearbox.start_gear}; Übersetzungen: {detail.session.gearbox.ratios.join(' / ')}.</p>
       <p>{detail.session.trainer_type === 'ble' ? 'Bluetooth-Messwerte; keine Widerstandssteuerung.' : 'Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung.'} Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
-      {detail.session.status !== 'active' ? <a className="history-download" href={`/api/v1/history/${detail.session.id}/csv`}>CSV herunterladen</a>
-        : <p>CSV ist nach Abschluss der Fahrt verfügbar.</p>}
+      {detail.session.status !== 'active' ? <div className="actions">
+        <a className="history-download" href={`/api/v1/history/${detail.session.id}/csv`}>CSV herunterladen</a>
+        <FITDownload key={detail.session.id} sessionId={detail.session.id} />
+      </div> : <p>CSV und FIT sind nach Abschluss der Fahrt verfügbar.</p>}
+      <p>FIT enthält Messwerte und vorhandene virtuelle Streckenpositionen. Ältere Aufzeichnungen
+        ohne gespeicherte Positionen werden ohne GPS exportiert. CSV enthält weiterhin alle Felder.</p>
       {detail.preview_reduced && <p>Vorschau auf höchstens 1.000 Stützpunkte reduziert; CSV enthält alle gespeicherten Datensätze. Lücken bleiben sichtbar, Spitzen können fehlen.</p>}
       <HistoryChart samples={detail.preview} field="power_w" title="Leistungsverlauf" unit="W" />
       <HistoryChart samples={detail.preview} field="cadence_rpm" title="Trittfrequenzverlauf" unit="U/min" />

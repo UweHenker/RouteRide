@@ -11,7 +11,8 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, model_validator
 from starlette.concurrency import run_in_threadpool
 
-from routeride.adapters.gpx_import import GPXImportError, parse_gpx
+from routeride.adapters.gpx_import import GPXImportError
+from routeride.adapters.route_import import parse_route
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.trainers import TrainerSelectionError
@@ -234,7 +235,7 @@ def manager(request: Request) -> SessionManager:
 def select_segment(
     payload: bytes, track_index: int, segment_index: int
 ) -> tuple[SegmentProfile, str, OriginalRide]:
-    imported = parse_gpx(payload)
+    imported = parse_route(payload)
     profile = build_profile(imported)
     selected = next(
         (
@@ -245,7 +246,7 @@ def select_segment(
         None,
     )
     if selected is None:
-        raise reject(422, "invalid_segment", "Das gewählte GPX-Segment existiert nicht.")
+        raise reject(422, "invalid_segment", "Das gewählte Streckensegment existiert nicht.")
     try:
         validate_segment(selected)
     except ValueError as error:

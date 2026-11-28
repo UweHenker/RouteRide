@@ -30,7 +30,7 @@ Backend: idempotenter/pending/fehlerhafter Checkpoint, Pause bei langsamer Speic
 
 
 ## Ergänzung #53 – mitwandernde Trainingskarte
-Auf Nutzerwunsch bleibt Training in der Live-Karte stets mittig. Positions-/Resize-Updates verschieben nur den Mittelpunkt, nie den gewählten Zoom. Vergleichsfarben und Originalpunkt bleiben erhalten. Live-Drag/Boxzoom sind gesperrt; Zoominteraktionen arbeiten um die Mitte, Zentrierbutton ohne Zoomänderung. Freie Ansicht/Gesamtstrecke bleiben in der manuellen Importvorschau. Kein Kartenneubau bei Snapshots, kein Nachführen mit Stale-Daten; initialer Zoom nach Browserneuladen wie bisher.
+Auf Nutzerwunsch bleibt Training in der Live-Karte stets mittig. Positions-/Resize-Updates verschieben nur den Mittelpunkt, nie den gewählten Zoom. Vergleichsfarben und Originalpunkt bleiben erhalten. Live-Drag/Boxzoom sind gesperrt; Zoominteraktionen arbeiten um die Mitte; seit Nutzerpräzisierung #17 entfällt der zusätzliche Zentrierbutton. Freie Ansicht/Gesamtstrecke bleiben in der manuellen Importvorschau. Kein Kartenneubau bei Snapshots, kein Nachführen mit Stale-Daten; initialer Zoom nach Browserneuladen wie bisher.
 
 
 ## Ergänzung #59 – automatischer Kartenstart

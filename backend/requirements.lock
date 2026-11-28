@@ -27,6 +27,10 @@ defusedxml==0.7.1
     # via routeride
 fastapi==0.165.0
     # via routeride
+fitdecode==0.11.0
+    # via routeride
+garmin-fit-sdk==21.222.0
+    # via routeride
 h11==0.16.0
     # via
     #   httpcore

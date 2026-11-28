@@ -12,8 +12,8 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
   try {
     await page.goto('/')
     await openImport(page)
-    await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-mvp.gpx'))
-    await page.getByRole('button', { name: 'GPX einlesen' }).click()
+    await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-mvp.gpx'))
+    await page.getByRole('button', { name: 'Datei einlesen' }).click()
     await page.getByRole('button', { name: 'In Bibliothek speichern' }).click()
     await expect(page.getByText('Strecke in der Bibliothek gespeichert.', { exact: true })).toBeVisible()
     const routes = (await (await request.get('/api/v1/routes')).json()).routes
@@ -23,10 +23,10 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     await openImport(page)
     await page.getByRole('region', { name: 'Streckenbibliothek' })
       .getByRole('button', { name: 'Strecke auswählen: RR-13 synthetische Abnahmefahrt', exact: true }).click()
-    expect(await page.getByLabel('GPX-Datei auswählen').inputValue()).toBe('')
+    expect(await page.getByLabel('GPX-/FIT-Datei auswählen').inputValue()).toBe('')
     await prepareInWindow(page)
 
-    const training = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
+    const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
     const prepared = await (await request.get('/api/v1/sessions/current')).json()
     expect(prepared.route_id).toBe(routeId)

@@ -1,3 +1,4 @@
+import { routeMediaType } from './routes'
 import type { TrainerKind } from './trainers'
 import { apiFetch } from './request'
 import { validRouteId } from './library'
@@ -151,7 +152,7 @@ async function request(path: string, signal: AbortSignal, body?: File | string, 
   const response = await apiFetch('/api/v1/sessions' + path, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
     ...(body !== undefined ? { method, body, headers: {
-      'Content-Type': typeof body === 'string' ? 'application/json' : 'application/gpx+xml',
+      'Content-Type': typeof body === 'string' ? 'application/json' : routeMediaType(body),
     } } : {}),
   })
   const data: unknown = await response.json()

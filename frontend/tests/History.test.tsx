@@ -39,7 +39,7 @@ describe('training history', () => {
     render(<TrainingHistory />)
     expect(await screen.findByRole('alert')).toHaveTextContent('nicht vollständig gespeichert')
     fireEvent.click(screen.getByRole('button', { name: /Details zu/ }))
-    expect(await screen.findByText('CSV ist nach Abschluss der Fahrt verfügbar.')).toBeVisible()
+    expect(await screen.findByText('CSV und FIT sind nach Abschluss der Fahrt verfügbar.')).toBeVisible()
     expect(screen.queryByRole('link', { name: 'CSV herunterladen' })).not.toBeInTheDocument()
   })
   it('pages explicitly and can retry a safe server error', async () => {

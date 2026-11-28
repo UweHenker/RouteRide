@@ -8,9 +8,9 @@ test('tablet gear UI configures bounds, shifts, restores after reload and blocks
   try {
     await page.goto('/')
     await openImport(page)
-    await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
-    await page.getByRole('button', { name: 'GPX einlesen' }).click()
-    const region = page.getByRole('region', { name: 'GPX-Training mit MockTrainer' })
+    await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
+    await page.getByRole('button', { name: 'Datei einlesen' }).click()
+    const region = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await prepareInWindow(page)
     await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 12 / 24')
     const before = await (await request.get('/api/v1/sessions/current')).json()
