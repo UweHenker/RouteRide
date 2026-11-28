@@ -23,6 +23,8 @@ RR-14 ergänzt [Trainingshistorie und CSV-Export](docs/TRAINING_HISTORY.md): ges
 
 RR-UI ergänzt die [Oberfläche für 1920 × 1080](docs/USER_INTERFACE.md): Menü, getrenntes Einstellungsfenster, gleich große Karte/Profil, acht große Werte und explizites Speichern/Anwendungsende. Nutzerpräzisierung #51 ergänzt Rundungen, größere flexible Streckenfenster, Werte unten und grüne/rote Trainingspunkte im Vergleich zur gelben Originalfahrt. Die Live-Karte folgt ab #53 dem Trainingspunkt in der Mitte und erhält die Zoomstufe bei Positions-/Größenänderungen. Freies Verschieben bleibt in der manuellen Importvorschau möglich. #55 ergänzt im Abstandsfeld einen Trendpfeil: Grün ↑ bei Aufholen/Vorsprungsausbau, Rot ↓ bei Zurückfallen/Vorsprungsverlust, Grau → bei unverändertem Abstand. Historie, Gangwahl und Offlinebetrieb bleiben erhalten.
 
+RR-BLE (#57) ergänzt [Trainerquellen und Bluetooth-Telemetrie](docs/BLUETOOTH_TELEMETRY.md): explizite Suche/Auswahl, lesende Messwerte als GPX-Quelle und ein gekennzeichneter Bluetooth-Testtrainer ohne Hardware. MockTrainer bleibt Standard. Echte Suche benötigt die optionale Bleak-Installation und `--bluetooth`; es werden keine physischen Last-/Start-/Stopbefehle gesendet. Historie/CSV unterscheiden die Quellen. Reale Geräte-/Cog-/Click-Abnahme bleibt offen.
+
 ## Voraussetzungen und Installation
 Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 LTS ab 22.22.2** inklusive npm (geprüft: 22.23.5, siehe `.node-version`). Andere Hauptversionen sind nicht die Projektbaseline. In PowerShell:
 

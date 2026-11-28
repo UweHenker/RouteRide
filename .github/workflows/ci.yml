@@ -26,6 +26,12 @@ jobs:
       - name: Install backend
         working-directory: backend
         run: python -m pip install -r requirements.lock
+      - name: Optional Bluetooth dependencies (no scan)
+        working-directory: backend
+        run: |
+          python -m pip install -r requirements-bluetooth.lock
+          python -m pip check
+          python -c "from bleak import BleakClient, BleakScanner; print('Bleak import OK; no Bluetooth access')"
       - name: Backend tests
         working-directory: backend
         run: python -m pytest -q

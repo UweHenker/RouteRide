@@ -1,4 +1,4 @@
-"""One owned mock trainer, telemetry reader and serialized controller per session."""
+"""One owned trainer, telemetry reader and serialized controller per session."""
 
 import asyncio
 from collections import deque
@@ -113,6 +113,7 @@ class SessionSnapshot:
     settings: SettingsSnapshot
     load: LoadSnapshot
     recording_status: str
+    trainer_type: str = "mock"
 
 
 class TrainingEngine:
@@ -140,6 +141,9 @@ class TrainingEngine:
         sample_timeout_s: float = 5.0,
         command_timeout_s: float = 3.0,
         gearbox_config: GearboxConfig = DEFAULT_GEARBOX,
+        device_id: str = MOCK_DEVICE.device_id,
+        trainer_type: str = "mock",
+        telemetry_only: bool = False,
     ) -> None:
         validate_segment(segment)
         if not all(isfinite(v) and v > 0 for v in (sample_timeout_s, command_timeout_s)):
@@ -148,6 +152,9 @@ class TrainingEngine:
         self._segment = segment
         self._route_name = route_name[:200]
         self._trainer = trainer
+        self._device_id = device_id
+        self._trainer_type = trainer_type
+        self._telemetry_only = telemetry_only
         self._clock = clock
         self._parameters = parameters
         self._sample_timeout_s = sample_timeout_s
@@ -339,6 +346,7 @@ class TrainingEngine:
                 self._last_mock_load.limited_by if self._last_mock_load else (),
             ),
             self._history.status if self._history is not None else "disabled",
+            self._trainer_type,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -348,6 +356,10 @@ class TrainingEngine:
         self._last_mock_load = None
         self._mock_command_gear = None
         self._mock_torque_nm = 0.0
+        if self._telemetry_only:
+            self._stop_confirmed = None  # Virtual pause/stop, no physical acknowledgement.
+            self._applied = None
+            return True
         try:
             await self._command(self._trainer.stop())
         except Exception:
@@ -387,12 +399,14 @@ class TrainingEngine:
     async def _prepare_locked(self) -> SessionSnapshot:
         self._commit(transition(self._state, "connect"))
         try:
-            await self._command(self._trainer.connect(MOCK_DEVICE.device_id))
+            await self._command(self._trainer.connect(self._device_id))
             caps = await asyncio.wait_for(
                 self._trainer.capabilities(),
                 timeout=self._command_timeout_s,
             )
-            if (
+            if caps.telemetry_only != self._telemetry_only:
+                raise ValueError("Trainer mode mismatch")
+            if not self._telemetry_only and (
                 not caps.simulation
                 or not isfinite(caps.min_grade_pct)
                 or not isfinite(caps.max_grade_pct)
@@ -496,7 +510,7 @@ class TrainingEngine:
                     else 0.0,
                 )
                 await self._mock_load(request)
-            else:
+            elif not self._telemetry_only:
                 previous = self._applied if self._applied is not None else 0.0
                 change = GRADE_RATE_PCT_PER_S * interval
                 applied = min(previous + change, max(previous - change, target))
@@ -547,7 +561,7 @@ class TrainingEngine:
             try:
                 if self._load_mode == "mock_gear":
                     await self._mock_load(LoadTarget(0, 0, 0, 0, ("starting",)))
-                else:
+                elif not self._telemetry_only:
                     await self._command(
                         self._trainer.set_simulation(
                             SimulationParameters(0, rolling_resistance=self._settings.crr)
@@ -612,6 +626,11 @@ class SessionManager:
         self._closed = False
 
     @asynccontextmanager
+    async def selection_lock(self) -> AsyncIterator[None]:
+        async with self._lock:
+            yield
+
+    @asynccontextmanager
     async def for_exit(self, expected_id: str | None) -> AsyncIterator[TrainingEngine | None]:
         async with self._lock:
             if self._closed or (self.current.id if self.current else None) != expected_id:
@@ -632,6 +651,7 @@ class SessionManager:
         *,
         route_id: str | None = None,
         settings: SettingsSnapshot | None = None,
+        engine_factory: Callable[[SegmentProfile, str], TrainingEngine] | None = None,
     ) -> SessionSnapshot:
         async with self._lock:
             if self._closed:
@@ -640,7 +660,7 @@ class SessionManager:
                 if self.current.snapshot().state not in TERMINAL_PHASES:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
-            engine = self._factory(segment, name)
+            engine = (engine_factory or self._factory)(segment, name)
             if self.history is not None:
                 engine.configure_history(self.history.recorder())
             if settings is not None:

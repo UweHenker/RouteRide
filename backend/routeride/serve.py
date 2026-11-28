@@ -15,6 +15,8 @@ from routeride.main import create_app
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="RouteRide starten (standardmäßig nur lokal)")
     parser.add_argument("--lan", action="store_true")
+    parser.add_argument("--bluetooth", action="store_true",
+                        help="Explizite lesende Bluetooth-Suche in der Oberfläche erlauben")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int)
     parser.add_argument("--certfile", type=Path)
@@ -53,7 +55,8 @@ def main(argv: list[str] | None = None) -> None:
         or args.access_code_file
     ):
         parser.error("Netzwerk-/Zertifikatsoptionen erfordern ausdrücklich --lan.")
-    app = create_app(access_config=config, frontend_path=args.frontend)
+    app = create_app(access_config=config, frontend_path=args.frontend,
+                     bluetooth_enabled=args.bluetooth)
     server = uvicorn.Server(
         uvicorn.Config(
             app,

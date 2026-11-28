@@ -82,7 +82,7 @@ class HistoryRecorder:
                     track_index=snapshot.track_index,
                     segment_index=snapshot.segment_index,
                     length_m=snapshot.length_m,
-                    trainer_type="mock",
+                    trainer_type=snapshot.trainer_type,
                     settings=settings,
                     gearbox=dict(ratios=snapshot.gear.ratios, start_gear=snapshot.gear.start_gear),
                     load_mode=snapshot.load.mode,

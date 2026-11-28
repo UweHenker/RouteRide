@@ -1,0 +1,2 @@
+# Optional OS Bluetooth boundary; default/test operation needs no BLE packages.
+bleak==3.1.0

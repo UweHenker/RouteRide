@@ -1,0 +1,111 @@
+import asyncio
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+from test_access import ORIGIN, lan_app, login
+from test_sessions_api import action, prepare
+
+from routeride.application.trainers import TrainerDiscovery
+from routeride.main import create_app
+
+FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/gpx/synthetic-training.gpx"
+
+
+def scan(client):
+    result = client.post("/api/v1/trainers/scan", json={"mode": "ble_test"})
+    assert result.status_code == 200
+    return result.json()["devices"][0]["id"]
+
+
+def test_default_has_no_os_access_and_explicit_fake_source_works_through_history():
+    def forbidden():
+        raise AssertionError("OS Bluetooth must not be touched")
+    discovery = TrainerDiscovery(transport_factory=forbidden)
+    with TestClient(create_app(trainer_discovery=discovery)) as client:
+        assert client.get("/api/v1/trainers").json() == {"bluetooth_enabled": False}
+        assert client.get("/api/v1/sessions/current").json() is None
+        assert client.post("/api/v1/trainers/scan", json={"mode": "ble"}).status_code == 409
+        assert client.post("/api/v1/trainers/scan", json={"mode": "other"}).status_code == 422
+        first = scan(client)
+        selected = scan(client)
+        assert prepare(client, trainer_id=first).status_code == 409
+        assert prepare(client, trainer_id=selected).json()["trainer_type"] == "ble_test"
+        state = client.get("/api/v1/sessions/current").json()
+        for _ in range(50):
+            if state["telemetry_ready"]:
+                break
+            state = client.get("/api/v1/sessions/current").json()
+        assert state["power_w"] == 150 and state["cadence_rpm"] == 80
+        assert state["trainer_speed_mps"] == 5
+        assert state["applied_grade_pct"] is None
+        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"}).status_code == 409
+        sid = state["id"]
+        assert action(client, sid, "start").json()["state"] == "running"
+        assert action(client, sid, "pause").json()["stop_confirmed"] is None
+        assert action(client, sid, "resume").json()["state"] == "running"
+        assert client.put(f"/api/v1/sessions/{sid}/load-mode",
+                          json={"mode": "mock_gear"}).status_code == 409
+        stopped = action(client, sid, "stop").json()
+        assert stopped["state"] == "finished" and stopped["stop_confirmed"] is None
+        client.portal.call(client.app.state.history.flush)
+        rows = client.get("/api/v1/history").json()["sessions"]
+        assert rows[0]["trainer_type"] == "ble_test"
+        csv = client.get(f"/api/v1/history/{sid}/csv")
+        assert csv.status_code == 200 and "ble_test" in csv.text
+        assert prepare(client, trainer_id=selected).status_code == 409  # consumed token
+        assert prepare(client).json()["trainer_type"] == "mock"  # default unchanged
+    assert discovery._selections == {}
+
+
+def test_saved_route_can_select_the_same_telemetry_path():
+    with TestClient(create_app()) as client:
+        token = scan(client)
+        saved = client.post("/api/v1/routes/saved", content=FIXTURE.read_bytes(),
+                            headers={"content-type": "application/gpx+xml"}).json()
+        selected = client.post("/api/v1/sessions/from-route", json={
+            "route_id": saved["route"]["id"], "trainer_id": token,
+        })
+        assert selected.status_code == 201
+        assert selected.json()["trainer_type"] == "ble_test"
+        sid = selected.json()["id"]
+        assert action(client, sid, "stop").status_code == 200
+        assert client.app.state.training_sessions.current._reader is None
+
+
+def test_empty_enabled_scan_and_controller_permissions():
+    class EmptyTransport:
+        async def discover(self):
+            return ()
+    with TestClient(create_app(trainer_discovery=TrainerDiscovery(
+        bluetooth_enabled=True, transport_factory=EmptyTransport
+    ))) as client:
+        assert client.post("/api/v1/trainers/scan", json={"mode": "ble"}).json() == {
+            "devices": []
+        }
+    with TestClient(lan_app(), base_url=ORIGIN) as client:
+        assert client.get("/api/v1/trainers").status_code == 401
+        headers, _ = login(client)
+        assert client.get("/api/v1/trainers", headers=headers).status_code == 200
+        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"},
+                           headers=headers).status_code == 409
+        client.post("/api/v1/access/control", headers=headers)
+        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"},
+                           headers=headers).status_code == 200
+        bad = {k: v for k, v in headers.items() if k != "x-routeride-csrf"}
+        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"},
+                           headers=bad).status_code == 403
+
+
+def test_two_scans_and_preparation_are_serialized():
+    async def scenario():
+        discovery = TrainerDiscovery()
+        await discovery._lock.acquire()
+        try:
+            try:
+                await discovery.scan("ble_test")
+                raise AssertionError("Concurrent scan was accepted")
+            except ValueError as error:
+                assert "läuft bereits" in str(error)
+        finally:
+            discovery._lock.release()
+    asyncio.run(scenario())

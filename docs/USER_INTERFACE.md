@@ -10,6 +10,10 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 
 Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen Browser-Tab und benötigt keine Popup-Freigabe. **Schließen** oder Escape kehrt zur Hauptansicht zurück. Nicht gespeicherte Formulareingaben werden beim Schließen verworfen; gespeicherte Werte bleiben erhalten. Während eines laufenden Befehls kann das Fenster kurz gegen Schließen gesperrt sein. Öffnen/Schließen selbst ändert den Trainingszustand nicht. LAN-Leser können Daten ansehen, aber keine Einstellungen/Steuerbefehle schreiben.
 
+## Trainerquelle im Importdialog
+
+Vor dem Vorbereiten kann **Trainerquelle** gewählt werden. Standard ist MockTrainer. **Bluetooth-Testtrainer suchen** liefert einen gekennzeichneten simulierten FTMS-Trainer ohne Hardware. **Bluetooth-Geräte suchen** benötigt optionales Bleak und den ausdrücklich aktivierten Serverstart `--bluetooth`. Erst **Training vorbereiten** verbindet die ausgewählte Quelle. Während einer aktiven Fahrt bleibt sie fest; Schließen verwirft eine noch ungenutzte Auswahl. Im Hauptfenster, Einstellungen und Historie ist die Quelle sichtbar. Bluetooth nutzt ausschließlich Messwerte, keine Widerstandssteuerung oder physische Stopbestätigung. [Bedienung und späterer Geräteversuch](BLUETOOTH_TELEMETRY.md).
+
 ## Hauptbildschirm
 
 Oben zwei gleich große, abgerundete und dünn umrandete Fenster: links Karte, rechts Höhenprofil. Der ausgefüllte Kreis markiert das Training, die gelbe umrandete Raute die Originalfahrt. Training ist **grün bei Vorsprung**, **rot bei Rückstand** gegenüber der Originalfahrt bei gleicher aktiver Trainingszeit. Gleichstand und fehlender Vergleich bleiben neutral grau. Maßgeblich ist die gefahrene Distanz bei gleicher aktiver Zeit, keine momentane Sensor-Geschwindigkeit. Legende und Tooltip nennen den Zustand zusätzlich in Text. Die Farben gelten konsistent für Karte und Profil; beide Punkte halten bei Pause an. Karte/Profil funktionieren offline. OSM-Straßenkarte nur auf ausdrücklichen Klick, in Graustufen und mit Attribution; wie bisher werden dabei IP/Kartenausschnitt an OSM übermittelt, keine GPX-Datei.
@@ -45,6 +49,6 @@ Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt 
 
 ## Start und Qualität
 
-[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-comparison-trend` für [#55](https://github.com/UweHenker/RouteRide/issues/55). Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
+[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-ble-telemetry` für [#57](https://github.com/UweHenker/RouteRide/issues/57). Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
 
 [Issue #49](https://github.com/UweHenker/RouteRide/issues/49), [ADR 0009](adr/0009-monochrome-shell.md), [Architektur](ARCHITECTURE.md). Prüfergebnisse und synthetische Full-HD-Screenshots stehen im Feature-PR/CI.

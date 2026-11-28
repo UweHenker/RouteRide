@@ -1,3 +1,5 @@
+import TrainerSelection from './TrainerSelection'
+import { trainerLabels } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
 import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
@@ -21,17 +23,17 @@ const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bere
 const messages: Record<string, string> = {
   completed: 'Streckenziel erreicht.',
   stopped: 'Training wurde beendet.',
-  ready: 'MockTrainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
+  ready: 'Trainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
   missing_power: 'Leistungswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
   missing_cadence: 'Kadenz fehlt. Mocklast-Training pausiert; keine automatische Wiederaufnahme.',
   missing_grade: 'Steigung unbekannt. Training pausiert.',
-  connection_lost: 'Mock-Verbindung unterbrochen. Bitte ein neues Training vorbereiten.',
+  connection_lost: 'Trainerverbindung unterbrochen. Bitte ein neues Training vorbereiten.',
   telemetry_lost: 'Keine gültigen Messwerte mehr empfangen. Bitte ein neues Training vorbereiten.',
   invalid_telemetry_time: 'Messwertzeit ungültig. Training wurde angehalten.',
   tick_gap: 'Messwertlücke zu groß. Es wurde keine Strecke nachgeholt.',
   command_failed: 'Lastvorgabe nicht bestätigt. Training wurde angehalten.',
   stop_failed: 'Stop wurde nicht bestätigt. Training im Fehlerzustand.',
-  connection_failed: 'MockTrainer konnte nicht vorbereitet werden.',
+  connection_failed: 'Trainer konnte nicht vorbereitet werden.',
   disconnect_failed: 'Trennen wurde nicht bestätigt. Training im Fehlerzustand.',
   action_cancelled: 'Trainingsaktion abgebrochen. Training wurde angehalten.',
 }
@@ -42,7 +44,9 @@ const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, 
 export default function TrainingPanel({ candidate, feed, importContent }: {
   candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
 }) {
-  const c = useTrainingController(candidate, feed)
+  const [trainerId, setTrainerId] = useState<string | null>(null)
+  const [trainerBusy, setTrainerBusy] = useState(false)
+  const c = useTrainingController(candidate, feed, trainerId)
   const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
@@ -97,7 +101,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </nav>
     </header>
     <section aria-labelledby="training-title" className="training-panel">
-      <h2 id="training-title" className="sr-only">GPX-Training mit MockTrainer</h2>
+      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'GPX-Training mit Bluetooth-Telemetrie' : 'GPX-Training mit MockTrainer'}</h2>
       <div className="training-heading"><strong>{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
         <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
@@ -141,17 +145,18 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </div>
       {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
         onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
-      <div className="training-caption"><span>Nur MockTrainer · keine reale Hardware</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+      <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + ' · keine Widerstandssteuerung' : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
     </section>
     {window === 'import' && <WindowDialog title="GPX-File importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
       {importContent}
+      <TrainerSelection value={trainerId} disabled={busy || !!active} onChange={setTrainerId} onBusy={setTrainerBusy} />
       {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}
       {candidate && <section className="training-prepare"><h3>Training vorbereiten</h3><label htmlFor="training-segment">Trainingsabschnitt</label>
         <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active} onChange={e => c.setSelected(e.target.value)}>
           {options.map(o => <option key={o.key} value={o.key} disabled={!o.trainable}>Track {o.segment.track_index + 1}, Segment {o.segment.segment_index + 1} · {kilometres(o.segment.distance_m)}{!o.trainable ? ' · Profil nicht vollständig auswertbar' : ''}</option>)}
         </select>
-        <button disabled={!canControl || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
-          onClick={() => { void command().then(s => { if (s?.state === 'ready') setWindow(null) }) }}>Mock-Training vorbereiten</button>
+        <button disabled={!canControl || trainerBusy || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
+          onClick={() => { void command().then(s => { if (s?.state === 'ready') { setTrainerId(null); setWindow(null) } }) }}>{trainerId ? 'Training vorbereiten' : 'Mock-Training vorbereiten'}</button>
         {c.error && <p role="alert">{c.error}</p>}
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
@@ -159,13 +164,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting}>
       <TrainingSettings />
       {session && <>
+        <p>Quelle: {trainerLabels[session.trainer_type]}. {session.trainer_type !== 'mock' && 'Start, Pause und Stop betreffen nur die virtuelle Fahrt; kein physischer Stop wird gesendet. Gänge ändern den Widerstand nicht.'}</p>
         <SessionSettings settings={session.settings} />
         <LoadControls session={session} busy={busy} stale={dataStale} onMode={v => { void command(undefined, undefined, undefined, v) }} />
         <GearControls view="configuration" key={session.id} session={session} busy={busy} stale={dataStale} onShift={() => {}} onConfigure={v => { void command(undefined, undefined, v) }} />
         <section aria-label="Technische Trainingsanzeigen"><h3>Technische Trainingsanzeigen</h3><dl className="training-metrics">
           <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div><div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>
           <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
-          <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
+          <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.trainer_type !== 'mock' ? 'Nicht aktiv (nur Messwerte)' : session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
           <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s' + (!fresh ? ' (veraltet)' : '')}</dd></div>
         </dl><p>Historie: {session.recording_status === 'saved' ? 'Gespeichert' : session.recording_status === 'not_started' ? 'Beginnt beim Trainingsstart' : session.recording_status === 'error' ? 'Speicherfehler' : 'Aufzeichnung läuft'}.</p></section>
       </>}

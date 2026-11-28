@@ -1,6 +1,6 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt den **Trendpfeil beim Abstand zur Originalfahrt (#55)** auf Basis von main einschließlich mitwandernder Live-Karte (#53), Oberfläche und Historie. Primärer Bildschirm: **1920 × 1080**. Feature-Branch: `feat/rr-comparison-trend`. Main bleibt bis zur Freigabe unverändert; reale Hardwarephase bleibt offen. [Neue Bedienung](USER_INTERFACE.md), [Historie und CSV](TRAINING_HISTORY.md).
+Dieser Stand ergänzt **Trainerwahl und lesende Bluetooth-Telemetrie (#57)** auf Basis von main einschließlich Abstandstrend, mitwandernder Karte und Historie. Der Bluetooth-Testtrainer funktioniert ohne Hardware; reale Laststeuerung bleibt deaktiviert. Primärer Bildschirm: **1920 × 1080**. Feature-Branch: `feat/rr-ble-telemetry`. Main bleibt bis zur Freigabe unverändert; reale Hardwarephase bleibt offen. [Neue Bedienung](USER_INTERFACE.md), [Historie und CSV](TRAINING_HISTORY.md).
 
 Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/rr-comparison-trend
+git switch feat/rr-ble-telemetry
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/rr-comparison-trend
+git switch feat/rr-ble-telemetry
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -57,6 +57,10 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 5. **▶ Training starten**, mit −/+ schalten, pausieren und fortsetzen. Im Abstandsfeld zeigt Grün ↑ Aufholen/Vorsprungsausbau, Rot ↓ Zurückfallen/Vorsprungsverlust, Grau → unveränderten Abstand. Vor dem zweiten Trainingsstand und bei Pause steht —. Die Karte hält den Trainingspunkt mittig. Die Zoomstufe mit den Zoomtasten wählen; sie bleibt bei Fortschritt und Größenänderung erhalten. Freie Kartenansicht bleibt in der manuellen Importvorschau möglich. **Speichern** bestätigt den lokalen Aufzeichnungsstand, ohne die Fahrt zu beenden. **■ Stop** in der Symbolleiste beendet nach Bestätigung nur die Fahrt.
 6. **Einstellungen → Trainingshistorie und CSV** aufklappen, aktualisieren, Fahrt ansehen und CSV herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
 7. Menü **Beenden** beendet nach Bestätigung Fahrt und verwalteten Server. Anschließend das Browserfenster schließen. Bei getrenntem Entwicklungsserver zusätzlich Ctrl+C im Terminal.
+
+## Trainerwahl ohne Hardware
+
+Im Importdialog **Bluetooth-Testtrainer suchen**, **Bluetooth-Testtrainer (simuliert)** auswählen und **Training vorbereiten**. Synthetische 150 W / 80 U/min / 18 km/h treiben dieselbe Trainingsengine; Quelle bleibt gekennzeichnet. Ohne Auswahl bleibt der bisherige MockTrainer Standard. Für diesen Versuch weder Bleak installieren noch `--bluetooth` setzen. [Ablauf, optionale echte Suche und Grenzen](BLUETOOTH_TELEMETRY.md).
 
 ## Auf dem Tablet
 

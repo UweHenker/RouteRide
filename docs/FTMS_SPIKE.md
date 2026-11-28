@@ -1,5 +1,7 @@
 # RR-07 – FTMS-Spike ohne Hardware
 
+Der spätere lesende Pfad #57 ist in [Bluetooth-Telemetrie](BLUETOOTH_TELEMETRY.md) beschrieben. Er verwendet einen eigenen Adapter ohne Control-Point-Befehle; dieser RR-07-Spike bleibt die getrennte Fake-Prüfung der Steuerprozeduren.
+
 ## Umfang und Nachweis
 Asynchroner FTMSTrainer implementiert den RR-02-Trainer-Port über einen injizierten GattTransport. Ausschließlich FakeGattTransport ist enthalten. Kein Bleak, OS-Bluetooth, Scan realer Geräte oder Hardwarezugriff. Die App/Mock-Demoseite verwendet weiterhin nur ihren bisherigen MockTrainer; keine HTTP-Route kann den FTMS-Adapter auswählen.
 

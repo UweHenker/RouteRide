@@ -36,7 +36,7 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
     </div>}
     {view !== 'shift' && <>
     <p>Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</p>
-    <p className="hint">{session.load.mode === 'mock_gear'
+    <p className="hint">{session.trainer_type !== 'mock' ? 'Nur Messwerte: Gänge verändern keinen physischen Widerstand.' : session.load.mode === 'mock_gear'
       ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
       : 'Die Gangwahl verändert in der Streckensimulation keine Trainerlast. Gangabhängige Mocklast kann vor Start gewählt werden.'}
       Schalten funktioniert hier ohne Click; Click ist noch nicht angebunden.</p>

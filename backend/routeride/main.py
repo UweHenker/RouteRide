@@ -20,11 +20,13 @@ from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
+from routeride.api.trainers import router as trainers_router
 from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.demo import DemoSession
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
 from routeride.application.settings import SettingsService
+from routeride.application.trainers import TrainerDiscovery
 from routeride.application.training import SessionManager
 from routeride.domain.history import HistoryNotFound, HistoryUnavailable
 from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
@@ -69,9 +71,14 @@ def create_app(
     access_config: AccessConfig | None = None,
     frontend_path: Path | None = None,
     shutdown_callback: Callable[[], None] | None = None,
+    trainer_discovery: TrainerDiscovery | None = None,
+    bluetooth_enabled: bool = False,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
+    app.state.trainer_discovery = trainer_discovery or TrainerDiscovery(
+        bluetooth_enabled=bluetooth_enabled
+    )
     app.state.training_override = training_manager
     app.state.library_path = library_path
     app.state.access = AccessManager(access_config or AccessConfig())
@@ -169,6 +176,7 @@ def create_app(
     app.include_router(demo_router)
     app.include_router(routes_router)
     app.include_router(physics_router)
+    app.include_router(trainers_router)
     app.include_router(sessions_router)
     app.include_router(live_router)
     if frontend_path is not None:
