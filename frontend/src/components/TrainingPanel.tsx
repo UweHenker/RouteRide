@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
 import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
+import useComparisonTrend, { trendAppearance } from '../features/useComparisonTrend'
 import { exitApplication, saveTraining } from '../api/application'
 import TrainingProfile from './TrainingProfile'
 import RouteMap from './RouteMap'
@@ -43,6 +44,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
 }) {
   const c = useTrainingController(candidate, feed)
   const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
+  const trend = useComparisonTrend(session, dataStale)
+  const trendStyle = trendAppearance[trend]
   const [window, setWindow] = useState<'import' | 'settings' | 'stop' | 'exit' | null>(null)
   const [saving, setSaving] = useState(false)
   const [exiting, setExiting] = useState(false)
@@ -113,6 +116,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
         <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
         <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta))}
+          {delta !== null && <span className="comparison-trend" role="img" aria-label={trendStyle.label}
+            title={trendStyle.label} style={{ color: trendStyle.color }}>{trendStyle.arrow}</span>}
           {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
       </dl>
       <div className="training-actions" aria-label="Training steuern">

@@ -42,6 +42,32 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+
+  it('shows the trend in the gap metric and clears it when the stream is stale', async () => {
+    const first = { ...runningSession, distance_m: 20, elapsed_s: 10,
+      original: { ...runningSession.original, status: 'available' as const, distance_m: 40 } }
+    vi.mocked(currentSession).mockResolvedValue(first)
+    const { container } = render(<Panel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const gap = [...container.querySelectorAll('.main-metrics > div')]
+      .find(el => el.querySelector('dt')?.textContent === 'Abstand zur Originalfahrt')!
+    expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
+    const emit = vi.mocked(subscribeLive).mock.calls[0][0]
+    await act(async () => { emit({ ...first, distance_m: 30, elapsed_s: 11 }) })
+    expect(gap).toHaveTextContent('−0,010 km')
+    expect(gap).toHaveTextContent('Rückstand')
+    const arrow = screen.getByRole('img', { name: 'Du gewinnst gegenüber der Originalfahrt' })
+    expect(arrow).toHaveTextContent('↑')
+    expect(arrow).toHaveStyle({ color: '#15803d' })
+    await act(async () => { emit({ ...first, distance_m: 10, elapsed_s: 12 }) })
+    expect(screen.getByRole('img', { name: 'Du verlierst gegenüber der Originalfahrt' })).toHaveStyle({ color: '#b91c1c' })
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
+    expect(gap).toHaveTextContent('Unbekannt')
+    expect(gap.querySelector('.comparison-trend')).toBeNull()
+    await act(async () => { emit({ ...first, distance_m: 35, elapsed_s: 13 }) })
+    expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
+    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(8)
+  })
   it('changes load mode through the shared training command guard', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
     vi.mocked(configureLoadMode).mockResolvedValue({ ...readySession,

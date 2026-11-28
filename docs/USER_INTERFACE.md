@@ -25,6 +25,18 @@ Die **Live-Karte folgt immer dem Trainingspunkt** (#53), unabhängig von seiner 
 
 Abstand = Trainingsdistanz minus Originaldistanz: positiv = **Vorsprung**, negativ = **Rückstand**, null = **Gleichauf**. Ohne geeignete Original-Zeitstempel bleiben Vergleichswerte unbekannt. Datenverlust/Stale wird sichtbar gemeldet, Werte/Marker werden nicht weiter als aktuell behauptet. Sensorleistung, Kadenz und Trainer-Geschwindigkeit stehen in Einstellungen → Technische Trainingsanzeigen; sie sind nicht mit virtueller Geschwindigkeit gleichzusetzen.
 
+Der **Trendpfeil im Abstandsfeld** (#55) zeigt die Entwicklung gegenüber dem vorherigen Trainingsstand:
+
+| Situation | Entwicklung | Pfeil |
+|---|---|---|
+| Rückstand | wird kleiner | Grün ↑ |
+| Rückstand | wird größer | Rot ↓ |
+| Vorsprung | wird größer | Grün ↑ |
+| Vorsprung | wird kleiner | Rot ↓ |
+| Abstand unverändert | weder Gewinn noch Verlust | Grau → |
+
+Die Pfeilrichtung bedeutet Gewinn/Verlust gegenüber der Originalfahrt. Tooltip und Screenreader beschreiben den Trend zusätzlich. Er wird aus Trainingsdistanz minus Originaldistanz zwischen zwei frischen Zuständen derselben laufenden Fahrt mit steigender aktiver Trainingszeit ermittelt. Überholen ist dadurch ebenfalls korrekt. Wiederholte Frames ohne Zeitfortschritt sowie das Öffnen von Dialogen ändern den Trend nicht. Vor dem zweiten Wert, bei Pause/Ende/Fehler und nach Browserneuladen steht ein neutraler Strich —; nach Fortsetzen beginnt der Vergleich neu. Bei veralteten oder fehlenden Originaldaten bleibt das Feld unbekannt und zeigt keinen Pfeil. Änderungen bis 0,000001 m gelten als numerische Rundungsreste. Der Punkt auf Karte/Profil behält seine bestehende Farbe für Vor-/Rückstand.
+
 Am unteren Bildschirmrand stehen vier Symbolbuttons: **▶ Starten/Fortsetzen**, **Ⅱ Pause**, **■ Stop** und **Diskette Speichern**. Starten und Fortsetzen teilen sich denselben Play-Button; seine Aktion richtet sich nach dem Trainingszustand. Tooltip und Screenreader-Name benennen die Aktion eindeutig. Beenden an dieser Stelle beendet nur die Fahrt und lässt die Anwendung offen. Eine Bestätigung schützt vor versehentlichem Ende. Kompakte +/- Gangwahl bleibt über der Symbolleiste jederzeit erreichbar, soweit Zustand und Steuerberechtigung dies erlauben. Keine automatische Fortsetzung nach Browser-/Serverneustart.
 
 ## Was Speichern bedeutet
@@ -33,6 +45,6 @@ Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt 
 
 ## Start und Qualität
 
-[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-map-follow` für [#53](https://github.com/UweHenker/RouteRide/issues/53). Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
+[Aktuelle Mac-/Windows-Startanleitung](START.md), Feature-Branch `feat/rr-comparison-trend` für [#55](https://github.com/UweHenker/RouteRide/issues/55). Bestehende Schema-4-Daten bleiben unverändert, keine erneute Datenmigration. Standard weiterhin MockTrainer; Lastwerte sind simuliert und keine bestätigte reale Gerätewirkung. Hardwareabnahme #9/#23 Phase B bleibt offen.
 
 [Issue #49](https://github.com/UweHenker/RouteRide/issues/49), [ADR 0009](adr/0009-monochrome-shell.md), [Architektur](ARCHITECTURE.md). Prüfergebnisse und synthetische Full-HD-Screenshots stehen im Feature-PR/CI.

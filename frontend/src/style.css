@@ -49,6 +49,7 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .main-metrics { row-gap: 0; }
 .main-metrics dd { font-size: clamp(29px,3.2vw,43px); letter-spacing: -.6px; }
 .comparison-label { display: inline-block; font-size: 13px; color: #555; margin-left: 12px; letter-spacing: 0; }
+.comparison-trend { display: inline-block; width: 1em; margin-left: .2em; text-align: center; font-weight: 600; letter-spacing: 0; }
 .training-actions { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(1828px,calc(100% - 52px)); height:76px; display:flex; justify-content:center; align-items:center; gap:24px; padding:10px 0; border-top:1px solid #ccc; background:#f6f6f6; z-index:1000; }
 .training-actions button { width:80px; height:52px; display:grid; place-items:center; padding:10px; }
 .media-icon { display:block; width:24px; height:24px; }

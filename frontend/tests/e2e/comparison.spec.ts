@@ -2,6 +2,7 @@ import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Locator } from '@playwright/test'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
+import type { TrainingSession } from '../../src/api/sessions'
 
 async function centerError(map: Locator) {
   const canvas = (await map.locator('.route-map-canvas').boundingBox())!
@@ -21,6 +22,62 @@ test.afterEach(async ({ request }) => {
   if (session && ['ready', 'running', 'paused'].includes(session.state)) {
     await request.post('/api/v1/sessions/' + session.id + '/actions', { data: { action: 'stop' } })
   }
+})
+
+test('gap trend shows all four cases, equality, pause and responsive layout', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  const created = await request.post('/api/v1/sessions?track_index=0&segment_index=0', {
+    data: await readFile(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx')),
+    headers: { 'content-type': 'application/gpx+xml' },
+  })
+  expect(created.status()).toBe(201)
+  const base: TrainingSession = await created.json()
+  let sendFrame: ((session: TrainingSession) => void) | undefined
+  let sequence = 0, elapsed_s = 10
+  // Deterministic browser-only snapshots; no simulated or real trainer commands.
+  await page.routeWebSocket('**/api/v1/live', ws => {
+    sendFrame = session => ws.send(JSON.stringify({ version: 1, type: 'session', sequence: ++sequence, session }))
+  })
+  await page.goto('/')
+  await expect.poll(() => !!sendFrame).toBe(true)
+  const gap = page.locator('.main-metrics > div').filter({ has: page.getByText('Abstand zur Originalfahrt', { exact: true }) })
+  const trend = gap.locator('.comparison-trend')
+  const frame = (delta_m: number, state: TrainingSession['state'] = 'running'): TrainingSession => ({
+    ...base, state, elapsed_s: elapsed_s++, distance_m: 40 + delta_m, remaining_m: base.length_m - 40 - delta_m,
+    original: { ...base.original, distance_m: 40 },
+  })
+  sendFrame!(frame(-20))
+  await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
+  for (const [delta, direction, glyph, color, position] of [
+    [-10, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Rückstand'],
+    [-20, 'verlierst', '↓', 'rgb(185, 28, 28)', 'Rückstand'],
+    [10, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Vorsprung'],
+    [20, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Vorsprung'],
+    [10, 'verlierst', '↓', 'rgb(185, 28, 28)', 'Vorsprung'],
+  ] as const) {
+    sendFrame!(frame(delta))
+    await expect(trend).toHaveAccessibleName(`Du ${direction} gegenüber der Originalfahrt`)
+    await expect(trend).toHaveText(glyph)
+    await expect(trend).toHaveCSS('color', color)
+    await expect(gap).toContainText(position)
+  }
+  await page.screenshot({ path: 'test-results/ui-comparison-trend-1920x1080.png' })
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
+  for (const width of [768, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    sendFrame!(frame(10))
+    await expect(trend).toHaveAccessibleName('Abstand unverändert')
+    await expect(trend).toHaveText('→')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    const box = (await trend.boundingBox())!, field = (await gap.boundingBox())!
+    expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width)
+  }
+  sendFrame!(frame(10, 'paused'))
+  await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
+  sendFrame!(frame(10))
+  await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
+  sendFrame!(frame(20))
+  await expect(trend).toHaveAccessibleName('Du gewinnst gegenüber der Originalfahrt')
 })
 
 test('synthetic comparison snapshots recolor existing map/profile markers with a yellow original', async ({ page, request }) => {
