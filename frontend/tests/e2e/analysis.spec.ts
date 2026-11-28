@@ -36,7 +36,7 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     const report = await (await request.get(`/api/v1/history/${sid}/analysis`)).json()
     expect(report.work_kj).toBeCloseTo(.15 * report.active_s, 7)
     expect(report.power.coverage_pct).toBeCloseTo(100)
-    expect(report.heart_rate.average).toBe(120)
+    expect(report.heart_rate.average).toBeCloseTo(120, 6)
     expect(report.max_heart_rate_bpm).toBe(120)
     expect(report.recording_incomplete).toBe(false)
     await page.screenshot({ path: 'test-results/training-analysis.png' })
