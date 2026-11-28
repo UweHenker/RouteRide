@@ -7,7 +7,7 @@ MockTrainer bleibt die Voreinstellung. Du kannst den neuen Ablauf ohne Trainer v
 2. Menü **GPX-File importieren und einlesen** öffnen. GPX-Datei einlesen oder gespeicherte Route wählen.
 3. Unter **Trainerquelle** auf **Bluetooth-Testtrainer suchen** klicken, danach **Bluetooth-Testtrainer (simuliert)** in der Auswahlliste wählen.
 4. **Training vorbereiten** klicken. Erst jetzt wird der simulierte Adapter verbunden. Im Hauptfenster bleibt die Quelle sichtbar gekennzeichnet. Nach frischen Daten ausdrücklich starten.
-5. Der Testtrainer liefert synthetisch 150 W, 80 U/min und 18 km/h Trainer-Geschwindigkeit. Leistung treibt die virtuelle GPX-Fahrt; virtuelle und Trainer-Geschwindigkeit können sich unterscheiden. Unter **Einstellungen → Technische Trainingsanzeigen** stehen die Werte.
+5. Der Testtrainer liefert synthetisch 150 W, 80 U/min, 120 bpm und 18 km/h Trainer-Geschwindigkeit. Leistung treibt die virtuelle GPX-Fahrt; virtuelle und Trainer-Geschwindigkeit können sich unterscheiden. Unter **Einstellungen → Technische Trainingsanzeigen** stehen die Werte.
 6. Pause/Fortsetzen und Stop testen. Die virtuelle Fahrt hält bei Pause an, Messwerte werden weiter empfangen. **Einstellungen → Testwerkzeuge ohne Hardware → Trainingsverbindung unterbrechen** prüft den Fehlerpfad des Testtrainers. Danach neue Fahrt ausdrücklich vorbereiten; keine automatische Wiederaufnahme.
 7. Historie und CSV zeigen `ble_test` als Quelle. Neue Auswahl/Neustart beginnt wieder beim MockTrainer. Schließen des Importdialogs verwirft eine noch nicht verwendete Auswahl.
 
@@ -40,3 +40,5 @@ Optionalen Lockfile neu erzeugen (im Repositoryhauptverzeichnis, Python 3.12, uv
 ```sh
 uv pip compile --python-version 3.12 --universal --no-cache --output-file backend/requirements-bluetooth.lock backend/requirements-bluetooth.in
 ```
+
+#68 ergänzt optionale Herzfrequenz aus vorhandenen FTMS-Paketen. Keine separate Verbindung zu Pulsuhr/Brustgurt; fehlende HR bleibt unbekannt. [Dritte Spalte und Leistungsschätzung](EXTRA_METRICS.md).

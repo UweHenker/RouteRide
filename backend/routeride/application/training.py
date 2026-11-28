@@ -15,6 +15,7 @@ from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxStat
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget, calculate_load
 from routeride.domain.mock_inputs import MockInputs
+from routeride.domain.original_power import estimate_original_power
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
 from routeride.domain.route_profile import SegmentProfile, interpolate
@@ -123,6 +124,8 @@ class SessionSnapshot:
     recording_status: str
     trainer_type: str = "mock"
     mock_inputs: MockInputSnapshot | None = None
+    heart_rate_bpm: int | None = None
+    original_power_w: float | None = None
 
 
 class TrainingEngine:
@@ -312,15 +315,20 @@ class TrainingEngine:
         state = self.snapshot()
         return {
             "source": self._trainer_type,
-            "state": str(state.state), "reason": state.reason,
-            "connected": not self._closed and state.state in ACTIVE_PHASES
+            "state": str(state.state),
+            "reason": state.reason,
+            "connected": not self._closed
+            and state.state in ACTIVE_PHASES
             and state.state != Phase.CONNECTING,
             "sample_age_s": state.sample_age_s,
             "sample_timeout_s": state.sample_timeout_s,
             "fresh": state.sample_age_s is not None
-            and state.sample_age_s <= state.sample_timeout_s and state.state in ACTIVE_PHASES,
-            "power_w": state.power_w, "cadence_rpm": state.cadence_rpm,
+            and state.sample_age_s <= state.sample_timeout_s
+            and state.state in ACTIVE_PHASES,
+            "power_w": state.power_w,
+            "cadence_rpm": state.cadence_rpm,
             "trainer_speed_mps": state.trainer_speed_mps,
+            "heart_rate_bpm": state.heart_rate_bpm,
             "capabilities": self._diagnostic_capabilities,
             "reported_features": getattr(self._trainer, "reported_features", None),
             "hardware_validated": False,
@@ -400,6 +408,10 @@ class TrainingEngine:
             )
             if isinstance(self._trainer, MockTrainer) and self._trainer_type == "mock"
             else None,
+            self._values.heart_rate_bpm if fresh else None,
+            estimate_original_power(
+                self._original, self._segment, self._state.elapsed_s, self._parameters
+            ),
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -467,8 +479,10 @@ class TrainingEngine:
             ):
                 raise ValueError("Unsupported simulation capabilities")
             self._diagnostic_capabilities = {
-                "simulation": caps.simulation, "telemetry_only": caps.telemetry_only,
-                "min_grade_pct": caps.min_grade_pct, "max_grade_pct": caps.max_grade_pct,
+                "simulation": caps.simulation,
+                "telemetry_only": caps.telemetry_only,
+                "min_grade_pct": caps.min_grade_pct,
+                "max_grade_pct": caps.max_grade_pct,
             }
             self._min_grade = max(-GRADE_LIMIT_PCT, caps.min_grade_pct)
             self._max_grade = min(GRADE_LIMIT_PCT, caps.max_grade_pct)

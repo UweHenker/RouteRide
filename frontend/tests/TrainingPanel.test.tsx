@@ -42,6 +42,25 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('shows live sensors and a separate approximate original power, hiding sensors when stale', async () => {
+    const first = { ...runningSession, heart_rate_bpm: 123, original_power_w: 182.4 }
+    vi.mocked(currentSession).mockResolvedValue(first)
+    const { container } = render(<Panel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const value = (label: string) => [...container.querySelectorAll('.main-metrics > div')]
+      .find(el => el.querySelector('dt')?.textContent === label)!.querySelector('dd')!
+    expect(value('Trittfrequenz')).toHaveTextContent('80,0 U/min')
+    expect(value('Leistung')).toHaveTextContent('150,0 W')
+    expect(value('Herzfrequenz')).toHaveTextContent('123,0 bpm')
+    expect(value('Originalleistung (geschätzt)')).toHaveTextContent('≈ 182 W')
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, heart_rate_bpm: null, original_power_w: null }) })
+    expect(value('Herzfrequenz')).toHaveTextContent('Unbekannt')
+    expect(value('Originalleistung (geschätzt)')).toHaveTextContent('Unbekannt')
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
+    expect(value('Leistung')).toHaveTextContent('Unbekannt')
+    expect(value('Trittfrequenz')).toHaveTextContent('Unbekannt')
+  })
+
   it('rounds only the four main distances and sends mock inputs through the shared guard', async () => {
     const first = { ...runningSession, length_m: 10000, distance_m: 2678.94, remaining_m: 7321.06,
       mock_inputs: { power_w: 150, cadence_rpm: 80, revision: 0 },
@@ -89,7 +108,7 @@ describe('training controls', () => {
     expect(gap.querySelector('.comparison-trend')).toBeNull()
     await act(async () => { emit({ ...first, distance_m: 35, elapsed_s: 13 }) })
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
-    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(8)
+    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(12)
   })
   it('changes load mode through the shared training command guard', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
@@ -137,7 +156,7 @@ describe('training controls', () => {
     expect(screen.getByText('0,0 km')).toBeInTheDocument()
     expect(screen.getByText('0,1 km')).toBeInTheDocument()
     expect(screen.getByText('00:00:03')).toBeInTheDocument()
-    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(8)
+    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(12)
   })
 
   it('restores an active session without uploading its file again', async () => {

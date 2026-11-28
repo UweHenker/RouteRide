@@ -50,8 +50,13 @@ class TelemetryValues:
     power_w: float | None = 150.0
     speed_mps: float | None = 5.0
     cadence_rpm: float | None = 80.0
+    heart_rate_bpm: int | None = None
 
     def __post_init__(self) -> None:
+        if self.heart_rate_bpm is not None and (
+            type(self.heart_rate_bpm) is not int or not 1 <= self.heart_rate_bpm <= 254
+        ):
+            raise ValueError("heart_rate_bpm must be an integer within 1–254 or None")
         for name in ("power_w", "speed_mps", "cadence_rpm"):
             value = getattr(self, name)
             if value is not None:

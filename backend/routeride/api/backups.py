@@ -19,6 +19,7 @@ from routeride.api.history import HistorySample, HistorySummary
 from routeride.domain.gearbox import GearboxConfig
 from routeride.domain.library import LibraryUnavailable
 from routeride.domain.settings import SettingsSnapshot
+from routeride.domain.trainer import TelemetryValues
 from routeride.domain.training import TERMINAL_PHASES
 from routeride.persistence.backup import MAX_BACKUP_BYTES, BackupInvalid
 
@@ -118,6 +119,9 @@ def validate_records(db: sqlite3.Connection) -> None:
             finite_json(raw)
             point = HistorySample.model_validate_json(sample["payload_json"], strict=True)
             timestamp(point.recorded_at)
+            TelemetryValues(
+                point.power_w, point.trainer_speed_mps, point.cadence_rpm, point.heart_rate_bpm
+            )
             if (
                 point.sequence != count
                 or sample["sequence"] != count

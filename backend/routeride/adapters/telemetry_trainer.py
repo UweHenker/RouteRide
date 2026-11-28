@@ -128,7 +128,7 @@ class DemoGattTransport(FakeGattTransport):
 
     async def _produce(self) -> None:
         while self.connected:
-            self.emit_data(bytes.fromhex("44 00 08 07 a0 00 96 00"))
+            self.emit_data(bytes.fromhex("44 02 08 07 a0 00 96 00 78"))
             await asyncio.sleep(1)
 
     async def disconnect(self) -> None:

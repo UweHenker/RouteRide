@@ -131,3 +131,13 @@ fieldset { min-width: 0; } form { margin: 14px 0; }
 .leaflet-container a { color:#333; }
 .leaflet-attribution-flag { filter:grayscale(1); }
 input { accent-color:#333; }
+
+/* Preserve the eight existing values in columns 1–2; new sensors occupy column 3. */
+@media (min-width: 1000px) {
+  .main-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .main-metrics > div:nth-child(n+9) { grid-column: 3; }
+  .main-metrics > div:nth-child(9) { grid-row: 1; }
+  .main-metrics > div:nth-child(10) { grid-row: 2; }
+  .main-metrics > div:nth-child(11) { grid-row: 3; }
+  .main-metrics > div:nth-child(12) { grid-row: 4; }
+}

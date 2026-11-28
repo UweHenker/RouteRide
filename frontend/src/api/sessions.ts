@@ -39,6 +39,8 @@ export interface TrainingSession {
   remaining_m: number
   speed_mps: number
   elapsed_s: number
+  heart_rate_bpm?: number | null
+  original_power_w?: number | null
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
@@ -129,6 +131,8 @@ export function validSession(value: unknown): value is TrainingSession {
   return typeof v.id === 'string' && v.id.length > 0 && typeof v.route_name === 'string'
     && (v.route_id === null || validRouteId(v.route_id))
     && (v.mock_inputs === undefined || v.mock_inputs === null || (v.trainer_type === 'mock' && validMockInputs(v.mock_inputs)))
+    && (v.heart_rate_bpm === undefined || v.heart_rate_bpm === null || (finite(v.heart_rate_bpm) && Number.isInteger(v.heart_rate_bpm) && v.heart_rate_bpm >= 1 && v.heart_rate_bpm <= 254))
+    && (v.original_power_w === undefined || v.original_power_w === null || (finite(v.original_power_w) && v.original_power_w >= 0 && v.original_power_w <= 5000))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))

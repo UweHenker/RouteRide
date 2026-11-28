@@ -15,7 +15,12 @@ with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
-    env = {**os.environ, "ROUTERIDE_DATA_DIR": temporary}
+    env = {
+        **os.environ,
+        "ROUTERIDE_DATA_DIR": temporary,
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8",
+    }
     opener = build_opener(ProxyHandler({}))
     process = subprocess.Popen(
         [
@@ -27,6 +32,9 @@ with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
         ],
         env=env,
         cwd=root,
+        stdout=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
     )
     try:
         for attempt in range(300):
@@ -44,6 +52,19 @@ with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
                 time.sleep(0.1)
         else:
             raise RuntimeError("Desktop startup timed out")
+        # HTTP can answer before the launcher has observed its own readiness.
+        # Await the parent acknowledgement before asking the server to exit.
+        assert process.stdout is not None
+        for line in process.stdout:
+            print(
+                line.encode("ascii", errors="backslashreplace").decode("ascii"),
+                end="",
+                flush=True,
+            )
+            if "RouteRide ist bereit:" in line:
+                break
+        else:
+            raise RuntimeError("Launcher did not acknowledge its own ready instance")
         request = Request(
             f"http://127.0.0.1:{port}/api/v1/application/exit",
             data=b'{"expected_session_id":null}',

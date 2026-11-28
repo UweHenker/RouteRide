@@ -52,6 +52,7 @@ class HistorySample(BaseModel):
     distance_m: float
     power_w: float | None
     cadence_rpm: float | None
+    heart_rate_bpm: int | None = None
     virtual_speed_mps: float | None
     trainer_speed_mps: float | None
     grade_pct: float | None

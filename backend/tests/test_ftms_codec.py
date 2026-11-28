@@ -88,7 +88,7 @@ def test_skips_supported_optional_fields_without_shifting_instantaneous_values()
         "DE 1F 08 07 10 0E A0 00 B4 00 03 02 01 96 00 A0 00"
         " 01 00 02 00 03 40 2A 05 00 06 00"
     )
-    assert decode_indoor_bike_data(frame) == TelemetryValues(150, 5, 80)
+    assert decode_indoor_bike_data(frame) == TelemetryValues(150, 5, 80, 64)
 
 
 @pytest.mark.parametrize("length", range(8))

@@ -14,6 +14,7 @@ export interface HistorySession {
 export interface HistorySample {
   sequence: number; recorded_at: string; kind: 'state' | 'telemetry'; state: string; reason: string
   elapsed_s: number; distance_m: number; power_w: number | null; cadence_rpm: number | null
+  heart_rate_bpm?: number | null
   virtual_speed_mps: number | null; trainer_speed_mps: number | null; grade_pct: number | null
   elevation_m: number | null; gear: number; gear_ratio: number; applied_grade_pct: number | null
   target_torque_nm: number | null; target_power_w: number | null
@@ -51,6 +52,7 @@ function validSample(value: unknown): value is HistorySample {
     && ['power_w', 'cadence_rpm', 'virtual_speed_mps', 'trainer_speed_mps', 'target_torque_nm', 'target_power_w']
       .every(k => v[k] === null || positive(v[k]))
     && ['grade_pct', 'elevation_m', 'applied_grade_pct'].every(k => v[k] === null || finite(v[k]))
+    && (v.heart_rate_bpm === undefined || v.heart_rate_bpm === null || (integer(v.heart_rate_bpm) && v.heart_rate_bpm >= 1 && v.heart_rate_bpm <= 254))
     && integer(v.gear) && v.gear >= 1 && v.gear <= 24 && positive(v.gear_ratio) && v.gear_ratio > 0
 }
 async function request(path: string, signal: AbortSignal): Promise<unknown> {

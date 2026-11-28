@@ -36,7 +36,8 @@ def _scaled(value: float, scale: int, low: int, high: int) -> int:
 
 def encode_simulation(parameters: SimulationParameters) -> bytes:
     return struct.pack(
-        "<BhhBB", 0x11,
+        "<BhhBB",
+        0x11,
         _scaled(parameters.wind_mps, 1000, -32768, 32767),
         _scaled(parameters.grade_pct, 100, -32768, 32767),
         _scaled(parameters.rolling_resistance, 10000, 0, 255),
@@ -67,7 +68,7 @@ def decode_indoor_bike_data(payload: bytes) -> TelemetryValues:
         nonlocal offset
         if offset + size > len(payload):
             raise FTMSProtocolError("Truncated Indoor Bike Data")
-        value = int.from_bytes(payload[offset:offset + size], "little", signed=signed)
+        value = int.from_bytes(payload[offset : offset + size], "little", signed=signed)
         offset += size
         return value
 
@@ -84,11 +85,16 @@ def decode_indoor_bike_data(payload: bytes) -> TelemetryValues:
         take(2, signed=True)
     if flags & (1 << 8):
         take(5)  # Energy: uint16 + uint16 + uint8
-    for bit, size in ((9, 1), (10, 1), (11, 2), (12, 2)):
+    heart_rate = take(1) if flags & (1 << 9) else None
+    if heart_rate in {0, 255}:
+        heart_rate = None
+    for bit, size in ((10, 1), (11, 2), (12, 2)):
         if flags & (1 << bit):
             take(size)
     if offset != len(payload):
         raise FTMSProtocolError("Unexpected trailing Indoor Bike Data")
     if power is not None and power < 0:
         raise FTMSProtocolError("Negative power is outside the current domain contract")
-    return TelemetryValues(power_w=power, speed_mps=speed, cadence_rpm=cadence)
+    return TelemetryValues(
+        power_w=power, speed_mps=speed, cadence_rpm=cadence, heart_rate_bpm=heart_rate
+    )
