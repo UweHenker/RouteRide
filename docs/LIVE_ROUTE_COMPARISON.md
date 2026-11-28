@@ -12,13 +12,13 @@ Beispiel: Nach 30 s aktiver Trainingszeit zeigt Gelb, wo die Originalfahrt 30 s 
 
 ## Aktuellen Stand starten
 
-Die gemeinsame [Startanleitung für Mac und Windows](START.md) verwendet `feat/rr-ui-roomy-dashboard` für #51 und den Ein-Server-Start. [Aktuelle Oberfläche und Farblogik](USER_INTERFACE.md).
+Die gemeinsame [Startanleitung für Mac und Windows](START.md) verwendet `feat/rr-map-follow` für #53 und den Ein-Server-Start. [Aktuelle Oberfläche und Farblogik](USER_INTERFACE.md).
 
 ## Bedienung und Randfälle
 
 1. [RouteRide öffnen](http://127.0.0.1:8000). `fixtures/gpx/synthetic-original-ride.gpx` importieren. Die künstliche ca. 100-m-Strecke enthält 10 s Originalzeit und einen zweisekündigen Originalstopp, keine persönliche Fahrtroute.
 2. Im GPX-Trainingsbereich vorbereiten, auf frische Werte warten und starten. Die manuelle Importvorschau oben klappt ein. Karte und Höhenprofil im Trainingsbereich aktualisieren Training und Originalfahrt gemeinsam.
-3. Zoomen oder verschieben, optional „OpenStreetMap laden“. Marker-Updates setzen weder Zoom noch Freigabe zurück. Ohne Kartenkacheln bleiben Route und Profil sichtbar. Kachelanfragen erfolgen weiterhin nur nach bewusstem Klick mit sichtbarer Attribution.
+3. Die Live-Karte folgt dem Trainingspunkt in der Mitte, unabhängig von seiner Farbe. Zoom bleibt bei neuen Daten und Resize erhalten; Verschieben und Boxzoom sind dort gesperrt. „Training zentrieren“ ändert den Zoom nicht. Die manuelle Importvorschau erlaubt weiterhin Schwenken und „Gesamte Strecke“. Optional „OpenStreetMap laden“. Ohne Kartenkacheln bleiben Route und Profil sichtbar. Kachelanfragen erfolgen weiterhin nur nach bewusstem Klick mit sichtbarer Attribution.
 4. „Pause“ hält beide Punkte an, auch wenn Zeit in der Realität vergeht. „Fortsetzen“ setzt die aktive Trainingszeit fort. Originalstopps aus GPX-Zeitstempeln bleiben Bestandteil der Referenzfahrt. Nach Original-Ziel bleibt Gelb am Ende; nach Trainingsende bleibt der letzte Vergleich stehen.
 5. Browserneuladen stellt dieselbe Session und beide Punkte wieder her. Ein anderer GPX-Import ändert keine aktive Session. Er kann in der ausdrücklich manuellen Importvorschau separat betrachtet werden.
 

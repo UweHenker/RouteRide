@@ -1,7 +1,20 @@
 import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
+
+async function centerError(map: Locator) {
+  const canvas = (await map.locator('.route-map-canvas').boundingBox())!
+  const marker = (await map.locator('.route-map-live').boundingBox())!
+  return Math.hypot(marker.x + marker.width / 2 - canvas.x - canvas.width / 2,
+    marker.y + marker.height / 2 - canvas.y - canvas.height / 2)
+}
+async function routeScale(map: Locator) {
+  const start = (await map.locator('.route-map-start').boundingBox())!
+  const finish = (await map.locator('.route-map-finish').boundingBox())!
+  return Math.hypot(start.x + start.width / 2 - finish.x - finish.width / 2,
+    start.y + start.height / 2 - finish.y - finish.height / 2)
+}
 
 test.afterEach(async ({ request }) => {
   const session = await (await request.get('/api/v1/sessions/current')).json()
@@ -70,13 +83,17 @@ test('training map and profile move comparison markers together, freeze on pause
   const blueProfile = training.locator('.original-profile-marker')
   await expect(blueMap).toHaveCSS('opacity', '1')
   await map.getByRole('button', { name: 'Vergrößern' }).click()
-  const beforeGold = await goldMap.getAttribute('d')
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
+  const chosenScale = await routeScale(map)
+  const startBefore = (await map.locator('.route-map-start').boundingBox())!.y
   const beforeBlue = await blueMap.getAttribute('style')
   const beforeGoldProfile = await goldProfile.getAttribute('cx')
   const beforeBlueProfile = await blueProfile.getAttribute('x')
   await training.getByRole('button', { name: 'Training starten' }).click()
   await expect(blueMap).not.toHaveAttribute('style', beforeBlue!)
-  await expect(goldMap).not.toHaveAttribute('d', beforeGold!)
+  await expect.poll(async () => Math.abs((await map.locator('.route-map-start').boundingBox())!.y - startBefore)).toBeGreaterThan(1)
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(await routeScale(map) - chosenScale)).toBeLessThanOrEqual(1.5)
   await expect(goldProfile).not.toHaveAttribute('cx', beforeGoldProfile!)
   await expect(blueProfile).not.toHaveAttribute('x', beforeBlueProfile!)
   await training.getByRole('button', { name: 'Pause', exact: true }).click()
@@ -90,12 +107,28 @@ test('training map and profile move comparison markers together, freeze on pause
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
   await expect(goldMap).toHaveAttribute('d', pausedMapGold!)
   await expect(blueMap).toHaveAttribute('style', pausedMapBlue!)
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
+  expect(Math.abs(await routeScale(map) - chosenScale)).toBeLessThanOrEqual(1.5)
+  await map.getByRole('button', { name: 'Verkleinern' }).click()
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
+  const reducedScale = await routeScale(map)
+  expect(Math.abs(reducedScale - chosenScale / 2)).toBeLessThanOrEqual(1.5)
+  await map.getByRole('button', { name: 'Training zentrieren' }).click()
+  expect(Math.abs(await routeScale(map) - reducedScale)).toBeLessThanOrEqual(1.5)
+  const canvas = (await map.locator('.route-map-canvas').boundingBox())!
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(canvas.x + canvas.width / 2 + 80, canvas.y + canvas.height / 2 + 50, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   await map.screenshot({ path: 'test-results/live-comparison-map.png' })
   await page.reload()
   await expect(training.getByText('Pausiert', { exact: true })).toBeVisible()
   await expect(goldProfile).toHaveAttribute('cx', pausedGold!)
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
   await expect(blueMap).toHaveCSS('opacity', '1')
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   // Importing another route must not replace the prepared session's live geometry.
   await openImport(page)
   await page.getByLabel('GPX-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-map.gpx'))
@@ -106,6 +139,7 @@ test('training map and profile move comparison markers together, freeze on pause
   expect(tileRequests).toBe(0)
   await training.getByRole('button', { name: 'Fortsetzen' }).click()
   await expect(goldProfile).not.toHaveAttribute('cx', pausedGold!)
+  await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   await stopTraining(page)
   await expect(training.getByText('Beendet', { exact: true })).toBeVisible()
   const endBlue = await blueProfile.getAttribute('x')

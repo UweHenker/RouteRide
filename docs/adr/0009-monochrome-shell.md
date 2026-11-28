@@ -27,3 +27,7 @@ POST `/api/v1/application/exit` erhält die erwartete Session-ID (oder null). `S
 ## Nachweise
 
 Backend: idempotenter/pending/fehlerhafter Checkpoint, Pause bei langsamer Speicherung, Sessionidentität, bestätigter Stop/Flush vor Callback, Fehler und LAN-Leser. Frontend: exakte acht Werte, Vergleichsvorzeichen, getrennte Dialoge, Escape/Fokusrückkehr, Lesemodus, Speicherfehler/Abort und bestätigtes Ende. Windows-E2E prüft reale Menüwege, 1920×1080-Geometrie ohne Scrollen im normalen lokalen Zustand, Desktop/Tablet, Einstellungen, Kartenidentität, Vergleich, Historie/CSV und einen eigenen Produktionsserver, der durch Beenden tatsächlich endet. Synthetische Screenshots als kurzlebiges privates CI-Artefakt. Keine Migration/Abhängigkeit oder Änderung realer Hardwarepfade.
+
+
+## Ergänzung #53 – mitwandernde Trainingskarte
+Auf Nutzerwunsch bleibt Training in der Live-Karte stets mittig. Positions-/Resize-Updates verschieben nur den Mittelpunkt, nie den gewählten Zoom. Vergleichsfarben und Originalpunkt bleiben erhalten. Live-Drag/Boxzoom sind gesperrt; Zoominteraktionen arbeiten um die Mitte, Zentrierbutton ohne Zoomänderung. Freie Ansicht/Gesamtstrecke bleiben in der manuellen Importvorschau. Kein Kartenneubau bei Snapshots, kein Nachführen mit Stale-Daten; initialer Zoom nach Browserneuladen wie bisher.

@@ -79,3 +79,7 @@ Nutzerfreigabe zur Umsetzung des monochromen Entwurfs, präzisiert auf 1920×108
 
 ## Oberflächenpräzisierung #51
 Nutzerauftrag nach Merge #50: dezente Rundungen, große flexible Karte/Profil und acht Werte unten nahe der Medienleiste. Vergleichspunkte Grün bei Vorsprung/Rot bei Rückstand zur Originalfahrt bei gleicher aktiver Zeit, Original Gelb; neutral bei Gleichstand/unverfügbarem Vergleich, Text/Form zusätzlich. Keine neue Fahrphysik oder Hardware. [Bedienung](USER_INTERFACE.md), [Start](START.md), [Issue #51](https://github.com/UweHenker/RouteRide/issues/51). Danach Nutzerabnahme; weitere Mock-/Hardwarestories bleiben separat.
+
+
+## Mitwandernde Trainingskarte #53
+Live-Training stets mittig, gewählter Zoom bei Fortschritt/Resize erhalten, Pause/Stale korrekt. Zentrierbutton und Zoom um die Mitte, freie Ansicht in manueller Importvorschau. Tests einschließlich Antimeridian/Pol und Browsermessung von Mittelpunkt/Zoom, Bewegung der Strecke und Pause/Resume. [Bedienung](USER_INTERFACE.md), [Start](START.md), [Issue #53](https://github.com/UweHenker/RouteRide/issues/53). Danach visuelle Abnahme; weitere Stories bleiben getrennt.
