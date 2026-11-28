@@ -109,8 +109,12 @@ class SQLiteHistoryRepository:
         result: list[dict[str, Any]] = []
         bucket: list[dict[str, Any]] = []
         after = 0
+        previous_sequence = 0
         while rows := self.samples(session_id, after, through):
             for row in rows:
+                if row["sequence"] != previous_sequence + 1:
+                    row = {**row, "heart_rate_bpm": None}
+                previous_sequence = row["sequence"]
                 bucket.append(row)
                 if len(bucket) >= stride:
                     result.append(self._preview_point(bucket))
@@ -123,7 +127,7 @@ class SQLiteHistoryRepository:
     @staticmethod
     def _preview_point(bucket: list[dict[str, Any]]) -> dict[str, Any]:
         point = dict(bucket[-1])
-        for key in ("power_w", "cadence_rpm", "virtual_speed_mps"):
-            if any(row["state"] != "running" or row[key] is None for row in bucket):
+        for key in ("power_w", "cadence_rpm", "virtual_speed_mps", "heart_rate_bpm"):
+            if any(row["state"] != "running" or row.get(key) is None for row in bucket):
                 point[key] = None
         return point

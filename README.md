@@ -127,3 +127,5 @@ RR-START (#66): Nach einmaliger Einrichtung startet **RouteRide.command** (Mac) 
 RR-BACKUP (#67): [Datensicherung und Wiederherstellung](docs/DATA_BACKUP.md) in den Einstellungen: gesamte Bibliothek/Settings/Historie sichern, prüfen und ausdrücklich ersetzen; automatischer vorheriger Stand.
 
 RR-METRICS (#68): [Dritte Wertespalte](docs/EXTRA_METRICS.md) mit Kadenz, Leistung, optionaler FTMS-Herzfrequenz und ausdrücklich geschätzter Originalleistung. Puls bleibt bei fehlenden/veralteten Daten unbekannt; keine zusätzliche Sensorsuche.
+
+RR-ANALYSIS (#73) ergänzt die [Trainingsbilanz](docs/TRAINING_ANALYSIS.md) nach Trainingsende und in der Historie: zeitgewichtete Leistung/Kadenz/Puls, Maximalpuls, erfasste mechanische Arbeit und Herzfrequenzverlauf mit sichtbarer Zeitabdeckung. Keine zusätzliche Sensorverbindung.

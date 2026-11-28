@@ -110,3 +110,6 @@ Nutzer hat Höhenprofil/Kartennachführung positiv bewertet und die regelbare Mo
 
 ## Beauftragte Vorbereitung vor Lieferung (#65–#68)
 Trainerdiagnose #65, Doppelklick-Start #66, Sicherung/Wiederherstellung #67 und zusätzliche dritte Metrikspalte #68 sind beauftragt. Getrennte gestapelte Feature-PRs, Main nur nach Freigabe. Diagnose/Mock-/Fakeprüfungen ersetzen keine reale Gerätevalidierung. [Diagnose](TRAINER_DIAGNOSTICS.md).
+
+## Beauftragt: Trainingsbilanz (#73)
+Nach Ablehnung/Verschiebung von freien Abschnitten, Zeitabstand und Fotos wurde die Trainingsbilanz als nächster Schritt freigegeben. Zeitgewichtete Rohdatenauswertung und erfasste mechanische Arbeit, Pulsstatistik/-verlauf; klare Lücken/Simulationskennzeichnung. Bestehende Historie/API/Worker/Dialoge, keine Migration oder Hardwareverbindung. [Bedienung und Definition](TRAINING_ANALYSIS.md). Separate Pulsgurtanbindung und Tastatursteuerung bleiben unbeauftragt.

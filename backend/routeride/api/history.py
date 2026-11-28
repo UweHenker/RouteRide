@@ -5,7 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import Response, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
 from routeride.adapters.fit_export import FITExportError, encode_activity
@@ -169,6 +169,7 @@ async def history_fit(request: Request, session_id: UUID) -> Response:
             while page := service.repository.samples(str(session_id), after, row["last_sequence"]):
                 yield from page
                 after = page[-1]["sequence"]
+
         return encode_activity(row, samples())
 
     try:
@@ -176,6 +177,52 @@ async def history_fit(request: Request, session_id: UUID) -> Response:
     except FITExportError as error:
         raise reject(409, "fit_export_unavailable", str(error)) from None
     return Response(
-        payload, media_type="application/vnd.ant.fit",
+        payload,
+        media_type="application/vnd.ant.fit",
         headers={"Content-Disposition": f'attachment; filename="routeride-{session_id}.fit"'},
+    )
+
+
+class MetricAnalysisResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    average: float | None
+    measured_s: float
+    coverage_pct: float | None
+
+
+class TrainingAnalysisResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    version: Literal[1] = 1
+    session_id: str
+    last_sequence: int
+    trainer_type: Literal["mock", "ble", "ble_test"]
+    status: Literal["completed", "stopped", "fault", "interrupted", "recording_error"]
+    active_s: float
+    power: MetricAnalysisResponse
+    cadence: MetricAnalysisResponse
+    heart_rate: MetricAnalysisResponse
+    max_heart_rate_bpm: int | None
+    work_kj: float | None
+    recording_incomplete: bool
+
+
+@router.get("/{session_id}/analysis", response_model=TrainingAnalysisResponse)
+async def training_analysis(request: Request, session_id: UUID) -> TrainingAnalysisResponse:
+    from dataclasses import asdict
+
+    service = request.app.state.history
+    summary = await service.call(service.repository.get, str(session_id))
+    if summary["status"] not in TERMINAL_HISTORY:
+        raise reject(
+            409,
+            "analysis_pending",
+            "Die Trainingsbilanz ist nach Abschluss und Speicherung verfügbar.",
+        )
+    result = await service.analysis(summary)
+    return TrainingAnalysisResponse(
+        session_id=str(session_id),
+        last_sequence=summary["last_sequence"],
+        trainer_type=summary["trainer_type"],
+        status=summary["status"],
+        **asdict(result),
     )

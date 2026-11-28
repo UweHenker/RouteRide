@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import TrainingHistory, { HistoryChart } from '../src/components/TrainingHistory'
 import { listHistory, loadHistory, type HistorySession, type HistorySample } from '../src/api/history'
+import { analysisFor } from './analysisFixture'
 import { readySession } from './trainingFixture'
 
 const id = '11111111-1111-4111-8111-111111111111'
@@ -21,7 +22,7 @@ const response = (data: unknown, status = 200) => ({ ok: status < 400, json: asy
 
 describe('training history', () => {
   it('shows an archive and read-only details with settings, charts and CSV link', async () => {
-    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(url.includes(id) ? detail : page))))
+    vi.stubGlobal('fetch', vi.fn((url: string) => Promise.resolve(response(url.endsWith('/analysis') ? analysisFor(id, session.elapsed_s) : url.includes(id) ? detail : page))))
     render(<TrainingHistory />)
     expect(await screen.findByText('Testfahrt')).toBeVisible()
     expect(screen.getByText(/1,234 km/)).toBeVisible()
@@ -85,4 +86,17 @@ describe('training history', () => {
     await expect(loadHistory(id, new AbortController().signal)).rejects.toThrow('Ungültige Trainingsdetails')
     await expect(loadHistory(id, new AbortController().signal)).rejects.toThrow('Ungültige Trainingsdetails')
   })
+})
+
+it('breaks pulse traces at missing old fields and pauses without invented zero pulse', () => {
+  const view = render(<HistoryChart samples={[{ ...sample, heart_rate_bpm: 120 },
+    { ...sample, sequence: 2, elapsed_s: 2 },
+    { ...sample, sequence: 3, elapsed_s: 3, heart_rate_bpm: 130 },
+    { ...sample, sequence: 4, elapsed_s: 3, state: 'paused', heart_rate_bpm: 180 },
+    { ...sample, sequence: 5, elapsed_s: 4, heart_rate_bpm: 125 }]}
+    field="heart_rate_bpm" title="Herzfrequenzverlauf" unit="bpm" />)
+  const path = view.container.querySelector('.history-line')!.getAttribute('d')!
+  expect(path.match(/M/g)).toHaveLength(3)
+  expect(path).not.toContain('L')
+  expect(view.container.querySelectorAll('circle')).toHaveLength(3)
 })

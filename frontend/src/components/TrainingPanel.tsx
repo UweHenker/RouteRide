@@ -1,3 +1,4 @@
+import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
 import MockTrainerControls from './MockTrainerControls'
 import TrainerDiagnostics from './TrainerDiagnostics'
@@ -53,7 +54,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
-  const [window, setWindow] = useState<'import' | 'settings' | 'mock' | 'stop' | 'exit' | null>(null)
+  const [window, setWindow] = useState<'import' | 'settings' | 'mock' | 'analysis' | 'stop' | 'exit' | null>(null)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exiting, setExiting] = useState(false)
@@ -89,6 +90,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   if (ended !== null) return <section className="ended-screen"><h1>RouteRide</h1><h2>Anwendung beendet</h2>
     <p>Die laufende Fahrt wurde kontrolliert beendet und die Aufzeichnung gesichert. Du kannst dieses Browserfenster schließen.</p>
     {!ended && <p>Der separat gestartete Entwicklungsserver läuft noch. Beende ihn im Terminal mit Ctrl+C.</p>}</section>
+  const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
+    && !['disabled', 'not_started'].includes(session.recording_status)
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
@@ -101,6 +104,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <nav aria-label="Hauptmenü">
         <button onClick={() => setWindow('import')} disabled={exiting}>Strecke importieren und einlesen</button>
         {session?.trainer_type === 'mock' && session.mock_inputs && <button onClick={() => setWindow('mock')} disabled={exiting || busy}>Mock-Trainer</button>}
+        {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Trainingsbilanz</button>}
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
         <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
@@ -181,6 +185,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <MockTrainerControls key={session.id + ':' + session.mock_inputs.revision} session={session}
         disabled={!canControl || busy || exiting || dataStale} onApply={values => command(undefined, undefined, undefined, undefined, values)} />
       {c.error && <p role="alert">{c.error}</p>}
+    </WindowDialog>}
+    {window === 'analysis' && hasAnalysis && <WindowDialog title="Trainingsbilanz" onClose={() => setWindow(null)}>
+      <TrainingAnalysis key={session.id} sessionId={session.id} />
     </WindowDialog>}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
       <fieldset className="control-fieldset" disabled={maintenance}>

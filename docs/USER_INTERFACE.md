@@ -63,3 +63,6 @@ Gefahrene Distanz, Restdistanz und gefahrene Originaldistanz: eine Nachkommastel
 
 ## Zusätzliche rechte Wertespalte (#68)
 Die bisherigen acht Werte bleiben in Spalte 1/2; rechts folgen Kadenz, Leistung, Puls und geschätzte Originalleistung. Ab 1000 px drei Spalten, darunter zwei. Originalleistung ist mit ≈ und Tooltip ausdrücklich ein Modell, fehlende Mess-/Zeitdaten bleiben unbekannt. [Details](EXTRA_METRICS.md).
+
+## Trainingsbilanz (#73)
+Nach Beenden einer gestarteten Einheit öffnet der zusätzliche Menüknopf Trainingsbilanz das lesende Auswertungsfenster. Dieselbe Bilanz steht in den Historiendetails zusammen mit dem neuen Herzfrequenzverlauf. Mittelwerte, Maximalpuls und erfasste Arbeit ergänzen Zeitabdeckung und Quellkennzeichnung; die Hauptansicht mit zwölf Werten bleibt erhalten. [Details](TRAINING_ANALYSIS.md).

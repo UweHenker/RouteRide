@@ -42,3 +42,5 @@ Vor Upgrade Server beenden und `routes.sqlite3` sichern. Ältere Serverstände k
 API: GET `/api/v1/history?limit=25&offset=0`, GET `/api/v1/history/{id}`, GET `/api/v1/history/{id}/csv`. Anmeldung/Origin/no-store gelten auch für Exporte. Es gibt keine automatische Trainingswiederaufnahme und keine Hardwarezugriffe. Eine eigene Historien-Löschfunktion oder FIT-Export sind nicht Teil dieses Schritts.
 
 Quellen: [Issue #15](https://github.com/UweHenker/RouteRide/issues/15), [ADR 0008](adr/0008-training-history.md), [Architektur](ARCHITECTURE.md), [Lastenheft F13](LASTENHEFT.md).
+
+#73 ergänzt eine [Trainingsbilanz](TRAINING_ANALYSIS.md) aus vollständigen Rohdaten (zeitgewichtete Leistung/Kadenz/Puls, Maximalpuls und erfasste mechanische Arbeit). Der Herzfrequenzverlauf ergänzt die bisherigen drei Kurven; fehlende alte Pulsfelder bleiben unbekannt und Vorschau-Lücken unterbrechen die Linie. CSV/FIT und die gespeicherten Rohdaten bleiben unverändert.
