@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
 import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
+import { profilePath } from '../features/profilePath'
 
 export interface ProfilePosition { distance_m: number; elevation_m: number | null }
 export default function ElevationProfile({ profile, position, comparison, live = false, comparisonState = 'unavailable' }: {
@@ -27,15 +28,10 @@ export default function ElevationProfile({ profile, position, comparison, live =
   const x = (distance: number) => 65 + 690 * distance / Math.max(1, profile.distance_m)
   const bottom = chartHeight - 45
   const y = (height: number) => bottom - (bottom - 35) * (height - low) / (high - low)
-  const paths = profile.segments.map(segment => {
-    let connected = false
-    return segment.points.map(point => {
-      if (point.elevation_m === null) { connected = false; return '' }
-      const command = connected && !point.break_before ? 'L' : 'M'
-      connected = true
-      return `${command}${x(segment.offset_m + point.distance_m)},${y(point.elevation_m)}`
-    }).join(' ')
-  })
+  const paths = profile.segments.map(segment => profilePath(segment.points.map(point => ({
+    x: x(segment.offset_m + point.distance_m),
+    y: point.elevation_m === null ? null : y(point.elevation_m), breakBefore: point.break_before,
+  }))))
   return <figure className="elevation-chart">
     <svg ref={svg} viewBox={`0 0 800 ${chartHeight}`} role="img" aria-labelledby={`${id}-title ${id}-desc`}>
       <title id={`${id}-title`}>{live ? 'Live-Höhenprofil des Trainingsabschnitts' : 'Höhenprofil der importierten Strecke'}</title>
@@ -48,9 +44,6 @@ export default function ElevationProfile({ profile, position, comparison, live =
       <text x="755" y={chartHeight - 15} textAnchor="end">{(profile.distance_m / 1000).toLocaleString('de-DE',
         { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km</text>
       {paths.map((path, index) => <path key={index} d={path} className="profile-line" />)}
-      {profile.segments.flatMap(segment => segment.points.map((p, index) => p.elevation_m !== null
-        && <circle key={`${segment.track_index}:${segment.segment_index}:${index}`}
-          cx={x(segment.offset_m + p.distance_m)} cy={y(p.elevation_m)} r="2" className="profile-sample" />))}
       {position && position.elevation_m !== null && <circle
         cx={x(position.distance_m)} cy={y(position.elevation_m)} r={live ? 8 : 5}
         style={live ? { fill: comparisonAppearance[comparisonState].color } : undefined}
@@ -61,6 +54,7 @@ export default function ElevationProfile({ profile, position, comparison, live =
         className="original-profile-marker" />}
     </svg>
     <figcaption>Höhenprofil und Steigung über {profile.smoothing_window_m} m geglättet.
+      {' '}Die Linie wird zusätzlich weich gezeichnet; Höhendaten und Fahrphysik bleiben unverändert.
       Segmentgrenzen und fehlende Höhen bleiben getrennt. Höhengewinn aus Originalhöhen.</figcaption>
   </figure>
 }

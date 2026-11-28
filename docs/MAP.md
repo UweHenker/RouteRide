@@ -14,7 +14,7 @@ Die lokale Streckenlinie und das Höhenprofil funktionieren auch ohne verfügbar
 
 Neue Karten starten mit **500 m in der Maßstabsleiste unten links**. Dies bezeichnet den Maßstabsbalken, nicht die Breite des gesamten Fensters. Die anfängliche Zoomstufe wird aus der geografischen Position ermittelt, unabhängig von der Streckenlänge. Die Vorschau beginnt am ersten Streckenpunkt; die Live-Karte an der aktuellen Trainingsposition, auch nach Browserneuladen.
 
-Danach bleibt eine manuell gewählte Zoomstufe bei Fortschritt, Größenänderung, Dialogwechsel, Trainingsstart und Pause/Fortsetzen erhalten. Zoomtasten verändern den Maßstab ausdrücklich. In der manuellen Vorschau sind Ziehen und Pfeiltasten zum Schwenken sowie **Gesamte Strecke** verfügbar. Diese Gesamtansicht ist eine ausdrückliche Änderung des Zooms. Die Live-Karte hält Training mittig; **Training zentrieren** ändert den gewählten Zoom nicht. Mausrad-Zoom bleibt aus, damit die Seite normal scrollt.
+Danach bleibt eine manuell gewählte Zoomstufe bei Fortschritt, Größenänderung, Dialogwechsel, Trainingsstart und Pause/Fortsetzen erhalten. Zoomtasten verändern den Maßstab ausdrücklich. In der manuellen Vorschau sind Ziehen und Pfeiltasten zum Schwenken sowie **Gesamte Strecke** verfügbar. Diese Gesamtansicht ist eine ausdrückliche Änderung des Zooms. Die Live-Karte hält Training automatisch mittig und benötigt keinen Zentrierbutton. Mausrad-Zoom bleibt aus, damit die Seite normal scrollt.
 
 ## Markierungen und Darstellung
 

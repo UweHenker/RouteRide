@@ -63,6 +63,9 @@ export function validProfile(value: unknown): value is RouteProfileData {
   })
 }
 
+export const routeMediaType = (file: File) => /\.fit$/i.test(file.name)
+  ? 'application/vnd.ant.fit' : 'application/gpx+xml'
+
 export const MAX_GPX_BYTES = 20 * 1024 * 1024
 
 export interface ImportResult {
@@ -76,16 +79,16 @@ export interface ImportResult {
 }
 
 export async function importGPX(file: File, signal: AbortSignal): Promise<ImportResult> {
-  if (file.size > MAX_GPX_BYTES) throw new Error('Die GPX-Datei darf höchstens 20 MiB groß sein.')
+  if (file.size > MAX_GPX_BYTES) throw new Error('Die Streckendatei darf höchstens 20 MiB groß sein.')
   const response = await apiFetch('/api/v1/routes', {
-    method: 'POST', headers: { 'Content-Type': 'application/gpx+xml' }, body: file,
+    method: 'POST', headers: { 'Content-Type': routeMediaType(file) }, body: file,
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
   })
   const data: unknown = await response.json()
   if (!response.ok) {
     const detail = (data as { detail?: { message?: unknown } })?.detail
     throw new Error(typeof detail?.message === 'string'
-      ? detail.message : 'Die GPX-Datei konnte nicht eingelesen werden.')
+      ? detail.message : 'Die Streckendatei konnte nicht eingelesen werden.')
   }
   if (typeof data !== 'object' || data === null) throw new Error('Ungültige Importantwort.')
   const result = data as Record<string, unknown>

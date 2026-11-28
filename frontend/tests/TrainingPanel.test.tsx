@@ -28,7 +28,7 @@ beforeEach(() => {
 })
 
 async function openImport() {
-  fireEvent.click(screen.getByRole('button', { name: 'GPX-File importieren und einlesen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren und einlesen' }))
 }
 async function openSettings() {
   fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))

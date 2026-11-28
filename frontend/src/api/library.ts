@@ -1,3 +1,4 @@
+import { routeMediaType } from './routes'
 import { apiFetch } from './request'
 import { MAX_GPX_BYTES, validProfile, type RouteProfileData } from './routes'
 
@@ -35,7 +36,7 @@ function validRoute(value: unknown): value is SavedRoute {
 async function request(path: string, signal: AbortSignal, method = 'GET', body?: File): Promise<unknown> {
   const response = await apiFetch('/api/v1/routes' + path, {
     method, signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
-    ...(body ? { body, headers: { 'Content-Type': 'application/gpx+xml' } } : {}),
+    ...(body ? { body, headers: { 'Content-Type': routeMediaType(body) } } : {}),
   })
   if (response.ok && response.status === 204) return null
   const data: unknown = await response.json()
@@ -53,7 +54,7 @@ export async function listRoutes(offset: number, signal: AbortSignal): Promise<R
   return data as RoutePage
 }
 export async function saveRoute(file: File, signal: AbortSignal): Promise<{ route: SavedRoute; created: boolean }> {
-  if (file.size > MAX_GPX_BYTES) throw new Error('Die GPX-Datei darf höchstens 20 MiB groß sein.')
+  if (file.size > MAX_GPX_BYTES) throw new Error('Die Streckendatei darf höchstens 20 MiB groß sein.')
   const data = await request('/saved', signal, 'POST', file) as { route?: unknown; created?: unknown } | null
   if (!data || !validRoute(data.route) || typeof data.created !== 'boolean') throw new Error('Ungültige Speicherantwort.')
   return { route: data.route, created: data.created }

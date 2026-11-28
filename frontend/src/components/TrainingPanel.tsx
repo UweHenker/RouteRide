@@ -95,13 +95,13 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   return <>
     <header className="app-header"><h1>RouteRide</h1>
       <nav aria-label="Hauptmenü">
-        <button onClick={() => setWindow('import')} disabled={exiting}>GPX-File importieren und einlesen</button>
+        <button onClick={() => setWindow('import')} disabled={exiting}>Strecke importieren und einlesen</button>
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
         <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
     </header>
     <section aria-labelledby="training-title" className="training-panel">
-      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'GPX-Training mit Bluetooth-Telemetrie' : 'GPX-Training mit MockTrainer'}</h2>
+      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'Streckentraining mit Bluetooth-Telemetrie' : 'Streckentraining mit MockTrainer'}</h2>
       <div className="training-heading"><strong>{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
         <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
@@ -110,7 +110,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       {session ? <TrainingProfile session={session} stale={dataStale} /> : candidate ?
         <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} /></div></div> :
-        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
+        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
@@ -154,7 +154,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + ' · keine Widerstandssteuerung' : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
     </section>
-    {window === 'import' && <WindowDialog title="GPX-File importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
+    {window === 'import' && <WindowDialog title="Strecke importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
       {importContent}
       <TrainerSelection value={trainerId} disabled={busy || !!active} onChange={setTrainerId} onBusy={setTrainerBusy} />
       {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}

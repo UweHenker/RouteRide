@@ -1,7 +1,7 @@
 import { expect, type Page } from './fixtures'
 export async function openImport(page: Page) {
-  await page.getByRole('button', { name: 'GPX-File importieren und einlesen', exact: true }).click()
-  return page.getByRole('dialog', { name: 'GPX-File importieren und einlesen', exact: true })
+  await page.getByRole('button', { name: 'Strecke importieren und einlesen', exact: true }).click()
+  return page.getByRole('dialog', { name: 'Strecke importieren und einlesen', exact: true })
 }
 export async function openSettings(page: Page) {
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()

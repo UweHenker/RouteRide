@@ -34,7 +34,6 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .elevation-chart figcaption { color: #555; font-size: 12px; margin: 8px 12px; }
 .profile-axis { stroke: #aaa; fill: none; }
 .profile-line { stroke: #333; stroke-width: 2; fill: none; }
-.profile-sample { fill: #777; }
 .profile-marker,.live-profile-marker { fill: #111; stroke: #fff; stroke-width: 2; }
 .original-profile-marker { fill: #facc15; stroke: #725500; stroke-width: 2; }
 .map-original,.legend-original { color: #a17c00; }

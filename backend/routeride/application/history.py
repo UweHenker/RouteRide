@@ -111,6 +111,8 @@ class HistoryRecorder:
             trainer_speed_mps=snapshot.trainer_speed_mps,
             grade_pct=snapshot.grade_pct,
             elevation_m=snapshot.elevation_m,
+            latitude_deg=snapshot.latitude_deg,
+            longitude_deg=snapshot.longitude_deg,
             gear=snapshot.gear.number,
             gear_ratio=snapshot.gear.ratio,
             applied_grade_pct=snapshot.applied_grade_pct,
@@ -222,6 +224,8 @@ class HistoryService:
             "trainer_speed_mps",
             "grade_pct",
             "elevation_m",
+            "latitude_deg",
+            "longitude_deg",
             "gear",
             "gear_ratio",
             "applied_grade_pct",
@@ -255,7 +259,7 @@ class HistoryService:
                             *values,
                             json.dumps(summary["settings"]),
                             json.dumps(summary["gearbox"]),
-                            *(sample[key] for key in sample_keys),
+                            *(sample.get(key) for key in sample_keys),
                         )
                     )
                 )

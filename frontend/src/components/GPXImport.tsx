@@ -48,7 +48,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
     setSaved(null)
     onSelectionChange?.()
     if (file.size > MAX_GPX_BYTES) {
-      setError('Die GPX-Datei darf höchstens 20 MiB groß sein.')
+      setError('Die Streckendatei darf höchstens 20 MiB groß sein.')
       return
     }
     const controller = new AbortController()
@@ -73,12 +73,12 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
   return (
     <section aria-labelledby="import-title" className="gpx-import">
       <p className="eyebrow">Deine Strecke</p>
-      <h2 id="import-title">GPX-Datei einlesen</h2>
+      <h2 id="import-title">GPX-/FIT-Datei einlesen</h2>
       {trainingActive && <p>Die aktuelle Trainingsstrecke bleibt unverändert. Ein anderes Training kann erst nach Beenden vorbereitet werden.</p>}
-      <p>Wähle eine GPX-1.1-Datei mit aufgezeichneten Tracks. Maximal 20 MiB.</p>
+      <p>Wähle GPX 1.1 oder eine FIT-Aktivität/-Strecke mit GPS-Punkten. Maximal 20 MiB.</p>
       <form onSubmit={event => { event.preventDefault(); void submit() }}>
-        <label htmlFor="gpx-file">GPX-Datei auswählen</label>
-        <input id="gpx-file" type="file" accept=".gpx,application/gpx+xml" disabled={!canControl || busy || saving}
+        <label htmlFor="gpx-file">GPX-/FIT-Datei auswählen</label>
+        <input id="gpx-file" type="file" accept=".gpx,.fit,application/gpx+xml,application/vnd.ant.fit" disabled={!canControl || busy || saving}
           onChange={event => {
             setFile(event.target.files?.[0] ?? null)
             onSelectionChange?.()
@@ -86,7 +86,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
             setError(null)
             setSaved(null)
           }} />
-        <button type="submit" disabled={!canControl || !file || busy || saving}>{busy ? 'Wird eingelesen …' : 'GPX einlesen'}</button>
+        <button type="submit" disabled={!canControl || !file || busy || saving}>{busy ? 'Wird eingelesen …' : 'Datei einlesen'}</button>
       </form>
       {error && <p role="alert" className="error">{error}</p>}
       {result && <div className="import-result" role="status">
@@ -104,7 +104,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
         <details className="import-preview" open={!trainingActive}>
           <summary>Importvorschau (manuell)</summary>
           <p className="hint">Diese Vorschau dient der Punktauswahl. Die mitlaufende Karte und
-            das Höhenprofil findest Du im GPX-Trainingsbereich.</p>
+            das Höhenprofil findest Du im Trainingsbereich.</p>
           <RouteProfile profile={result.profile} />
         </details>
         <button disabled={!canControl || saving || saved !== null} onClick={() => { void save() }}>
