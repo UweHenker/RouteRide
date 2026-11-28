@@ -12,6 +12,8 @@ from fastapi.staticfiles import StaticFiles
 from routeride.api.access import router as access_router
 from routeride.api.access_guard import AccessGuard
 from routeride.api.application import router as application_router
+from routeride.api.backups import router as backups_router
+from routeride.api.data_mutations import DataMutationGuard
 from routeride.api.demo import router as demo_router
 from routeride.api.health import router
 from routeride.api.history import router as history_router
@@ -31,6 +33,7 @@ from routeride.application.training import SessionManager
 from routeride.domain.history import HistoryNotFound, HistoryUnavailable
 from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
 from routeride.domain.settings import SettingsUnavailable
+from routeride.persistence.backup import BackupRepository
 from routeride.persistence.history import SQLiteHistoryRepository
 from routeride.persistence.route_library import SQLiteRouteRepository, default_library_path
 from routeride.persistence.settings import SQLiteSettingsRepository
@@ -43,6 +46,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.library_path or default_library_path(),
     )
     app.state.route_library = RouteLibrary(repository)
+    app.state.backups = BackupRepository(repository)
     app.state.settings = SettingsService(SQLiteSettingsRepository(repository))
     demo = DemoSession()
     app.state.demo_session = demo
@@ -82,6 +86,7 @@ def create_app(
     app.state.training_override = training_manager
     app.state.library_path = library_path
     app.state.access = AccessManager(access_config or AccessConfig())
+    app.add_middleware(DataMutationGuard, lock=asyncio.Lock())
     app.add_middleware(AccessGuard, access=app.state.access)
 
     @app.exception_handler(RouteNotFound)
@@ -169,6 +174,7 @@ def create_app(
         )
 
     app.include_router(router)
+    app.include_router(backups_router)
     app.include_router(history_router)
     app.include_router(settings_router)
     app.include_router(access_router)

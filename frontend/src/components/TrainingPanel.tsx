@@ -1,3 +1,4 @@
+import DataBackup from './DataBackup'
 import MockTrainerControls from './MockTrainerControls'
 import TrainerDiagnostics from './TrainerDiagnostics'
 import TrainerSelection from './TrainerSelection'
@@ -53,6 +54,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
   const [window, setWindow] = useState<'import' | 'settings' | 'mock' | 'stop' | 'exit' | null>(null)
+  const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exiting, setExiting] = useState(false)
   const [ended, setEnded] = useState<boolean | null>(null)
@@ -176,7 +178,11 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         disabled={!canControl || busy || exiting || dataStale} onApply={values => command(undefined, undefined, undefined, undefined, values)} />
       {c.error && <p role="alert">{c.error}</p>}
     </WindowDialog>}
-    {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting}>
+    {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
+      <fieldset className="control-fieldset" disabled={maintenance}>
+      <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}
+        disabled={!canControl || busy || exiting || dataStale || session === undefined || !!active}
+        onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
       <details><summary>Trainerdiagnose und Bericht</summary><TrainerDiagnostics /></details>
       <TrainingSettings />
       {session && <>
@@ -197,6 +203,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <legend>Mock-Rechenbeispiele</legend><PhysicsPreview /><MockDemo />
         <button disabled={busy || !session || !['ready', 'running', 'paused'].includes(session.state)} onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
       </fieldset></details>
+      </fieldset>
     </WindowDialog>}
     {(window === 'stop' || window === 'exit') && <WindowDialog title={window === 'exit' ? 'Anwendung beenden?' : 'Training beenden?'} onClose={() => setWindow(null)} busy={busy || exiting}>
       <p>{window === 'exit' ? 'Die laufende Fahrt wird kontrolliert beendet und die Aufzeichnung gesichert. Dies betrifft alle verbundenen Browser.' : 'Die bisherige Fahrt bleibt lokal erhalten. Das Training wird beendet.'}</p>
