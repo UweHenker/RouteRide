@@ -1,6 +1,6 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt **automatische OpenStreetMap-Karten, 500-m-Startmaßstab und kräftige Abstandspfeile (#59)** auf dem aktuellen BLE-/Testtrainer-Stand #58. Primärer Bildschirm: **1920 × 1080**. Feature-Branch: `feat/rr-map-defaults`. Der PR baut auf `feat/rr-ble-telemetry` auf; main bleibt bis zur Freigabe unverändert. [Bedienung](USER_INTERFACE.md), [Bluetooth-Testtrainer](BLUETOOTH_TELEMETRY.md).
+Dieser Stand ergänzt die **reproduzierbare Software-Abnahme RR-13 (#14)** auf dem zusammengeführten Karten-/BLE-Stand. Der Funktionsumfang bleibt erhalten: automatische OpenStreetMap-Karten, 500-m-Startmaßstab, kräftige Abstandspfeile und Trainerquellen. Primärer Bildschirm: **1920 × 1080**. Feature-Branch: `feat/rr-13-software-acceptance`, PR gegen main; main bleibt bis zur Freigabe unverändert. [Abnahme und Testbefehle](MVP_ACCEPTANCE.md), [Bedienung](USER_INTERFACE.md), [Bluetooth-Testtrainer](BLUETOOTH_TELEMETRY.md).
 
 Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/rr-map-defaults
+git switch feat/rr-13-software-acceptance
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -26,7 +26,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 ../.venv/bin/python -m routeride.serve
 ```
 
-**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge des UI-PRs statt des Feature-Branches `main` aktualisieren.
+**[RouteRide öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge dieses PRs statt des Feature-Branches `main` aktualisieren.
 
 ## Windows: vorhandenes Projekt starten
 
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/rr-map-defaults
+git switch feat/rr-13-software-acceptance
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
