@@ -47,6 +47,7 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     original: { ...base.original, distance_m: 40 },
   })
   sendFrame!(frame(-20))
+  await expect(gap).toContainText('−0,020 km')
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
   for (const [delta, direction, glyph, color, position] of [
     [-10, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Rückstand'],
@@ -73,8 +74,10 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width)
   }
   sendFrame!(frame(10, 'paused'))
+  await expect(page.getByText('Pausiert', { exact: true })).toBeVisible()
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
   sendFrame!(frame(10))
+  await expect(page.getByText('Training läuft', { exact: true })).toBeVisible()
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
   sendFrame!(frame(20))
   await expect(trend).toHaveAccessibleName('Du gewinnst gegenüber der Originalfahrt')
