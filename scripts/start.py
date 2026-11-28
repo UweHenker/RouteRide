@@ -1,0 +1,189 @@
+"""Local desktop entry point. Standard library only; no installs or hardware access."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import webbrowser
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import ProxyHandler, build_opener
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class StartError(RuntimeError):
+    pass
+
+
+def frontend_fingerprint(root: Path) -> str:
+    frontend = root / "frontend"
+    files = [
+        p
+        for p in frontend.iterdir()
+        if p.is_file() and p.suffix in {".json", ".ts", ".js", ".html"}
+    ]
+    files += [p for p in (frontend / "src").rglob("*") if p.is_file()]
+    digest = hashlib.sha256()
+    for path in sorted(files):
+        digest.update(str(path.relative_to(frontend)).encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+def ensure_frontend(root: Path) -> None:
+    fingerprint = frontend_fingerprint(root)
+    marker = root / "frontend/dist/.routeride-source"
+    if (
+        (root / "frontend/dist/index.html").is_file()
+        and marker.is_file()
+        and marker.read_text().strip() == fingerprint
+    ):
+        return
+    node, npm = shutil.which("node"), shutil.which("npm")
+    if not node or not npm:
+        raise StartError(
+            "Zum Bauen wird Node.js 22 benötigt. Installation siehe docs/START.md."
+        )
+    version = subprocess.run(
+        [node, "--version"], capture_output=True, text=True, check=True
+    ).stdout
+    parts = version.strip().lstrip("v").split(".")
+    if len(parts) != 3 or int(parts[0]) != 22 or tuple(map(int, parts)) < (22, 22, 2):
+        raise StartError("Bitte Node.js 22 ab 22.22.2 verwenden (siehe docs/START.md).")
+    if not (root / "frontend/node_modules").is_dir():
+        raise StartError(
+            "Frontend-Abhängigkeiten fehlen. Einmal im frontend-Ordner npm ci ausführen."
+        )
+    print("Oberfläche wird für diesen Programmstand gebaut …", flush=True)
+    subprocess.run([npm, "run", "build"], cwd=root / "frontend", check=True)
+    marker.write_text(fingerprint + "\n")
+
+
+def check_port(port: int) -> None:
+    try:
+        with socket.socket() as probe:
+            if sys.platform == "win32":
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+            probe.bind(("127.0.0.1", port))
+    except OSError:
+        raise StartError(
+            f"Port {port} ist belegt. Laufende RouteRide-Instanz zuerst beenden. "
+            "Es wurde kein anderer Prozess verändert."
+        ) from None
+
+
+def wait_ready(
+    process: subprocess.Popen, port: int, instance: str, timeout_s: float = 25
+) -> None:
+    deadline = time.monotonic() + timeout_s
+    opener = build_opener(
+        ProxyHandler({})
+    )  # Local requests must not leave through a proxy.
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise StartError(
+                "Der Server wurde vorzeitig beendet. Fehlermeldung im Fenster prüfen."
+            )
+        try:
+            with opener.open(
+                f"http://127.0.0.1:{port}/api/v1/application/instance", timeout=0.5
+            ) as response:
+                data = json.load(response)
+            if data == {"instance_id": instance}:
+                return
+        except (OSError, URLError, ValueError):
+            pass  # Startup is bounded and process exit is checked on every attempt.
+        time.sleep(0.1)
+    raise StartError(
+        "Der eigene Server ist nicht rechtzeitig bereit. Fehlermeldung prüfen."
+    )
+
+
+def stop_owned(process: subprocess.Popen) -> None:
+    if process.poll() is not None:
+        return
+    try:
+        process.send_signal(
+            signal.CTRL_BREAK_EVENT if sys.platform == "win32" else signal.SIGINT
+        )
+        process.wait(timeout=12)
+    except (OSError, subprocess.TimeoutExpired):
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="RouteRide lokal starten")
+    parser.add_argument("--no-browser", action="store_true")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args(argv)
+    process = None
+    try:
+        if sys.version_info[:2] != (3, 12):
+            raise StartError(
+                "Die Projektumgebung benötigt Python 3.12. Siehe docs/START.md."
+            )
+        if not 1 <= args.port <= 65535:
+            raise StartError("Ungültiger Port.")
+        check_port(args.port)
+        ensure_frontend(ROOT)
+        instance = str(uuid4())
+        command = [
+            sys.executable,
+            "-m",
+            "routeride.serve",
+            "--port",
+            str(args.port),
+            "--frontend",
+            str(ROOT / "frontend/dist"),
+            "--instance-id",
+            instance,
+        ]
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
+        process = subprocess.Popen(
+            command, cwd=ROOT / "backend", env=os.environ.copy(), creationflags=flags
+        )
+        wait_ready(process, args.port, instance)
+        url = f"http://127.0.0.1:{args.port}"
+        print(
+            f"RouteRide ist bereit: {url}\nZum Beenden in der Oberfläche „Beenden“ wählen "
+            "oder hier Ctrl+C drücken.",
+            flush=True,
+        )
+        if not args.no_browser and not webbrowser.open(url):
+            print(
+                "Browser konnte nicht geöffnet werden. Die Adresse bitte manuell öffnen.",
+                flush=True,
+            )
+        return process.wait()
+    except KeyboardInterrupt:
+        return 0
+    except (StartError, OSError, subprocess.CalledProcessError) as error:
+        print(
+            f"RouteRide konnte nicht gestartet werden: {error}",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1
+    finally:
+        if process is not None:
+            stop_owned(process)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

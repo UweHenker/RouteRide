@@ -1,0 +1,85 @@
+import importlib.util
+import json
+import socket
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+SPEC = importlib.util.spec_from_file_location(
+    "desktop_start", Path(__file__).parents[2] / "scripts/start.py"
+)
+launcher = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(launcher)
+
+
+def test_busy_port_preserves_existing_listener():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        with pytest.raises(launcher.StartError, match="belegt"):
+            launcher.check_port(listener.getsockname()[1])
+        assert listener.fileno() >= 0
+
+
+def test_readiness_rejects_other_instance_and_exited_process(monkeypatch):
+    process = Mock()
+    process.poll.return_value = None
+    opener = Mock()
+    opener.open.return_value.__enter__ = lambda self: __import__("io").BytesIO(
+        json.dumps({"instance_id": "other"}).encode()
+    )
+    opener.open.return_value.__exit__ = lambda *args: None
+    monkeypatch.setattr(launcher, "build_opener", lambda *_: opener)
+    with pytest.raises(launcher.StartError, match="nicht rechtzeitig"):
+        launcher.wait_ready(process, 8000, "own", timeout_s=0.01)
+    process.poll.return_value = 1
+    with pytest.raises(launcher.StartError, match="vorzeitig"):
+        launcher.wait_ready(process, 8000, "own")
+
+
+def test_readiness_accepts_only_own_instance(monkeypatch):
+    import io
+
+    process = Mock()
+    process.poll.return_value = None
+    opener = Mock()
+    opener.open.return_value = io.BytesIO(b'{"instance_id":"own"}')
+    monkeypatch.setattr(launcher, "build_opener", lambda *_: opener)
+    launcher.wait_ready(process, 8000, "own")
+
+
+def test_build_fingerprint_and_missing_dependencies(tmp_path, monkeypatch):
+    frontend = tmp_path / "frontend"
+    (frontend / "src").mkdir(parents=True)
+    (frontend / "src/App.tsx").write_text("one")
+    (frontend / "package.json").write_text("{}")
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: None)
+    with pytest.raises(launcher.StartError, match="Node.js"):
+        launcher.ensure_frontend(tmp_path)
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: name)
+    monkeypatch.setattr(
+        launcher.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="v22.23.5")
+    )
+    with pytest.raises(launcher.StartError, match="npm ci"):
+        launcher.ensure_frontend(tmp_path)
+    (frontend / "node_modules").mkdir()
+    (frontend / "dist").mkdir()
+    (frontend / "dist/index.html").write_text("built")
+    launcher.ensure_frontend(tmp_path)
+    before = launcher.frontend_fingerprint(tmp_path)
+    monkeypatch.setattr(
+        launcher.subprocess, "run", Mock(side_effect=AssertionError("should not build"))
+    )
+    launcher.ensure_frontend(tmp_path)  # Current source stamp skips Node/build.
+    (frontend / "src/App.tsx").write_text("two")
+    assert launcher.frontend_fingerprint(tmp_path) != before
+
+
+def test_failed_start_does_not_open_browser(monkeypatch):
+    monkeypatch.setattr(launcher, "check_port", Mock(side_effect=launcher.StartError("belegt")))
+    browser = Mock()
+    monkeypatch.setattr(launcher.webbrowser, "open", browser)
+    assert launcher.main([]) == 1
+    browser.assert_not_called()

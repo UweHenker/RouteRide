@@ -68,6 +68,8 @@ jobs:
       - name: Production build
         working-directory: frontend
         run: npm run build
+      - name: Desktop launcher smoke test
+        run: python scripts/check_desktop_start.py
       - name: Install test browser
         working-directory: frontend
         run: npx playwright install chromium

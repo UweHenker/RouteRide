@@ -33,6 +33,7 @@ class TelemetryTrainer:
         self._generation = 0
         self._consumer = False
         self._clock = RealtimeClock()
+        self.reported_features: dict[str, int] | None = None
 
     def _put(self, item: TelemetrySample | TrainerError) -> None:
         if self._queue.full():
@@ -44,6 +45,7 @@ class TelemetryTrainer:
                      if FTMS_SERVICE in d.services)
 
     async def connect(self, device_id: str) -> None:
+        self.reported_features = None
         self._generation += 1
         generation = self._generation
         self._queue = asyncio.Queue(maxsize=1)
@@ -71,7 +73,9 @@ class TelemetryTrainer:
                     or "read" not in profile.characteristics.get(FEATURE, ())
                     or "notify" not in profile.characteristics.get(BIKE_DATA, ())):
                     raise TrainerConnectionError("FTMS telemetry not supported")
-                decode_features(await self.transport.read(FEATURE))
+                features = decode_features(await self.transport.read(FEATURE))
+                self.reported_features = {"machine_bits": features.machine_bits,
+                                          "target_bits": features.target_bits}
                 self.transport.on_disconnect(lost)
                 await self.transport.subscribe(BIKE_DATA, received)
                 if not self.transport.connected:
