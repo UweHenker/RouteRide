@@ -123,3 +123,5 @@ Nach dem GPX-Import erscheinen Streckenkarte und Höhenprofil gemeinsam. Der Pro
 RR-DIAG (#65) ergänzt die [Trainerdiagnose mit technischem Bericht](docs/TRAINER_DIAGNOSTICS.md) in den Einstellungen. Vorhandene Daten werden gelesen, keine neue Hardwareverbindung ausgelöst.
 
 RR-START (#66): Nach einmaliger Einrichtung startet **RouteRide.command** (Mac) bzw. **RouteRide.cmd** (Windows) Oberfläche und API gemeinsam. [Doppelklick-Start](docs/DESKTOP_START.md).
+
+RR-BACKUP (#67): [Datensicherung und Wiederherstellung](docs/DATA_BACKUP.md) in den Einstellungen: gesamte Bibliothek/Settings/Historie sichern, prüfen und ausdrücklich ersetzen; automatischer vorheriger Stand.

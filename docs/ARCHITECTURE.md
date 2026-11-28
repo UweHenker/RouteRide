@@ -221,3 +221,6 @@ Die Engine liefert einen explizit ausgewählten technischen Diagnosesnapshot ohn
 
 ## 34. Doppelklick-Start (#66)
 Dünne Mac-/Windows-Wrapper verwenden die Projekt-venv. Ein Standardbibliothek-Launcher prüft Port und Source-Fingerprint, baut bei geändertem Stand und startet ausschließlich den bestehenden Managed-Server lokal. Eine zufällige Instanz-ID bestätigt die eigene HTTP-Bereitschaft vor Browseröffnung. Nur der eigene Kindprozess wird bei Abbruch beendet; Datenordner unverändert, keine Hardware-/LAN-Aktivierung. [Bedienung](DESKTOP_START.md).
+
+## 35. Sicherung und Wiederherstellung (#67)
+SQLite-Backup-API exportiert konsistent; kanonisches Schema und Inhalte vor Restore geprüft. Datenimport in eine Transaktion der bestehenden Datei mit automatischer Recoverydatei, erhöhter Settingsrevision und verworfenem terminalem Sessionzustand. HTTP-Gate verhindert parallele Mutationen/gemischte Datenantworten; aktive Fahrten sperren Backup/Restore. [ADR 0013](adr/0013-data-backup.md), [Bedienung](DATA_BACKUP.md).
