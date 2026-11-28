@@ -81,11 +81,16 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     initialTrainingScale.current = live && !geometry.polar
     instance.on('zoomend', () => { initialTrainingScale.current = false })
     let needsInitialFit = geometry.polar && container.current.clientWidth === 0
+    let needsInitialCenter = !geometry.polar && (container.current.clientWidth === 0 || container.current.clientHeight === 0)
     const resize = () => {
       instance.invalidateSize({ pan: false })
       if (needsInitialFit && container.current && container.current.clientWidth > 0) {
         instance.fitBounds(L.latLngBounds(geometry.points), { padding: [24, 24], maxZoom: 16 })
         needsInitialFit = false
+      }
+      if (needsInitialCenter && container.current && container.current.clientWidth > 0 && container.current.clientHeight > 0) {
+        instance.panTo(followPoint.current ?? geometry.points[0], { animate: false })
+        needsInitialCenter = false
       }
       if (live && followPoint.current) instance.panTo(followPoint.current, { animate: false })
     }

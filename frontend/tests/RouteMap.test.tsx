@@ -41,13 +41,17 @@ describe('route map', () => {
     rerender(<RouteMap profile={profile} live position={{ latitude_deg: 66, longitude_deg: 13.4 }} />)
     expect(map.getZoom()).toBe(zoom)
   })
-  it('keeps the 500-m default when an initially hidden map becomes visible', () => {
+  it.each([false, true])('keeps 500 m and the start centered when a hidden map becomes visible (live %s)', live => {
+    const view = vi.spyOn(L.Map.prototype, 'setView')
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(0)
-    const { container } = render(<RouteMap profile={profile} live
-      position={{ latitude_deg: 52.52, longitude_deg: 13.4 }} />)
+    const { container } = render(<RouteMap profile={profile} live={live}
+      position={live ? { latitude_deg: 52.52, longitude_deg: 13.4 } : undefined} />)
+    const map = view.mock.contexts.at(-1)! as L.Map
     width.mockReturnValue(640)
     fireEvent(window, new Event('resize'))
     expect(container.querySelector('.leaflet-control-scale-line')).toHaveTextContent('500 m')
+    expect(map.getCenter().lat).toBeCloseTo(52.52, 4)
+    expect(map.getCenter().lng).toBeCloseTo(13.4, 4)
   })
   it('keeps the live training centered at the chosen zoom on updates, resize and explicit centering', () => {
     const view = vi.spyOn(L.Map.prototype, 'setView')
