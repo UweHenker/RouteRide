@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -131,6 +132,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="RouteRide lokal starten")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--bluetooth", action="store_true")
+    parser.add_argument("--choose-trainer", action="store_true")
     args = parser.parse_args(argv)
     process = None
     try:
@@ -141,6 +144,20 @@ def main(argv: list[str] | None = None) -> int:
         if not 1 <= args.port <= 65535:
             raise StartError("Ungültiger Port.")
         check_port(args.port)
+        bluetooth = args.bluetooth
+        if args.choose_trainer:
+            try:
+                choice = input(
+                    "Trainerquelle: [1] Mock/Testtrainer (Standard), [2] Bluetooth: "
+                ).strip()
+            except EOFError:
+                raise StartError("Keine Auswahl möglich. Ohne Auswahl starten.") from None
+            if choice not in {"", "1", "2"}:
+                raise StartError("Bitte 1 oder 2 wählen und erneut starten.")
+            bluetooth = choice == "2"
+        if bluetooth and importlib.util.find_spec("bleak") is None:
+            raise StartError("Bluetooth-Paket fehlt. Einmal requirements-bluetooth.lock gemäß "
+                             "docs/START.md installieren. Keine automatische Installation.")
         ensure_frontend(ROOT)
         instance = str(uuid4())
         command = [
@@ -154,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
             "--instance-id",
             instance,
         ]
+        if bluetooth:
+            command.append("--bluetooth")
         flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
         process = subprocess.Popen(
             command, cwd=ROOT / "backend", env=os.environ.copy(), creationflags=flags

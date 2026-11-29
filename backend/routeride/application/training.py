@@ -8,6 +8,7 @@ from dataclasses import dataclass, replace
 from math import isfinite
 from uuid import uuid4
 
+from routeride.adapters.commissioning_trainer import CommissioningTrainer
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
@@ -40,6 +41,7 @@ from routeride.domain.training import (
 MAX_EVENTS = 200
 GRADE_LIMIT_PCT = 10.0
 GRADE_RATE_PCT_PER_S = 2.0
+FIRST_TEST_DURATION_S = 10.0
 
 
 class SessionConflict(ValueError):
@@ -198,6 +200,96 @@ class TrainingEngine:
         self._mock_torque_nm = 0.0
         self._mock_input_revision = 0
         self._diagnostic_capabilities: dict[str, bool | float] | None = None
+        self._test_task: asyncio.Task[None] | None = None
+        self._test_id: str | None = None
+        self._test_deadline = 0.0
+        self._test_status = "idle"
+        self._test_reason = "not_started"
+        self._test_stop: bool | None = None
+
+    def commissioning_status(self) -> dict[str, object]:
+        snapshot = self.snapshot()
+        adapter = self._trainer if isinstance(self._trainer, CommissioningTrainer) else None
+        target = adapter.test_target_w if adapter else None
+        valid = (snapshot.telemetry_ready and snapshot.cadence_rpm is not None
+                 and 30 <= snapshot.cadence_rpm <= 120 and snapshot.power_w is not None
+                 and snapshot.power_w <= 200)
+        return {
+            "session_id": self.id, "source": self._trainer_type,
+            "state": str(snapshot.state), "status": self._test_status,
+            "test_id": self._test_id, "reason": self._test_reason,
+            "can_start": bool(adapter and target is not None and valid and not self._closed
+                              and self._state.phase == Phase.READY and self._test_status == "idle"),
+            "target_power_w": target, "power_range": adapter.power_range if adapter else None,
+            "capability_note": adapter.test_reason if adapter else "Bluetooth-Trainer vorbereiten.",
+            "remaining_s": max(0.0, self._test_deadline - self._clock.now_s())
+            if self._test_status == "running" else 0.0,
+            "stop_confirmed": self._test_stop, "power_w": snapshot.power_w,
+            "cadence_rpm": snapshot.cadence_rpm, "sample_age_s": snapshot.sample_age_s,
+            "hardware_validated": False,
+        }
+
+    async def commissioning_action(
+        self, action: str, test_id: str | None = None
+    ) -> dict[str, object]:
+        async with self._lock:
+            if action not in {"start", "stop"}:
+                raise SessionConflict("Unbekannter Testbefehl.")
+            if action == "stop":
+                if self._test_id is None or test_id != self._test_id:
+                    raise SessionConflict("Test wurde ersetzt oder nicht gestartet.")
+                if self._test_status == "running":
+                    await self._finish_test("user_stopped")
+                return self.commissioning_status()
+            if not self.commissioning_status()["can_start"]:
+                raise SessionConflict("Bereiten Zustand, frische Leistung und 30–120 U/min prüfen.")
+            self._test_id, self._test_status = str(uuid4()), "running"
+            self._test_reason, self._test_stop = "testing", None
+            self._test_deadline = self._clock.now_s() + FIRST_TEST_DURATION_S
+            self._test_task = asyncio.create_task(self._watch_test())
+            try:
+                await self._trainer.begin_test()
+            except asyncio.CancelledError:
+                await asyncio.shield(self._finish_test("cancelled"))
+                raise
+            except Exception:
+                await self._finish_test("command_failed")
+            return self.commissioning_status()
+
+    async def _watch_test(self) -> None:
+        # Wall-clock bound survives browser closure and missing telemetry.
+        deadline = asyncio.get_running_loop().time() + FIRST_TEST_DURATION_S
+        while True:
+            await asyncio.sleep(0.25)
+            async with self._lock:
+                if self._test_status != "running":
+                    return
+                sample = self.snapshot()
+                if (not sample.telemetry_ready or sample.cadence_rpm is None
+                    or not 30 <= sample.cadence_rpm <= 120 or sample.power_w is None
+                    or sample.power_w > 200):
+                    await self._finish_test("telemetry_unsafe")
+                    return
+                if asyncio.get_running_loop().time() >= deadline:
+                    await self._finish_test("time_limit")
+                    return
+
+    async def _finish_test(self, reason: str) -> None:
+        task, self._test_task = self._test_task, None
+        if task is not None and task is not asyncio.current_task():
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+        self._test_reason = reason
+        self._test_stop = await self._trainer.end_test()
+        self._stop_confirmed = self._test_stop
+        await self._cancel_reader()
+        disconnected = await self._disconnect()
+        okay = self._test_stop and disconnected and reason in {"user_stopped", "time_limit"}
+        self._test_status = "finished" if okay else "fault"
+        self._commit(replace(self._state, phase=Phase.FINISHED if okay else Phase.FAULT,
+                             reason="trainer_test_finished" if okay else "trainer_test_failed"))
+
 
     async def set_mock_inputs(self, values: MockInputs) -> SessionSnapshot:
         async with self._lock:
@@ -442,6 +534,9 @@ class TrainingEngine:
         return True
 
     async def _fail(self, reason: str) -> None:
+        if self._test_status == "running":
+            await self._finish_test(reason)
+            return
         if self._state.phase not in ACTIVE_PHASES:
             return
         await self._cancel_reader()
@@ -618,6 +713,11 @@ class TrainingEngine:
     async def _action_locked(self, action: str) -> SessionSnapshot:
         if self._closed:
             raise InvalidTransition("Session is closed")
+        if self._test_status == "running":
+            if action == "stop":
+                await self._finish_test("user_stopped")
+                return self.snapshot()
+            raise SessionConflict("Ersttest beenden, danach eine neue Fahrt vorbereiten.")
         if action == "fault":
             if self._state.phase not in ACTIVE_PHASES:
                 raise InvalidTransition("Session is not active")
@@ -660,6 +760,8 @@ class TrainingEngine:
         async with self._lock:
             if self._closed:
                 return
+            if self._test_status == "running":
+                await self._finish_test("shutdown")
             self._closed = True
             await self._cancel_reader()
             was_active = self._state.phase in ACTIVE_PHASES

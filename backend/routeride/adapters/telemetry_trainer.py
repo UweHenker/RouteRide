@@ -34,6 +34,7 @@ class TelemetryTrainer:
         self._consumer = False
         self._clock = RealtimeClock()
         self.reported_features: dict[str, int] | None = None
+        self.profile = None
 
     def _put(self, item: TelemetrySample | TrainerError) -> None:
         if self._queue.full():
@@ -69,6 +70,7 @@ class TelemetryTrainer:
         try:
             async with asyncio.timeout(18):
                 profile = await self.transport.connect(device_id)
+                self.profile = profile
                 if (FTMS_SERVICE not in profile.services
                     or "read" not in profile.characteristics.get(FEATURE, ())
                     or "notify" not in profile.characteristics.get(BIKE_DATA, ())):

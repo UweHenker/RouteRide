@@ -5,7 +5,7 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" "scripts\start.py"
+".venv\Scripts\python.exe" "scripts\start.py" --choose-trainer
 set "ROUTERIDE_EXIT=%ERRORLEVEL%"
 pause
 exit /b %ROUTERIDE_EXIT%
