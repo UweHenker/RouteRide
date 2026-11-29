@@ -26,6 +26,8 @@ export type { TrainingCandidate } from '../features/useTrainingController'
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
   running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 const messages: Record<string, string> = {
+  trainer_test_finished: 'Trainer-Ersttest beendet. Für die nächste Fahrt neu vorbereiten.',
+  trainer_test_failed: 'Trainer-Ersttest abgebrochen. Stopmeldung prüfen und neu vorbereiten.',
   completed: 'Streckenziel erreicht.',
   stopped: 'Training wurde beendet.',
   ready: 'Trainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
