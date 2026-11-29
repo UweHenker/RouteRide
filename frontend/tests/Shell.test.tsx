@@ -33,7 +33,7 @@ describe('monochrome application shell', () => {
     expect(screen.getByText('Rückstand')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))
-      .toEqual(['Strecke importieren und einlesen', 'Einstellungen', 'Beenden'])
+      .toEqual(['Strecke importieren und einlesen', 'Einstellungen', 'Trainer-Ersttest', 'Beenden'])
   })
   it('uses one play icon for both start and resume, beside pause, stop and save', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)

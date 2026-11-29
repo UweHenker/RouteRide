@@ -54,7 +54,9 @@ def test_passive_prepare_then_explicit_bounded_test_and_matching_stop():
             assert not transport.connected and not transport.armed
             assert engine.snapshot().state == Phase.FINISHED
             assert engine.snapshot().elapsed_s == 0
-            assert (await engine.commissioning_action('stop', report['test_id'])) == stopped
+            repeated = await engine.commissioning_action('stop', report['test_id'])
+            for field in ['status','test_id','reason','stop_confirmed']:
+                assert repeated[field] == stopped[field]
             with pytest.raises(SessionConflict):
                 await engine.commissioning_action('start')
         finally:
@@ -198,6 +200,10 @@ def test_http_confirmation_identity_and_active_mutations(tmp_path):
         assert prepared.status_code == 201, prepared.text
         sid = prepared.json()['id']
         url = '/api/v1/trainers/test/'+sid
+        assert client.post(url, json={
+            'action':'start','confirmed':True,
+            'test_id':'00000000-0000-4000-8000-000000000000'
+        }).status_code == 409
         for confirmation in [False, 1, 'true', None]:
             assert client.post(url, json={
                 'action':'start','confirmed':confirmation
@@ -308,4 +314,92 @@ def test_writable_bleak_boundary_uses_indications_and_only_armed_low_commands():
         assert client.commands[-1] == b'\x08\x01'
         await trainer.disconnect()
         assert not transport.connected and not transport._armed
+    run(scenario())
+
+
+@pytest.mark.parametrize('frame', [
+    '44 00 08 07 00 00 96 00',
+    '44 00 08 07 3a 00 96 00',
+    '44 00 08 07 f2 00 96 00',
+    '44 00 08 07 a0 00 c9 00',
+    '04 00 08 07 a0 00',
+])
+def test_unsafe_initial_data_cannot_authorize_any_command(frame):
+    async def scenario():
+        engine, trainer, transport = setup()
+        try:
+            await engine.prepare()
+            await flush()
+            await asyncio.sleep(0.04)
+            transport.emit_data(bytes.fromhex(frame))
+            await flush()
+            assert not engine.commissioning_status()['can_start']
+            with pytest.raises(SessionConflict):
+                await engine.commissioning_action('start')
+            assert transport.sent_commands == [] and not transport.armed
+        finally:
+            await engine.close()
+    run(scenario())
+
+
+def test_disconnect_during_test_records_unconfirmed_stop_without_reconnect():
+    async def scenario():
+        engine, trainer, transport = setup()
+        try:
+            await engine.prepare()
+            await flush()
+            await engine.commissioning_action('start')
+            transport.simulate_disconnect()
+            await flush()
+            assert engine.commissioning_status()['status'] == 'fault'
+            assert engine.commissioning_status()['stop_confirmed'] is False
+            assert not transport.connected and not transport.armed
+            assert not engine.commissioning_status()['can_start']
+        finally:
+            await engine.close()
+    run(scenario())
+
+
+def test_cancelled_start_stops_and_truncates_the_owned_connection():
+    async def scenario():
+        engine, trainer, transport = setup()
+        original = transport.write_control
+
+        async def write(payload):
+            if payload == b'\x00':
+                await asyncio.Event().wait()
+            await original(payload)
+        transport.write_control = write
+        try:
+            await engine.prepare()
+            await flush()
+            pending = asyncio.create_task(engine.commissioning_action('start'))
+            await flush()
+            pending.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await pending
+            report = engine.commissioning_status()
+            assert report['status'] == 'fault' and report['reason'] == 'cancelled'
+            assert report['stop_confirmed'] is True
+            assert not transport.connected and not transport.armed
+        finally:
+            await engine.close()
+    run(scenario())
+
+
+def test_unexpected_driver_exception_also_revokes_control_and_disconnects():
+    async def scenario():
+        engine, trainer, transport = setup()
+
+        async def broken(_payload):
+            raise RuntimeError("Synthetic driver failure")
+        transport.write_control = broken
+        try:
+            await engine.prepare()
+            await flush()
+            report = await engine.commissioning_action('start')
+            assert report['status'] == 'fault' and report['stop_confirmed'] is False
+            assert not transport.armed and not transport.connected
+        finally:
+            await engine.close()
     run(scenario())

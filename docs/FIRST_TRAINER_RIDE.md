@@ -4,8 +4,19 @@
 RouteRide.command (Mac) bzw. RouteRide.cmd (Windows) fragt im Terminalfenster:
 1 oder Enter = Mock/Bluetooth-Testtrainer ohne OS-Bluetooth; 2 = Bluetooth erlauben.
 Die Auswahl gilt nur für diesen Start. Es wird nichts automatisch installiert, gesucht oder verbunden.
-Für 2 einmalig die optionale requirements-bluetooth.lock in der Projekt-venv installieren,
-siehe START.md. Fehlt Bleak, endet der Starter mit einer verständlichen Meldung.
+Für 2 einmalig die optionale Bluetooth-Erweiterung im Repository-Hauptverzeichnis installieren:
+
+Mac:
+```sh
+./.venv/bin/python -m pip install -r backend/requirements-bluetooth.lock
+```
+
+Windows / PowerShell:
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements-bluetooth.lock
+```
+
+Fehlt Bleak, endet der Starter mit einer verständlichen Meldung.
 Nichtinteraktiver Start bleibt möglich: python scripts/start.py --no-browser
 oder zusätzlich --bluetooth. Vorhandene Port-/Instanz-/Build-/Exitregeln bleiben.
 

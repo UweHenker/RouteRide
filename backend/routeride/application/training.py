@@ -241,6 +241,8 @@ class TrainingEngine:
                 if self._test_status == "running":
                     await self._finish_test("user_stopped")
                 return self.commissioning_status()
+            if test_id is not None:
+                raise SessionConflict("Start benötigt eine neue ausdrückliche Freigabe.")
             if not self.commissioning_status()["can_start"]:
                 raise SessionConflict("Bereiten Zustand, frische Leistung und 30–120 U/min prüfen.")
             self._test_id, self._test_status = str(uuid4()), "running"
