@@ -287,6 +287,8 @@ class TrainingEngine:
         self._stop_confirmed = self._test_stop
         await self._cancel_reader()
         disconnected = await self._disconnect()
+        if not disconnected:
+            self._test_reason = "disconnect_failed"
         okay = self._test_stop and disconnected and reason in {"user_stopped", "time_limit"}
         self._test_status = "finished" if okay else "fault"
         self._commit(replace(self._state, phase=Phase.FINISHED if okay else Phase.FAULT,

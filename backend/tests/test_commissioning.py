@@ -403,3 +403,27 @@ def test_unexpected_driver_exception_also_revokes_control_and_disconnects():
         finally:
             await engine.close()
     run(scenario())
+
+
+def test_failed_disconnect_is_not_reported_as_a_successful_end():
+    async def scenario():
+        engine, trainer, transport = setup()
+        original = transport.disconnect
+
+        async def broken():
+            raise RuntimeError("Synthetic disconnect failure")
+        try:
+            await engine.prepare()
+            await flush()
+            report = await engine.commissioning_action('start')
+            transport.disconnect = broken
+            ended = await engine.commissioning_action('stop', report['test_id'])
+            assert ended['status'] == 'fault'
+            assert ended['reason'] == 'disconnect_failed'
+            assert ended['stop_confirmed'] is True
+            assert not transport.armed
+            assert not ended['can_start']
+        finally:
+            transport.disconnect = original
+            await engine.close()
+    run(scenario())

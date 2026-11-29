@@ -8,6 +8,7 @@ const reasons: Record<string, string> = {
   command_failed: 'Der Trainer hat einen Testbefehl nicht bestätigt.',
   telemetry_lost: 'Die Verbindung oder der Datenempfang ist unterbrochen.',
   cancelled: 'Die Anfrage wurde abgebrochen.', shutdown: 'Die Anwendung wurde beendet.',
+  disconnect_failed: 'Trennen wurde nicht bestätigt. Trainerverbindung prüfen.',
 }
 export default function TrainerFirstRide({ sessionId, canControl, onImport, onBusy }: {
   sessionId: string | null; canControl: boolean; onImport: () => void; onBusy: (busy: boolean) => void
