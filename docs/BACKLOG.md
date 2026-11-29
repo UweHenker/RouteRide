@@ -113,3 +113,6 @@ Trainerdiagnose #65, Doppelklick-Start #66, Sicherung/Wiederherstellung #67 und 
 
 ## Beauftragt: Trainingsbilanz (#73)
 Nach Ablehnung/Verschiebung von freien Abschnitten, Zeitabstand und Fotos wurde die Trainingsbilanz als nächster Schritt freigegeben. Zeitgewichtete Rohdatenauswertung und erfasste mechanische Arbeit, Pulsstatistik/-verlauf; klare Lücken/Simulationskennzeichnung. Bestehende Historie/API/Worker/Dialoge, keine Migration oder Hardwareverbindung. [Bedienung und Definition](TRAINING_ANALYSIS.md). Separate Pulsgurtanbindung und Tastatursteuerung bleiben unbeauftragt.
+
+## Beauftragt: Erste Trainerfahrt vorbereiten (#79)
+Explizite Bluetoothauswahl im Doppelklickstarter, passiver Fähigkeits-/Leistungsbereichscheck und geführter begrenzter Leistungstest mit Einmalfreigabe, Watchdog, Stop/Trennen. Vor Lieferung ausschließlich Fake-/Softwareprüfungen. [Ablauf](FIRST_TRAINER_RIDE.md), [ADR 0014](adr/0014-first-trainer-ride.md). #9 und #23 Phase B bleiben für echte Geräte-/Strecken-/Cog-Steuerung offen.

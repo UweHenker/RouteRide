@@ -83,3 +83,31 @@ def test_failed_start_does_not_open_browser(monkeypatch):
     monkeypatch.setattr(launcher.webbrowser, "open", browser)
     assert launcher.main([]) == 1
     browser.assert_not_called()
+
+
+@pytest.mark.parametrize("choice,bluetooth", [("",False), ("1",False), ("2",True)])
+def test_explicit_desktop_selection_forwards_only_chosen_bluetooth(monkeypatch, choice, bluetooth):
+    monkeypatch.setattr(launcher, "check_port", Mock())
+    monkeypatch.setattr(launcher, "ensure_frontend", Mock())
+    monkeypatch.setattr(launcher, "wait_ready", Mock())
+    monkeypatch.setattr(launcher.importlib.util, "find_spec", lambda _: object())
+    monkeypatch.setattr("builtins.input", lambda _: choice)
+    process = Mock()
+    process.wait.return_value = 0
+    process.poll.return_value = 0
+    spawn = Mock(return_value=process)
+    monkeypatch.setattr(launcher.subprocess, "Popen", spawn)
+    assert launcher.main(["--choose-trainer", "--no-browser"]) == 0
+    assert ("--bluetooth" in spawn.call_args.args[0]) is bluetooth
+    assert process.wait.call_count == 1
+
+
+def test_bluetooth_dependency_and_bad_selection_fail_without_scan_or_install(monkeypatch):
+    monkeypatch.setattr(launcher, "check_port", Mock())
+    monkeypatch.setattr(launcher.importlib.util, "find_spec", lambda _: None)
+    spawn = Mock()
+    monkeypatch.setattr(launcher.subprocess, "Popen", spawn)
+    assert launcher.main(["--bluetooth", "--no-browser"]) == 1
+    monkeypatch.setattr("builtins.input", lambda _: "invalid")
+    assert launcher.main(["--choose-trainer", "--no-browser"]) == 1
+    spawn.assert_not_called()

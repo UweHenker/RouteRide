@@ -65,7 +65,7 @@ class CommissioningTrainer(TelemetryTrainer):
                 await self.transport.subscribe(CONTROL_POINT, received)
                 self.test_target_w = target
                 self.test_reason = "Bereit für ausdrücklich bestätigten Ersttest."
-        except (TrainerError, OSError, ValueError, TimeoutError, PermissionError):
+        except Exception:
             self.test_reason = "Leistungsbereich/Bestätigungskanal nicht sicher verfügbar."
 
     async def _exchange(self, payload: bytes) -> None:
@@ -100,7 +100,7 @@ class CommissioningTrainer(TelemetryTrainer):
         try:
             await self._exchange(b'\x08\x01')
             return True
-        except (TrainerError, OSError, TimeoutError, PermissionError):
+        except Exception:
             return False
         finally:
             self.transport.arm_test(False)

@@ -127,6 +127,7 @@ def test_unsafe_live_values_stop_test(frame):
             await engine.prepare()
             await flush()
             await engine.commissioning_action('start')
+            await asyncio.sleep(0.04)  # Windows monotonic timestamps can have coarse resolution.
             transport.emit_data(bytes.fromhex(frame))
             await flush()
             await asyncio.sleep(0.3)
@@ -241,4 +242,70 @@ def test_os_transport_remains_disarmed_and_rejects_other_commands():
             await transport.write_control(b'\x00')
         await transport.disconnect()
         assert not transport._armed
+    run(scenario())
+
+
+def test_authenticated_reader_and_csrf_cannot_start_hardware_test(tmp_path):
+    from test_access import CODE, ORIGIN, login
+
+    from routeride.application.access import AccessConfig
+
+    app = create_app(library_path=tmp_path/'lan.sqlite3',
+                     access_config=AccessConfig.lan(ORIGIN, CODE))
+    url = '/api/v1/trainers/test/00000000-0000-4000-8000-000000000000'
+    with TestClient(app, base_url=ORIGIN) as client:
+        assert client.get(url).status_code == 401
+        headers, _ = login(client)
+        assert client.get(url, headers=headers).status_code == 404
+        assert client.post(url, headers=headers, json={
+            'action':'start','confirmed':True
+        }).status_code == 409
+        bad = {k:v for k,v in headers.items() if k != 'x-routeride-csrf'}
+        assert client.post(url, headers=bad, json={
+            'action':'start','confirmed':True
+        }).status_code == 403
+
+
+def test_writable_bleak_boundary_uses_indications_and_only_armed_low_commands():
+    from types import SimpleNamespace
+
+    from test_ble_telemetry import FakeBleakClient, FakeScanner
+
+    class Client(FakeBleakClient):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.callbacks, self.commands = {}, []
+            self.services[0].characteristics += [
+                SimpleNamespace(uuid=CONTROL_POINT, properties=['write','indicate']),
+                SimpleNamespace(uuid=POWER_RANGE, properties=['read']),
+            ]
+
+        async def read_gatt_char(self, characteristic):
+            if characteristic == POWER_RANGE:
+                return struct.pack('<hhH', 0,1000,1)
+            return bytes.fromhex('00 40 00 00 08 20 00 00')
+
+        async def start_notify(self, characteristic, callback):
+            self.callbacks[characteristic] = callback
+
+        async def write_gatt_char(self, characteristic, payload, *, response):
+            assert characteristic == CONTROL_POINT and response is True
+            self.commands.append(payload)
+            self.callbacks[CONTROL_POINT](None, bytearray((0x80,payload[0],1)))
+
+    async def scenario():
+        transport = BleakTestTransport(scanner=FakeScanner, client_factory=Client)
+        devices = await transport.discover()
+        trainer = CommissioningTrainer(transport)
+        await trainer.connect(devices[0].device_id)
+        client = Client.instances[-1]
+        assert trainer.test_target_w == 20 and client.commands == []
+        await trainer.begin_test()
+        assert client.commands == [b'\x00',b'\x05\x14\x00',b'\x07']
+        with pytest.raises(PermissionError):
+            await transport.write_control(b'\x11\x00')
+        assert await trainer.end_test()
+        assert client.commands[-1] == b'\x08\x01'
+        await trainer.disconnect()
+        assert not transport.connected and not transport._armed
     run(scenario())
