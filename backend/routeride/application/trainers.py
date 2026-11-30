@@ -6,9 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
 
-from routeride.adapters.bleak_transport import BleakReadTransport
+from routeride.adapters.bleak_transport import BleakTestTransport
+from routeride.adapters.commissioning_trainer import (
+    CommissioningTrainer,
+    DemoCommissioningTransport,
+)
 from routeride.adapters.ftms_transport import FTMS_SERVICE, GattTransport
-from routeride.adapters.telemetry_trainer import DemoGattTransport, TelemetryTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.training import TrainingEngine
 from routeride.domain.route_profile import SegmentProfile
@@ -28,7 +31,7 @@ class Selection:
 
 class TrainerDiscovery:
     def __init__(self, *, bluetooth_enabled: bool = False,
-                 transport_factory: Callable[[], GattTransport] = BleakReadTransport) -> None:
+                 transport_factory: Callable[[], GattTransport] = BleakTestTransport) -> None:
         self.bluetooth_enabled = bluetooth_enabled
         self._factory = transport_factory
         self._selections: dict[str, Selection] = {}
@@ -42,7 +45,7 @@ class TrainerDiscovery:
         async with self._lock:
             # Each scan replaces old selections. Never persist addresses or auto-reconnect.
             self._selections.clear()
-            transport = DemoGattTransport() if mode == "ble_test" else self._factory()
+            transport = DemoCommissioningTransport() if mode == "ble_test" else self._factory()
             try:
                 async with asyncio.timeout(10):
                     devices = await transport.discover()
@@ -72,7 +75,7 @@ class TrainerDiscovery:
         # One selected transport per session; no global active hardware connection.
         self._selections.clear()
         return TrainingEngine(
-            segment, name, TelemetryTrainer(selection.transport), RealtimeClock(),
+            segment, name, CommissioningTrainer(selection.transport), RealtimeClock(),
             device_id=selection.device_id, trainer_type=selection.kind,
             telemetry_only=True, command_timeout_s=20,
         )

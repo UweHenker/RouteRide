@@ -1,6 +1,6 @@
 # RouteRide – aktueller Start auf Mac und Windows
 
-Dieser Stand ergänzt **regelbare Mock-Leistung/Kadenz und gerundete Hauptdistanzen (#63)** auf main nach Merge #62. Feature-Branch: `feat/rr-training-analysis`, PR gegen main; main bleibt bis Freigabe unverändert. Karte und Höhenprofil bleiben wie abgenommen. [Mock-Bedienung](MOCK_INPUTS.md), [FIT](FIT.md), [Oberfläche](USER_INTERFACE.md).
+Dieser Stand ergänzt **regelbare Mock-Leistung/Kadenz und gerundete Hauptdistanzen (#63)** auf main nach Merge #62. Feature-Branch: `feat/rr-first-trainer-ride`, PR gegen main; main bleibt bis Freigabe unverändert. Karte und Höhenprofil bleiben wie abgenommen. [Mock-Bedienung](MOCK_INPUTS.md), [FIT](FIT.md), [Oberfläche](USER_INTERFACE.md).
 
 Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Stände können diese Datei nicht mehr öffnen. Vorher bei beendetem Server `routes.sqlite3` sichern; die Befehle unten verwenden für den Versuch eine eigene Testbibliothek. Dort GPX erneut importieren. Details: [Einstellungen und Upgrade](TRAINING_SETTINGS.md).
 
@@ -13,7 +13,7 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 export PATH="$(brew --prefix node@22)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
-git switch feat/rr-training-analysis
+git switch feat/rr-first-trainer-ride
 git pull --ff-only
 test -x .venv/bin/python || python3.12 -m venv .venv
 cd backend
@@ -34,7 +34,7 @@ PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12
 
 ```powershell
 git fetch origin
-git switch feat/rr-training-analysis
+git switch feat/rr-first-trainer-ride
 git pull --ff-only
 cd backend
 ..\.venv\Scripts\python.exe -m pip install -r requirements.lock
@@ -87,3 +87,6 @@ Main enthält #65 Diagnose, #66 Doppelklick-Start, #67 Sicherung/Wiederherstellu
 
 ## Aktueller Auftrag #73
 Nach einer beendeten gestarteten Fahrt ist der Menüknopf **Trainingsbilanz** verfügbar. Später Einstellungen → Trainingshistorie und CSV → Details öffnen: gleiche Bilanz und Herzfrequenzverlauf. [Definition und Datenqualität](TRAINING_ANALYSIS.md). Die vorherigen Änderungen #65–#68 sind in main enthalten. Diese Erweiterung bleibt bis zur Freigabe auf dem Feature-Branch.
+
+## Trainerlieferung vorbereiten (#79)
+Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter Trainer-Ersttest wird eine noch nicht gestartete Bluetooth-Session geprüft; Testlast nur nach ausdrücklicher Bestätigung. [Vollständiger Ablauf und Grenzen](FIRST_TRAINER_RIDE.md). Aktueller Featurebranch: feat/rr-first-trainer-ride. Keine echte Hardwareprüfung durch diese Implementierung.

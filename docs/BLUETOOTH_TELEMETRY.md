@@ -42,3 +42,6 @@ uv pip compile --python-version 3.12 --universal --no-cache --output-file backen
 ```
 
 #68 ergänzt optionale Herzfrequenz aus vorhandenen FTMS-Paketen. Keine separate Verbindung zu Pulsuhr/Brustgurt; fehlende HR bleibt unbekannt. [Dritte Spalte und Leistungsschätzung](EXTRA_METRICS.md).
+
+## Geführter Ersttest (#79)
+Der Doppelklickstart kann Bluetooth explizit aktivieren. Der normale Streckenmodus bleibt lesend. Zusätzlich erlaubt Menü Trainer-Ersttest eine einmalig bestätigte, begrenzte Leistungsprüfung (5–20 W, maximal 10 s plus Befehls-/Stopzeiten) mit Stopbestätigung/Trennung. Passive Vorbereitung und GET senden keine Control-Point-Befehle. Gemeldete Grenzen, Kadenz und Datenfrische müssen geeignet sein. Keine Strecken-/Cog-/Click-Freigabe oder reale Abnahme. [Bedienung und genaue Grenzen](FIRST_TRAINER_RIDE.md).

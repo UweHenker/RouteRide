@@ -2,13 +2,15 @@
 
 from datetime import UTC, datetime
 from typing import Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 
 from routeride.api.gpx_upload import reject
 from routeride.application.trainers import TrainerSelectionError
+from routeride.application.training import SessionConflict
 from routeride.domain.training import ACTIVE_PHASES
 
 router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
@@ -17,6 +19,44 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["ble", "ble_test"]
+
+
+class TestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["start", "stop"]
+    confirmed: Literal[True]
+    test_id: UUID | None = None
+
+    @field_validator("confirmed", mode="before")
+    @classmethod
+    def explicit_confirmation(cls, value: object) -> object:
+        if value is not True:
+            raise ValueError("Explizite Bestätigung erforderlich.")
+        return value
+
+
+@router.get("/test/{session_id}")
+async def test_status(request: Request, session_id: str) -> dict[str, object]:
+    try:
+        return request.app.state.training_sessions.get(session_id).commissioning_status()
+    except KeyError:
+        raise reject(404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten.") from None
+
+
+@router.post("/test/{session_id}")
+async def test_action(request: Request, session_id: str, choice: TestRequest) -> dict[str, object]:
+    sessions = request.app.state.training_sessions
+    async with sessions.selection_lock():
+        try:
+            return await sessions.get(session_id).commissioning_action(
+                choice.action, str(choice.test_id) if choice.test_id else None
+            )
+        except KeyError:
+            raise reject(
+                404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten."
+            ) from None
+        except SessionConflict as error:
+            raise reject(409, "test_unavailable", str(error)) from None
 
 
 @router.get("")

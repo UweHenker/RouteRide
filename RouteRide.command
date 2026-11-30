@@ -6,7 +6,7 @@ if [ ! -x ".venv/bin/python" ]; then
   printf '%s' 'Enter zum Schließen … '; read -r answer
   exit 1
 fi
-.venv/bin/python scripts/start.py
+.venv/bin/python scripts/start.py --choose-trainer
 result=$?
 printf '%s' 'Enter zum Schließen … '; read -r answer
 exit "$result"

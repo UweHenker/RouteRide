@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingProfile from '../src/components/TrainingProfile'
 import { trainingProfile } from '../src/api/sessions'
@@ -74,8 +74,11 @@ describe('session elevation profile', () => {
     expect(screen.getByText(/nicht streng aufsteigend/)).toBeInTheDocument()
   })
   it('changes race colors without rebuilding the map, losing tiles or confusing pause speed with progress', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(340)
     const { container, rerender } = render(<TrainingProfile session={recordedSession} stale={false} />)
     await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    await waitFor(() => expect(container.querySelector('.route-map-live')).toHaveAttribute('fill', '#b91c1c'))
     const map = container.querySelector('.leaflet-container')
     const marker = container.querySelector('.route-map-live')!
     const profileMarker = () => container.querySelector('.live-profile-marker')!

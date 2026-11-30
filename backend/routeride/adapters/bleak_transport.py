@@ -6,8 +6,10 @@ from typing import Any
 
 from routeride.adapters.ftms_transport import (
     BIKE_DATA,
+    CONTROL_POINT,
     FEATURE,
     FTMS_SERVICE,
+    POWER_RANGE,
     Advertisement,
     GattProfile,
     Notification,
@@ -16,6 +18,8 @@ from routeride.adapters.ftms_transport import (
 
 
 class BleakReadTransport:
+    readable = frozenset({FEATURE})
+    notifiable = frozenset({BIKE_DATA})
     def __init__(self, *, scanner: Any = None, client_factory: Any = None) -> None:
         self._scanner = scanner
         self._client_factory = client_factory
@@ -89,13 +93,13 @@ class BleakReadTransport:
         self._lost = callback
 
     async def read(self, characteristic: str) -> bytes:
-        if not self.connected or characteristic != FEATURE:
+        if not self.connected or characteristic not in self.readable:
             raise OSError("Only FTMS features can be read")
         async with asyncio.timeout(3):
             return bytes(await self._client.read_gatt_char(characteristic))
 
     async def subscribe(self, characteristic: str, callback: Notification) -> None:
-        if not self.connected or characteristic != BIKE_DATA:
+        if not self.connected or characteristic not in self.notifiable:
             raise OSError("Only Indoor Bike Data can be subscribed")
         loop = asyncio.get_running_loop()
         generation = self._generation
@@ -121,3 +125,31 @@ class BleakReadTransport:
         if client is not None:
             async with asyncio.timeout(3):
                 await client.disconnect()
+
+
+class BleakTestTransport(BleakReadTransport):
+    """The commissioning path permits only a separately armed, bounded power test."""
+
+    readable = frozenset({FEATURE, POWER_RANGE})
+    notifiable = frozenset({BIKE_DATA, CONTROL_POINT})
+
+    def __init__(self, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._armed = False
+
+    def arm_test(self, enabled: bool) -> None:
+        self._armed = enabled
+
+    async def write_control(self, payload: bytes) -> None:
+        power = (len(payload) == 3 and payload[0] == 5
+                 and 5 <= int.from_bytes(payload[1:], 'little', signed=True) <= 20)
+        if not self._armed or not self.connected or not (
+            payload in {b'\x00', b'\x07', b'\x08\x01'} or power
+        ):
+            raise PermissionError("Only explicitly armed commissioning commands are allowed")
+        async with asyncio.timeout(3):
+            await self._client.write_gatt_char(CONTROL_POINT, payload, response=True)
+
+    async def disconnect(self) -> None:
+        self._armed = False
+        await super().disconnect()
