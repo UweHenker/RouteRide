@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
         encoding="utf-8",
     )
     try:
-        for attempt in range(300):
+        for _attempt in range(300):
             if process.poll() is not None:
                 raise RuntimeError("Desktop launcher exited before readiness")
             try:

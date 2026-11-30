@@ -111,3 +111,36 @@ def test_bluetooth_dependency_and_bad_selection_fail_without_scan_or_install(mon
     monkeypatch.setattr("builtins.input", lambda _: "invalid")
     assert launcher.main(["--choose-trainer", "--no-browser"]) == 1
     spawn.assert_not_called()
+
+
+@pytest.mark.parametrize("version", ["v22.22.2", "v22.23.5", "v26.8.1", "v26.13.1\n"])
+def test_supported_node_builds_frontend(tmp_path, monkeypatch, version):
+    frontend = tmp_path / "frontend"
+    (frontend / "src").mkdir(parents=True)
+    (frontend / "node_modules").mkdir()
+    (frontend / "dist").mkdir()
+    (frontend / "package.json").write_text("{}")
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: name)
+    run = Mock(return_value=SimpleNamespace(stdout=version))
+    monkeypatch.setattr(launcher.subprocess, "run", run)
+    launcher.ensure_frontend(tmp_path)
+    assert run.call_count == 2
+    assert run.call_args.args[0] == ["npm", "run", "build"]
+    assert (frontend / "dist/.routeride-source").read_text().strip()
+
+
+@pytest.mark.parametrize("version", [
+    "v22.22.1", "v20.20.0", "v24.22.3", "v25.0.0", "v26.8.0", "v27.0.0",
+    "v26.8.1-rc.1", "v26.8.1+custom", "invalid", "v26.8", "", "v26.x.1",
+])
+def test_unsupported_or_malformed_node_does_not_build(tmp_path, monkeypatch, version):
+    frontend = tmp_path / "frontend"
+    (frontend / "src").mkdir(parents=True)
+    (frontend / "node_modules").mkdir()
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: name)
+    run = Mock(return_value=SimpleNamespace(stdout=version))
+    monkeypatch.setattr(launcher.subprocess, "run", run)
+    with pytest.raises(launcher.StartError, match="26 ab 26.8.1"):
+        launcher.ensure_frontend(tmp_path)
+    assert run.call_count == 1
+    assert not (frontend / "dist/.routeride-source").exists()
