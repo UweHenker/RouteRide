@@ -144,3 +144,14 @@ def test_unsupported_or_malformed_node_does_not_build(tmp_path, monkeypatch, ver
         launcher.ensure_frontend(tmp_path)
     assert run.call_count == 1
     assert not (frontend / "dist/.routeride-source").exists()
+
+
+def test_frontend_fingerprint_includes_remote_manifest_and_icons(tmp_path):
+    frontend = tmp_path / "frontend"
+    (frontend / "src").mkdir(parents=True)
+    (frontend / "public").mkdir()
+    manifest = frontend / "public/remote.webmanifest"
+    manifest.write_text('{"name":"RouteRide"}')
+    before = launcher.frontend_fingerprint(tmp_path)
+    manifest.write_text('{"name":"RouteRide Fernsteuerung"}')
+    assert launcher.frontend_fingerprint(tmp_path) != before

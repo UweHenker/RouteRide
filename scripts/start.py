@@ -34,7 +34,8 @@ def frontend_fingerprint(root: Path) -> str:
         for p in frontend.iterdir()
         if p.is_file() and p.suffix in {".json", ".ts", ".js", ".html"}
     ]
-    files += [p for p in (frontend / "src").rglob("*") if p.is_file()]
+    files += [p for folder in ("src", "public")
+              for p in (frontend / folder).rglob("*") if p.is_file()]
     digest = hashlib.sha256()
     for path in sorted(files):
         digest.update(str(path.relative_to(frontend)).encode())

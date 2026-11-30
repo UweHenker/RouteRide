@@ -131,3 +131,8 @@ RR-METRICS (#68): [Dritte Wertespalte](docs/EXTRA_METRICS.md) mit Kadenz, Leistu
 RR-ANALYSIS (#73) ergänzt die [Trainingsbilanz](docs/TRAINING_ANALYSIS.md) nach Trainingsende und in der Historie: zeitgewichtete Leistung/Kadenz/Puls, Maximalpuls, erfasste mechanische Arbeit und Herzfrequenzverlauf mit sichtbarer Zeitabdeckung. Keine zusätzliche Sensorverbindung.
 
 RR-FIRST-RIDE (#79): [Bluetoothauswahl beim Doppelklickstart und geführter Trainer-Ersttest](docs/FIRST_TRAINER_RIDE.md) mit ausdrücklich bestätigtem, begrenztem 5–20-W-Versuch. Reale Strecken-/Cog-Freigabe und Geräteabnahme bleiben offen.
+
+## iPhone-Fernsteuerung (#85)
+Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
+Bestehendes HTTPS-LAN und explizite Controllerübergabe; keine zweite Trainingsengine,
+keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/PHONE_REMOTE.md).

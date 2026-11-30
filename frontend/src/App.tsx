@@ -25,6 +25,7 @@ export default function App() {
       {status !== 'ok' && <h1>RouteRide</h1>}
       {status === 'ok' && <AccessGate><TrainingWorkspace /></AccessGate>}
       <section aria-labelledby="connection-title" className="connection-summary">
+        <a href="/remote.html">iPhone-Fernsteuerung</a>
         <h2 id="connection-title" className="sr-only">Verbindung</h2>
         <p role="status" aria-live="polite">
           {status === 'loading' && 'Backend wird geprüft …'}

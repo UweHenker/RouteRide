@@ -1,3 +1,4 @@
+import MediaIcon from './MediaIcon'
 import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
 import MockTrainerControls from './MockTrainerControls'
@@ -153,14 +154,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'}
           disabled={!canControl || busy || exiting || dataStale || !session || !['ready', 'paused'].includes(session.state) || !session.telemetry_ready || !fresh}
           onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
-          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><polygon points="6,3 21,12 6,21" fill="currentColor" /></svg>
+          <MediaIcon kind="play" />
         </button>
         <button data-control="pause" aria-label="Pause" title="Pause" disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
-          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="5" y="3" width="5" height="18" fill="currentColor" /><rect x="14" y="3" width="5" height="18" fill="currentColor" /></svg>
+          <MediaIcon kind="pause" />
         </button>
         <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => setWindow('stop')}>
-          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true"><rect x="3" y="3" width="18" height="18" fill="currentColor" /></svg>
+          <MediaIcon kind="stop" />
         </button>
         <button aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
           disabled={!canControl || saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
