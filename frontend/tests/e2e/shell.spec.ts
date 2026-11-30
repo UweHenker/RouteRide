@@ -93,7 +93,7 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await training.getByRole('button', { name: 'Training beenden', exact: true }).click()
-    await page.getByRole('dialog').getByRole('button', { name: /beenden/i }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Training endgültig beenden', exact: true }).click()
     for (const control of ['play', 'pause', 'stop']) {
       const button = training.locator(`[data-control="${control}"]`)
       await expect(button).toBeDisabled()
