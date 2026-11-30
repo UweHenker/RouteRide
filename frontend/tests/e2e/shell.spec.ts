@@ -9,6 +9,9 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
   await page.setViewportSize({ width: 1920, height: 1080 })
   try {
     await page.goto('/')
+    for (const icon of await page.locator('.training-actions button:disabled .media-icon').all()) {
+      await expect(icon).toHaveCSS('color', 'rgb(153, 153, 153)')
+    }
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     await page.getByRole('button', { name: 'Datei einlesen' }).click()
@@ -16,11 +19,24 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
     await expect(training.locator('[data-control="play"] svg')).toHaveCSS('color', 'rgb(22, 163, 74)')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(250, 204, 21)')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('opacity', '0.45')
+    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
+    await expect(training.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled()
+    await expect(training.getByRole('button', { name: 'Speichern', exact: true }).locator('svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
+    const play = training.locator('[data-control="play"]')
+    await expect(play).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    for (const control of ['play', 'pause', 'stop']) {
+      await expect(training.locator(`[data-control="${control}"] svg`)).toHaveCSS('stroke', 'rgb(128, 128, 128)')
+    }
+    await play.hover()
+    await expect(play).toHaveCSS('background-color', 'rgb(238, 238, 238)')
+    await page.mouse.move(0, 0)
+    await training.locator('.training-actions').screenshot({ path: 'test-results/controls-ready.png' })
     await expect(training.locator('[data-control="stop"] svg')).toHaveCSS('color', 'rgb(220, 38, 38)')
     await training.getByRole('button', { name: 'Training starten' }).click()
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('opacity', '1')
+    await expect(play).toBeDisabled()
+    await expect(play.locator('svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
+    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(250, 204, 21)')
+    await training.locator('.training-actions').screenshot({ path: 'test-results/controls-running.png' })
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     const labels = await training.locator('.main-metrics dt').allTextContents()
@@ -28,7 +44,7 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await expect(training.locator('.training-actions button')).toHaveCount(4)
     await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
     await expect(training.locator('[data-control="play"] svg')).toHaveCSS('color', 'rgb(22, 163, 74)')
-    await expect(training.locator('[data-control="play"] svg')).toHaveCSS('opacity', '1')
+    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
     const panels = training.locator('.route-visuals > div')
     const left = (await panels.nth(0).boundingBox())!, right = (await panels.nth(1).boundingBox())!
     expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1)
@@ -56,6 +72,7 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     expect(geometry.height, 'normal full HD screen height').toBeLessThanOrEqual(1080)
     expect(geometry.buttonBottom).toBeLessThanOrEqual(1080)
     expect(geometry.font).toBeGreaterThanOrEqual(36)
+    await training.locator('.training-actions').screenshot({ path: 'test-results/controls-paused.png' })
     const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()
     const dialog = await openSettings(page)
     await expect(dialog.getByLabel(/Fahrergewicht/)).toBeVisible()
@@ -75,6 +92,13 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await page.setViewportSize({ width: 1280, height: 720 })
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).scrollIntoViewIfNeeded()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await training.getByRole('button', { name: 'Training beenden', exact: true }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Training endgültig beenden', exact: true }).click()
+    for (const control of ['play', 'pause', 'stop']) {
+      const button = training.locator(`[data-control="${control}"]`)
+      await expect(button).toBeDisabled()
+      await expect(button.locator('svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
+    }
   } finally {
     const state = await (await request.get('/api/v1/sessions/current')).json()
     if (state && ['ready','running','paused'].includes(state.state)) await request.post(`/api/v1/sessions/${state.id}/actions`,{ data:{ action:'stop' } })
