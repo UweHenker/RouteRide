@@ -122,3 +122,8 @@ Vorhandenes Windows-Node 26.8.1 zusätzlich zur Node-22-Baseline prüfen.
 Launcher und npm-Engines konsistent, Windows-CI für beide Linien,
 Typprüfung/Lint/Vitest/Build/Playwright/Desktop und Versionsfehlerfälle.
 [Prüfumfang](NODE_SUPPORT.md). Kein Merge ohne Freigabe.
+
+## iPhone-Fernsteuerung (#85)
+Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
+Bestehendes HTTPS-LAN und explizite Controllerübergabe; keine zweite Trainingsengine,
+keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](PHONE_REMOTE.md).

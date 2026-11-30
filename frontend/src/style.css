@@ -148,3 +148,20 @@ input { accent-color:#333; }
 
 .analysis-coverage { display:block; margin-top:4px; color:#555; }
 .analysis-metrics dd { font-size:28px; }
+
+/* Phone remote deliberately has no map, route import or settings. */
+main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-height:100dvh; padding: max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left)); }
+.phone-shell header { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.phone-shell header p { color:#555; }
+.phone-shell .access-panel { margin:8px 0; padding:10px; }
+.phone-shell .access-panel h2 { font-size:16px; margin:0; }
+.phone-shell .access-panel .hint { display:none; }
+.phone-shell .access-panel .actions { margin:8px 0; gap:8px; }
+.phone-shell .access-panel p { margin:6px 0; }
+.phone-shell .access-panel input { width:100%; }
+.remote-status { font-weight:600; }
+.phone-shell .remote-actions { position:static; transform:none; width:100%; height:auto; display:flex; flex-direction:column; gap:14px; padding:0; border:0; background:transparent; }
+.phone-shell .remote-actions button { width:100%; height:clamp(110px,17dvh,155px); min-height:110px; display:flex; flex-direction:column; gap:6px; justify-content:center; align-items:center; touch-action:manipulation; font-size:18px; border-radius:14px; }
+.phone-shell .remote-actions .media-icon { width:52px; height:52px; }
+.remote-help { margin-top:16px; color:#555; font-size:14px; }
+.phone-shell .app-dialog { max-height:85dvh; overflow:auto; }
