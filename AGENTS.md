@@ -24,3 +24,10 @@ Wahoo KICKR CORE 2 mit Zwift Cog und Click. Keine bestätigte Hardwarekompatibil
 
 ## Aktueller Nutzerauftrag #79
 Bluetooth-Auswahl beim Desktopstart und geführter begrenzter Trainer-Ersttest sind ausdrücklich beauftragt. Ersttest standardkonform mit gemeldeten Leistungsgrenzen, einmaliger ausdrücklicher UI-Freigabe, höchstens 20 W, Zeit-/Kadenz-/Datenüberwachung und Stop/Trennen. Passive Vorbereitung/GET ohne Steuerbefehle, TrainingEngine einziger Schreiber. Vor Lieferung ausschließlich Fake-/Softwareprüfungen; reale Geräte-/Strecken-/Cog-/Click-Abnahme bleibt #9/#23 Phase B/#20/#21. Diese Freigabe autorisiert die Implementierung; keine echten Hardwareversuche durch den Agenten. Mac-Arbeitsumgebung während Umsetzung getrennt: GitHub-Featurebranch ist maßgeblich für die Fortsetzung, lokale uncommittete Änderungen bei Rückkehr vor Synchronisation prüfen und erhalten.
+
+## Aktueller Nutzerauftrag #81
+Node.js 26.8.1 des Windows-PCs auf Kompatibilität prüfen und zusätzlich freigeben,
+sofern die Softwareprüfungen erfolgreich sind. Node 22 bleibt Baseline;
+Python und Abhängigkeiten unverändert. Windows-CI für beide Node-Linien,
+Versionsgrenzen/Fehlerfälle sowie Installieren/Bauen/Browser/Desktop prüfen.
+Keine pauschale Freigabe weiterer Hauptversionen, keine Hardwaretests.

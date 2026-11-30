@@ -11,6 +11,11 @@ permissions:
   contents: read
 jobs:
   windows:
+    name: Windows / Node ${{ matrix.node }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.23.5', '26.8.1']
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -22,7 +27,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
-          node-version-file: '.node-version'
+          node-version: ${{ matrix.node }}
       - name: Install backend
         working-directory: backend
         run: python -m pip install -r requirements.lock
@@ -80,7 +85,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-screenshots
+          name: ui-screenshots-node-${{ matrix.node }}
           path: |
             frontend/test-results/*.png
             frontend/test-results/**/error-context.md
@@ -90,7 +95,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: browser-acceptance-report
+          name: browser-acceptance-report-node-${{ matrix.node }}
           path: frontend/playwright-report/
           if-no-files-found: ignore
           retention-days: 7

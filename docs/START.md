@@ -30,7 +30,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 
 ## Windows: vorhandenes Projekt starten
 
-PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12 und Node 22 verwenden.
+PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12 und Node 22 ab 22.22.2 oder Node 26 ab 26.8.1 verwenden.
 
 ```powershell
 git fetch origin
@@ -90,3 +90,23 @@ Nach einer beendeten gestarteten Fahrt ist der Menüknopf **Trainingsbilanz** ve
 
 ## Trainerlieferung vorbereiten (#79)
 Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter Trainer-Ersttest wird eine noch nicht gestartete Bluetooth-Session geprüft; Testlast nur nach ausdrücklicher Bestätigung. [Vollständiger Ablauf und Grenzen](FIRST_TRAINER_RIDE.md). Aktueller Featurebranch: feat/rr-first-trainer-ride. Keine echte Hardwareprüfung durch diese Implementierung.
+
+## Node.js 26 auf Windows (#81)
+Node 22 bleibt die Baseline; zusätzlich ist Node 26 ab 26.8.1 freigegeben.
+Node 26 muss nicht deinstalliert werden. Im sauberen bestehenden Checkout
+(`git status --short` ohne Ausgabe), bei beendetem RouteRide:
+
+```powershell
+git switch main
+git pull --ff-only
+cd frontend
+npm.cmd ci
+cd ..
+.\RouteRide.cmd
+```
+
+Vor dem Merge dieses PRs stattdessen den Branch `feat/rr-node26` auschecken
+(`git fetch origin`, `git switch feat/rr-node26`, `git pull --ff-only`).
+Bei lokalen Änderungen zuerst sichern/klären; kein Reset oder Clean.
+Der Starter akzeptiert nur stabile Versionen der ausdrücklich geprüften Linien.
+[Prüfumfang und Grenzen](NODE_SUPPORT.md).

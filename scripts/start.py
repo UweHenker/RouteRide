@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -53,14 +54,22 @@ def ensure_frontend(root: Path) -> None:
     node, npm = shutil.which("node"), shutil.which("npm")
     if not node or not npm:
         raise StartError(
-            "Zum Bauen wird Node.js 22 benötigt. Installation siehe docs/START.md."
+            "Zum Bauen wird Node.js 22 ab 22.22.2 oder 26 ab 26.8.1 benötigt. "
+            "Installation siehe docs/START.md."
         )
     version = subprocess.run(
         [node, "--version"], capture_output=True, text=True, check=True
     ).stdout
-    parts = version.strip().lstrip("v").split(".")
-    if len(parts) != 3 or int(parts[0]) != 22 or tuple(map(int, parts)) < (22, 22, 2):
-        raise StartError("Bitte Node.js 22 ab 22.22.2 verwenden (siehe docs/START.md).")
+    match = re.fullmatch(r"v?([0-9]+)\.([0-9]+)\.([0-9]+)", version.strip())
+    parts = tuple(map(int, match.groups())) if match else ()
+    if not (
+        (parts and parts[0] == 22 and parts >= (22, 22, 2))
+        or (parts and parts[0] == 26 and parts >= (26, 8, 1))
+    ):
+        raise StartError(
+            "Bitte Node.js 22 ab 22.22.2 oder 26 ab 26.8.1 verwenden "
+            "(siehe docs/START.md)."
+        )
     if not (root / "frontend/node_modules").is_dir():
         raise StartError(
             "Frontend-Abhängigkeiten fehlen. Einmal im frontend-Ordner npm ci ausführen."
