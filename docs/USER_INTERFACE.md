@@ -68,3 +68,8 @@ Die bisherigen acht Werte bleiben in Spalte 1/2; rechts folgen Kadenz, Leistung,
 
 ## Trainingsbilanz (#73)
 Nach Beenden einer gestarteten Einheit öffnet der zusätzliche Menüknopf Trainingsbilanz das lesende Auswertungsfenster. Dieselbe Bilanz steht in den Historiendetails zusammen mit dem neuen Herzfrequenzverlauf. Mittelwerte, Maximalpuls und erfasste Arbeit ergänzen Zeitabdeckung und Quellkennzeichnung; die Hauptansicht mit zwölf Werten bleibt erhalten. [Details](TRAINING_ANALYSIS.md).
+
+## Einheitliche Steuerbuttons (#83)
+Start, Pause, Stop und Speichern verwenden denselben hellen Buttonstil. Aktive
+Symbole bleiben grün/gelb/rot beziehungsweise dunkel; jedes deaktivierte Symbol
+ist grau. Dünne graue Symbolkonturen und bestehende Bedienfreigaben bleiben erhalten.
