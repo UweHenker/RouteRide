@@ -197,7 +197,10 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           setWindow('import')
         }}>Trainer erneut verbinden</button>
       </p>}
-      {session?.stop_confirmed === false && <p role="alert">Stop wurde nicht bestätigt. Tritt nicht weiter und prüfe den Trainer.</p>}
+      {session?.stop_confirmed === false && <div role="alert">
+        <p>Stop wurde nicht bestätigt.</p>
+        {physicalGrade && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
+      </div>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       <div className="ride-layout">
       <div className="ride-route">
