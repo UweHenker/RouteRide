@@ -4,8 +4,8 @@ import { comparisonAppearance, type ComparisonState } from '../features/comparis
 import { profilePath } from '../features/profilePath'
 
 export interface ProfilePosition { distance_m: number; elevation_m: number | null }
-export default function ElevationProfile({ profile, position, comparison, live = false, comparisonState = 'unavailable' }: {
-  profile: RouteProfileData; position?: ProfilePosition; comparison?: ProfilePosition; live?: boolean; comparisonState?: ComparisonState
+export default function ElevationProfile({ profile, position, comparison, live = false, compact = false, comparisonState = 'unavailable' }: {
+  profile: RouteProfileData; position?: ProfilePosition; comparison?: ProfilePosition; live?: boolean; compact?: boolean; comparisonState?: ComparisonState
 }) {
   const id = useId()
   const svg = useRef<SVGSVGElement | null>(null)
@@ -14,11 +14,11 @@ export default function ElevationProfile({ profile, position, comparison, live =
     if (!svg.current || typeof ResizeObserver !== 'function') return
     const observer = new ResizeObserver(entries => {
       const { width, height } = entries[0].contentRect
-      if (width > 0 && height > 0) setChartHeight(Math.max(260, Math.round(800 * height / width)))
+      if (width > 0 && height > 0) setChartHeight(Math.max(compact ? 110 : 260, Math.round(800 * height / width)))
     })
     observer.observe(svg.current)
     return () => observer.disconnect()
-  }, [])
+  }, [compact])
   const points = profile.segments.flatMap(s => s.points)
   const heights = points.flatMap(p => p.elevation_m === null ? [] : [p.elevation_m])
   if (position?.elevation_m !== null && position?.elevation_m !== undefined) heights.push(position.elevation_m)

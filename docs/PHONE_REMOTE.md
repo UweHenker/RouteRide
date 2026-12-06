@@ -4,11 +4,11 @@ Die Fernsteuerung ist eine installierbare Web-App unter **`/remote.html`**.
 Drei große Tasten untereinander: Start/Fortsetzen (grün), Pause (gelb),
 Training beenden (rot). Sie verwenden dieselbe SVG-Komponente wie die PC-Steuerleiste.
 Deaktivierte Symbole sind grau. Der Stop-Dialog bestätigt das Ende der ausgewählten
-Fahrt; weder PC noch RouteRide-Server werden heruntergefahren.
+Fahrt; PC und RouteRide-Server bleiben dabei an. Unter den Fahrtasten stehen Minus/Plus, Gang und virtuelle Übersetzung. Die Gangwahl verwendet denselben Serverzustand wie der PC. Sie folgt der Steuerberechtigung und ist in Pause oder bei veralteten Daten gesperrt. Im Bluetooth-Messmodus liest RouteRide nur Messwerte.
 
 ## Windows und iPhone einmalig einrichten
 
-1. RouteRide aktualisieren und die Oberfläche mit `npm.cmd ci` und
+1. Das aktuelle [Windows-MSI](WINDOWS_MSI.md) installieren. Bei Nutzung des Repository-Checkouts die Oberfläche mit `npm.cmd ci` und
    `npm.cmd run build` im frontend-Ordner bauen.
 2. Auf dem Windows-PC den vorhandenen [HTTPS-LAN-Modus](LAN.md) einrichten:
    konkrete private IP, passendes Zertifikat und Zugangscode. Eine DHCP-Reservierung
@@ -24,7 +24,7 @@ Fahrt; weder PC noch RouteRide-Server werden heruntergefahren.
    Private Schlüssel, insbesondere rootCA-key.pem, nicht auf das iPhone kopieren.
    [Herstelleranleitung für iOS](https://github.com/FiloSottile/mkcert#mobile-devices).
    Das WLAN darf nicht als isoliertes Gastnetz laufen.
-5. Im RouteRide-Ordner `backend` mit den tatsächlichen Pfaden starten:
+5. Bei MSI-Installation den [HTTPS-Start aus der MSI-Anleitung](WINDOWS_MSI.md) verwenden. Beim Checkout im RouteRide-Ordner `backend` mit den tatsächlichen Pfaden starten:
 
 ```powershell
 ..\.venv\Scripts\python.exe -m routeride.serve --lan --host <PC-IP> --certfile C:\privater-ordner\routeride.pem --keyfile C:\privater-ordner\routeride-key.pem
@@ -51,7 +51,7 @@ und den Server ausdrücklich mit `--bluetooth` starten. Dies verbindet kein Ger�
 2. Am PC **Steuerung freigeben**. In der iPhone-App anmelden und ausdrücklich
    **Steuerung übernehmen**. Status kann durch die regelmäßige Zugriffsprüfung
    bis zu 15 Sekunden verzögert sein; bei Bedarf die Web-App neu öffnen.
-3. Start, Pause, Fortsetzen und Training beenden am Fahrrad bedienen. Die Anzeige
+3. Start, Pause, Fortsetzen, Training beenden und die virtuelle Gangwahl am Fahrrad bedienen. Die Anzeige
    am PC läuft weiter; der PC-Browser ist währenddessen lesend.
 4. Für neue Strecke/Einstellungen die Steuerung am iPhone freigeben und am PC
    übernehmen. Es steuert immer genau ein Browser. Eine Übernahme startet nie eine Fahrt.

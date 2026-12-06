@@ -132,3 +132,7 @@ keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](PHONE_
 ## Windows-MSI: Ordnerwahl (#96)
 
 Bei interaktiver Neuinstallation und jedem Versionsupgrade den Programmordner bestätigen oder ändern. Windows-CI prüft die Dialogverknüpfung sowie Start, Reparatur und Deinstallation in einem alternativen Pfad. [Installation und Build](WINDOWS_MSI.md).
+
+## Kompaktes Dashboard und Gangwahl auf PC/iPhone (#98)
+
+Karte links quadratisch bei gleicher Spaltenbreite, flaches Höhenprofil darunter. Rechts Messwerte, Fahrtsteuerung und Gangwahl. Die iPhone-Web-App verwendet dieselbe virtuelle Gangwahl und Steuerberechtigung. Der Bluetooth-Messmodus bleibt lesend. Die reale gangabhängige Last bleibt #9 und #23 Phase B zugeordnet. [Trainingsoberfläche](USER_INTERFACE.md) · [iPhone-Web-App](PHONE_REMOTE.md).

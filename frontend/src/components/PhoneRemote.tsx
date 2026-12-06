@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import useLiveSession from '../features/useLiveSession'
 import useTrainingController from '../features/useTrainingController'
+import GearControls from './GearControls'
 import MediaIcon from './MediaIcon'
 import WindowDialog from './WindowDialog'
 
@@ -57,6 +58,9 @@ export default function PhoneRemote() {
         <MediaIcon kind="stop" /><span>Training beenden</span>
       </button>
     </div>
+    {session && <GearControls view="shift" session={session}
+      busy={blocked || confirmation !== null} stale={!connected}
+      onShift={gear => { void command(undefined, gear) }} />}
     <p className="hint">Nur die Fahrt wird beendet. RouteRide und die Anzeige am PC bleiben geöffnet.</p>
     {confirmation !== null && confirmation === session?.id && stop && <WindowDialog title="Training beenden?"
       busy={busy} onClose={() => setConfirmation(null)}>

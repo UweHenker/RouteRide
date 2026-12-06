@@ -10,12 +10,13 @@ test.beforeEach(async ({ page }) => {
     route.fulfill({ json: { bluetooth_enabled: true, preferred_trainer: name } }))
 })
 
-test('finds the preferred trainer at startup and prepares on file selection', async ({ page }) => {
+test('finds the preferred trainer at startup and prepares on file selection', async ({ page, request }) => {
   await page.route('**/api/v1/trainers/scan', async route => {
     expect(route.request().postDataJSON()).toEqual({ mode: 'ble' })
-    const response = await route.fetch({ postData: { mode: 'ble_test' } })
+    const response = await request.post('/api/v1/trainers/scan', { data: { mode: 'ble_test' } })
+    expect(response.ok()).toBe(true)
     const data = await response.json()
-    await route.fulfill({ response, json: { devices: data.devices.map((device: { id: string }) =>
+    await route.fulfill({ json: { devices: data.devices.map((device: { id: string }) =>
       ({ id: device.id, name, kind: 'ble' })) } })
   })
   const startupScan = page.waitForResponse(response => response.url().endsWith('/api/v1/trainers/scan'))
@@ -25,11 +26,12 @@ test('finds the preferred trainer at startup and prepares on file selection', as
   await expect(page.getByRole('dialog').getByText(name + ' gefunden.', { exact: true })).toBeVisible()
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText(/Virtuelle Übersetzung: .* : 1 · Trainerwiderstand nicht gekoppelt/)).toBeVisible()
+  await expect(page.getByText(/Virtuelle Übersetzung: .* : 1 · RouteRide liest nur Messwerte/)).toBeVisible()
   const start = page.getByRole('button', { name: 'Training starten', exact: true })
   await expect(start).toBeEnabled()
   await start.click()
   await expect(page.getByText('Training läuft', { exact: true })).toBeVisible()
+  await page.unroute('**/api/v1/trainers/scan')
   await stopTraining(page)
 })
 
@@ -48,15 +50,16 @@ test('does not silently select a different trainer or start a mock ride', async 
   await expect(dialog.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeEnabled()
 })
 
-test('refreshes discovery after a failed preparation and keeps the imported file', async ({ page }) => {
+test('refreshes discovery after a failed preparation and keeps the imported file', async ({ page, request }) => {
   let scans = 0
   let preparations = 0
   await page.route('**/api/v1/trainers/scan', async route => {
     scans++
     expect(route.request().postDataJSON()).toEqual({ mode: 'ble' })
-    const response = await route.fetch({ postData: { mode: 'ble_test' } })
+    const response = await request.post('/api/v1/trainers/scan', { data: { mode: 'ble_test' } })
+    expect(response.ok()).toBe(true)
     const data = await response.json()
-    await route.fulfill({ response, json: { devices: data.devices.map((device: { id: string }) =>
+    await route.fulfill({ json: { devices: data.devices.map((device: { id: string }) =>
       ({ id: device.id, name, kind: 'ble' })) } })
   })
   await page.route('**/api/v1/sessions?*', async route => {
@@ -75,5 +78,6 @@ test('refreshes discovery after a failed preparation and keeps the imported file
   expect(preparations).toBe(2)
   await expect(page.getByRole('button', { name: 'Training starten', exact: true })).toBeEnabled()
   await expect(page.getByText('Training läuft', { exact: true })).toHaveCount(0)
+  await page.unroute('**/api/v1/trainers/scan')
   await stopTraining(page)
 })

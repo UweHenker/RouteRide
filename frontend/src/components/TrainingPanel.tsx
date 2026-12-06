@@ -198,9 +198,13 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </p>}
       {session?.stop_confirmed === false && <p role="alert">Stop wurde nicht bestätigt.</p>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
+      <div className="ride-layout">
+      <div className="ride-route">
       {session ? <TrainingProfile session={session} stale={dataStale} /> : candidate ?
-        <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} /></div></div> :
+        <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} compact /></div></div> :
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
+      </div>
+      <div className="ride-controls">
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
@@ -247,6 +251,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
         onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + ' · keine Widerstandssteuerung' : !session && quickStart ? (search?.error ?? (search?.id ? preferred + ' gefunden' : preferred + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+      </div>
+      </div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
       {preferred && <button disabled={busy || trainerBusy || !!active || (canSearch && !search)}

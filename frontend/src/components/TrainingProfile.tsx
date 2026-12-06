@@ -32,7 +32,7 @@ export default function TrainingProfile({ session, stale }: { session: TrainingS
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
       <div className="elevation-view">
       <h4>Höhenprofil</h4>
-      <ElevationProfile profile={profile} live position={stale ? undefined : {
+      <ElevationProfile profile={profile} compact live position={stale ? undefined : {
         distance_m: session.distance_m, elevation_m: session.elevation_m }} comparison={comparison} comparisonState={state} />
       </div>
       </div>

@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 
+from routeride.adapters.commissioning_trainer import DemoCommissioningTransport
 from routeride.application.trainers import TrainerDiscovery
 from routeride.main import create_app
 
@@ -109,3 +110,27 @@ def test_two_scans_and_preparation_are_serialized():
         finally:
             discovery._lock.release()
     asyncio.run(scenario())
+
+
+def test_bluetooth_gear_changes_and_ride_do_not_write_to_trainer():
+    transport = DemoCommissioningTransport()
+    discovery = TrainerDiscovery(bluetooth_enabled=True, transport_factory=lambda: transport)
+    with TestClient(create_app(trainer_discovery=discovery)) as client:
+        devices = client.post("/api/v1/trainers/scan", json={"mode": "ble"}).json()["devices"]
+        state = prepare(client, trainer_id=devices[0]["id"]).json()
+        assert state["trainer_type"] == "ble"
+        sid = state["id"]
+        for _ in range(50):
+            state = client.get("/api/v1/sessions/current").json()
+            if state["telemetry_ready"]:
+                break
+        assert state["telemetry_ready"]
+        assert action(client, sid, "start").json()["state"] == "running"
+        shifted = client.post(f"/api/v1/sessions/{sid}/gear", json={"direction": 1})
+        assert shifted.status_code == 200
+        assert shifted.json()["gear"]["number"] == state["gear"]["number"] + 1
+        assert shifted.json()["applied_grade_pct"] is None
+        assert shifted.json()["gear"]["load_effective"] is False
+        assert action(client, sid, "pause").json()["state"] == "paused"
+        assert action(client, sid, "stop").json()["state"] == "finished"
+        assert transport.sent_commands == []

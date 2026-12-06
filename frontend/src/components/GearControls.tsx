@@ -5,7 +5,7 @@ import { useAccess } from '../features/accessContext'
 export default function GearControls({ session, busy, stale, onShift, onConfigure, view = 'full' }: {
   view?: 'full' | 'shift' | 'configuration'
   session: TrainingSession; busy: boolean; stale: boolean
-  onShift: (selection: GearSelection) => void; onConfigure: (configuration: GearConfiguration) => void
+  onShift: (selection: GearSelection) => void; onConfigure?: (configuration: GearConfiguration) => void
 }) {
   const { canControl } = useAccess()
   const [error, setError] = useState<string | null>(null)
@@ -23,7 +23,7 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
       setError('Bitte 24 positive, streng steigende Übersetzungen und einen Startgang von 1 bis 24 eingeben.')
       return
     }
-    setError(null); onConfigure({ ratios, start_gear: start })
+    setError(null); onConfigure?.({ ratios, start_gear: start })
   }
   return <section className={"gear-controls gear-" + view} aria-labelledby={view === 'configuration' ? 'gear-config-title' : 'gear-title'}>
     <h3 id={view === 'configuration' ? 'gear-config-title' : 'gear-title'} className={view === 'shift' ? 'sr-only' : ''}>{view === 'configuration' ? 'Getriebeeinstellungen' : 'Virtuelle Gangwahl'}</h3>
@@ -35,7 +35,7 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>}
     <p>Virtuelle Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 }) + ' : 1'}
-      {session.trainer_type !== 'mock' && ' · Trainerwiderstand nicht gekoppelt'}</p>
+      {session.trainer_type !== 'mock' && ' · RouteRide liest nur Messwerte'}</p>
     {view !== 'shift' && <>
     <p className="hint">{session.trainer_type !== 'mock' ? 'Nur Messwerte: Gänge verändern keinen physischen Widerstand.' : session.load.mode === 'mock_gear'
       ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
