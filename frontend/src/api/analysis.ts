@@ -17,7 +17,7 @@ function validMetric(v: RecordedMetric | undefined, seconds: number): v is Recor
 export function validAnalysis(v: TrainingAnalysis, id: string): boolean {
   return !!v && v.version === 1 && v.session_id === id && Number.isInteger(v.last_sequence)
     && v.last_sequence >= 1 && v.last_sequence <= 100000
-    && ['mock', 'ble', 'ble_test'].includes(v.trainer_type)
+    && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(v.trainer_type)
     && ['completed', 'stopped', 'fault', 'interrupted', 'recording_error'].includes(v.status)
     && typeof v.recording_incomplete === 'boolean' && nonnegative(v.active_s)
     && [v.power, v.cadence, v.heart_rate].every(m => validMetric(m, v.active_s))

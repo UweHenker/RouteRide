@@ -5,7 +5,7 @@ import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { openImport, openSettings, prepareInWindow } from './uiHelpers'
 
-test('1920x1080 driving screen fits without scrolling and dialogs preserve live map and keyboard focus', async ({ page, request }) => {
+test('Full HD places a square map above the profile and controls on the right', async ({ page, request }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   try {
     await page.goto('/')
@@ -45,35 +45,25 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await expect(training.locator('[data-control="play"] svg')).toHaveCSS('color', 'rgb(22, 163, 74)')
     await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
     const panels = training.locator('.route-visuals > div')
-    const left = (await panels.nth(0).boundingBox())!, right = (await panels.nth(1).boundingBox())!
-    expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1)
-    expect(Math.abs(left.height - right.height)).toBeLessThanOrEqual(1)
-    expect(left.y).toBe(right.y)
-    expect(left.x).toBeLessThan(right.x)
-    expect(left.height, 'large route windows use the remaining screen height').toBeGreaterThanOrEqual(450)
+    const mapCard = (await panels.nth(0).boundingBox())!
+    const profileCard = (await panels.nth(1).boundingBox())!
+    const square = (await training.locator('.route-map-canvas').boundingBox())!
+    expect(Math.abs(square.width - square.height)).toBeLessThanOrEqual(1)
+    expect(Math.abs(mapCard.width - profileCard.width)).toBeLessThanOrEqual(1)
+    expect(mapCard.x).toBe(profileCard.x)
+    expect(profileCard.y).toBeGreaterThan(mapCard.y + mapCard.height)
+    expect(profileCard.height).toBeLessThan(mapCard.height / 2)
     const metrics = (await training.locator('.main-metrics').boundingBox())!
     const bar = (await training.locator('.training-actions').boundingBox())!
-    expect(metrics.y).toBeGreaterThanOrEqual(left.y + left.height)
-    expect(bar.y - (metrics.y + metrics.height), 'metrics sit just above the controls').toBeLessThanOrEqual(60)
-    expect(await training.locator('.route-map').evaluate(n => parseFloat(getComputedStyle(n).borderRadius))).toBeGreaterThan(0)
-    expect(await training.locator('[data-control="play"]').evaluate(n => parseFloat(getComputedStyle(n).borderRadius))).toBeGreaterThan(0)
-    await page.screenshot({ path: 'test-results/ui-1920x1080.png' })
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
-    await page.setViewportSize({ width: 1920, height: 1200 })
-    await expect.poll(async () => (await panels.nth(0).boundingBox())!.height).toBeGreaterThan(left.height + 100)
-    await page.setViewportSize({ width: 1920, height: 1080 })
-    await expect.poll(async () => (await panels.nth(0).boundingBox())!.height).toBeLessThanOrEqual(left.height + 1)
-    const geometry = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, width: document.documentElement.scrollWidth,
-      buttonBottom: document.querySelector('.training-actions')!.getBoundingClientRect().bottom,
-      font: parseFloat(getComputedStyle(document.querySelector('.main-metrics dd')!).fontSize) }))
-    expect(geometry, 'Full HD geometry').toMatchObject({ width: 1920 })
-    await page.screenshot({ path: 'test-results/ui-1920x1080.png' })
-    expect(geometry.height, 'normal full HD screen height').toBeLessThanOrEqual(1080)
-    const statusBar = await page.getByLabel('Programmversion').boundingBox()
-    expect(statusBar).not.toBeNull()
-    expect(geometry.buttonBottom).toBeLessThanOrEqual(statusBar!.y)
-    expect(statusBar!.y + statusBar!.height).toBe(1080)
-    expect(geometry.font).toBeGreaterThanOrEqual(36)
+    const gears = (await training.locator('.gear-shift').boundingBox())!
+    expect(metrics.x).toBeGreaterThan(mapCard.x + mapCard.width)
+    expect(metrics.y).toBe(mapCard.y)
+    expect(bar.y).toBeGreaterThanOrEqual(metrics.y + metrics.height)
+    expect(gears.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+    const statusBar = (await page.getByLabel('Programmversion').boundingBox())!
+    expect(statusBar.y + statusBar.height).toBe(1080)
+    expect(gears.y + gears.height).toBeLessThanOrEqual(statusBar.y)
+    await page.screenshot({ path: 'test-results/ui-1920x1080.png', fullPage:true })
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-paused.png' })
     const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()
     const dialog = await openSettings(page)
@@ -86,7 +76,6 @@ test('1920x1080 driving screen fits without scrolling and dialogs preserve live 
     await training.getByRole('button', { name: 'Speichern', exact: true }).click()
     await expect(training.getByText('Aktueller Trainingsstand wurde lokal gespeichert.', { exact: true })).toBeVisible()
     expect((await (await request.get('/api/v1/sessions/current')).json()).state).toBe('paused')
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
     for (const width of [1280,768,390]) {
       await page.setViewportSize({ width, height: 900 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

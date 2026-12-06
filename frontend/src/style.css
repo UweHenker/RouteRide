@@ -1,7 +1,7 @@
 :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #111; background: #f6f6f6; font-size: 16px; line-height: 1.45; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 1880px; margin: 0 auto; padding: 0 26px 114px; }
+main { max-width: 1880px; margin: 0 auto; padding: 0 26px 40px; }
 h1 { font-size: 26px; font-weight: 500; letter-spacing: -.7px; margin: 0; }
 h2 { font-size: 21px; font-weight: 500; } h3 { font-size: 18px; font-weight: 500; } h4 { font-size: 16px; font-weight: 500; }
 button,input,select,textarea { font: inherit; color: inherit; }
@@ -29,6 +29,26 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .route-map > .hint { margin: 5px 12px 10px; font-size: 12px; }
 .map-start,.map-finish,.map-selected,.map-original { color: #222; }
 .elevation-chart { margin: 0; }
+.ride-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:20px; }
+.ride-route .route-visuals { grid-template-columns:minmax(0,1fr); gap:12px; }
+.ride-route .route-map .route-map-canvas { height:auto; aspect-ratio:1; }
+.ride-route .elevation-chart svg { height:clamp(160px,18vh,210px); }
+.ride-route .empty-visuals > div:first-child { aspect-ratio:1; min-height:0; }
+.ride-route .empty-visuals > div:last-child { min-height:140px; }
+.ride-controls { min-width:0; }
+.ride-controls .gear-buttons { justify-content:flex-start; }
+.ride-controls .gear-shift { margin:8px 0; }
+.ride-controls .training-caption { gap:8px; }
+.phone-shell .gear-shift p,.ride-controls .gear-shift p { font-size:14px; }
+.phone-shell .gear-buttons button { min-width:64px; min-height:52px; touch-action:manipulation; }
+@media (min-width:1200px) and (min-height:850px) {
+  .app-header { padding:10px 0; margin-bottom:12px; }
+  .training-heading { margin-bottom:10px; }
+}
+@media (max-width: 760px) {
+  .ride-layout { grid-template-columns:minmax(0,1fr); }
+  .ride-controls { grid-row:1; }
+}
 .elevation-chart svg { display: block; width: 100%; height: clamp(230px,31vh,380px); }
 .elevation-chart text { fill: #555; font-size: 18px; }
 .elevation-chart figcaption { color: #555; font-size: 12px; margin: 8px 12px; }
@@ -45,12 +65,15 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .training-metrics > div { padding: 10px 0; border-bottom: 1px solid #ddd; min-width: 0; }
 .training-metrics dt { color: #555; font-size: 14px; }
 .training-metrics dd { font-size: 25px; margin: 3px 0 0; font-weight: 400; font-variant-numeric: tabular-nums; }
-.main-metrics { row-gap: 0; }
-.main-metrics dd { font-size: clamp(29px,3.2vw,43px); letter-spacing: -.6px; }
+.main-metrics { gap:0 16px; margin:0 0 12px; }
+.main-metrics > div { padding:7px 0; }
+.main-metrics dt { font-size:13px; }
+.main-metrics dd { overflow-wrap:anywhere; }
+.main-metrics dd { font-size: clamp(22px,1.8vw,33px); letter-spacing: -.6px; }
 .comparison-label { display: inline-block; font-size: 13px; color: #555; margin-left: 12px; letter-spacing: 0; }
 .comparison-trend { display: inline-block; width: 1em; margin-left: .2em; text-align: center; font-weight: 900; letter-spacing: 0; }
 .comparison-trend svg { display: inline-block; width: 1em; height: 1em; vertical-align: -.1em; }
-.training-actions { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); width:min(1828px,calc(100% - 52px)); height:76px; display:flex; justify-content:center; align-items:center; gap:24px; padding:10px 0; border-top:1px solid #ccc; background:#f6f6f6; z-index:1000; }
+.training-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; padding:10px 0; border-top:1px solid #ccc; }
 .training-actions button { width:80px; height:52px; display:grid; place-items:center; padding:10px; }
 .media-icon { display:block; width:24px; height:24px; }
 .training-actions button[data-control] .media-icon { stroke: #808080; stroke-width: 1px; }
@@ -97,38 +120,11 @@ fieldset { min-width: 0; } form { margin: 14px 0; }
 .history-download { display: inline-block; margin: 10px 0; min-height: 44px; padding-top: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 @media(max-width:650px) {
-  main { padding: 0 14px 90px; } .app-header { gap: 10px; } .app-header h1 { width: 100%; }
+  main { padding: 0 14px 40px; } .app-header { gap: 10px; } .app-header h1 { width: 100%; }
   .app-header nav button { padding: 8px 10px; } .route-visuals,.route-profile .route-visuals,.app-dialog .route-visuals { grid-template-columns: 1fr; }
   .main-metrics { column-gap: 18px; } .main-metrics dd { font-size: 27px; } .comparison-label { display: block; margin-left: 0; }
-  .training-actions { width:calc(100% - 28px); gap:12px; } .training-actions button { width:62px; }
+  .training-actions button { width:56px; }
   .settings-fields,.physics-inputs { grid-template-columns: 1fr; } .app-dialog { padding: 14px; }
-}
-@media(min-width:1200px) and (min-height:850px) {
-  main { max-width:1880px; min-height:100dvh; height:100dvh; padding-bottom:112px; display:flex; flex-direction:column; }
-  .app-header { padding:10px 0; margin-bottom:12px; }
-  .app-header,.training-heading,.main-metrics,.training-caption,.connection-summary { flex-shrink:0; }
-  .training-panel { flex:1; min-height:min-content; display:flex; flex-direction:column; }
-  .training-heading { margin-bottom:10px; }
-  .training-profile { flex:1; min-height:360px; display:flex; flex-direction:column; }
-  .training-profile > .route-visuals,.training-panel > .route-visuals { flex:1; min-height:340px; }
-  .training-panel > .training-profile > .route-visuals > div,
-  .training-panel > .route-visuals > div { min-height:340px; }
-  .training-panel .route-map-canvas { flex:1; min-height:220px; height:auto; }
-  .training-panel .elevation-chart { flex:1; min-height:0; contain:size; display:flex; flex-direction:column; }
-  .training-panel .elevation-chart svg { flex:1; height:0; min-height:220px; }
-  .training-panel .route-visuals h4 { padding:7px 12px; }
-  .training-panel .route-map > .hint { font-size:12px; line-height:1.25; margin:4px 12px 6px; }
-  .training-panel .route-map .map-legend { margin:3px 12px; }
-  .training-panel .route-map .actions { margin:3px 10px; }
-  .main-metrics { order:2; margin:8px 0 0; }
-  .main-metrics > div { padding:7px 0; }
-  .main-metrics dt { line-height:18px; }
-  .main-metrics dd { font-size:38px; line-height:1.1; margin-top:2px; }
-  .gear-shift { position:fixed; bottom:36px; left:max(26px,calc((100vw - 1828px)/2)); z-index:1001; margin:0; }
-  .training-caption { margin:8px 0; }
-  .connection-summary { margin-top:6px; min-height:22px; }
-  .connection-summary p { margin:0; }
-  .connection-summary button { min-height:22px; padding:0 8px; }
 }
 .ended-screen + .connection-summary { display:none; }
 

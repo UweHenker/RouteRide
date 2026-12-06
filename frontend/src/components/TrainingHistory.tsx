@@ -79,11 +79,11 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
       <p>{statuses[detail.session.status]} · {distance(detail.session.distance_m)} · {duration(detail.session.elapsed_s)} · {trainerLabels[detail.session.trainer_type]}</p>
       <p>Beginn: {when(detail.session.started_at)} · Ende: {detail.session.ended_at ? when(detail.session.ended_at) : 'Noch offen'}.
         Track {detail.session.track_index + 1}, Abschnitt {detail.session.segment_index + 1} · {detail.session.last_sequence} Datensätze.</p>
-      <p>Grund: {detail.session.reason}. Lastmodus: {detail.session.load_mode === 'mock_gear' ? 'Gangabhängige Mocklast' : 'Streckensimulation'}.</p>
+      <p>Grund: {detail.session.reason}. Lastmodus: {detail.session.load_mode === 'ftms_gear' ? 'Gangabhängige FTMS-Trainerlast' : detail.session.load_mode === 'mock_gear' ? 'Gangabhängige Mocklast' : 'Streckensimulation'}.</p>
       <p>Feste Einstellungen: Fahrer {detail.session.settings.rider_mass_kg} kg, Fahrrad {detail.session.settings.bike_mass_kg} kg,
         Crr {detail.session.settings.crr}, Steigungsfaktor {detail.session.settings.grade_factor} (Revision {detail.session.settings.revision}).
         Startgang {detail.session.gearbox.start_gear}; Übersetzungen: {detail.session.gearbox.ratios.join(' / ')}.</p>
-      <p>{detail.session.trainer_type === 'ble' ? 'Bluetooth-Messwerte; keine Widerstandssteuerung.' : 'Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung.'} Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
+      <p>{detail.session.trainer_type === 'ble_gear' ? 'Bluetooth-Messwerte mit gangabhängiger FTMS-Leistungssteuerung.' : detail.session.trainer_type === 'ble_simulation' ? 'Bluetooth-Messwerte mit experimenteller FTMS-Streckenlast.' : detail.session.trainer_type === 'ble' ? 'Bluetooth-Messwerte; keine Widerstandssteuerung.' : 'Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung.'} Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
       {detail.session.status !== 'active' ? <div className="actions">
         <a className="history-download" href={`/api/v1/history/${detail.session.id}/csv`}>CSV herunterladen</a>
         <FITDownload key={detail.session.id} sessionId={detail.session.id} />

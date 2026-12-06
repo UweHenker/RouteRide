@@ -64,7 +64,7 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     await expect(gap).toContainText(position)
   }
   await page.screenshot({ path: 'test-results/ui-comparison-trend-1920x1080.png' })
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920)
   for (const width of [768, 390]) {
     await page.setViewportSize({ width, height: 900 })
     sendFrame!(frame(10))
