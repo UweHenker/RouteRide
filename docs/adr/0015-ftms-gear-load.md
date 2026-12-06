@@ -12,7 +12,7 @@ FTMS hat keinen standardisierten Gang-/Kurbelmomentbefehl. Die Sollleistung ist 
 
 Vorbereitung liest Feature-Bit 3 der Target Setting Features, Supported Power Range (0x2AD8) und prüft Control Point/Telemetrie. Erforderlich sind Minimum 0 W, positives Maximum und ein positives Leistungsraster bis 20 W. Unbekannte oder nicht unterstützte Fähigkeiten verhindern den Start; kein ungeprüfter Fallback.
 
-Softwaregrenzen für den Einstieg: 100 W, geschätzte 10 Nm und 1 Nm/s. Nach oben zusätzlich höchstens 20 W/s; Gerätemaximum und gemeldetes Raster begrenzen weiter. Raster wird nach unten gerundet, niemals über Grenzen hinaus. Schutzabsenkungen, bergab bei nicht positiver Gesamtkraft und Stop dürfen sofort absenken. Diese Grenzen sind keine behaupteten gemessenen Trainergrenzen und bleiben bis zum dokumentierten Hardwaretest fest.
+Softwaregrenzen für den Einstieg: 100 W, geschätzte 10 Nm und 1 Nm/s. Nach oben zusätzlich höchstens 20 W/s; Gerätemaximum und gemeldetes Raster begrenzen weiter. Raster wird nach unten gerundet, niemals über Grenzen hinaus. Der kontinuierliche Rampenzustand wird getrennt vom gerundeten, bestätigten Drahtwert geführt. Dadurch läuft die Last auch bei kurzen Messtakten und grobem Raster an; die Ausgabe bleibt rasterbedingt abgestuft. Schutzabsenkungen, bergab bei nicht positiver Gesamtkraft und Stop dürfen sofort absenken. Diese Grenzen sind keine behaupteten gemessenen Trainergrenzen und bleiben bis zum dokumentierten Hardwaretest fest.
 
 ## Ein Schreiber, ein Modus
 

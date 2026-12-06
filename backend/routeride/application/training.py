@@ -209,6 +209,7 @@ class TrainingEngine:
         self._last_mock_load: LoadTarget | None = None
         self._mock_command_gear: int | None = None
         self._mock_torque_nm = 0.0
+        self._gear_ramp_power_w = 0.0
         self._mock_input_revision = 0
         self._diagnostic_capabilities: dict[str, bool | float] | None = None
         self._test_task: asyncio.Task[None] | None = None
@@ -366,14 +367,20 @@ class TrainingEngine:
             self._last_mock_load = None
             self._mock_command_gear = None
             self._mock_torque_nm = 0.0
+            self._gear_ramp_power_w = 0.0
 
     async def _mock_load(self, target: LoadTarget) -> None:
+        ramp_torque, ramp_power = target.command_torque_nm, target.target_power_w
         if self._physical_gears and isinstance(self._trainer, FTMSTrainer):
             cadence = self._values.cadence_rpm
             if cadence is None or cadence < EXPERIMENTAL_MIN_CADENCE_RPM:
                 raise SessionConflict("Fresh cadence is required for physical gear load")
-            power = self._trainer.quantize_power(target.target_power_w)
             omega = cadence / 60 * (2 * pi)
+            ramp_power = min(
+                ramp_power, self._trainer.quantize_power(FTMS_GEAR_LOAD_LIMITS.max_power_w)
+            )
+            ramp_torque = ramp_power / omega
+            power = self._trainer.quantize_power(ramp_power)
             target = replace(target, target_power_w=float(power), command_torque_nm=power / omega)
             await self._command(self._trainer.set_target_power(power))
         elif isinstance(self._trainer, MockTrainer):
@@ -381,7 +388,9 @@ class TrainingEngine:
         else:
             raise SessionConflict("No gear load output available")
         self._last_mock_load = target
-        self._mock_torque_nm = target.command_torque_nm
+        # Keep the continuous ramp separate from the downward-rounded wire target.
+        self._mock_torque_nm = ramp_torque
+        self._gear_ramp_power_w = ramp_power
         self._mock_command_gear = self._gearbox.number
         self._applied = None
 
@@ -562,6 +571,7 @@ class TrainingEngine:
         self._last_mock_load = None
         self._mock_command_gear = None
         self._mock_torque_nm = 0.0
+        self._gear_ramp_power_w = 0.0
         if self._telemetry_only:
             self._stop_confirmed = None  # Virtual pause/stop, no physical acknowledgement.
             self._applied = None
@@ -738,7 +748,7 @@ class TrainingEngine:
                 )
                 if self._physical_gears and sample.values.cadence_rpm:
                     previous_power = (
-                        self._last_mock_load.target_power_w if self._last_mock_load else 0
+                        self._gear_ramp_power_w
                     )
                     limited_power = min(
                         request.target_power_w,

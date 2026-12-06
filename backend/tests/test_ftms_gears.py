@@ -260,3 +260,27 @@ def test_physical_transport_denies_other_modes_and_unbounded_targets():
                 await transport.write_control(payload)
         assert len(client.sent) == 5
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "cadence,increment,interval,ticks", [(80, 5, 0.05, 100), (20, 20, 0.1, 120)]
+)
+def test_sub_raster_ramp_accumulates_at_high_telemetry_rates(cadence, increment, interval, ticks):
+    async def scenario():
+        engine, _, transport, clock, _ = await setup(increment=increment)
+        try:
+            await sample(engine, clock, cadence=cadence)
+            await engine.change_gear(number=24)
+            await engine.action("start")
+            for _ in range(ticks):
+                await sample(engine, clock, cadence=cadence, duration=interval)
+            powers = [
+                int.from_bytes(p[1:], "little", signed=True)
+                for p in transport.sent_commands if p[0] == 5
+            ]
+            assert max(powers) > 0
+            assert all(p % increment == 0 and 0 <= p <= 100 for p in powers)
+            assert engine.snapshot().load.applied_torque_nm <= 10
+        finally:
+            await engine.close()
+    asyncio.run(scenario())
