@@ -22,7 +22,6 @@ Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahr
 | F13 | Training lokal speichern und als CSV exportieren | Soll |
 | F14 | Originalfahrt als virtuellen Partner anhand Zeit-/Distanzprofil vergleichen | Soll |
 | F15 | Garmin FIT importieren und absolvierte Fahrten als FIT exportieren | Kann |
-| F16 | Eigene georeferenzierte Fotos entlang der Strecke anzeigen | Kann |
 | F17 | ANT+ FE-C als alternativen Traineradapter ergänzen | Kann |
 | F18 | Virtuelle Gangwahl mit 24 konfigurierbaren Stufen, Anzeige und Gangwechsel über PC/Tablet | Muss |
 | F19 | Zwift Click erkennen und Gangwechsel auslösen, sofern konkrete Generation/Firmware kompatibel | Soll |
