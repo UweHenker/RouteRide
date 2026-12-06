@@ -9,7 +9,6 @@ test('finished mock ride persists across reload with details, gap-aware charts a
     await page.goto('/')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen' }).click()
     const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await prepareInWindow(page)
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()

@@ -1,7 +1,7 @@
 :root { color-scheme: light; font-family: Arial, Helvetica, sans-serif; color: #111; background: #f6f6f6; font-size: 16px; line-height: 1.45; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-main { max-width: 1880px; margin: 0 auto; padding: 0 26px 90px; }
+main { max-width: 1880px; margin: 0 auto; padding: 0 26px 114px; }
 h1 { font-size: 26px; font-weight: 500; letter-spacing: -.7px; margin: 0; }
 h2 { font-size: 21px; font-weight: 500; } h3 { font-size: 18px; font-weight: 500; } h4 { font-size: 16px; font-weight: 500; }
 button,input,select,textarea { font: inherit; color: inherit; }
@@ -50,7 +50,7 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .comparison-label { display: inline-block; font-size: 13px; color: #555; margin-left: 12px; letter-spacing: 0; }
 .comparison-trend { display: inline-block; width: 1em; margin-left: .2em; text-align: center; font-weight: 900; letter-spacing: 0; }
 .comparison-trend svg { display: inline-block; width: 1em; height: 1em; vertical-align: -.1em; }
-.training-actions { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(1828px,calc(100% - 52px)); height:76px; display:flex; justify-content:center; align-items:center; gap:24px; padding:10px 0; border-top:1px solid #ccc; background:#f6f6f6; z-index:1000; }
+.training-actions { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); width:min(1828px,calc(100% - 52px)); height:76px; display:flex; justify-content:center; align-items:center; gap:24px; padding:10px 0; border-top:1px solid #ccc; background:#f6f6f6; z-index:1000; }
 .training-actions button { width:80px; height:52px; display:grid; place-items:center; padding:10px; }
 .media-icon { display:block; width:24px; height:24px; }
 .training-actions button[data-control] .media-icon { stroke: #808080; stroke-width: 1px; }
@@ -104,7 +104,7 @@ fieldset { min-width: 0; } form { margin: 14px 0; }
   .settings-fields,.physics-inputs { grid-template-columns: 1fr; } .app-dialog { padding: 14px; }
 }
 @media(min-width:1200px) and (min-height:850px) {
-  main { max-width:1880px; min-height:100dvh; height:100dvh; padding-bottom:88px; display:flex; flex-direction:column; }
+  main { max-width:1880px; min-height:100dvh; height:100dvh; padding-bottom:112px; display:flex; flex-direction:column; }
   .app-header { padding:10px 0; margin-bottom:12px; }
   .app-header,.training-heading,.main-metrics,.training-caption,.connection-summary { flex-shrink:0; }
   .training-panel { flex:1; min-height:min-content; display:flex; flex-direction:column; }
@@ -124,7 +124,7 @@ fieldset { min-width: 0; } form { margin: 14px 0; }
   .main-metrics > div { padding:7px 0; }
   .main-metrics dt { line-height:18px; }
   .main-metrics dd { font-size:38px; line-height:1.1; margin-top:2px; }
-  .gear-shift { position:fixed; bottom:12px; left:max(26px,calc((100vw - 1828px)/2)); z-index:1001; margin:0; }
+  .gear-shift { position:fixed; bottom:36px; left:max(26px,calc((100vw - 1828px)/2)); z-index:1001; margin:0; }
   .training-caption { margin:8px 0; }
   .connection-summary { margin-top:6px; min-height:22px; }
   .connection-summary p { margin:0; }
@@ -165,3 +165,17 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 .phone-shell .remote-actions .media-icon { width:52px; height:52px; }
 .remote-help { margin-top:16px; color:#555; font-size:14px; }
 .phone-shell .app-dialog { max-height:85dvh; overflow:auto; }
+
+.build-status {
+  position: fixed;
+  inset: auto 0 0;
+  height: 24px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid #ccc;
+  background: #f6f6f6;
+  color: #444;
+  font-size: 12px;
+  z-index: 1002;
+}

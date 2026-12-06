@@ -18,7 +18,6 @@ test('settings persist across reload and a prepared session retains its own valu
     await closeSettings(page)
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen' }).click()
     await prepareInWindow(page)
     await openSettings(page)
     const used = page.getByRole('region', { name: 'Verwendete Einstellungen dieser Einheit' })

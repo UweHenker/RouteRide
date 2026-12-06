@@ -39,6 +39,9 @@ export default function App() {
           Erneut prüfen
         </button>
       </section>
+      <footer className="build-status" aria-label="Programmversion">
+        Version {import.meta.env.VITE_ROUTERIDE_VERSION || 'Entwicklung'}
+      </footer>
     </main>
   )
 }

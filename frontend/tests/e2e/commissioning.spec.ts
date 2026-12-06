@@ -10,7 +10,6 @@ test('guided fake commissioning is passive until consent and stops without relea
     await dialog.getByRole('button', { name: 'Bluetooth-Testtrainer suchen', exact: true }).click()
     await dialog.getByLabel('Trainer für die nächste Fahrt').selectOption({ label: 'Bluetooth-Testtrainer (simuliert)' })
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await dialog.getByRole('button', { name: 'Training vorbereiten', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     await page.getByRole('button', { name: 'Trainer-Ersttest', exact: true }).click()

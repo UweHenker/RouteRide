@@ -11,7 +11,6 @@ test('saves explicitly, restores from library, trains with comparison and safely
     await page.goto('/')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen' }).click()
     const save = page.getByRole('button', { name: 'In Bibliothek speichern' })
     await expect(save).toBeEnabled()
     expect((await (await request.get('/api/v1/routes')).json()).routes).toHaveLength(0)

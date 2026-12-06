@@ -18,7 +18,6 @@ test('manual mock values drive a real ride, coast, survive paused reload and ent
     await page.goto('/')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-mock-inputs.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await prepareInWindow(page)
     const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     const sid: string = (await current()).id

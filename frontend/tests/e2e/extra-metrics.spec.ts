@@ -10,7 +10,6 @@ test('third metric column shows FTMS sensors and original power estimate, with r
     await dialog.getByRole('button', { name: 'Bluetooth-Testtrainer suchen', exact: true }).click()
     await dialog.getByLabel('Trainer für die nächste Fahrt').selectOption({ label: 'Bluetooth-Testtrainer (simuliert)' })
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await dialog.getByRole('button', { name: 'Training vorbereiten', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const field = (label: string) => page.locator('.main-metrics > div').filter({ has: page.locator('dt', { hasText: new RegExp('^' + label.replace(/[()]/g, '\\$&') + '$') }) })

@@ -35,7 +35,6 @@ test('two authenticated browsers share live state, only one may control, ownersh
       headers: { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }, data: { action: 'connect' },
     })).status()).toBe(409)
     await a.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
-    await a.getByRole('button', { name: 'Datei einlesen' }).click()
     const trainingA = a.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     const trainingB = b.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await prepareInWindow(a)
