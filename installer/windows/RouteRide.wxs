@@ -1,11 +1,31 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
   <Package Name="RouteRide" Manufacturer="RouteRide" Version="$(var.Version)"
-           Scope="perMachine" UpgradeCode="8DB5D936-6B83-4353-94E0-0814DBAD83EC">
-    <MajorUpgrade Schedule="afterInstallInitialize"
-                  DowngradeErrorMessage="A newer version of RouteRide is already installed." />
+           Language="1031" Scope="perMachine" UpgradeCode="8DB5D936-6B83-4353-94E0-0814DBAD83EC">
+    <MajorUpgrade Schedule="afterInstallInitialize" IgnoreLanguage="yes"
+                  DowngradeErrorMessage="Eine neuere Version von RouteRide ist bereits installiert." />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <!-- Prefer the direct folder page over the stock license placeholder. -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog"
+               Value="InstallDirDlg" Condition="NOT Installed" Order="50" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog"
+               Value="WelcomeDlg" Condition="NOT Installed" Order="50" />
+    </UI>
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="PREVIOUSINSTALLFOLDER">
+      <RegistrySearch Id="PreviousInstallFolder" Root="HKLM" Key="Software\RouteRide"
+                      Name="InstallFolder" Type="raw" Bitness="always64" />
+    </Property>
+    <SetProperty Id="INSTALLFOLDER" Value="[PREVIOUSINSTALLFOLDER]" Before="CostFinalize"
+                 Sequence="both" Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER" />
     <MediaTemplate EmbedCab="yes" />
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="RouteRide">
+        <Component Id="InstallLocation">
+          <RegistryValue Root="HKLM" Key="Software\RouteRide" Name="InstallFolder"
+                         Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+        </Component>
         <Component Id="DesktopLauncher">
           <File Id="Launcher" Source="$(var.Payload)\RouteRide.cmd" KeyPath="yes">
             <Shortcut Id="RouteRideStart" Directory="ProgramMenuFolder" Name="RouteRide"
@@ -16,6 +36,7 @@
     </StandardDirectory>
     <Feature Id="RouteRide" Title="RouteRide" Level="1">
       <ComponentRef Id="DesktopLauncher" />
+      <ComponentRef Id="InstallLocation" />
       <ComponentGroupRef Id="ApplicationFiles" />
     </Feature>
   </Package>

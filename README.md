@@ -139,4 +139,4 @@ keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/P
 
 ## Windows-MSI (#87)
 
-[Installation, Start und Windows-Build](docs/WINDOWS_MSI.md).
+[Installation mit Ordnerauswahl, Start und Windows-Build](docs/WINDOWS_MSI.md).
