@@ -41,7 +41,7 @@ test('does not silently select a different trainer or start a mock ride', async 
   await expect(page.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByText(/KICKR CORE 809F nicht gefunden/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Training starten', exact: true })).toBeDisabled()
+  await expect(page.locator('[data-control="play"]')).toBeDisabled()
   await dialog.getByRole('button', { name: 'Trainer oder Abschnitt manuell wählen' }).click()
   await expect(dialog.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeEnabled()
 })

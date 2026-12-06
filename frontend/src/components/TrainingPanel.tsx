@@ -119,8 +119,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     if (!canSearch || busy || !candidate || !chosen?.trainable || !search?.id ||
         attempted.current === candidate || window !== 'import') return
     if (performance.now() - search.foundAt >= 100_000) {
-      searchAgain()
-      return
+      const retry = setTimeout(searchAgain, 0)
+      return () => clearTimeout(retry)
     }
     attempted.current = candidate
     void command().then(state => {
