@@ -11,7 +11,6 @@ async function prepare(page: import('./fixtures').Page, file: string) {
   await page.goto('/')
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/' + file))
-  await page.getByRole('button', { name: 'Datei einlesen' }).click()
   const region = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
   await prepareInWindow(page)
   await expect(region.getByRole('button', { name: 'Training starten' })).toBeEnabled()

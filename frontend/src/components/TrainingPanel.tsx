@@ -5,7 +5,7 @@ import MockTrainerControls from './MockTrainerControls'
 import TrainerDiagnostics from './TrainerDiagnostics'
 import TrainerFirstRide from './TrainerFirstRide'
 import TrainerSelection from './TrainerSelection'
-import { preferredTrainer, scanTrainers, trainerLabels } from '../api/trainers'
+import { preferredTrainer, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
 import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
@@ -31,7 +31,7 @@ const messages: Record<string, string> = {
   trainer_test_failed: 'Trainer-Ersttest abgebrochen. Stopmeldung prüfen und neu vorbereiten.',
   completed: 'Streckenziel erreicht.',
   stopped: 'Training wurde beendet.',
-  ready: 'Trainer verbunden. Frische Leistungswerte abwarten und ausdrücklich starten.',
+  ready: 'Trainer verbunden. Kurz in die Pedale treten, bis ein aktueller Leistungswert erscheint.',
   missing_power: 'Leistungswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
   missing_cadence: 'Kadenz fehlt. Mocklast-Training pausiert; keine automatische Wiederaufnahme.',
   missing_grade: 'Steigung unbekannt. Training pausiert.',
@@ -50,17 +50,18 @@ const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE',
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
 export default function TrainingPanel({ candidate, feed, importContent }: {
-  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: (autoImport: boolean) => ReactNode
+  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
 }) {
   const [trainerId, setTrainerId] = useState<string | null>(null)
   const [trainerBusy, setTrainerBusy] = useState(false)
   const [preferred, setPreferred] = useState<string | null>(null)
   const [manual, setManual] = useState(false)
   const [search, setSearch] = useState<{
-    id: string | null; foundAt: number; error?: string
+    id: string | null; foundAt: number; devices: TrainerChoice[]; error?: string
   } | null>(null)
   const [searchRevision, setSearchRevision] = useState(0)
   const attempted = useRef<TrainingCandidate | null>(null)
+  const retried = useRef<TrainingCandidate | null>(null)
   const quickStart = preferred !== null && !manual
   const c = useTrainingController(candidate, feed, quickStart ? search?.id ?? null : trainerId, quickStart)
   const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
@@ -97,14 +98,17 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       const matches = devices.filter(device => device.name === preferred)
       setSearch({
         id: matches.length === 1 ? matches[0].id : null,
-        foundAt: performance.now(),
+        foundAt: performance.now(), devices,
         error: matches.length === 1 ? undefined : matches.length === 0
           ? `${preferred} nicht gefunden. Trainer einschalten und erneut suchen.`
           : `Mehrere Geräte heißen ${preferred}. Bitte den Trainer manuell wählen.`,
       })
+      if (matches.length !== 1) setWindow(current => current ?? 'import')
     }).catch(error => {
-      if (!controller.signal.aborted) setSearch({ id: null, foundAt: 0,
+      if (controller.signal.aborted) return
+      setSearch({ id: null, foundAt: 0, devices: [],
         error: error instanceof Error ? error.message : 'Trainersuche fehlgeschlagen.' })
+      setWindow(current => current ?? 'import')
     })
     return () => controller.abort()
   }, [canSearch, preferred, searchRevision])
@@ -127,6 +131,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       if (state?.state === 'ready') {
         setSearch(null)
         setWindow(null)
+      } else if (retried.current !== candidate && (!state || state.reason === 'connection_failed')) {
+        retried.current = candidate
+        searchAgain()
       }
     })
   }, [busy, candidate, canSearch, chosen?.trainable, command, search, window])
@@ -181,6 +188,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
       {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
+      {!window && session?.reason === 'connection_failed' && candidate && <p role="alert">
+        Die Bluetooth-Verbindung konnte nicht vorbereitet werden.
+        <button disabled={!canControl || busy || dataStale} onClick={() => {
+          retried.current = null
+          searchAgain()
+          setWindow('import')
+        }}>Trainer erneut verbinden</button>
+      </p>}
       {session?.stop_confirmed === false && <p role="alert">Stop wurde nicht bestätigt.</p>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       {session ? <TrainingProfile session={session} stale={dataStale} /> : candidate ?
@@ -211,7 +226,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt>Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
       </dl>
       <div className="training-actions" aria-label="Training steuern">
-        <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'}
+        <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : session?.state === 'ready' && (!session.telemetry_ready || !fresh) ? 'Auf einen aktuellen Leistungswert warten' : 'Training starten'}
           disabled={!canControl || busy || exiting || dataStale || !session || !['ready', 'paused'].includes(session.state) || !session.telemetry_ready || !fresh}
           onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
           <MediaIcon kind="play" />
@@ -234,18 +249,27 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + ' · keine Widerstandssteuerung' : !session && quickStart ? (search?.error ?? (search?.id ? preferred + ' gefunden' : preferred + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
-      {importContent?.(quickStart)}
       {preferred && <button disabled={busy || trainerBusy || !!active || (canSearch && !search)}
         onClick={() => { setManual(!manual); setTrainerId(null); searchAgain() }}>
         {quickStart ? 'Trainer oder Abschnitt manuell wählen' : 'KICKR-Schnellstart verwenden'}
       </button>}
-      {quickStart && !active && <div>
-        <p role="status">{search?.error ?? (search?.id ? preferred + ' gefunden.' : preferred + ' wird gesucht …')}</p>
-        <button disabled={busy || !search} onClick={searchAgain}>KICKR erneut suchen</button>
-      </div>}
+      {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
+        <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? preferred) + ' gefunden.' : preferred + ' wird gesucht …')}</p>
+        <button disabled={busy || !search} onClick={() => { retried.current = null; searchAgain() }}>KICKR erneut suchen</button>
+        {search && !search.id && search.devices.length > 0 && <label>Gefundene Bluetooth-Trainer
+          <select value="" disabled={busy || !canControl} onChange={event => {
+            const id = event.target.value
+            if (id) setSearch({ ...search, id, error: undefined })
+          }}>
+            <option value="">Trainer auswählen</option>
+            {search.devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
+          </select>
+        </label>}
+      </section>}
       {!quickStart && <TrainerSelection value={trainerId} disabled={busy || !!active} onChange={setTrainerId} onBusy={setTrainerBusy} />}
       {quickStart && candidate && !chosen?.trainable && <p role="alert">Kein fahrbarer Abschnitt mit vollständigen Höhen gefunden.</p>}
       {quickStart && (c.error || session?.state === 'fault') && <p role="alert">{c.error ?? messages[session!.reason] ?? 'Trainer konnte nicht vorbereitet werden.'}</p>}
+      {importContent}
       {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}
       {candidate && !quickStart && <section className="training-prepare"><h3>Training vorbereiten</h3><label htmlFor="training-segment">Trainingsabschnitt</label>
         <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active} onChange={e => c.setSelected(e.target.value)}>

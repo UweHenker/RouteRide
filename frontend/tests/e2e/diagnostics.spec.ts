@@ -8,7 +8,6 @@ test('diagnostics export a cached technical snapshot without private route data'
     await page.goto('/')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-mvp.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await prepareInWindow(page)
     await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()
     await page.getByText('Trainerdiagnose und Bericht', { exact: true }).click()

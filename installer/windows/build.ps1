@@ -14,12 +14,15 @@ $runtime = Join-Path $payload 'runtime'
 
 New-Item -ItemType Directory -Path $runtime, "$payload\scripts", "$payload\frontend" | Out-Null
 try {
+    $oldBuildVersion = $env:VITE_ROUTERIDE_VERSION
+    $env:VITE_ROUTERIDE_VERSION = $Version
     Push-Location "$root\frontend"
     try {
         npm.cmd ci
         npm.cmd run build
     } finally {
         Pop-Location
+        $env:VITE_ROUTERIDE_VERSION = $oldBuildVersion
     }
     Copy-Item "$root\frontend\dist" "$payload\frontend\dist" -Recurse
     Copy-Item "$root\scripts\start.py" "$payload\scripts"

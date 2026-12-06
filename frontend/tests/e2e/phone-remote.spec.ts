@@ -16,7 +16,6 @@ test('phone remote controls the prepared PC ride with explicit ownership and lar
     await desktop.getByRole('button', { name: 'Steuerung übernehmen', exact: true }).click()
     await openImport(desktop)
     await desktop.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
-    await desktop.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await prepareInWindow(desktop)
     const manifest = await (await phone.request.get(origin + '/remote.webmanifest')).json()
     expect(manifest).toMatchObject({ start_url: '/remote.html', display: 'standalone' })

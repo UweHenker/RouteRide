@@ -14,7 +14,6 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     await openImport(page)
     await expect(page.getByLabel('GPX-/FIT-Datei auswählen')).toHaveAttribute('accept', /\.fit/)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/fit/synthetic-course.fit'))
-    await page.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await expect(page.getByText('Synthetische FIT-Strecke', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'In Bibliothek speichern' }).click()
     await expect(page.getByText('Strecke in der Bibliothek gespeichert.', { exact: true })).toBeVisible()
@@ -62,7 +61,6 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles({
       name: 'exported.fit', mimeType: 'application/vnd.ant.fit', buffer: bytes,
     })
-    await page.getByRole('button', { name: 'Datei einlesen', exact: true }).click()
     await expect(page.getByText('FIT-Aktivität', { exact: true })).toBeVisible()
     await expect(page.getByText('Datei erfolgreich eingelesen.', { exact: true })).toBeVisible()
     expect(errors).toEqual([])

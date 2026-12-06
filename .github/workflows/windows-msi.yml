@@ -32,7 +32,11 @@ jobs:
       - name: Install WiX
         run: dotnet tool install --global wix --version 5.0.2
       - name: Build installer
-        run: ./installer/windows/build.ps1 -Version "0.1.$env:GITHUB_RUN_NUMBER" -Output dist-msi
+        run: |
+          $build = [long]$env:GITHUB_RUN_NUMBER * 100 + [long]$env:GITHUB_RUN_ATTEMPT
+          $minor = 2 + [long][Math]::Floor($build / 65536)
+          $patch = $build % 65536
+          ./installer/windows/build.ps1 -Version "0.$minor.$patch" -Output dist-msi
       - name: Test installation
         run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName
       - name: Upload MSI

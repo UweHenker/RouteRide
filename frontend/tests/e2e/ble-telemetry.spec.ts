@@ -14,7 +14,6 @@ test('Bluetooth test source drives a GPX ride, pauses, records its source and re
     await dialog.getByRole('button', { name: 'Bluetooth-Testtrainer suchen', exact: true }).click()
     await dialog.getByLabel('Trainer für die nächste Fahrt').selectOption({ label: 'Bluetooth-Testtrainer (simuliert)' })
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen' }).click()
     await dialog.getByRole('button', { name: 'Training vorbereiten', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     await expect(page.getByText('Bluetooth-Testtrainer (simuliert) · keine Widerstandssteuerung', { exact: true })).toBeVisible()

@@ -9,7 +9,6 @@ test('imports a GPX file and explains missing elevations and segment boundaries'
   await region.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-track.gpx'),
   )
-  await region.getByRole('button', { name: 'Datei einlesen' }).click()
   await expect(region.getByRole('heading', { name: 'Synthetische Teststrecke' })).toBeVisible()
   await expect(region.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
   await expect(region.getByText(/Höhen fehlen/)).toBeVisible()
@@ -26,12 +25,10 @@ test('reports malformed XML then accepts a valid retry', async ({ page }) => {
   await region.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles({
     name: 'broken.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from('<broken'),
   })
-  await region.getByRole('button', { name: 'Datei einlesen' }).click()
   await expect(region.getByRole('alert')).toContainText('ungültiges XML')
   await region.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-track.gpx'),
   )
-  await region.getByRole('button', { name: 'Datei einlesen' }).click()
   await expect(region.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
   await expect(region.getByRole('alert')).toHaveCount(0)
 })
@@ -43,12 +40,11 @@ test('shows the calculated hill profile and lets the rider inspect its grade', a
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-profile.gpx'),
   )
-  await page.getByRole('button', { name: 'Datei einlesen' }).click()
   await expect(page.getByRole('heading', { name: 'Streckenprofil', exact: true })).toBeVisible()
   await expect(page.locator('dd').filter({ hasText: /^1,00 km$/ })).toBeVisible()
   await expect(page.locator('dd').filter({ hasText: /^20 m$/ })).toBeVisible()
-  await expect(page.getByRole('img', { name: /Höhenprofil der importierten Strecke/ })).toBeVisible()
-  const slider = page.getByRole('slider', { name: 'Profilpunkt ansehen' })
+  await expect(page.getByRole('dialog').getByRole('img', { name: /Höhenprofil der importierten Strecke/ })).toBeVisible()
+  const slider = page.getByRole('dialog').getByRole('slider', { name: 'Profilpunkt ansehen' })
   await slider.focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByText(/Höhe: 110 m · Steigung: 4 %/)).toBeVisible()

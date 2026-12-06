@@ -38,7 +38,7 @@ test('does not silently select a different trainer or start a mock ride', async 
     { id: '00c79a48-79ed-4685-93ee-33970c100f96', name: name + ' OTHER', kind: 'ble' },
   ] } }))
   await page.goto('/')
-  await openImport(page)
+  await expect(page.getByRole('region', { name: 'Bluetooth-Trainersuche' })).toBeVisible()
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
   await expect(page.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
   const dialog = page.getByRole('dialog')
@@ -46,4 +46,34 @@ test('does not silently select a different trainer or start a mock ride', async 
   await expect(page.locator('[data-control="play"]')).toBeDisabled()
   await dialog.getByRole('button', { name: 'Trainer oder Abschnitt manuell wählen' }).click()
   await expect(dialog.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeEnabled()
+})
+
+test('refreshes discovery after a failed preparation and keeps the imported file', async ({ page }) => {
+  let scans = 0
+  let preparations = 0
+  await page.route('**/api/v1/trainers/scan', async route => {
+    scans++
+    expect(route.request().postDataJSON()).toEqual({ mode: 'ble' })
+    const response = await route.fetch({ postData: { mode: 'ble_test' } })
+    const data = await response.json()
+    await route.fulfill({ response, json: { devices: data.devices.map((device: { id: string }) =>
+      ({ id: device.id, name, kind: 'ble' })) } })
+  })
+  await page.route('**/api/v1/sessions?*', async route => {
+    preparations++
+    if (preparations === 1) {
+      await route.fulfill({ status: 409, json: { detail: { message: 'Trainer-Verbindung fehlgeschlagen' } } })
+      return
+    }
+    await route.continue()
+  })
+  await page.goto('/')
+  await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(scans).toBe(2)
+  expect(preparations).toBe(2)
+  await expect(page.getByRole('button', { name: 'Training starten', exact: true })).toBeEnabled()
+  await expect(page.getByText('Training läuft', { exact: true })).toHaveCount(0)
+  await stopTraining(page)
 })

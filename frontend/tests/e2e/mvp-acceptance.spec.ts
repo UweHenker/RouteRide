@@ -13,7 +13,6 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     await page.goto('/')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-mvp.gpx'))
-    await page.getByRole('button', { name: 'Datei einlesen' }).click()
     await page.getByRole('button', { name: 'In Bibliothek speichern' }).click()
     await expect(page.getByText('Strecke in der Bibliothek gespeichert.', { exact: true })).toBeVisible()
     const routes = (await (await request.get('/api/v1/routes')).json()).routes

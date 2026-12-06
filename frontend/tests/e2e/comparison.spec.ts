@@ -131,7 +131,6 @@ test('training map and profile move comparison markers together, freeze on pause
   await page.goto('/')
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
-  await page.getByRole('button', { name: 'Datei einlesen' }).click()
   const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
   await prepareInWindow(page)
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -195,7 +194,6 @@ test('training map and profile move comparison markers together, freeze on pause
   // Importing another route must not replace the prepared session's live geometry.
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-map.gpx'))
-  await page.getByRole('button', { name: 'Datei einlesen' }).click()
   await page.getByRole('button', { name: 'Strecke importieren und einlesen schließen', exact: true }).click()
   await expect(training.getByText('Synthetische Originalfahrt', { exact: true })).toBeVisible()
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
@@ -216,7 +214,6 @@ test('GPX without timestamps still trains, explicitly explains the missing blue 
   await page.goto('/')
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
-  await page.getByRole('button', { name: 'Datei einlesen' }).click()
   const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
   await prepareInWindow(page)
   await expect(training.getByText(/GPX-Zeitstempel fehlen/)).toBeVisible()
