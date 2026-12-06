@@ -1,0 +1,29 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="RouteRide" Manufacturer="RouteRide" Version="$(var.Version)"
+           Scope="perMachine" UpgradeCode="8DB5D936-6B83-4353-94E0-0814DBAD83EC">
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of RouteRide is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="RouteRide">
+        <Component Id="DesktopLauncher">
+          <File Id="Launcher" Source="$(var.Payload)\RouteRide.cmd" KeyPath="yes">
+            <Shortcut Id="RouteRideStart" Directory="ProgramMenuFolder" Name="RouteRide"
+                      Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
+          </File>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="RouteRide" Title="RouteRide" Level="1">
+      <ComponentRef Id="DesktopLauncher" />
+      <ComponentGroupRef Id="ApplicationFiles" />
+    </Feature>
+  </Package>
+  <Fragment>
+    <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Payload)\**">
+        <Exclude Files="$(var.Payload)\RouteRide.cmd" />
+      </Files>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

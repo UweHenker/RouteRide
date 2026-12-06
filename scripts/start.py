@@ -144,6 +144,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--bluetooth", action="store_true")
     parser.add_argument("--choose-trainer", action="store_true")
+    parser.add_argument("--installed", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     process = None
     try:
@@ -168,7 +169,11 @@ def main(argv: list[str] | None = None) -> int:
         if bluetooth and importlib.util.find_spec("bleak") is None:
             raise StartError("Bluetooth-Paket fehlt. Einmal requirements-bluetooth.lock gemäß "
                              "docs/START.md installieren. Keine automatische Installation.")
-        ensure_frontend(ROOT)
+        if args.installed:
+            if not (ROOT / "frontend/dist/index.html").is_file():
+                raise StartError("Installierte Oberfläche fehlt. RouteRide-MSI reparieren.")
+        else:
+            ensure_frontend(ROOT)
         instance = str(uuid4())
         command = [
             sys.executable,
@@ -185,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
             command.append("--bluetooth")
         flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
         process = subprocess.Popen(
-            command, cwd=ROOT / "backend", env=os.environ.copy(), creationflags=flags
+            command, cwd=ROOT if args.installed else ROOT / "backend", env=os.environ.copy(), creationflags=flags
         )
         wait_ready(process, args.port, instance)
         url = f"http://127.0.0.1:{args.port}"
