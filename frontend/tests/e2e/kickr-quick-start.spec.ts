@@ -18,9 +18,11 @@ test('finds the preferred trainer at startup and prepares on file selection', as
     await route.fulfill({ response, json: { devices: data.devices.map((device: { id: string }) =>
       ({ id: device.id, name, kind: 'ble' })) } })
   })
+  const startupScan = page.waitForResponse(response => response.url().endsWith('/api/v1/trainers/scan'))
   await page.goto('/')
-  await expect(page.getByText(name + ' gefunden', { exact: true })).toBeVisible()
+  expect((await startupScan).ok()).toBe(true)
   await openImport(page)
+  await expect(page.getByRole('dialog').getByText(name + ' gefunden.', { exact: true })).toBeVisible()
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByText(/Virtuelle Übersetzung: .* : 1 · Trainerwiderstand nicht gekoppelt/)).toBeVisible()
