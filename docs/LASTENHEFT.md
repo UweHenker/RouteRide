@@ -50,3 +50,7 @@ Click-Generation, Firmware und unterstützte Steuerungsmodi, Kartenanbieter/Offl
 - Q09: Gangwechsel nur innerhalb des konfigurierten Bereichs; keine abrupten Lastsprünge, auch bei Mehrfachbetätigung.
 - Q10: Click-Verlust anzeigen; UI-Gangwahl bleibt verfügbar, sofern Trainerverbindung und Trainingszustand gültig sind. Kein automatischer Gangwechsel bei Wiederverbindung.
 - Q11: Keine Abhängigkeit von und keine Zugangsdaten für Zwift; externe Bibliotheken und Protokollkompatibilität vor Integration prüfen.
+
+
+### Konkretisierung VS-04 vom 6. Dezember 2026
+Gangabhängige reale Trainerlast wird als ausdrücklich gewählter FTMS-Leistungsmodus umgesetzt. Strecke, virtuelles Getriebe und Kadenz bestimmen den begrenzten Sollwert. Topografie und virtuelle Fahrphysik bleiben unverändert. Fähigkeiten und Leistungsraster müssen gelesen werden. Keine automatische Steuerübernahme beim Programmstart, keine automatische Wiederaufnahme. Niedrige Softwaregrenzen und physische Geräteabnahme nach [ADR 0015](adr/0015-ftms-gear-load.md).

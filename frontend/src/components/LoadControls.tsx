@@ -10,6 +10,17 @@ export default function LoadControls({ session, busy, stale, onMode }: {
   const load = session.load
   const metric = (value: number | null, unit: string) => stale || value === null
     ? 'Unbekannt' : (value > 1e6 ? value.toExponential(2).replace('.', ',') : value.toLocaleString('de-DE', { maximumFractionDigits: 2 })) + ' ' + unit
+  if (session.trainer_type === 'ble_gear') return <section><h3>Gangabhängige Trainerlast</h3>
+    <p>FTMS-Sollleistung aus Strecke, virtuellem Gang und Kadenz. Maximal 100 W,
+      geschätztes Kurbelmoment 10 Nm und 1 Nm/s. Nach oben zusätzlich höchstens 20 W/s.
+      Der Trainer begrenzt den Sollwert zusätzlich auf sein gemeldetes Leistungsraster.</p>
+    <dl className="training-metrics">
+      <div><dt>Berechnetes Kurbelmoment</dt><dd>{metric(load.raw_torque_nm, 'Nm')}</dd></div>
+      <div><dt>Geschätztes Sollmoment</dt><dd>{metric(load.applied_torque_nm, 'Nm')}</dd></div>
+      <div><dt>Bestätigte Sollleistung</dt><dd>{metric(load.target_power_w, 'W')}</dd></div>
+    </dl>
+    <p>Letzter Lastbefehl für {stale || load.command_gear === null ? 'keinen Gang' : 'Gang ' + load.command_gear}.</p>
+  </section>
   if (session.trainer_type === 'ble_simulation') return <section><h3>Laststrategie</h3><p>Experimentelle FTMS-Streckenlast, begrenzt auf ±3 %. Der virtuelle Gang ändert die Last nicht.</p></section>
   if (session.trainer_type !== 'mock') return <section><h3>Laststrategie</h3><p>Nur Messwerte: keine Widerstandssteuerung, keine gangabhängige Last.</p></section>
   return <section aria-labelledby="load-title" className="load-controls">

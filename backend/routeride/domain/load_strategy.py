@@ -1,4 +1,4 @@
-"""Experimental crank-torque targets for MockTrainer only; no device protocol."""
+"""Crank-torque load model independent of trainer transport."""
 
 from dataclasses import dataclass
 from math import isfinite, pi
@@ -34,6 +34,8 @@ class LoadLimits:
 
 
 MOCK_LOAD_LIMITS = LoadLimits()
+FTMS_GEAR_LOAD_LIMITS = LoadLimits(max_torque_nm=10, max_power_w=100, torque_rate_nm_s=1)
+FTMS_GEAR_POWER_RATE_W_S = 20.0
 
 
 @dataclass(frozen=True)

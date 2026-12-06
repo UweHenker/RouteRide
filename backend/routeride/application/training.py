@@ -5,16 +5,23 @@ from collections import deque
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, replace
-from math import isfinite
+from math import isfinite, pi
 from uuid import uuid4
 
 from routeride.adapters.commissioning_trainer import CommissioningTrainer
+from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
-from routeride.domain.load_strategy import MOCK_LOAD_LIMITS, LoadTarget, calculate_load
+from routeride.domain.load_strategy import (
+    FTMS_GEAR_LOAD_LIMITS,
+    FTMS_GEAR_POWER_RATE_W_S,
+    MOCK_LOAD_LIMITS,
+    LoadTarget,
+    calculate_load,
+)
 from routeride.domain.mock_inputs import MockInputs
 from routeride.domain.original_power import estimate_original_power
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
@@ -171,7 +178,8 @@ class TrainingEngine:
         self._device_id = device_id
         self._trainer_type = trainer_type
         self._telemetry_only = telemetry_only
-        self._physical_grade = trainer_type == "ble_simulation"
+        self._physical_grade = trainer_type in {"ble_simulation", "ble_gear"}
+        self._physical_gears = trainer_type == "ble_gear"
         self._clock = clock
         self._parameters = parameters
         self._sample_timeout_s = sample_timeout_s
@@ -197,7 +205,7 @@ class TrainingEngine:
         self._gear_source: str | None = None
         self._settings = SettingsSnapshot()
         self._history: HistoryRecorder | None = None
-        self._load_mode = "simulation"
+        self._load_mode = "ftms_gear" if self._physical_gears else "simulation"
         self._last_mock_load: LoadTarget | None = None
         self._mock_command_gear: int | None = None
         self._mock_torque_nm = 0.0
@@ -346,6 +354,8 @@ class TrainingEngine:
 
     async def configure_load_mode(self, mode: str) -> None:
         async with self._lock:
+            if self._physical_gears:
+                raise SessionConflict("The FTMS gear mode is fixed for this connection")
             if mode not in {"simulation", "mock_gear"}:
                 raise ValueError("Unknown load mode")
             if self._closed or self._state.phase != Phase.READY:
@@ -358,9 +368,18 @@ class TrainingEngine:
             self._mock_torque_nm = 0.0
 
     async def _mock_load(self, target: LoadTarget) -> None:
-        if not isinstance(self._trainer, MockTrainer):
-            raise SessionConflict("No mock load output available")
-        await self._command(self._trainer.set_gear_load(target))
+        if self._physical_gears and isinstance(self._trainer, FTMSTrainer):
+            cadence = self._values.cadence_rpm
+            if cadence is None or cadence < EXPERIMENTAL_MIN_CADENCE_RPM:
+                raise SessionConflict("Fresh cadence is required for physical gear load")
+            power = self._trainer.quantize_power(target.target_power_w)
+            omega = cadence / 60 * (2 * pi)
+            target = replace(target, target_power_w=float(power), command_torque_nm=power / omega)
+            await self._command(self._trainer.set_target_power(power))
+        elif isinstance(self._trainer, MockTrainer):
+            await self._command(self._trainer.set_gear_load(target))
+        else:
+            raise SessionConflict("No gear load output available")
         self._last_mock_load = target
         self._mock_torque_nm = target.command_torque_nm
         self._mock_command_gear = self._gearbox.number
@@ -429,6 +448,7 @@ class TrainingEngine:
             "trainer_speed_mps": state.trainer_speed_mps,
             "heart_rate_bpm": state.heart_rate_bpm,
             "capabilities": self._diagnostic_capabilities,
+            "power_range": getattr(self._trainer, "power_range", None),
             "reported_features": getattr(self._trainer, "reported_features", None),
             "hardware_validated": False,
         }
@@ -487,6 +507,8 @@ class TrainingEngine:
                 self._gear_revision,
                 self._gear_source,
                 load_strategy=self._load_mode,
+                load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
+                and self._last_mock_load is not None,
             ),
             self._settings,
             LoadSnapshot(
@@ -494,12 +516,28 @@ class TrainingEngine:
                 self._last_mock_load.raw_torque_nm if self._last_mock_load else None,
                 self._last_mock_load.command_torque_nm
                 if self._last_mock_load
-                else (0.0 if self._load_mode == "mock_gear" and self._stop_confirmed else None),
+                else (
+                    0.0 if self._load_mode in {"mock_gear", "ftms_gear"}
+                    and self._stop_confirmed else None
+                ),
                 self._last_mock_load.target_power_w
                 if self._last_mock_load
-                else (0.0 if self._load_mode == "mock_gear" and self._stop_confirmed else None),
+                else (0.0 if self._load_mode in {"mock_gear", "ftms_gear"}
+                      and self._stop_confirmed else None),
                 self._mock_command_gear,
                 self._last_mock_load.limited_by if self._last_mock_load else (),
+                max_torque_nm=(
+                    FTMS_GEAR_LOAD_LIMITS.max_torque_nm
+                    if self._physical_gears else MOCK_LOAD_LIMITS.max_torque_nm
+                ),
+                max_power_w=(
+                    FTMS_GEAR_LOAD_LIMITS.max_power_w
+                    if self._physical_gears else MOCK_LOAD_LIMITS.max_power_w
+                ),
+                torque_rate_nm_s=(
+                    FTMS_GEAR_LOAD_LIMITS.torque_rate_nm_s
+                    if self._physical_gears else MOCK_LOAD_LIMITS.torque_rate_nm_s
+                ),
             ),
             self._history.status if self._history is not None else "disabled",
             self._trainer_type,
@@ -520,6 +558,7 @@ class TrainingEngine:
         await asyncio.wait_for(operation, timeout=self._command_timeout_s)
 
     async def _stop(self) -> bool:
+        gear_controlled = self._physical_gears and self._last_mock_load is not None
         self._last_mock_load = None
         self._mock_command_gear = None
         self._mock_torque_nm = 0.0
@@ -533,7 +572,9 @@ class TrainingEngine:
             self._stop_confirmed = False
             return False
         # A session that never sent a simulation command has no physical stop to confirm.
-        if self._trainer_type != "ble_simulation" or self._applied is not None:
+        if self._trainer_type not in {"ble_simulation", "ble_gear"} or self._applied is not None:
+            self._stop_confirmed = True
+        if gear_controlled:
             self._stop_confirmed = True
         self._applied = None
         return True
@@ -670,10 +711,12 @@ class TrainingEngine:
                 return False
             return True
         target = interpolate(self._segment, candidate.motion.distance_m).grade_pct
-        target = min(self._max_grade, max(self._min_grade, target * self._settings.grade_factor))
+        target *= self._settings.grade_factor
+        if not self._physical_gears:
+            target = min(self._max_grade, max(self._min_grade, target))
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
         try:
-            if self._load_mode == "mock_gear":
+            if self._load_mode in {"mock_gear", "ftms_gear"}:
                 request = calculate_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
@@ -682,11 +725,29 @@ class TrainingEngine:
                     parameters=self._parameters,
                     previous_torque_nm=self._mock_torque_nm,
                     duration_s=min(self._sample_timeout_s, 5.0, interval),
+                    limits=FTMS_GEAR_LOAD_LIMITS
+                    if self._physical_gears else MOCK_LOAD_LIMITS,
                     acceleration_mps2=(candidate.motion.speed_mps - self._state.motion.speed_mps)
                     / duration
                     if duration > 0
                     else 0.0,
                 )
+                if self._physical_gears and sample.values.cadence_rpm:
+                    previous_power = (
+                        self._last_mock_load.target_power_w if self._last_mock_load else 0
+                    )
+                    limited_power = min(
+                        request.target_power_w,
+                        previous_power + FTMS_GEAR_POWER_RATE_W_S * interval,
+                    )
+                    if limited_power < request.target_power_w:
+                        request = replace(
+                            request, target_power_w=limited_power,
+                            command_torque_nm=limited_power / (
+                                sample.values.cadence_rpm / 60 * 2 * pi
+                            ),
+                            limited_by=tuple(dict.fromkeys((*request.limited_by, "rate_limit"))),
+                        )
                 await self._mock_load(request)
             elif not self._telemetry_only:
                 previous = self._applied if self._applied is not None else 0.0
@@ -746,7 +807,7 @@ class TrainingEngine:
             if not self.snapshot().telemetry_ready:
                 raise SessionConflict("Fresh power and required cadence are needed")
             try:
-                if self._load_mode == "mock_gear":
+                if self._load_mode in {"mock_gear", "ftms_gear"}:
                     await self._mock_load(LoadTarget(0, 0, 0, 0, ("starting",)))
                 elif not self._telemetry_only:
                     await self._command(

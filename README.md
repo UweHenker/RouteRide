@@ -140,3 +140,6 @@ keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/P
 ## Windows-MSI (#87)
 
 [Installation mit Ordnerauswahl, Start und Windows-Build](docs/WINDOWS_MSI.md).
+
+
+Virtuelle Gangwahl mit realen FTMS-Leistungsbefehlen: [Bedienung und aktueller Abnahmestand](docs/FTMS_GEAR_LOAD.md). Expliziter Modus, Capability-Prüfung, zunächst maximal 100 W. Physische KICKR-Validierung bleibt offen.

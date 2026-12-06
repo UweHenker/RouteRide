@@ -164,6 +164,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     {!ended && <p>Der separat gestartete Entwicklungsserver läuft noch. Beende ihn im Terminal mit Ctrl+C.</p>}</section>
   const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
     && !['disabled', 'not_started'].includes(session.recording_status)
+  const physicalGears = session?.trainer_type === 'ble_gear'
   const physicalGrade = session?.trainer_type === 'ble_simulation'
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
@@ -199,7 +200,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </p>}
       {session?.stop_confirmed === false && <div role="alert">
         <p>Stop wurde nicht bestätigt.</p>
-        {physicalGrade && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
+        {(physicalGrade || physicalGears) && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
       </div>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       <div className="ride-layout">
@@ -233,6 +234,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
         <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt>Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
       </dl>
+      {physicalGears && <p className="hint">Bestätigte Sollleistung: {metric(session?.load.target_power_w, 'W')}.
+        {session?.load.command_gear !== null && session?.load.command_gear !== undefined && ' Letzter Lastbefehl für Gang ' + session.load.command_gear + '.'}
+        {session?.state === 'ready' && ' Für Start sind aktuelle Leistung und mindestens 20 U/min erforderlich.'}</p>}
       {physicalGrade && <p className="hint">Bestätigte Trainersteigung: {metric(session?.applied_grade_pct, '%')}.
         {session?.state === 'ready' && ' Für Start sind aktuelle Leistung und mindestens 20 U/min erforderlich.'}</p>}
       <div className="training-actions" aria-label="Training steuern">
@@ -289,8 +293,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         </select>
         <button disabled={!canControl || trainerBusy || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
           onClick={() => { void command().then(s => { if (s?.state === 'ready') { setTrainerId(null); setWindow(null) } }) }}>{trainerId ? 'Training vorbereiten' : 'Mock-Training vorbereiten'}</button>
-        {c.error ? <p role="alert">{c.error}</p> : physicalGrade && session?.reason === 'connection_failed' &&
-          <p role="alert">Die FTMS-Streckenlast konnte nicht vorbereitet werden. Verbindung und Simulationsunterstützung prüfen oder erneut im Messmodus suchen.</p>}
+        {c.error ? <p role="alert">{c.error}</p> : (physicalGrade || physicalGears) && session?.reason === 'connection_failed' &&
+          <p role="alert">Der gewählte FTMS-Modus konnte nicht vorbereitet werden. Verbindung, Fähigkeiten und Leistungsbereich prüfen oder erneut im Messmodus suchen.</p>}
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
     </WindowDialog>}
@@ -314,7 +318,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <details><summary>Trainerdiagnose und Bericht</summary><TrainerDiagnostics /></details>
       <TrainingSettings />
       {session && <>
-        <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGrade ? 'Die Strecke steuert die Trainersteigung. Der virtuelle Gang wirkt noch nicht auf die Last.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
+        <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGears ? 'Gang und Strecke bestimmen die FTMS-Sollleistung.' : physicalGrade ? 'Die Strecke steuert die Trainersteigung. Der virtuelle Gang wirkt noch nicht auf die Last.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
         <SessionSettings settings={session.settings} />
         <LoadControls session={session} busy={busy} stale={dataStale} onMode={v => { void command(undefined, undefined, undefined, v) }} />
         <GearControls view="configuration" key={session.id} session={session} busy={busy} stale={dataStale} onShift={() => {}} onConfigure={v => { void command(undefined, undefined, v) }} />
