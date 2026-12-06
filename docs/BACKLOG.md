@@ -1,6 +1,8 @@
 # RouteRide – Initialer Product Backlog
 Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories können parallel vorbereitet werden. Story Points bewusst noch nicht geschätzt.
 
+Der [Entwicklungsplan #1](https://github.com/UweHenker/RouteRide/issues/1) führt den aktuellen Stand. Als Nächstes folgen die Windows-Schnellstartprüfung (#94) und FTMS-Hardwarevalidierung (#9). Die reale gangabhängige Last (#23 Phase B) und MVP-Abnahme (#14) bauen darauf auf. Zwift Click (#20/#21) bleibt ein eigener Arbeitsstrang, ANT+ (#18) eine spätere Erweiterung.
+
 | ID | Prio | Story / Ergebnis | Abnahmekriterien | Abhängigkeit |
 |---|---|---|---|---|
 | RR-01 | P0 | Repository und Entwicklungsumgebung | Backend und Frontend starten unter Windows; Health-Endpoint; Tests laufen; Setup dokumentiert | – |
@@ -23,7 +25,6 @@ Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories kön
 | RR-15 | P1 | Originalfahrt vergleichen ([#16](https://github.com/UweHenker/RouteRide/issues/16), vorgezogen in #37) | Blauer Punkt für Original-GPX-Fahrt bei gleicher aktiver Trainingszeit; Stopps, fehlende/ungültige Zeitdaten, Pause und Ziel geprüft | 04,06,09 |
 | RR-16 | P2 | [FIT-Import/Export](FIT.md) ([#17](https://github.com/UweHenker/RouteRide/issues/17)) | Referenzdateien einlesen; exportierte FIT-Datei mit unabhängigem Decoder validiert | 14 |
 | RR-17 | P2 | ANT+ FE-C | Zweiter Adapter erfüllt denselben Vertrag; Hardwareabnahme getrennt | 13 |
-| RR-18 | P2 | Reisefotos | Georeferenzierte lokale Bilder bei Streckenposition anzeigen; keine externen Uploads | 13 |
 
 | VS-01 | P1 | Click-Discovery | Generation/Firmware soweit verfügbar, Dienste und Verbindungsstatus erfassen; unbekanntes Gerät verständlich melden | 02, Hardware |
 | VS-02 | P1 | Click-Eingabe | +/- korrekt dekodiert; Duplikate, Disconnect und Wiederverbindung getestet; Lizenz/Protokoll dokumentiert | VS-01 |
