@@ -145,7 +145,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--bluetooth", action="store_true")
     parser.add_argument("--choose-trainer", action="store_true")
     parser.add_argument("--installed", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--preferred-trainer")
     args = parser.parse_args(argv)
+    if args.preferred_trainer and args.choose_trainer:
+        parser.error("--preferred-trainer und --choose-trainer sind Alternativen.")
     process = None
     try:
         if sys.version_info[:2] != (3, 12):
@@ -155,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
         if not 1 <= args.port <= 65535:
             raise StartError("Ungültiger Port.")
         check_port(args.port)
-        bluetooth = args.bluetooth
+        bluetooth = args.bluetooth or bool(args.preferred_trainer)
         if args.choose_trainer:
             try:
                 choice = input(
@@ -188,6 +191,8 @@ def main(argv: list[str] | None = None) -> int:
         ]
         if bluetooth:
             command.append("--bluetooth")
+        if args.preferred_trainer:
+            command.extend(["--preferred-trainer", args.preferred_trainer])
         flags = subprocess.CREATE_NEW_PROCESS_GROUP if sys.platform == "win32" else 0
         process = subprocess.Popen(
             command, cwd=ROOT if args.installed else ROOT / "backend", env=os.environ.copy(), creationflags=flags

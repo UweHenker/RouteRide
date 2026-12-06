@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { importGPX, MAX_GPX_BYTES, type ImportResult } from '../api/routes'
 import { saveRoute } from '../api/library'
 
-export default function GPXImport({ onImported, onSelectionChange, onSaved, trainingActive = false }: {
+export default function GPXImport({ onImported, onSelectionChange, onSaved, trainingActive = false, autoImport = false }: {
   onImported?: (file: File, result: ImportResult) => void
   onSelectionChange?: () => void
   trainingActive?: boolean
+  autoImport?: boolean
   onSaved?: () => void
 } = {}) {
   const { canControl } = useAccess()
@@ -41,7 +42,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
     }
   }
 
-  async function submit() {
+  async function submit(file: File | null) {
     if (!canControl || !file || active.current) return
     setError(null)
     setResult(null)
@@ -76,17 +77,20 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
       <h2 id="import-title">GPX-/FIT-Datei einlesen</h2>
       {trainingActive && <p>Die aktuelle Trainingsstrecke bleibt unverändert. Ein anderes Training kann erst nach Beenden vorbereitet werden.</p>}
       <p>Wähle GPX 1.1 oder eine FIT-Aktivität/-Strecke mit GPS-Punkten. Maximal 20 MiB.</p>
-      <form onSubmit={event => { event.preventDefault(); void submit() }}>
+      <form onSubmit={event => { event.preventDefault(); void submit(file) }}>
         <label htmlFor="gpx-file">GPX-/FIT-Datei auswählen</label>
         <input id="gpx-file" type="file" accept=".gpx,.fit,application/gpx+xml,application/vnd.ant.fit" disabled={!canControl || busy || saving}
           onChange={event => {
-            setFile(event.target.files?.[0] ?? null)
+            const selected = event.target.files?.[0] ?? null
+            setFile(selected)
+            if (autoImport && selected) { void submit(selected); return }
             onSelectionChange?.()
             setResult(null)
             setError(null)
             setSaved(null)
           }} />
-        <button type="submit" disabled={!canControl || !file || busy || saving}>{busy ? 'Wird eingelesen …' : 'Datei einlesen'}</button>
+        {autoImport ? (busy && <span role="status">Wird eingelesen …</span>) :
+          <button type="submit" disabled={!canControl || !file || busy || saving}>{busy ? 'Wird eingelesen …' : 'Datei einlesen'}</button>}
       </form>
       {error && <p role="alert" className="error">{error}</p>}
       {result && <div className="import-result" role="status">

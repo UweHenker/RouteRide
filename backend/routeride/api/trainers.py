@@ -60,8 +60,12 @@ async def test_action(request: Request, session_id: str, choice: TestRequest) ->
 
 
 @router.get("")
-async def status(request: Request) -> dict[str, bool]:
-    return {"bluetooth_enabled": request.app.state.trainer_discovery.bluetooth_enabled}
+async def status(request: Request) -> dict[str, bool | str]:
+    enabled = request.app.state.trainer_discovery.bluetooth_enabled
+    preferred = getattr(request.app.state, "preferred_trainer", None)
+    if enabled and preferred:
+        return {"bluetooth_enabled": True, "preferred_trainer": preferred}
+    return {"bluetooth_enabled": enabled}
 
 
 @router.post("/scan")

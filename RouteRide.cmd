@@ -5,7 +5,7 @@ if not exist ".venv\Scripts\python.exe" (
   pause
   exit /b 1
 )
-".venv\Scripts\python.exe" "scripts\start.py" --choose-trainer
+".venv\Scripts\python.exe" "scripts\start.py" --preferred-trainer "KICKR CORE 809F"
 set "ROUTERIDE_EXIT=%ERRORLEVEL%"
 pause
 exit /b %ROUTERIDE_EXIT%

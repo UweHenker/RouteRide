@@ -14,8 +14,8 @@ export default function TrainingWorkspace() {
     setCandidate({ routeId: detail.route.id, profile: detail.profile, name: detail.route.name })
   }, [])
   const active = !!feed.session && ['connecting', 'ready', 'running', 'paused'].includes(feed.session.state)
-  return <TrainingPanel candidate={candidate} feed={feed} importContent={<>
-    <GPXImport trainingActive={active} onSelectionChange={() => { setCandidate(null); setSelectedId(null) }}
+  return <TrainingPanel candidate={candidate} feed={feed} importContent={autoImport => <>
+    <GPXImport trainingActive={active} autoImport={autoImport} onSelectionChange={() => { setCandidate(null); setSelectedId(null) }}
       onSaved={() => setRevision(v => v + 1)}
       onImported={(file, result) => { setSelectedId(null); setCandidate({ file, profile: result.profile, name: result.name }) }} />
     <RouteLibrary revision={revision} selectedId={selectedId} trainingActive={active}

@@ -1,0 +1,47 @@
+import path from 'node:path'
+import { expect, test } from './fixtures'
+import { openImport, stopTraining } from './uiHelpers'
+
+const name = 'KICKR CORE 809F'
+const file = path.resolve('../fixtures/gpx/synthetic-original-ride.gpx')
+
+test.beforeEach(async ({ page }) => {
+  await page.route('**/api/v1/trainers', route =>
+    route.fulfill({ json: { bluetooth_enabled: true, preferred_trainer: name } }))
+})
+
+test('finds the preferred trainer at startup and prepares on file selection', async ({ page }) => {
+  await page.route('**/api/v1/trainers/scan', async route => {
+    expect(route.request().postDataJSON()).toEqual({ mode: 'ble' })
+    const response = await route.fetch({ postData: { mode: 'ble_test' } })
+    const data = await response.json()
+    await route.fulfill({ response, json: { devices: data.devices.map((device: { id: string }) =>
+      ({ id: device.id, name, kind: 'ble' })) } })
+  })
+  await page.goto('/')
+  await expect(page.getByText(name + ' gefunden', { exact: true })).toBeVisible()
+  await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByText(/Virtuelle Übersetzung: .* : 1 · Trainerwiderstand nicht gekoppelt/)).toBeVisible()
+  const start = page.getByRole('button', { name: 'Training starten', exact: true })
+  await expect(start).toBeEnabled()
+  await start.click()
+  await expect(page.getByText('Training läuft', { exact: true })).toBeVisible()
+  await stopTraining(page)
+})
+
+test('does not silently select a different trainer or start a mock ride', async ({ page }) => {
+  await page.route('**/api/v1/trainers/scan', route => route.fulfill({ json: { devices: [
+    { id: '00c79a48-79ed-4685-93ee-33970c100f96', name: name + ' OTHER', kind: 'ble' },
+  ] } }))
+  await page.goto('/')
+  await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
+  await expect(page.getByText('Datei erfolgreich eingelesen.')).toBeVisible()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/KICKR CORE 809F nicht gefunden/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Training starten', exact: true })).toBeDisabled()
+  await dialog.getByRole('button', { name: 'Trainer oder Abschnitt manuell wählen' }).click()
+  await expect(dialog.getByRole('button', { name: 'Mock-Training vorbereiten' })).toBeEnabled()
+})
