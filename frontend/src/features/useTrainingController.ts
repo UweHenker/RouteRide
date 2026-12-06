@@ -10,7 +10,7 @@ export type TrainingCandidate = { profile: RouteProfileData; name?: string } & (
   { file: File; routeId?: never } | { routeId: string; file?: never }
 )
 
-export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null) {
+export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null, firstTrainable = false) {
   const { canControl } = useAccess()
   const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
   const [now, setNow] = useState(() => performance.now())
@@ -42,7 +42,7 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
       && segment.points.every((p, i) => p.elevation_m !== null && p.grade_pct !== null
         && Math.abs(p.grade_pct) <= 100 && (i === 0 || !p.break_before)),
   })) ?? []
-  const chosen = options.find(o => o.key === selected) ?? options.find(o => o.trainable)
+  const chosen = (firstTrainable ? undefined : options.find(o => o.key === selected)) ?? options.find(o => o.trainable)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
   async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode, inputs?: MockInputs) {

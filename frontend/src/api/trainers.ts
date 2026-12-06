@@ -18,3 +18,13 @@ export async function scanTrainers(mode: 'ble' | 'ble_test', signal: AbortSignal
   }
   return data.devices
 }
+
+export async function preferredTrainer(signal: AbortSignal): Promise<string | null> {
+  const response = await apiFetch('/api/v1/trainers', {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+  })
+  if (!response.ok) return null
+  const data = await response.json()
+  return data?.bluetooth_enabled === true && typeof data.preferred_trainer === 'string'
+    ? data.preferred_trainer : null
+}

@@ -2,7 +2,7 @@
 
 1. Unter **Actions → Windows MSI** einen erfolgreichen Lauf öffnen.
 2. Unter **Artifacts** das ZIP **RouteRide-Windows-x64** herunterladen, entpacken und die MSI öffnen. Die Installation unter **C:\Program Files\RouteRide** benötigt Administratorrechte.
-3. Im Startmenü **RouteRide** öffnen. **Enter/1** startet mit MockTrainer. **2** erlaubt die spätere Bluetooth-Suche in der Oberfläche.
+3. Im Startmenü **RouteRide** öffnen. RouteRide sucht nach **KICKR CORE 809F**. Wähle eine GPX-/FIT-Datei. Der erste fahrbare Abschnitt wird vorbereitet, und mit **Training starten** beginnt die Fahrt. Über die manuelle Wahl kannst du einen anderen Trainer, den MockTrainer oder einen anderen Abschnitt auswählen.
 4. Zum Beenden in RouteRide **Beenden → Anwendung beenden** wählen.
 
 Das Paket enthält eine eigene Python-3.12-Laufzeit mit Backend und Bluetooth-Paketen sowie die fertig gebaute Oberfläche. Windows Installer installiert die Dateien auch offline. Globale Installationen von Python, Node.js oder Git sind für die Nutzung entbehrlich. Ein Windows-Browser und für reale Trainersuche ein Bluetooth-Adapter mit Windows-Treiber werden vorausgesetzt. Online-Kartenkacheln benötigen Internet.
@@ -14,7 +14,7 @@ Für den ausdrücklich gewünschten [HTTPS-LAN-Zugriff](LAN.md) kann die vollst�
 ```powershell
 $app = Join-Path $env:ProgramFiles 'RouteRide'
 $tls = Join-Path $env:LOCALAPPDATA 'RouteRide\tls'
-& "$app\runtime\python.exe" -X utf8 -m routeride.serve --frontend "$app\frontend\dist" --lan --host 192.168.10.60 --certfile "$tls\routeride.pem" --keyfile "$tls\routeride-key.pem" --bluetooth
+& "$app\runtime\python.exe" -X utf8 -m routeride.serve --frontend "$app\frontend\dist" --lan --host 192.168.10.60 --certfile "$tls\routeride.pem" --keyfile "$tls\routeride-key.pem" --bluetooth --preferred-trainer "KICKR CORE 809F"
 ```
 
 RouteRide fragt den Zugangscode beim Start ab.

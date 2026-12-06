@@ -19,6 +19,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--lan", action="store_true")
     parser.add_argument("--bluetooth", action="store_true",
                         help="Explizite lesende Bluetooth-Suche in der Oberfläche erlauben")
+    parser.add_argument("--preferred-trainer", help="Exakter Bluetooth-Name für den Schnellstart")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int)
     parser.add_argument("--certfile", type=Path)
@@ -28,6 +29,8 @@ def main(argv: list[str] | None = None) -> None:
         "--frontend", type=Path, default=Path(__file__).resolve().parents[2] / "frontend/dist"
     )
     args = parser.parse_args(argv)
+    if args.preferred_trainer and not args.bluetooth:
+        parser.error("--preferred-trainer erfordert --bluetooth.")
     port = args.port if args.port is not None else 8443 if args.lan else 8000
     if not 1 <= port <= 65535 or not private_address(args.host):
         parser.error("Eine konkrete lokale/private IP-Adresse und ein gültiger Port sind nötig.")
@@ -59,6 +62,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("Netzwerk-/Zertifikatsoptionen erfordern ausdrücklich --lan.")
     app = create_app(access_config=config, frontend_path=args.frontend,
                      bluetooth_enabled=args.bluetooth)
+    app.state.preferred_trainer = args.preferred_trainer
     app.state.instance_id = str(args.instance_id) if args.instance_id else None
     server = uvicorn.Server(
         uvicorn.Config(

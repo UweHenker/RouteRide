@@ -34,8 +34,9 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
       <button aria-label="Einen Gang hochschalten" disabled={!allowed || gear.number >= gear.max_gear}
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>}
+    <p>Virtuelle Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 }) + ' : 1'}
+      {session.trainer_type !== 'mock' && ' · Trainerwiderstand nicht gekoppelt'}</p>
     {view !== 'shift' && <>
-    <p>Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 })}</p>
     <p className="hint">{session.trainer_type !== 'mock' ? 'Nur Messwerte: Gänge verändern keinen physischen Widerstand.' : session.load.mode === 'mock_gear'
       ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
       : 'Die Gangwahl verändert in der Streckensimulation keine Trainerlast. Gangabhängige Mocklast kann vor Start gewählt werden.'}
