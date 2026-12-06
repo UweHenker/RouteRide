@@ -28,7 +28,8 @@ export default function TrainerDiagnostics() {
           <div><dt>Leistung</dt><dd>{value(t.power_w, 'W')}</dd></div><div><dt>Kadenz</dt><dd>{value(t.cadence_rpm, 'U/min')}</dd></div>
           <div><dt>Trainer-Geschwindigkeit</dt><dd>{value(t.trainer_speed_mps === null ? null : t.trainer_speed_mps * 3.6, 'km/h')}</dd></div>
           <div><dt>Herzfrequenz</dt><dd>{value(t.heart_rate_bpm ?? null, 'bpm')}</dd></div>
-          <div><dt>App-Modus</dt><dd>{t.capabilities ? t.capabilities.telemetry_only ? 'Nur Messwerte' : 'Mock-Simulation' : 'Noch nicht ermittelt'}</dd></div>
+          {t.power_range && <div><dt>Gemeldeter Leistungsbereich</dt><dd>{t.power_range.minimum_w}–{t.power_range.maximum_w} W · Raster {t.power_range.increment_w} W</dd></div>}
+          <div><dt>App-Modus</dt><dd>{t.capabilities ? t.capabilities.telemetry_only ? 'Nur Messwerte' : t.source === 'ble_gear' ? 'Gangabhängige FTMS-Leistungssteuerung' : t.source === 'ble_simulation' ? 'FTMS-Streckenlast' : 'Mock-Simulation' : 'Noch nicht ermittelt'}</dd></div>
         </dl>
         <p>{t.reason === 'missing_power' ? 'Leistung fehlt. Verbindung und Trainer prüfen, danach ausdrücklich fortsetzen.'
           : ['connection_failed', 'connection_lost', 'telemetry_lost'].includes(t.reason) ? 'Verbindung oder Datenempfang fehlgeschlagen. Bluetooth, Berechtigung und andere Trainer-Apps prüfen; danach eine neue Fahrt vorbereiten.'

@@ -4,7 +4,7 @@ Die Fernsteuerung ist eine installierbare Web-App unter **`/remote.html`**.
 Drei große Tasten untereinander: Start/Fortsetzen (grün), Pause (gelb),
 Training beenden (rot). Sie verwenden dieselbe SVG-Komponente wie die PC-Steuerleiste.
 Deaktivierte Symbole sind grau. Der Stop-Dialog bestätigt das Ende der ausgewählten
-Fahrt; PC und RouteRide-Server bleiben dabei an. Unter den Fahrtasten stehen Minus/Plus, Gang und virtuelle Übersetzung. Die Gangwahl verwendet denselben Serverzustand wie der PC. Sie folgt der Steuerberechtigung und ist in Pause oder bei veralteten Daten gesperrt. Im Bluetooth-Messmodus liest RouteRide nur Messwerte.
+Fahrt; PC und RouteRide-Server bleiben dabei an. Unter den Fahrtasten stehen Minus/Plus, Gang und virtuelle Übersetzung. Die Gangwahl verwendet denselben Serverzustand wie der PC. Sie folgt der Steuerberechtigung und ist in Pause oder bei veralteten Daten gesperrt. Im Bluetooth-Messmodus liest RouteRide nur Messwerte. Für gangabhängige Trainerlast am PC ausdrücklich [Virtuelle Schaltung mit Trainerlast](FTMS_GEAR_LOAD.md) wählen. Die Telefon-Gangwahl wirkt dann auf denselben bestätigten FTMS-Leistungsmodus.
 
 ## Windows und iPhone einmalig einrichten
 

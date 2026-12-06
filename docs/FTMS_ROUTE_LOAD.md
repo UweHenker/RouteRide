@@ -6,6 +6,6 @@ Erst beim ausdrücklichen Start mit frischen Wattwerten und mindestens 20 U/min 
 
 Pause und Stop senden einen FTMS-Stop, wenn Steuerung angefordert wurde. Bei fehlender gültiger Telemetrie, geringer Kadenz, Ablehnung oder Funkverlust hält RouteRide die Lastregelung an. Nach einem Fehler oder unbestätigtem Stop die Fahrt am Trainer beenden. RouteRide verbindet sich nicht automatisch neu und nimmt die Fahrt nicht automatisch wieder auf.
 
-Die virtuelle Gangwahl (VS-03, #22) umfasst das 24-Gang-Modell, Grenzen, Startgang und serialisierte Eingaben. Die experimentelle Last wird aus der Strecke abgeleitet. Reale gangabhängige Last und Zwift Click bleiben eigenständige Arbeit (#23, #20/#21).
+Die virtuelle Gangwahl (VS-03, #22) umfasst das 24-Gang-Modell, Grenzen, Startgang und serialisierte Eingaben. Die experimentelle Last wird aus der Strecke abgeleitet. Für reale gangabhängige Last gibt es den getrennten Modus [Virtuelle Schaltung mit Trainerlast](FTMS_GEAR_LOAD.md) (#23). Seine physische Abnahme und Zwift Click (#20/#21) bleiben offen.
 
 [Bluetooth SIG FTMP, Test Suite, Set Indoor Bike Simulation Parameters](https://files.bluetooth.com/wp-content/uploads/dlm_uploads/2024/10/FTMP.TS_.p7.pdf#page=60). Die physischen Tests am Wahoo KICKR CORE 2 sind Teil von [#9](https://github.com/UweHenker/RouteRide/issues/9).

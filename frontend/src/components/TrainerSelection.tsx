@@ -32,7 +32,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy }: 
     <select id="trainer-choice" value={devices.some(d => d.id === value) ? value! : ''}
       onChange={e => onChange(e.target.value || null)}>
       <option value="">MockTrainer (Standard)</option>
-      {devices.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : ''}</option>)}
+      {devices.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
     </select>
     <div className="actions">
       <button onClick={() => { void scan('ble_test') }}>Bluetooth-Testtrainer suchen</button>
@@ -43,6 +43,13 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy }: 
       <p className="hint">Dieser Modus steuert den Trainer beim Fahrtstart. Die Steigung ist auf ±3 % begrenzt.
         Beginne mit leichter Last und tritt gleichmäßig. Wähle diesen Modus nur, wenn du den Test am Gerät begleiten kannst.</p>
       <button onClick={() => { void scan('ble_simulation') }}>Trainer mit Streckenlast suchen</button>
+    </details>
+    <details>
+      <summary>Virtuelle Schaltung mit Trainerlast</summary>
+      <p className="hint">Gang, Kadenz und Strecke steuern die FTMS-Sollleistung. Für den ersten Gerätetest
+        auf 100 W und geschätzte 10 Nm begrenzt. Bei niedriger Kadenz wird pausiert.
+        Benötigt FTMS-Leistungssteuerung und einen gemeldeten Leistungsbereich ab 0 W.</p>
+      <button onClick={() => { void scan('ble_gear') }}>Trainer für virtuelle Schaltung suchen</button>
     </details>
     {busy && <p role="status">Trainer werden gesucht …</p>}
     {!busy && searched && devices.length === 0 && <p>Keine FTMS-Trainer gefunden. Trainer einschalten und erneut suchen.</p>}

@@ -31,3 +31,7 @@ sofern die Softwareprüfungen erfolgreich sind. Node 22 bleibt Baseline;
 Python und Abhängigkeiten unverändert. Windows-CI für beide Node-Linien,
 Versionsgrenzen/Fehlerfälle sowie Installieren/Bauen/Browser/Desktop prüfen.
 Keine pauschale Freigabe weiterer Hauptversionen, keine Hardwaretests.
+
+
+## Aktueller Nutzerauftrag #23 (6. Dezember 2026)
+„#23 komplett umsetzen“ autorisiert den realen Lastpfad als explizit gewählten ble_gear-Modus. ADR 0015 ergänzt den historischen Mockauftrag: reine Laststrategie → bestätigte FTMS-Sollleistung, geprüfte Power-Range, 0-W-Anlauf und feste niedrige Grenzen. Keine stillen Schreibzugriffe beim Start/Vorbereiten, kein SIM-/ERG-Mischen. Software vollständig prüfen und MSI erstellen. Tatsächliche KICKR-Abnahme bleibt separat, nicht durch Fake-Ergebnisse ersetzen; Issue bis zur realen Abnahme offen halten.

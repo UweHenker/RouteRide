@@ -6,7 +6,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
 
-from routeride.adapters.bleak_transport import BleakSimulationTransport, BleakTestTransport
+from routeride.adapters.bleak_transport import (
+    BleakGearTransport,
+    BleakSimulationTransport,
+    BleakTestTransport,
+)
 from routeride.adapters.commissioning_trainer import (
     CommissioningTrainer,
     DemoCommissioningTransport,
@@ -33,16 +37,18 @@ class Selection:
 class TrainerDiscovery:
     def __init__(self, *, bluetooth_enabled: bool = False,
                  transport_factory: Callable[[], GattTransport] = BleakTestTransport,
+                 gear_factory: Callable[[], GattTransport] = BleakGearTransport,
                  simulation_factory: Callable[[], GattTransport] = BleakSimulationTransport
                  ) -> None:
         self.bluetooth_enabled = bluetooth_enabled
         self._factory = transport_factory
         self._simulation_factory = simulation_factory
+        self._gear_factory = gear_factory
         self._selections: dict[str, Selection] = {}
         self._lock = asyncio.Lock()
 
     async def scan(self, mode: str) -> list[dict[str, str]]:
-        if mode not in {"ble", "ble_test", "ble_simulation"} or (
+        if mode not in {"ble", "ble_test", "ble_simulation", "ble_gear"} or (
             mode != "ble_test" and not self.bluetooth_enabled
         ):
             raise TrainerSelectionError("Bluetooth ist nicht aktiviert. Testtrainer verwenden.")
@@ -53,6 +59,8 @@ class TrainerDiscovery:
             self._selections.clear()
             if mode == "ble_test":
                 transport = DemoCommissioningTransport()
+            elif mode == "ble_gear":
+                transport = self._gear_factory()
             elif mode == "ble_simulation":
                 transport = self._simulation_factory()
             else:
@@ -85,9 +93,10 @@ class TrainerDiscovery:
             )
         # One selected transport per session; no global active hardware connection.
         self._selections.clear()
-        simulation = selection.kind == "ble_simulation"
+        simulation = selection.kind in {"ble_simulation", "ble_gear"}
         trainer = (
-            FTMSTrainer(selection.transport, connection_timeout_s=16, defer_control=True)
+            FTMSTrainer(selection.transport, connection_timeout_s=16, defer_control=True,
+                        power_mode=selection.kind == "ble_gear")
             if simulation else CommissioningTrainer(selection.transport)
         )
         return TrainingEngine(

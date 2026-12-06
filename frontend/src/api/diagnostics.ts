@@ -7,6 +7,7 @@ export interface TrainerDiagnostics {
     heart_rate_bpm?: number | null
     power_w: number | null; cadence_rpm: number | null; trainer_speed_mps: number | null
     capabilities: null | { simulation: boolean; telemetry_only: boolean; min_grade_pct: number; max_grade_pct: number }
+    power_range?: null | { minimum_w: number; maximum_w: number; increment_w: number }
     reported_features: null | { machine_bits: number; target_bits: number }; hardware_validated: false }
 }
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0
@@ -17,7 +18,7 @@ export async function getDiagnostics(signal: AbortSignal): Promise<TrainerDiagno
   const t = data?.trainer
   if (data?.format !== 'routeride-trainer-diagnostics' || data.version !== 1 || typeof data.bluetooth_enabled !== 'boolean'
     || typeof data.created_at !== 'string' || !Number.isFinite(Date.parse(data.created_at)) || t === undefined
-    || (t !== null && (!['mock', 'ble', 'ble_test', 'ble_simulation'].includes(t.source) || typeof t.state !== 'string' || typeof t.reason !== 'string'
+    || (t !== null && (!['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(t.source) || typeof t.state !== 'string' || typeof t.reason !== 'string'
       || typeof t.connected !== 'boolean' || typeof t.fresh !== 'boolean' || t.hardware_validated !== false
       || (t.heart_rate_bpm !== undefined && t.heart_rate_bpm !== null && (!Number.isInteger(t.heart_rate_bpm) || t.heart_rate_bpm < 1 || t.heart_rate_bpm > 254))
       || !finite(t.sample_timeout_s) || t.sample_timeout_s <= 0
