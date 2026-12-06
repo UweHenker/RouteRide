@@ -53,7 +53,7 @@ try {
         Remove-Item -Recurse -Force
     & $embedded -B -c "import sqlite3, ssl, bleak, winrt.windows.devices.bluetooth; import routeride.serve"
 
-    wix build -arch x64 -d "Version=$Version" -d "Payload=$payload" -o "$Output\RouteRide-$Version-win-x64.msi" "$PSScriptRoot\RouteRide.wxs"
+    wix build -arch x64 -culture de-DE -ext WixToolset.UI.wixext/5.0.2 -d "Version=$Version" -d "Payload=$payload" -o "$Output\RouteRide-$Version-win-x64.msi" "$PSScriptRoot\RouteRide.wxs"
 } finally {
     Remove-Item $work -Recurse -Force
 }

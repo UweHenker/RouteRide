@@ -30,7 +30,9 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - name: Install WiX
-        run: dotnet tool install --global wix --version 5.0.2
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
       - name: Build installer
         run: |
           $build = [long]$env:GITHUB_RUN_NUMBER * 100 + [long]$env:GITHUB_RUN_ATTEMPT

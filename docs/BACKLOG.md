@@ -127,3 +127,7 @@ Typprüfung/Lint/Vitest/Build/Playwright/Desktop und Versionsfehlerfälle.
 Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
 Bestehendes HTTPS-LAN und explizite Controllerübergabe; keine zweite Trainingsengine,
 keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](PHONE_REMOTE.md).
+
+## Windows-MSI: Ordnerwahl (#96)
+
+Bei interaktiver Neuinstallation und jedem Versionsupgrade den Programmordner bestätigen oder ändern. Windows-CI prüft die Dialogverknüpfung sowie Start, Reparatur und Deinstallation in einem alternativen Pfad. [Installation und Build](WINDOWS_MSI.md).
