@@ -286,7 +286,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         </select>
         <button disabled={!canControl || trainerBusy || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
           onClick={() => { void command().then(s => { if (s?.state === 'ready') { setTrainerId(null); setWindow(null) } }) }}>{trainerId ? 'Training vorbereiten' : 'Mock-Training vorbereiten'}</button>
-        {c.error && <p role="alert">{c.error}</p>}
+        {c.error ? <p role="alert">{c.error}</p> : physicalGrade && session?.reason === 'connection_failed' &&
+          <p role="alert">Die FTMS-Streckenlast konnte nicht vorbereitet werden. Verbindung und Simulationsunterstützung prüfen oder erneut im Messmodus suchen.</p>}
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
     </WindowDialog>}
