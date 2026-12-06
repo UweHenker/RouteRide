@@ -31,7 +31,7 @@ export function validHistory(value: unknown): value is HistorySession {
   const v = value as Record<string, unknown>
   const g = v.gearbox as HistorySession['gearbox'] | undefined
   return validRouteId(v.id) && (v.route_id === null || validRouteId(v.route_id))
-    && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test'].includes(String(v.trainer_type))
+    && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test', 'ble_simulation'].includes(String(v.trainer_type))
     && integer(v.track_index) && integer(v.segment_index) && positive(v.length_m)
     && validSettings(v.settings) && !!g && Array.isArray(g.ratios) && g.ratios.length === 24
     && g.ratios.every((r, i, all) => positive(r) && r > 0 && (i === 0 || r > all[i - 1]))

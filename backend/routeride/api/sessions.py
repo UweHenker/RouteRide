@@ -157,7 +157,7 @@ class SessionResponse(BaseModel):
     stop_confirmed: bool | None
     telemetry_ready: bool
     events: tuple[EventResponse, ...]
-    trainer_type: Literal["mock", "ble", "ble_test"] = "mock"
+    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation"] = "mock"
     mock_inputs: MockInputsResponse | None = None
     heart_rate_bpm: int | None = None
     original_power_w: float | None = None

@@ -6,11 +6,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
 
-from routeride.adapters.bleak_transport import BleakTestTransport
+from routeride.adapters.bleak_transport import BleakSimulationTransport, BleakTestTransport
 from routeride.adapters.commissioning_trainer import (
     CommissioningTrainer,
     DemoCommissioningTransport,
 )
+from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import FTMS_SERVICE, GattTransport
 from routeride.application.clock import RealtimeClock
 from routeride.application.training import TrainingEngine
@@ -31,21 +32,31 @@ class Selection:
 
 class TrainerDiscovery:
     def __init__(self, *, bluetooth_enabled: bool = False,
-                 transport_factory: Callable[[], GattTransport] = BleakTestTransport) -> None:
+                 transport_factory: Callable[[], GattTransport] = BleakTestTransport,
+                 simulation_factory: Callable[[], GattTransport] = BleakSimulationTransport
+                 ) -> None:
         self.bluetooth_enabled = bluetooth_enabled
         self._factory = transport_factory
+        self._simulation_factory = simulation_factory
         self._selections: dict[str, Selection] = {}
         self._lock = asyncio.Lock()
 
     async def scan(self, mode: str) -> list[dict[str, str]]:
-        if mode not in {"ble", "ble_test"} or (mode == "ble" and not self.bluetooth_enabled):
+        if mode not in {"ble", "ble_test", "ble_simulation"} or (
+            mode != "ble_test" and not self.bluetooth_enabled
+        ):
             raise TrainerSelectionError("Bluetooth ist nicht aktiviert. Testtrainer verwenden.")
         if self._lock.locked():
             raise TrainerSelectionError("Eine Trainersuche läuft bereits.")
         async with self._lock:
             # Each scan replaces old selections. Never persist addresses or auto-reconnect.
             self._selections.clear()
-            transport = DemoCommissioningTransport() if mode == "ble_test" else self._factory()
+            if mode == "ble_test":
+                transport = DemoCommissioningTransport()
+            elif mode == "ble_simulation":
+                transport = self._simulation_factory()
+            else:
+                transport = self._factory()
             try:
                 async with asyncio.timeout(10):
                     devices = await transport.discover()
@@ -74,8 +85,13 @@ class TrainerDiscovery:
             )
         # One selected transport per session; no global active hardware connection.
         self._selections.clear()
+        simulation = selection.kind == "ble_simulation"
+        trainer = (
+            FTMSTrainer(selection.transport, connection_timeout_s=16, defer_control=True)
+            if simulation else CommissioningTrainer(selection.transport)
+        )
         return TrainingEngine(
-            segment, name, CommissioningTrainer(selection.transport), RealtimeClock(),
+            segment, name, trainer, RealtimeClock(),
             device_id=selection.device_id, trainer_type=selection.kind,
-            telemetry_only=True, command_timeout_s=20,
+            telemetry_only=not simulation, command_timeout_s=20,
         )

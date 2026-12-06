@@ -1,4 +1,4 @@
-"""FTMS spike over an injected transport; not installed in the application."""
+"""FTMS indoor-bike simulation over an injected GATT transport."""
 
 import asyncio
 from collections.abc import AsyncGenerator
@@ -32,6 +32,8 @@ from routeride.domain.trainer import (
     TrainerNotConnected,
 )
 
+EXPERIMENTAL_GRADE_LIMIT_PCT = 3.0
+
 
 class FTMSCommandRejected(TrainerError):
     """The server explicitly rejected a procedure."""
@@ -45,13 +47,21 @@ class FTMSTrainer:
     def __init__(
         self, transport: GattTransport, *, command_timeout_s: float = 3.0,
         telemetry_timeout_s: float = 5.0, start_required: bool = True,
+        defer_control: bool = False, connection_timeout_s: float | None = None,
     ) -> None:
         if any(not isfinite(v) or v <= 0 for v in (command_timeout_s, telemetry_timeout_s)):
             raise ValueError("Timeouts must be finite and positive")
+        if connection_timeout_s is not None and (
+            not isfinite(connection_timeout_s) or connection_timeout_s <= 0
+        ):
+            raise ValueError("Connection timeout must be finite and positive")
+        self._connection_timeout_s = connection_timeout_s or command_timeout_s
         self._transport = transport
         self._command_timeout_s = command_timeout_s
         self._telemetry_timeout_s = telemetry_timeout_s
         self._start_required = start_required
+        self._defer_control = defer_control
+        self._control_attempted = False
         self._lock = asyncio.Lock()
         self._ready = False
         self._started = False
@@ -155,8 +165,9 @@ class FTMSTrainer:
             generation = self._generation
             self._queue = asyncio.Queue(maxsize=1)
             self._stream_owner = None
+            self._control_attempted = False
             try:
-                async with asyncio.timeout(self._command_timeout_s):
+                async with asyncio.timeout(self._connection_timeout_s):
                     profile = await self._transport.connect(device_id)
                     self._transport.on_disconnect(
                         lambda: self._fault(TrainerConnectionLost("GATT link lost"))
@@ -183,11 +194,12 @@ class FTMSTrainer:
                     await self._transport.subscribe(
                         BIKE_DATA, lambda data: self._on_data(generation, data)
                     )
-                    await self._exchange(b"\x00")
-                    if self._start_required:
-                        await self._exchange(b"\x07")
+                    if not self._defer_control:
+                        await self._exchange(b"\x00")
+                        if self._start_required:
+                            await self._exchange(b"\x07")
                 self._ready = True
-                self._started = self._start_required
+                self._started = self._start_required and not self._defer_control
             except asyncio.CancelledError:
                 self._fault(TrainerConnectionLost("Connection cancelled"))
                 await self._transport.disconnect()
@@ -202,24 +214,39 @@ class FTMSTrainer:
     async def capabilities(self) -> TrainerCapabilities:
         self._require_ready()
         # Application limits, not verified limits of a real trainer.
-        return TrainerCapabilities(simulation=True, min_grade_pct=-10, max_grade_pct=10)
+        limit = EXPERIMENTAL_GRADE_LIMIT_PCT if self._defer_control else 10.0
+        return TrainerCapabilities(simulation=True, min_grade_pct=-limit, max_grade_pct=limit)
 
     async def set_simulation(self, parameters: SimulationParameters) -> None:
         payload = encode_simulation(parameters)
-        if not -10 <= parameters.grade_pct <= 10:
-            raise ValueError("grade_pct exceeds application limits [-10, 10]")
+        limit = EXPERIMENTAL_GRADE_LIMIT_PCT if self._defer_control else 10.0
+        if not -limit <= parameters.grade_pct <= limit:
+            raise ValueError("grade_pct exceeds simulation limits")
         async with self._lock:
             self._require_ready()
+            if self._defer_control and not self._control_attempted:
+                self._control_attempted = True
+                await self._exchange(b"\x00")
             if self._start_required and not self._started:
                 await self._exchange(b"\x07")
                 self._started = True
+            if (self._defer_control and self._last_simulation is not None
+                    and payload == encode_simulation(self._last_simulation)):
+                return
             await self._exchange(payload)
             self._last_simulation = parameters
 
     async def stop(self) -> None:
         async with self._lock:
-            self._require_ready()
+            if self._defer_control:
+                if not self._control_attempted:
+                    return
+                if not self._transport.connected:
+                    raise TrainerNotConnected("FTMS stop could not be sent")
+            else:
+                self._require_ready()
             await self._exchange(b"\x08\x01")
+            self._control_attempted = False
             self._last_simulation = None
             self._started = False
 
@@ -228,6 +255,7 @@ class FTMSTrainer:
             self._fault(TrainerConnectionLost("FTMS session disconnected"))
             self._generation += 1
             self._stream_owner = None
+            self._control_attempted = False
             await self._transport.disconnect()
 
     async def telemetry(self) -> AsyncGenerator[TelemetrySample, None]:

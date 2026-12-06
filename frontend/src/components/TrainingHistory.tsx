@@ -83,7 +83,7 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
       <p>Feste Einstellungen: Fahrer {detail.session.settings.rider_mass_kg} kg, Fahrrad {detail.session.settings.bike_mass_kg} kg,
         Crr {detail.session.settings.crr}, Steigungsfaktor {detail.session.settings.grade_factor} (Revision {detail.session.settings.revision}).
         Startgang {detail.session.gearbox.start_gear}; Übersetzungen: {detail.session.gearbox.ratios.join(' / ')}.</p>
-      <p>{detail.session.trainer_type === 'ble' ? 'Bluetooth-Messwerte; keine Widerstandssteuerung.' : 'Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung.'} Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
+      <p>{detail.session.trainer_type === 'ble_simulation' ? 'Bluetooth-Messwerte mit experimenteller FTMS-Streckenlast.' : detail.session.trainer_type === 'ble' ? 'Bluetooth-Messwerte; keine Widerstandssteuerung.' : 'Simulierte Sensorwerte, keine bestätigte reale Trainerwirkung.'} Nach einem Serverabbruch reicht die Aufzeichnung nur bis zum letzten gespeicherten Datensatz.</p>
       {detail.session.status !== 'active' ? <div className="actions">
         <a className="history-download" href={`/api/v1/history/${detail.session.id}/csv`}>CSV herunterladen</a>
         <FITDownload key={detail.session.id} sessionId={detail.session.id} />

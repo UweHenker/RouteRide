@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["ble", "ble_test"]
+    mode: Literal["ble", "ble_test", "ble_simulation"]
 
 
 class TestRequest(BaseModel):

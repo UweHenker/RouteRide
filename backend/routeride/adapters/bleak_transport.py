@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
+from routeride.adapters.ftms_trainer import EXPERIMENTAL_GRADE_LIMIT_PCT
 from routeride.adapters.ftms_transport import (
     BIKE_DATA,
     CONTROL_POINT,
@@ -153,3 +154,23 @@ class BleakTestTransport(BleakReadTransport):
     async def disconnect(self) -> None:
         self._armed = False
         await super().disconnect()
+
+
+class BleakSimulationTransport(BleakReadTransport):
+    """Allow only the FTMS procedures used by the experimental grade mode."""
+
+    notifiable = frozenset({BIKE_DATA, CONTROL_POINT})
+
+    async def write_control(self, payload: bytes) -> None:
+        grade_command = (
+            len(payload) == 7
+            and payload[0] == 0x11
+            and abs(int.from_bytes(payload[3:5], "little", signed=True))
+            <= EXPERIMENTAL_GRADE_LIMIT_PCT * 100
+        )
+        if not self.connected or not (
+            payload in {b"\x00", b"\x07", b"\x08\x01"} or grade_command
+        ):
+            raise PermissionError("Only bounded FTMS simulation and start/stop are allowed")
+        async with asyncio.timeout(3):
+            await self._client.write_gatt_char(CONTROL_POINT, payload, response=True)

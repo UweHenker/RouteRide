@@ -41,6 +41,8 @@ from routeride.domain.training import (
 MAX_EVENTS = 200
 GRADE_LIMIT_PCT = 10.0
 GRADE_RATE_PCT_PER_S = 2.0
+EXPERIMENTAL_GRADE_RATE_PCT_PER_S = 0.5
+EXPERIMENTAL_MIN_CADENCE_RPM = 20.0
 FIRST_TEST_DURATION_S = 10.0
 
 
@@ -169,6 +171,7 @@ class TrainingEngine:
         self._device_id = device_id
         self._trainer_type = trainer_type
         self._telemetry_only = telemetry_only
+        self._physical_grade = trainer_type == "ble_simulation"
         self._clock = clock
         self._parameters = parameters
         self._sample_timeout_s = sample_timeout_s
@@ -430,6 +433,11 @@ class TrainingEngine:
             "hardware_validated": False,
         }
 
+    def _cadence_ready(self, cadence_rpm: float | None) -> bool:
+        if self._physical_grade:
+            return cadence_rpm is not None and cadence_rpm >= EXPERIMENTAL_MIN_CADENCE_RPM
+        return self._load_mode == "simulation" or cadence_rpm is not None
+
     def snapshot(self) -> SessionSnapshot:
         now = self._clock.now_s()
         age = (
@@ -441,9 +449,7 @@ class TrainingEngine:
             age is not None and age <= self._sample_timeout_s and self._state.phase in ACTIVE_PHASES
         )
         known_power = fresh and self._values.power_w is not None
-        ready = known_power and (
-            self._load_mode == "simulation" or self._values.cadence_rpm is not None
-        )
+        ready = known_power and self._cadence_ready(self._values.cadence_rpm)
         position = self._state.motion.distance_m
         point = interpolate(self._segment, position)
         return SessionSnapshot(
@@ -526,7 +532,9 @@ class TrainingEngine:
         except Exception:
             self._stop_confirmed = False
             return False
-        self._stop_confirmed = True
+        # A session that never sent a simulation command has no physical stop to confirm.
+        if self._trainer_type != "ble_simulation" or self._applied is not None:
+            self._stop_confirmed = True
         self._applied = None
         return True
 
@@ -636,7 +644,7 @@ class TrainingEngine:
         if self._state.phase != Phase.RUNNING:
             self._record("telemetry")
             return True
-        if self._load_mode == "mock_gear" and sample.values.cadence_rpm is None:
+        if not self._cadence_ready(sample.values.cadence_rpm):
             if not await self._stop():
                 await self._fail("stop_failed")
                 return False
@@ -682,7 +690,11 @@ class TrainingEngine:
                 await self._mock_load(request)
             elif not self._telemetry_only:
                 previous = self._applied if self._applied is not None else 0.0
-                change = GRADE_RATE_PCT_PER_S * interval
+                rate = (
+                    EXPERIMENTAL_GRADE_RATE_PCT_PER_S
+                    if self._physical_grade else GRADE_RATE_PCT_PER_S
+                )
+                change = rate * interval
                 applied = min(previous + change, max(previous - change, target))
                 await self._command(
                     self._trainer.set_simulation(

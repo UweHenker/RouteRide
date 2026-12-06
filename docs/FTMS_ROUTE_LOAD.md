@@ -1,0 +1,11 @@
+# Experimentelle Streckenlast über Bluetooth FTMS
+
+Der Windows-Schnellstart führt weiterhin zur üblichen Messfahrt. Für den Modus mit realen Befehlen im Streckenfenster **Trainer oder Abschnitt manuell wählen**, **Experimentelle Streckenlast** öffnen, **Trainer mit Streckenlast suchen**, den Trainer auswählen und die Fahrt vorbereiten. Beim Vorbereiten prüft RouteRide den FTMS-Dienst, das Simulationsmerkmal, den Control Point und die Telemetrie. Es sendet dabei keine Widerstands- oder Startbefehle.
+
+Erst beim ausdrücklichen Start mit frischen Wattwerten und mindestens 20 U/min fordert RouteRide die Steuerung an, startet FTMS und setzt die erste simulierte Steigung auf 0 %. Danach folgt die bestätigte Trainersteigung der Route. Sie bleibt zwischen −3 % und +3 % und ändert sich mit höchstens 0,5 Prozentpunkten pro Sekunde. Die Anzeige nennt den vom Trainer bestätigten Sollwert. Bestätigte Befehle belegen die Antwort des Trainers, keine gemessene Kraft am Pedal.
+
+Pause und Stop senden einen FTMS-Stop, wenn Steuerung angefordert wurde. Bei fehlender gültiger Telemetrie, geringer Kadenz, Ablehnung oder Funkverlust hält RouteRide die Lastregelung an. Nach einem Fehler oder unbestätigtem Stop die Fahrt am Trainer beenden. RouteRide verbindet sich nicht automatisch neu und nimmt die Fahrt nicht automatisch wieder auf.
+
+Die virtuelle Gangwahl (VS-03, #22) umfasst das 24-Gang-Modell, Grenzen, Startgang und serialisierte Eingaben. Die experimentelle Last wird aus der Strecke abgeleitet. Reale gangabhängige Last und Zwift Click bleiben eigenständige Arbeit (#23, #20/#21).
+
+[Bluetooth SIG FTMP, Test Suite, Set Indoor Bike Simulation Parameters](https://files.bluetooth.com/wp-content/uploads/dlm_uploads/2024/10/FTMP.TS_.p7.pdf#page=60). Die physischen Tests am Wahoo KICKR CORE 2 sind Teil von [#9](https://github.com/UweHenker/RouteRide/issues/9).

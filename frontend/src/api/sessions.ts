@@ -138,7 +138,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
     && validLoad(v.load) && v.load.mode === (v.gear as GearState).load_strategy
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
-    && ['mock', 'ble', 'ble_test'].includes(String(v.trainer_type)) && v.stored === false
+    && ['mock', 'ble', 'ble_test', 'ble_simulation'].includes(String(v.trainer_type)) && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
       key => finite(v[key]) && v[key] >= 0)
     && (v.length_m as number) > 0 && (v.distance_m as number) <= (v.length_m as number)
