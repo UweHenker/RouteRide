@@ -619,7 +619,11 @@ class TrainingEngine:
             )
             if caps.telemetry_only != self._telemetry_only:
                 raise ValueError("Trainer mode mismatch")
-            if not self._telemetry_only and (
+            if self._physical_gears and (
+                not isinstance(self._trainer, FTMSTrainer) or self._trainer.power_range is None
+            ):
+                raise ValueError("Unsupported power capabilities")
+            if not self._telemetry_only and not self._physical_gears and (
                 not caps.simulation
                 or not isfinite(caps.min_grade_pct)
                 or not isfinite(caps.max_grade_pct)

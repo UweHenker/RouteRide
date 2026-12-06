@@ -47,3 +47,10 @@ describe('physical gear mode', () => {
     expect(screen.queryByText('40 W')).not.toBeInTheDocument()
   })
 })
+
+it.each([{ target_power_w: 101 }, { applied_torque_nm: 11 }])('rejects outputs exceeding physical-mode limits', override => {
+  expect(validSession({ ...state, load: { ...state.load, ...override } })).toBe(false)
+})
+it('rejects a physical load contract on a different trainer mode', () => {
+  expect(validSession({ ...state, trainer_type: 'mock' })).toBe(false)
+})

@@ -250,7 +250,9 @@ class FTMSTrainer:
         self._require_ready()
         # Application limits, not verified limits of a real trainer.
         limit = EXPERIMENTAL_GRADE_LIMIT_PCT if self._defer_control else 10.0
-        return TrainerCapabilities(simulation=True, min_grade_pct=-limit, max_grade_pct=limit)
+        return TrainerCapabilities(
+            simulation=not self._power_mode, min_grade_pct=-limit, max_grade_pct=limit
+        )
 
     async def set_simulation(self, parameters: SimulationParameters) -> None:
         if self._power_mode:

@@ -7,6 +7,7 @@ export interface TrainerDiagnostics {
     heart_rate_bpm?: number | null
     power_w: number | null; cadence_rpm: number | null; trainer_speed_mps: number | null
     capabilities: null | { simulation: boolean; telemetry_only: boolean; min_grade_pct: number; max_grade_pct: number }
+    power_range?: null | { minimum_w: number; maximum_w: number; increment_w: number }
     reported_features: null | { machine_bits: number; target_bits: number }; hardware_validated: false }
 }
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0

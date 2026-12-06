@@ -80,8 +80,8 @@ function validLoad(value: unknown): value is LoadState {
       ? v.max_torque_nm === 10 && v.max_power_w === 100 && v.torque_rate_nm_s === 1
       : v.max_torque_nm === 25 && v.max_power_w === 300 && v.torque_rate_nm_s === 5)
     && ['raw_torque_nm', 'applied_torque_nm', 'target_power_w'].every(k => v[k] === null || (finite(v[k]) && v[k] >= 0))
-    && (v.applied_torque_nm === null || (v.applied_torque_nm as number) <= 25 + 1e-9)
-    && (v.target_power_w === null || (v.target_power_w as number) <= 300 + 1e-9)
+    && (v.applied_torque_nm === null || (v.applied_torque_nm as number) <= (v.max_torque_nm as number) + 1e-9)
+    && (v.target_power_w === null || (v.target_power_w as number) <= (v.max_power_w as number) + 1e-9)
     && (v.command_gear === null || (Number.isInteger(v.command_gear) && (v.command_gear as number) >= 1 && (v.command_gear as number) <= 24))
     && Array.isArray(v.limited_by) && v.limited_by.length <= 8
     && v.limited_by.every(flag => ['starting', 'downhill', 'low_cadence', 'torque_limit', 'power_limit', 'rate_limit', 'safety_reduction'].includes(String(flag)))
@@ -139,6 +139,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
     && validLoad(v.load) && v.load.mode === (v.gear as GearState).load_strategy
+    && (v.load.mode === 'ftms_gear') === (v.trainer_type === 'ble_gear')
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
     && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(String(v.trainer_type)) && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
