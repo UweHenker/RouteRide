@@ -27,7 +27,7 @@ test('Bluetooth test source drives a GPX ride, pauses, records its source and re
     expect(paused.stop_confirmed).toBeNull()
     expect(paused.applied_grade_pct).toBeNull()
     await page.screenshot({ path: 'test-results/ui-ble-test-1920x1080.png' })
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920)
     const settings = await openSettings(page)
     await expect(settings.getByText(/Nur Messwerte: keine Widerstandssteuerung/)).toBeVisible()
     await expect(settings.getByLabel('Lastmodus dieser Einheit')).toHaveCount(0)

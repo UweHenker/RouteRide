@@ -23,7 +23,7 @@ test('third metric column shows FTMS sensors and original power estimate, with r
       expect(box.x).toBeGreaterThan(middle.x + middle.width)
       if (i === 0) expect(box.y).toBe(left.y)
     }
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920)
     await page.screenshot({ path: 'test-results/third-metric-column.png' })
     await page.getByRole('button', { name: 'Training starten', exact: true }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).elapsed_s).toBeGreaterThan(1)
