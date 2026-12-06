@@ -151,6 +151,8 @@ def test_experimental_route_grade_is_signed_and_stops(direction):
         transport.emit_data(bytes.fromhex("44 02 08 07 a0 00 96 00 78"))
 
     async def coasting():
+        # Distinct sensor ticks even on Windows clocks with coarse monotonic resolution.
+        await asyncio.sleep(0.02)
         transport.emit_data(bytes.fromhex("44 02 08 07 00 00 00 00 78"))
 
     gpx = f"""<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
@@ -194,7 +196,7 @@ def test_experimental_route_grade_is_signed_and_stops(direction):
             stopped = client.get("/api/v1/sessions/current").json()
             if stopped["state"] == "paused":
                 break
-        assert stopped["state"] == "paused" and stopped["stop_confirmed"] is True
+        assert stopped["state"] == "paused" and stopped["stop_confirmed"] is True, stopped
         assert transport.sent_commands[-1] == b"\x08\x01"
         assert action(client, sid, "resume").status_code == 409
         assert action(client, sid, "stop").json()["state"] == "finished"
