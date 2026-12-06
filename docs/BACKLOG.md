@@ -136,3 +136,11 @@ Bei interaktiver Neuinstallation und jedem Versionsupgrade den Programmordner be
 ## Kompaktes Dashboard und Gangwahl auf PC/iPhone (#98)
 
 Karte links quadratisch bei gleicher Spaltenbreite, flaches Höhenprofil darunter. Rechts Messwerte, Fahrtsteuerung und Gangwahl. Die iPhone-Web-App verwendet dieselbe virtuelle Gangwahl und Steuerberechtigung. Der Bluetooth-Messmodus bleibt lesend. Die reale gangabhängige Last bleibt #9 und #23 Phase B zugeordnet. [Trainingsoberfläche](USER_INTERFACE.md) · [iPhone-Web-App](PHONE_REMOTE.md).
+
+## Experimentelle FTMS-Streckenlast (#100)
+
+Für einen ausdrücklich gewählten Bluetooth-Trainer kann RouteRide positiven und negativen Streckengrad über den standardisierten FTMS Control Point übertragen. Softwaregrenzen: −3 % bis +3 %, maximal 0,5 Prozentpunkte pro Sekunde, Start bei 0 %. Der reale Geräteeffekt bleibt in #9 zu prüfen. Das virtuelle 24-Gang-Modell aus #22 ist integriert. Die Kopplung des Gangs an die reale Last bleibt #23.
+
+
+## #23 – reale Laststrategie, Softwarestand 6. Dezember 2026
+Die implementierte Quelle ble_gear verbindet virtuelle Übersetzung, Strecke und Kadenz mit begrenzten bestätigten FTMS-Leistungsbefehlen. Getrennt von ble_simulation und lesender Messfahrt. ADR 0015 begründet Modus, Fähigkeitenprüfung, Raster, Nullanlauf und Fehlerverhalten. Softwareprüfung und MSI werden auf feat/ftms-gear-load erstellt. #23 bleibt bis zur realen KICKR-Abnahme mit niedriger Last und dokumentierter Firmware/Stop/Funkverlust offen. [Anleitung](FTMS_GEAR_LOAD.md).

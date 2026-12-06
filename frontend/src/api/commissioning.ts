@@ -24,7 +24,7 @@ export async function trainerTest(sessionId: string, signal: AbortSignal,
   if (!response.ok) throw new Error(typeof data?.detail?.message === 'string'
     ? data.detail.message : 'Ersttest konnte nicht geladen werden.')
   if (!data || data.session_id !== sessionId || !validRouteId(data.session_id)
-    || !['mock','ble','ble_test'].includes(data.source)
+    || !['mock','ble','ble_test','ble_simulation', 'ble_gear'].includes(data.source)
     || !['disconnected','connecting','ready','running','paused','finished','fault'].includes(data.state)
     || !['idle','running','finished','fault'].includes(data.status)
     || !(data.test_id === null || validRouteId(data.test_id))

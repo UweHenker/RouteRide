@@ -233,3 +233,7 @@ Reine Streaming-Auswertung in domain/training_analysis.py verwendet volle Histor
 
 ## 38. Geführter Trainer-Ersttest (#79)
 CommissioningTrainer erweitert den passiven Telemetriepfad um gelesene Power-Range-/Control-Point-Fähigkeiten und einen eng begrenzten, explizit bewaffneten Testkanal. TrainingEngine bleibt alleiniger Besitzer/Schreiber mit Session-/Test-ID, serialisierten Aktionen und serverseitigem Watchdog. Kein normaler Trainingsstart während Test; Abschluss stoppt/trennt und verlangt neue Vorbereitung. Eigenes React-Dialogfenster pollt lesend und bestätigt einmalige Testaktion. Desktopwrapper aktivieren Bluetooth erst nach Auswahl. Keine Migration, zusätzlichen Sensoren oder dynamische reale Cog-Laststrategie. [ADR 0014](adr/0014-first-trainer-ride.md), [Bedienung](FIRST_TRAINER_RIDE.md).
+
+
+## 39. Gangabhängige FTMS-Leistungssteuerung (#23)
+Explizite Quelle ble_gear nutzt das reine Lastmodell mit festem FTMS_GEAR_LOAD_LIMITS-Snapshot, Capability-/Power-Range-Prüfung und ausschließlich bestätigten 0x05-Sollwerten. TrainingEngine bleibt einziger Schreiber; SIM und ERG sind je Verbindung ausgeschlossen. Desktop- und Telefon-Gangwahl teilen den bestehenden geschützten API-/Live-Pfad. Keine neue Abhängigkeit oder Datenbankschemaänderung. [ADR 0015](adr/0015-ftms-gear-load.md), [Bedienung und offene Geräteabnahme](FTMS_GEAR_LOAD.md).

@@ -1,6 +1,7 @@
-"""FTMS spike over an injected transport; not installed in the application."""
+"""FTMS indoor-bike simulation over an injected GATT transport."""
 
 import asyncio
+import struct
 from collections.abc import AsyncGenerator
 from math import isfinite
 from time import monotonic
@@ -17,6 +18,7 @@ from routeride.adapters.ftms_transport import (
     CONTROL_POINT,
     FEATURE,
     FTMS_SERVICE,
+    POWER_RANGE,
     GattTransport,
     normalize_uuid,
 )
@@ -32,6 +34,8 @@ from routeride.domain.trainer import (
     TrainerNotConnected,
 )
 
+EXPERIMENTAL_GRADE_LIMIT_PCT = 3.0
+
 
 class FTMSCommandRejected(TrainerError):
     """The server explicitly rejected a procedure."""
@@ -45,13 +49,30 @@ class FTMSTrainer:
     def __init__(
         self, transport: GattTransport, *, command_timeout_s: float = 3.0,
         telemetry_timeout_s: float = 5.0, start_required: bool = True,
+        defer_control: bool = False, connection_timeout_s: float | None = None,
+        power_mode: bool = False,
     ) -> None:
         if any(not isfinite(v) or v <= 0 for v in (command_timeout_s, telemetry_timeout_s)):
             raise ValueError("Timeouts must be finite and positive")
+        if connection_timeout_s is not None and (
+            not isfinite(connection_timeout_s) or connection_timeout_s <= 0
+        ):
+            raise ValueError("Connection timeout must be finite and positive")
+        self._connection_timeout_s = connection_timeout_s or command_timeout_s
+        if power_mode and not defer_control:
+            raise ValueError("Power control must be deferred until explicit start")
+        self._power_mode = power_mode
+        self._power_increment_w = 1
+        self._max_power_w = 100
+        self._last_power_w: int | None = None
+        self.reported_features: dict[str, int] | None = None
+        self.power_range: dict[str, int] | None = None
         self._transport = transport
         self._command_timeout_s = command_timeout_s
         self._telemetry_timeout_s = telemetry_timeout_s
         self._start_required = start_required
+        self._defer_control = defer_control
+        self._control_attempted = False
         self._lock = asyncio.Lock()
         self._ready = False
         self._started = False
@@ -75,6 +96,7 @@ class FTMSTrainer:
         self._ready = False
         self._started = False
         self._last_simulation = None
+        self._last_power_w = None
         if self._pending is not None and not self._pending.done():
             self._pending.set_exception(error)
         self._publish(error)
@@ -155,8 +177,11 @@ class FTMSTrainer:
             generation = self._generation
             self._queue = asyncio.Queue(maxsize=1)
             self._stream_owner = None
+            self._control_attempted = False
+            self._last_power_w = None
+            self.power_range = None
             try:
-                async with asyncio.timeout(self._command_timeout_s):
+                async with asyncio.timeout(self._connection_timeout_s):
                     profile = await self._transport.connect(device_id)
                     self._transport.on_disconnect(
                         lambda: self._fault(TrainerConnectionLost("GATT link lost"))
@@ -175,7 +200,28 @@ class FTMSTrainer:
                     ):
                         raise TrainerConnectionError("Required FTMS GATT profile is missing")
                     features = decode_features(await self._transport.read(FEATURE))
-                    if not features.simulation:
+                    self.reported_features = {
+                        "machine_bits": features.machine_bits, "target_bits": features.target_bits,
+                    }
+                    if self._power_mode:
+                        if not features.target_bits & (1 << 3) or "read" not in chars.get(
+                            POWER_RANGE, frozenset()
+                        ):
+                            raise TrainerConnectionError("FTMS target power is not supported")
+                        power_range = await self._transport.read(POWER_RANGE)
+                        if len(power_range) != 6:
+                            raise TrainerConnectionError("Invalid supported power range")
+                        minimum, maximum, increment = struct.unpack("<hhH", power_range)
+                        if minimum != 0 or maximum <= 0 or increment <= 0 or increment > 20:
+                            raise TrainerConnectionError(
+                                "Gear control requires a zero-power target and a step <= 20 W"
+                            )
+                        self.power_range = {
+                            "minimum_w": minimum, "maximum_w": maximum, "increment_w": increment,
+                        }
+                        self._power_increment_w = increment
+                        self._max_power_w = min(100, maximum)
+                    elif not features.simulation:
                         raise TrainerConnectionError("FTMS simulation feature is not supported")
                     await self._transport.subscribe(
                         CONTROL_POINT, lambda data: self._on_response(generation, data)
@@ -183,11 +229,12 @@ class FTMSTrainer:
                     await self._transport.subscribe(
                         BIKE_DATA, lambda data: self._on_data(generation, data)
                     )
-                    await self._exchange(b"\x00")
-                    if self._start_required:
-                        await self._exchange(b"\x07")
+                    if not self._defer_control:
+                        await self._exchange(b"\x00")
+                        if self._start_required:
+                            await self._exchange(b"\x07")
                 self._ready = True
-                self._started = self._start_required
+                self._started = self._start_required and not self._defer_control
             except asyncio.CancelledError:
                 self._fault(TrainerConnectionLost("Connection cancelled"))
                 await self._transport.disconnect()
@@ -202,25 +249,70 @@ class FTMSTrainer:
     async def capabilities(self) -> TrainerCapabilities:
         self._require_ready()
         # Application limits, not verified limits of a real trainer.
-        return TrainerCapabilities(simulation=True, min_grade_pct=-10, max_grade_pct=10)
+        limit = EXPERIMENTAL_GRADE_LIMIT_PCT if self._defer_control else 10.0
+        return TrainerCapabilities(
+            simulation=not self._power_mode, min_grade_pct=-limit, max_grade_pct=limit
+        )
 
     async def set_simulation(self, parameters: SimulationParameters) -> None:
+        if self._power_mode:
+            raise PermissionError("Simulation and gear power are mutually exclusive")
         payload = encode_simulation(parameters)
-        if not -10 <= parameters.grade_pct <= 10:
-            raise ValueError("grade_pct exceeds application limits [-10, 10]")
+        limit = EXPERIMENTAL_GRADE_LIMIT_PCT if self._defer_control else 10.0
+        if not -limit <= parameters.grade_pct <= limit:
+            raise ValueError("grade_pct exceeds simulation limits")
         async with self._lock:
             self._require_ready()
+            if self._defer_control and not self._control_attempted:
+                self._control_attempted = True
+                await self._exchange(b"\x00")
             if self._start_required and not self._started:
                 await self._exchange(b"\x07")
                 self._started = True
+            if (self._defer_control and self._last_simulation is not None
+                    and payload == encode_simulation(self._last_simulation)):
+                return
             await self._exchange(payload)
             self._last_simulation = parameters
 
-    async def stop(self) -> None:
+
+    def quantize_power(self, power_w: float) -> int:
+        if not isfinite(power_w) or power_w < 0:
+            raise ValueError("Power target must be finite and non-negative")
+        bounded = min(self._max_power_w, power_w)
+        return int(bounded // self._power_increment_w) * self._power_increment_w
+
+    async def set_target_power(self, power_w: float) -> int:
+        if not self._power_mode:
+            raise PermissionError("Power mode was not selected")
+        target = self.quantize_power(power_w)
         async with self._lock:
             self._require_ready()
+            if not self._control_attempted:
+                self._control_attempted = True
+                await self._exchange(b"\x00")
+            # Establish the requested power before enabling or resuming the trainer.
+            if self._last_power_w != target:
+                await self._exchange(struct.pack("<Bh", 0x05, target))
+                self._last_power_w = target
+            if not self._started:
+                await self._exchange(b"\x07")
+                self._started = True
+        return target
+
+    async def stop(self) -> None:
+        async with self._lock:
+            if self._defer_control:
+                if not self._control_attempted:
+                    return
+                if not self._transport.connected:
+                    raise TrainerNotConnected("FTMS stop could not be sent")
+            else:
+                self._require_ready()
             await self._exchange(b"\x08\x01")
+            self._control_attempted = False
             self._last_simulation = None
+            self._last_power_w = None
             self._started = False
 
     async def disconnect(self) -> None:
@@ -228,6 +320,7 @@ class FTMSTrainer:
             self._fault(TrainerConnectionLost("FTMS session disconnected"))
             self._generation += 1
             self._stream_owner = None
+            self._control_attempted = False
             await self._transport.disconnect()
 
     async def telemetry(self) -> AsyncGenerator[TelemetrySample, None]:

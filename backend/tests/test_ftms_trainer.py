@@ -377,3 +377,44 @@ def test_invalid_grade_preserves_previous_confirmed_load_without_write() -> None
 def test_invalid_timeout_configuration(timeout: float) -> None:
     with pytest.raises(ValueError):
         FTMSTrainer(FakeGattTransport(), command_timeout_s=timeout)
+
+
+def test_experimental_loss_blocks_grade_and_cannot_confirm_stop() -> None:
+    async def scenario() -> None:
+        transport = FakeGattTransport()
+        trainer = FTMSTrainer(transport, defer_control=True)
+        await connect(trainer)
+        assert transport.sent_commands == []
+        with pytest.raises(ValueError):
+            await trainer.set_simulation(SimulationParameters(3.1))
+        assert transport.sent_commands == []
+        await trainer.set_simulation(SimulationParameters(0))
+        count = len(transport.sent_commands)
+        transport.simulate_disconnect()
+        with pytest.raises(TrainerNotConnected):
+            await trainer.set_simulation(SimulationParameters(1))
+        with pytest.raises(TrainerNotConnected):
+            await trainer.stop()
+        assert len(transport.sent_commands) == count
+        await trainer.disconnect()
+
+    asyncio.run(scenario())
+
+
+def test_experimental_rejected_grade_allows_a_bounded_stop_attempt() -> None:
+    async def scenario() -> None:
+        transport = FakeGattTransport()
+        trainer = FTMSTrainer(transport, defer_control=True)
+        await connect(trainer)
+        await trainer.set_simulation(SimulationParameters(0))
+        transport.responses.append(bytes.fromhex("80 11 04"))
+        with pytest.raises(FTMSCommandRejected):
+            await trainer.set_simulation(SimulationParameters(1))
+        assert trainer.last_simulation is None
+        await trainer.stop()
+        assert transport.sent_commands[-1] == b"\x08\x01"
+        with pytest.raises(TrainerNotConnected):
+            await trainer.set_simulation(SimulationParameters(-1))
+        await trainer.disconnect()
+
+    asyncio.run(scenario())

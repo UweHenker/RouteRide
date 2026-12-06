@@ -7,7 +7,7 @@ export type HistoryStatus = 'active' | 'completed' | 'stopped' | 'fault' | 'inte
 export interface HistorySession {
   id: string; route_name: string; route_id: string | null; track_index: number; segment_index: number
   length_m: number; trainer_type: TrainerKind; settings: TrainingSettings
-  gearbox: { ratios: number[]; start_gear: number }; load_mode: 'simulation' | 'mock_gear'
+  gearbox: { ratios: number[]; start_gear: number }; load_mode: 'simulation' | 'mock_gear' | 'ftms_gear'
   started_at: string; updated_at: string; ended_at: string | null; status: HistoryStatus; reason: string
   elapsed_s: number; distance_m: number; last_sequence: number
 }
@@ -31,12 +31,12 @@ export function validHistory(value: unknown): value is HistorySession {
   const v = value as Record<string, unknown>
   const g = v.gearbox as HistorySession['gearbox'] | undefined
   return validRouteId(v.id) && (v.route_id === null || validRouteId(v.route_id))
-    && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test'].includes(String(v.trainer_type))
+    && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(String(v.trainer_type))
     && integer(v.track_index) && integer(v.segment_index) && positive(v.length_m)
     && validSettings(v.settings) && !!g && Array.isArray(g.ratios) && g.ratios.length === 24
     && g.ratios.every((r, i, all) => positive(r) && r > 0 && (i === 0 || r > all[i - 1]))
     && integer(g.start_gear) && g.start_gear >= 1 && g.start_gear <= 24
-    && ['simulation', 'mock_gear'].includes(String(v.load_mode)) && statuses.includes(String(v.status))
+    && ['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.load_mode)) && statuses.includes(String(v.status))
     && typeof v.reason === 'string' && v.reason.length <= 100 && date(v.started_at) && date(v.updated_at)
     && (v.ended_at === null || date(v.ended_at)) && (v.status !== 'active' || v.ended_at === null)
     && positive(v.elapsed_s) && positive(v.distance_m) && integer(v.last_sequence)

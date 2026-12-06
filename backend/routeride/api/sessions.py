@@ -78,8 +78,8 @@ class GearResponse(BaseModel):
     input_source: Literal["ui"] | None
     min_gear: Literal[1]
     max_gear: Literal[24]
-    load_strategy: Literal["simulation", "mock_gear"]
-    load_effective: Literal[False]
+    load_strategy: Literal["simulation", "mock_gear", "ftms_gear"]
+    load_effective: bool
     click_status: Literal["not_integrated"]
 
 
@@ -95,7 +95,7 @@ class SessionSettingsResponse(BaseModel):
 
 class LoadResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    mode: Literal["simulation", "mock_gear"]
+    mode: Literal["simulation", "mock_gear", "ftms_gear"]
     raw_torque_nm: float | None
     applied_torque_nm: float | None
     target_power_w: float | None
@@ -109,7 +109,7 @@ class LoadResponse(BaseModel):
 
 class LoadModeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["simulation", "mock_gear"]
+    mode: Literal["simulation", "mock_gear", "ftms_gear"]
 
 
 class MockInputsResponse(BaseModel):
@@ -157,7 +157,7 @@ class SessionResponse(BaseModel):
     stop_confirmed: bool | None
     telemetry_ready: bool
     events: tuple[EventResponse, ...]
-    trainer_type: Literal["mock", "ble", "ble_test"] = "mock"
+    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear"] = "mock"
     mock_inputs: MockInputsResponse | None = None
     heart_rate_bpm: int | None = None
     original_power_w: float | None = None
