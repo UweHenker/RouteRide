@@ -136,3 +136,7 @@ RR-FIRST-RIDE (#79): [Bluetoothauswahl beim Doppelklickstart und geführter Trai
 Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
 Bestehendes HTTPS-LAN und explizite Controllerübergabe; keine zweite Trainingsengine,
 keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/PHONE_REMOTE.md).
+
+## Windows-MSI (#87)
+
+[Installation, Start und Windows-Build](docs/WINDOWS_MSI.md).

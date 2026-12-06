@@ -7,11 +7,25 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from urllib.request import ProxyHandler, Request, build_opener
 
-root = Path(__file__).resolve().parents[1]
-with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
+installed = len(sys.argv) == 3
+root = Path(sys.argv[1]) if installed else Path(__file__).resolve().parents[1]
+launcher = [
+    str(root / "runtime/python.exe") if installed else sys.executable,
+    "-X",
+    "utf8",
+    str(root / "scripts/start.py"),
+    "--no-browser",
+]
+if installed:
+    launcher.append("--installed")
+data_context = (
+    nullcontext(sys.argv[2]) if installed else tempfile.TemporaryDirectory(prefix="routeride-desktop-")
+)
+with data_context as temporary:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -23,13 +37,7 @@ with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
     }
     opener = build_opener(ProxyHandler({}))
     process = subprocess.Popen(
-        [
-            sys.executable,
-            str(root / "scripts/start.py"),
-            "--no-browser",
-            "--port",
-            str(port),
-        ],
+        [*launcher, "--port", str(port)],
         env=env,
         cwd=root,
         stdout=subprocess.PIPE,
@@ -52,6 +60,17 @@ with tempfile.TemporaryDirectory(prefix="routeride-desktop-") as temporary:
                 time.sleep(0.1)
         else:
             raise RuntimeError("Desktop startup timed out")
+        if installed:
+            occupied = subprocess.run(
+                [*launcher, "--port", str(port)],
+                env=env,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                timeout=10,
+            )
+            assert occupied.returncode == 1 and "ist belegt" in occupied.stderr
+
         # HTTP can answer before the launcher has observed its own readiness.
         # Await the parent acknowledgement before asking the server to exit.
         assert process.stdout is not None
