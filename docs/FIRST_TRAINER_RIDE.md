@@ -25,7 +25,7 @@ oder zusätzlich --bluetooth. Vorhandene Port-/Instanz-/Build-/Exitregeln bleibe
    oder nach Bluetooth-Start ausdrücklich echte Bluetooth-Geräte suchen.
 2. Training vorbereiten, noch NICHT die virtuelle Fahrt starten. Bei einer schon vorbereiteten
    Mockfahrt erst Stop wählen. Bei echter Hardware gleichmäßig mit 30–120 U/min treten.
-3. Menü Trainer-Ersttest öffnen. Das Fenster zeigt Quelle, aktuelle Leistung, Kadenz und Datenalter,
+3. **Werkzeuge → Trainer-Ersttest** öffnen. Das Fenster zeigt Quelle, aktuelle Leistung, Kadenz und Datenalter,
    gemeldeten Leistungsbereich und die Verfügbarkeit des Bestätigungskanals.
 4. Zustimmung ankreuzen: auf dem Rad sitzen und den einmaligen begrenzten Test freigeben.
    Erst Leistungstest starten sendet Steuerbefehle. Ohne Häkchen, Steuerberechtigung,

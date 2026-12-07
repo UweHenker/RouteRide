@@ -54,8 +54,7 @@ export default function TrainingHistory({ revision = '' }: { revision?: string }
     }, 300)
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [offset, selected, attempt, revision])
-  return <section aria-labelledby="history-title" className="training-history">
-    <h2 id="history-title">Trainingshistorie</h2>
+  return <section aria-label="Aufgezeichnete Trainingseinheiten" className="training-history">
     <p>Lokale Aufzeichnungen ab Trainingsstart. Zeiten in den Diagrammen sind aktive Trainingszeit; Pausen und fehlende Werte unterbrechen die Linien.</p>
     <button disabled={busy} onClick={() => setAttempt(v => v + 1)}>Historie aktualisieren</button>
     {busy && <p>Historie wird geladen …</p>}

@@ -3,7 +3,7 @@ import { expect, test, type Page } from './fixtures'
 import path from 'node:path'
 
 async function importMap(page: Page, selectFile = true) {
-  const dialog = page.getByRole('dialog', { name: 'Strecke importieren und einlesen', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
   if (selectFile) await dialog.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(
     path.resolve('../fixtures/gpx/synthetic-map.gpx'))
   await expect(page.getByRole('heading', { name: 'Synthetische Kartenstrecke' })).toBeVisible()

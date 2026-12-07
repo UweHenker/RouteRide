@@ -1,4 +1,4 @@
-import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
+import { openImport, openHistory, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test } from './fixtures'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
@@ -26,9 +26,7 @@ test('finished mock ride persists across reload with details, gap-aware charts a
     await stopTraining(page)
     await expect.poll(async () => (await (await request.get('/api/v1/history/' + sid)).json()).session?.status).toBe('stopped')
     await page.reload()
-    await openSettings(page)
-    await page.getByText('Trainingshistorie und CSV', { exact: true }).click()
-    const history = page.getByRole('region', { name: 'Trainingshistorie', exact: true })
+    const history = await openHistory(page)
     await history.getByRole('button', { name: /Details zu/ }).first().click()
     await expect(history.getByRole('img', { name: 'Leistungsverlauf über aktive Trainingszeit' })).toBeVisible()
     await expect(history.getByText(/Lastmodus: Gangabhängige Mocklast/)).toBeVisible()

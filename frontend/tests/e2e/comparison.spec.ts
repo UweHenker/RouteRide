@@ -194,7 +194,7 @@ test('training map and profile move comparison markers together, freeze on pause
   // Importing another route must not replace the prepared session's live geometry.
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-map.gpx'))
-  await page.getByRole('button', { name: 'Strecke importieren und einlesen schließen', exact: true }).click()
+  await page.getByRole('button', { name: 'Strecke importieren schließen', exact: true }).click()
   await expect(training.getByText('Synthetische Originalfahrt', { exact: true })).toBeVisible()
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
   expect(tileRequests).toBeGreaterThan(0)

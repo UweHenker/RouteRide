@@ -1,6 +1,6 @@
 # Trainingsbilanz (#73)
 
-Nach dem Beenden einer gestarteten Fahrt erscheint im Hauptmenü **Trainingsbilanz**.
+Nach dem Beenden einer gestarteten Fahrt erscheint im Dashboard **Trainingsbilanz**.
 Ein Klick öffnet das eigene Bilanzfenster. Es wartet kurz auf die Speicherung und zeigt:
 
 - Durchschnittsleistung in W;
@@ -8,7 +8,7 @@ Ein Klick öffnet das eigene Bilanzfenster. Es wartet kurz auf die Speicherung u
 - Durchschnitts- und Maximalpuls in bpm;
 - erfasste mechanische Arbeit in kJ.
 
-Später findest du dieselbe Bilanz unter **Einstellungen → Trainingshistorie und CSV →
+Später findest du dieselbe Bilanz unter **Trainingshistorie →
 Details**. Dort ergänzt ein vierter Verlauf die Herzfrequenz. Nach Serverneustart
 stehen die gespeicherten Fahrten weiterhin in der Historie, ohne neue Fahrt oder
 Wiederaufnahme. Vorbereitete, aber nie gestartete Fahrten haben keine Bilanz.

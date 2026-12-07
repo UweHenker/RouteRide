@@ -78,7 +78,7 @@ immer auf den dort angegebenen Commit. Vollständige Qualitätsprüfungen: [READ
    schalten, pausieren. Distanz/Zeit und Originalposition bleiben stehen; Gangwahl ist gesperrt.
 4. Während Pause Browser neu laden: dieselbe Fahrt bleibt pausiert. Fortsetzen und bis
    **Streckenziel erreicht** warten. Die kleine Steigung gehört zur synthetischen Strecke.
-5. **Speichern**, dann **Einstellungen → Trainingshistorie und CSV** öffnen, Fahrt mit
+5. **Speichern**, dann **Trainingshistorie** öffnen, Fahrt mit
    **Ziel erreicht** ansehen und CSV herunterladen. Mockquelle, Pausen, Gang und Einheiten prüfen.
 6. Server mit Ctrl+C beenden und mit **demselben** Testdatenordner neu starten. Strecke,
    Einstellungen und Historie bleiben verfügbar; keine Fahrt wird automatisch gestartet.

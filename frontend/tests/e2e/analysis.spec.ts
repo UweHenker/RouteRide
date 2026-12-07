@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
 import fs from 'node:fs/promises'
-import { openImport, openSettings, closeSettings, stopTraining } from './uiHelpers'
+import { openImport, openHistory, stopTraining } from './uiHelpers'
 
 test('terminal training balance and saved pulse chart use the recorded ride across pause and reload', async ({ page, request }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -46,9 +46,7 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     }
     await balance.getByRole('button', { name: 'Trainingsbilanz schließen' }).click()
     await page.reload()
-    await openSettings(page)
-    await page.getByText('Trainingshistorie und CSV', { exact: true }).click()
-    const history = page.getByRole('region', { name: 'Trainingshistorie', exact: true })
+    const history = await openHistory(page)
     await history.getByRole('button', { name: /Details zu/ }).first().click()
     await expect(history.getByRole('region', { name: 'Trainingsbilanz', exact: true }).getByText('150,0 W')).toBeVisible()
     await expect(history.getByRole('img', { name: 'Herzfrequenzverlauf über aktive Trainingszeit' })).toBeVisible()
@@ -57,7 +55,7 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     const csv = await downloadEvent
     expect((await fs.readFile((await csv.path())!, 'utf8'))).toContain('heart_rate_bpm')
     expect((await request.get(`/api/v1/history/${sid}/fit`)).status()).toBe(200)
-    await closeSettings(page)
+    await history.getByRole('button', { name: 'Trainingshistorie schließen' }).click()
     expect((await current()).state).toBe('finished')
   } finally {
     const state = await (await request.get('/api/v1/sessions/current')).json()

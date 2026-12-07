@@ -27,7 +27,7 @@ test('two authenticated browsers share live state, only one may control, ownersh
     await login(b)
     await openImport(b)
     await expect(b.getByLabel('GPX-/FIT-Datei auswählen')).toBeDisabled()
-    await b.getByRole('button', { name: 'Strecke importieren und einlesen schließen', exact: true }).click()
+    await b.getByRole('button', { name: 'Strecke importieren schließen', exact: true }).click()
     await openImport(a)
     await expect(b.getByRole('button', { name: 'Steuerung übernehmen' })).toBeDisabled()
     const status = await (await second.request.get(origin + '/api/v1/access')).json()
