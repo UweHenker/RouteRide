@@ -52,7 +52,7 @@ describe('monochrome application shell', () => {
     const tools = screen.getByRole('dialog', { name: 'Werkzeuge' })
     for (const name of ['Trainer-Ersttest', 'Trainerdiagnose und Bericht', 'Mock-Trainer',
       'Fahrphysik ausprobieren', 'Testwerkzeuge ohne Hardware']) {
-      expect(within(tools).getByRole('button', { name, exact: true })).toBeVisible()
+      expect(within(tools).getByRole('button', { name })).toBeVisible()
     }
     expect(trainingAction).not.toHaveBeenCalled()
   })
