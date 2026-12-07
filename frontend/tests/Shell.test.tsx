@@ -33,7 +33,28 @@ describe('monochrome application shell', () => {
     expect(screen.getByText('Rückstand')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))
-      .toEqual(['Strecke importieren und einlesen', 'Einstellungen', 'Trainer-Ersttest', 'Beenden'])
+      .toEqual(['Strecke importieren', 'Trainingshistorie', 'Einstellungen', 'Werkzeuge', 'Beenden'])
+  })
+  it('keeps history and test tools in their own dialogs', async () => {
+    render(<Panel />)
+    await screen.findByText('Training läuft', { exact: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
+    const settings = screen.getByRole('dialog', { name: 'Einstellungen' })
+    expect(within(settings).queryByText(/Trainingshistorie|Trainerdiagnose|Testwerkzeuge/)).not.toBeInTheDocument()
+    fireEvent.click(within(settings).getByRole('button', { name: 'Einstellungen schließen' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trainingshistorie' }))
+    const history = screen.getByRole('dialog', { name: 'Trainingshistorie' })
+    expect(await within(history).findByText('Noch keine Trainingseinheiten aufgezeichnet.')).toBeVisible()
+    fireEvent.click(within(history).getByRole('button', { name: 'Trainingshistorie schließen' }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
+    const tools = screen.getByRole('dialog', { name: 'Werkzeuge' })
+    for (const name of ['Trainer-Ersttest', 'Trainerdiagnose und Bericht', 'Mock-Trainer',
+      'Fahrphysik ausprobieren', 'Testwerkzeuge ohne Hardware']) {
+      expect(within(tools).getByRole('button', { name })).toBeVisible()
+    }
+    expect(trainingAction).not.toHaveBeenCalled()
   })
   it('uses one play icon for both start and resume, beside pause, stop and save', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)

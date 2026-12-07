@@ -67,7 +67,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
-  const [window, setWindow] = useState<'import' | 'settings' | 'mock' | 'analysis' | 'firstRide' | 'stop' | 'exit' | null>(null)
+  const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'tools' | 'mock' | 'analysis' |
+    'firstRide' | 'diagnostics' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
   const [firstRideBusy, setFirstRideBusy] = useState(false)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -176,11 +177,10 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   return <>
     <header className="app-header"><h1>RouteRide</h1>
       <nav aria-label="Hauptmenü">
-        <button onClick={() => setWindow('import')} disabled={exiting}>Strecke importieren und einlesen</button>
-        {session?.trainer_type === 'mock' && session.mock_inputs && <button onClick={() => setWindow('mock')} disabled={exiting || busy}>Mock-Trainer</button>}
-        {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Trainingsbilanz</button>}
+        <button onClick={() => setWindow('import')} disabled={exiting}>Strecke importieren</button>
+        <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
-        <button onClick={() => setWindow('firstRide')} disabled={exiting || busy}>Trainer-Ersttest</button>
+        <button onClick={() => setWindow('tools')} disabled={exiting}>Werkzeuge</button>
         <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
     </header>
@@ -258,13 +258,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
         </button>
       </div>
+      {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Trainingsbilanz</button>}
       {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
         onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? preferred + ' gefunden' : preferred + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       </div>
       </div>
     </section>
-    {window === 'import' && <WindowDialog title="Strecke importieren und einlesen" onClose={() => setWindow(null)} busy={busy}>
+    {window === 'import' && <WindowDialog title="Strecke importieren" onClose={() => setWindow(null)} busy={busy}>
       {preferred && <button disabled={busy || trainerBusy || !!active || (canSearch && !search)}
         onClick={() => { setManual(!manual); setTrainerId(null); searchAgain() }}>
         {quickStart ? 'Trainer oder Abschnitt manuell wählen' : 'KICKR-Schnellstart verwenden'}
@@ -298,6 +299,37 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
     </WindowDialog>}
+    {window === 'history' && <WindowDialog title="Trainingshistorie" onClose={() => setWindow(null)}>
+      <TrainingHistory revision={session ? `${session.id}:${session.state}` : ''} />
+    </WindowDialog>}
+    {window === 'tools' && <WindowDialog title="Werkzeuge" onClose={() => setWindow(null)}>
+      <div className="actions">
+        <button onClick={() => setWindow('firstRide')} disabled={busy || exiting}>Trainer-Ersttest</button>
+        <button onClick={() => setWindow('diagnostics')}>Trainerdiagnose und Bericht</button>
+        <button onClick={() => setWindow('mock')} disabled={busy || exiting || session?.trainer_type !== 'mock' || !session.mock_inputs}>
+          Mock-Trainer
+        </button>
+        <button onClick={() => setWindow('physics')}>Fahrphysik ausprobieren</button>
+        <button onClick={() => setWindow('testTools')}>Testwerkzeuge ohne Hardware</button>
+      </div>
+      {(session?.trainer_type !== 'mock' || !session.mock_inputs) && <p>Der Mock-Trainer lässt sich nach dem Vorbereiten einer Mock-Fahrt einstellen.</p>}
+    </WindowDialog>}
+    {window === 'diagnostics' && <WindowDialog title="Trainerdiagnose und Bericht" onClose={() => setWindow(null)}>
+      <TrainerDiagnostics />
+    </WindowDialog>}
+    {window === 'physics' && <WindowDialog title="Fahrphysik ausprobieren" onClose={() => setWindow(null)}>
+      <fieldset className="control-fieldset" disabled={!canControl || exiting} aria-label="Fahrphysik">
+        <PhysicsPreview />
+      </fieldset>
+    </WindowDialog>}
+    {window === 'testTools' && <WindowDialog title="Testwerkzeuge ohne Hardware" onClose={() => setWindow(null)} busy={busy || exiting}>
+      <fieldset className="control-fieldset" disabled={!canControl || exiting} aria-label="Testwerkzeuge ohne Hardware">
+        <MockDemo />
+        <button disabled={busy || !session || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
+        {c.error && <p role="alert">{c.error}</p>}
+      </fieldset>
+    </WindowDialog>}
     {window === 'mock' && session?.mock_inputs && <WindowDialog title="Mock-Trainer" onClose={() => setWindow(null)} busy={busy || exiting}>
       <MockTrainerControls key={session.id + ':' + session.mock_inputs.revision} session={session}
         disabled={!canControl || busy || exiting || dataStale} onApply={values => command(undefined, undefined, undefined, undefined, values)} />
@@ -315,7 +347,6 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}
         disabled={!canControl || busy || exiting || dataStale || session === undefined || !!active}
         onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
-      <details><summary>Trainerdiagnose und Bericht</summary><TrainerDiagnostics /></details>
       <TrainingSettings />
       {session && <>
         <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGears ? 'Gang und Strecke bestimmen die FTMS-Sollleistung.' : physicalGrade ? 'Die Strecke steuert die Trainersteigung. Der virtuelle Gang wirkt noch nicht auf die Last.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
@@ -330,11 +361,6 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         </dl><p>Historie: {session.recording_status === 'saved' ? 'Gespeichert' : session.recording_status === 'not_started' ? 'Beginnt beim Trainingsstart' : session.recording_status === 'error' ? 'Speicherfehler' : 'Aufzeichnung läuft'}.</p></section>
       </>}
       {c.error && <p role="alert">{c.error}</p>}
-      <details><summary>Trainingshistorie und CSV</summary><TrainingHistory revision={session ? `${session.id}:${session.state}` : ''} /></details>
-      <details><summary>Testwerkzeuge ohne Hardware</summary><fieldset className="control-fieldset" disabled={!canControl || exiting}>
-        <legend>Mock-Rechenbeispiele</legend><PhysicsPreview /><MockDemo />
-        <button disabled={busy || !session || !['ready', 'running', 'paused'].includes(session.state)} onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
-      </fieldset></details>
       </fieldset>
     </WindowDialog>}
     {(window === 'stop' || window === 'exit') && <WindowDialog title={window === 'exit' ? 'Anwendung beenden?' : 'Training beenden?'} onClose={() => setWindow(null)} busy={busy || exiting}>

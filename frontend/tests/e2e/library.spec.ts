@@ -31,7 +31,7 @@ test('saves explicitly, restores from library, trains with comparison and safely
     await expect(start).toBeEnabled()
     await openImport(page)
     await expect(library.getByRole('button', { name: /^Strecke löschen:/ })).toBeDisabled()
-    await page.getByRole('button', { name: 'Strecke importieren und einlesen schließen', exact: true }).click()
+    await page.getByRole('button', { name: 'Strecke importieren schließen', exact: true }).click()
     const state = await (await request.get('/api/v1/sessions/current')).json()
     expect(state.route_id).toBe(routeId)
     expect(state.original.status).toBe('available')

@@ -1,15 +1,12 @@
 import { expect, test } from './fixtures'
-import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
+import { openImport, openTool, prepareInWindow, stopTraining } from './uiHelpers'
 import path from 'node:path'
 
 test('manual mock values drive a real ride, coast, survive paused reload and enter exports', async ({ page, request }, info) => {
   test.setTimeout(90_000)
   await page.setViewportSize({ width: 1920, height: 1080 })
   const current = async () => (await (await request.get('/api/v1/sessions/current')).json())
-  const openMock = async () => {
-    await page.getByRole('button', { name: 'Mock-Trainer', exact: true }).click()
-    return page.getByRole('dialog', { name: 'Mock-Trainer', exact: true })
-  }
+  const openMock = () => openTool(page, 'Mock-Trainer')
   const closeMock = async () => {
     await page.getByRole('button', { name: 'Mock-Trainer schließen', exact: true }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)

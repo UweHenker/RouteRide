@@ -1,11 +1,11 @@
-import { tools } from './uiHelpers'
+import { openTool } from './uiHelpers'
 import { expect, test } from './fixtures'
 
 test('visible mock demo connects, sets grade, stops, faults and reconnects', async ({ page, request }) => {
   await request.post('/api/v1/demo/actions', { data: { action: 'disconnect' } })
   await page.goto('/')
-  await tools(page)
-  const demo = page.getByRole('region', { name: 'MockTrainer-Demo' })
+  const dialog = await openTool(page, 'Testwerkzeuge ohne Hardware')
+  const demo = dialog.getByRole('region', { name: 'MockTrainer-Demo' })
   await expect(demo.getByRole('button', { name: 'Mock verbinden' })).toBeEnabled()
   await demo.getByRole('button', { name: 'Mock verbinden' }).click()
   await expect(demo.getByTestId('power')).toContainText(/W|Unbekannt/)

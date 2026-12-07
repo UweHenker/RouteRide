@@ -51,11 +51,11 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 ## Ausprobieren
 
 1. Menü **Einstellungen** öffnen, Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor speichern. Fenster schließen.
-2. Menü **Strecke importieren und einlesen** öffnen. GPX-/FIT-Datei einlesen oder eine Bibliotheksstrecke wählen. Für einen synthetischen Vergleich eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
+2. Menü **Strecke importieren** öffnen. GPX-/FIT-Datei einlesen oder eine Bibliotheksstrecke wählen. Für einen synthetischen Vergleich eignet sich `fixtures/gpx/synthetic-original-ride.gpx`.
 3. Abschnitt wählen, **Mock-Training vorbereiten**. Der Dialog schließt; große Karte/Profil und acht Werte unten erscheinen. Grün = Vorsprung, Rot = Rückstand, Gelb = Originalfahrt; bei Gleichstand/fehlendem Vergleich bleibt Training neutral.
 4. Optional **Einstellungen** öffnen und Lastmodus sowie **24 Gänge konfigurieren** vor Start setzen. Feste Werte dieser Einheit bleiben sichtbar. Schließen.
 5. **▶ Training starten**, mit −/+ schalten, pausieren und fortsetzen. Im Abstandsfeld zeigt Grün ↑ Aufholen/Vorsprungsausbau, Rot ↓ Zurückfallen/Vorsprungsverlust, Grau → unveränderten Abstand. Vor dem zweiten Trainingsstand und bei Pause steht —. Neue Karten starten mit **500 m** in der Maßstabsleiste und laden OpenStreetMap automatisch. Die Karte hält den Trainingspunkt mittig. Die Zoomstufe mit den Zoomtasten wählen; sie bleibt bei Fortschritt und Größenänderung erhalten. Freie Kartenansicht bleibt in der manuellen Importvorschau möglich. **Speichern** bestätigt den lokalen Aufzeichnungsstand, ohne die Fahrt zu beenden. **■ Stop** in der Symbolleiste beendet nach Bestätigung nur die Fahrt.
-6. **Einstellungen → Trainingshistorie und CSV** aufklappen, aktualisieren, Fahrt ansehen und CSV oder FIT herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
+6. **Trainingshistorie** öffnen, aktualisieren, Fahrt ansehen und CSV oder FIT herunterladen. Gespeicherte Strecken/Settings/Historie bleiben nach Neustart erhalten; aktive Fahrt startet nicht automatisch.
 7. Menü **Beenden** beendet nach Bestätigung Fahrt und verwalteten Server. Anschließend das Browserfenster schließen. Bei getrenntem Entwicklungsserver zusätzlich Ctrl+C im Terminal.
 
 ## Trainerwahl ohne Hardware
@@ -78,7 +78,7 @@ Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #
 
 ## Mock-Regler und Distanzanzeigen
 
-Nach **Mock-Training vorbereiten** im Menü **Mock-Trainer** öffnen. Leistung/Kadenz einstellen und **Mock-Werte übernehmen** wählen oder eine schnelle Vorgabe verwenden. Bereit/laufend/pausiert möglich; Pause bleibt Pause. In der laufenden Fahrt bedeutet **Ausrollen · 0 W** kein Pedalieren. Fenster schließen, um Karten-/Abstandstrend zu beobachten. Vorgaben überleben Browserneuladen, eine neue Session setzt sie zurück. Drei Hauptdistanzen zeigen eine, Abstand zwei Nachkommastellen. [Ausführlicher Ablauf und Grenzen](MOCK_INPUTS.md).
+Nach **Mock-Training vorbereiten** **Werkzeuge → Mock-Trainer** öffnen. Leistung/Kadenz einstellen und **Mock-Werte übernehmen** wählen oder eine schnelle Vorgabe verwenden. Bereit/laufend/pausiert möglich; Pause bleibt Pause. In der laufenden Fahrt bedeutet **Ausrollen · 0 W** kein Pedalieren. Fenster schließen, um Karten-/Abstandstrend zu beobachten. Vorgaben überleben Browserneuladen, eine neue Session setzt sie zurück. Drei Hauptdistanzen zeigen eine, Abstand zwei Nachkommastellen. [Ausführlicher Ablauf und Grenzen](MOCK_INPUTS.md).
 
 ## Doppelklick nach der Einrichtung (#66)
 Nach einmaligem Installieren der Projekt-venv/Backend- und Frontend-Abhängigkeiten kannst du im Projektordner **RouteRide.command** (Mac) oder **RouteRide.cmd** (Windows) öffnen. Der lokale Server und Browser starten gemeinsam; das Fenster offen lassen. Änderungen an der Oberfläche werden bei Bedarf gebaut. Beenden über die Oberfläche beendet den verwalteten Server. [Details und Fehlerhilfe](DESKTOP_START.md).
@@ -86,10 +86,10 @@ Nach einmaligem Installieren der Projekt-venv/Backend- und Frontend-Abhängigkei
 Main enthält #65 Diagnose, #66 Doppelklick-Start, #67 Sicherung/Wiederherstellung und #68 dritte Wertespalte. Der hier beschriebene Feature-Stand ergänzt die Trainingsbilanz #73. Kein Update des Betriebssystems erforderlich; es geht um den RouteRide-Programmstand.
 
 ## Aktueller Auftrag #73
-Nach einer beendeten gestarteten Fahrt ist der Menüknopf **Trainingsbilanz** verfügbar. Später Einstellungen → Trainingshistorie und CSV → Details öffnen: gleiche Bilanz und Herzfrequenzverlauf. [Definition und Datenqualität](TRAINING_ANALYSIS.md). Die vorherigen Änderungen #65–#68 sind in main enthalten. Diese Erweiterung bleibt bis zur Freigabe auf dem Feature-Branch.
+Nach einer beendeten gestarteten Fahrt ist **Trainingsbilanz** direkt im Dashboard verfügbar. Später **Trainingshistorie → Details zu …** öffnen: gleiche Bilanz und Herzfrequenzverlauf. [Definition und Datenqualität](TRAINING_ANALYSIS.md). Die vorherigen Änderungen #65–#68 sind in main enthalten. Diese Erweiterung bleibt bis zur Freigabe auf dem Feature-Branch.
 
 ## Trainerlieferung vorbereiten (#79)
-Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter Trainer-Ersttest wird eine noch nicht gestartete Bluetooth-Session geprüft; Testlast nur nach ausdrücklicher Bestätigung. [Vollständiger Ablauf und Grenzen](FIRST_TRAINER_RIDE.md). Aktueller Featurebranch: feat/rr-first-trainer-ride. Keine echte Hardwareprüfung durch diese Implementierung.
+Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter **Werkzeuge → Trainer-Ersttest** wird eine noch nicht gestartete Bluetooth-Session geprüft; Testlast nur nach ausdrücklicher Bestätigung. [Vollständiger Ablauf und Grenzen](FIRST_TRAINER_RIDE.md). Aktueller Featurebranch: feat/rr-first-trainer-ride. Keine echte Hardwareprüfung durch diese Implementierung.
 
 ## Node.js 26 auf Windows (#81)
 Node 22 bleibt die Baseline; zusätzlich ist Node 26 ab 26.8.1 freigegeben.

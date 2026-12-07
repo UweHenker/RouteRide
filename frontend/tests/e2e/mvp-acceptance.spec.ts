@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { closeSettings, openImport, openSettings, prepareInWindow } from './uiHelpers'
+import { closeSettings, openImport, openHistory, openSettings, prepareInWindow } from './uiHelpers'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -68,9 +68,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     await training.getByRole('button', { name: 'Speichern', exact: true }).click()
     await expect(training.getByText('Aktueller Trainingsstand wurde lokal gespeichert.', { exact: true })).toBeVisible()
     await page.reload()
-    await openSettings(page)
-    await page.getByText('Trainingshistorie und CSV', { exact: true }).click()
-    const history = page.getByRole('region', { name: 'Trainingshistorie', exact: true })
+    const history = await openHistory(page)
     const row = history.locator('.history-list > li').filter({ hasText: 'RR-13 synthetische Abnahmefahrt' })
     await expect(row).toContainText('Ziel erreicht')
     await row.getByRole('button', { name: /Details zu/ }).click()

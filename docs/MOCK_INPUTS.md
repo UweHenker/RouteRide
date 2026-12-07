@@ -3,7 +3,7 @@
 [Issue #63](https://github.com/UweHenker/RouteRide/issues/63).
 
 Eine GPX-/FIT-Strecke einlesen und **Mock-Training vorbereiten**. Danach öffnet der
-Menübutton **Mock-Trainer** das eigene Steuerfenster. Zahlenfelder und Regler bearbeiten
+Menüpfad **Werkzeuge → Mock-Trainer** das eigene Steuerfenster. Zahlenfelder und Regler bearbeiten
 zunächst nur den Entwurf. **Mock-Werte übernehmen** sendet beide Vorgaben gemeinsam.
 
 | Vorgabe | Bereich |

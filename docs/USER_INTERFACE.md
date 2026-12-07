@@ -2,10 +2,12 @@
 
 Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalten Buttons und Fenster dezente Rundungen, weiße Darstellungsflächen und einen hellgrauen Hintergrund. Die Trainingsansicht verwendet links eine quadratische Karte mit flachem, gleich breitem Höhenprofil darunter. Rechts stehen die Messwerte dicht beieinander, darunter die Fahrtbedienung und die Gangwahl. Bei voller Kartenbreite kann das Höhenprofil unterhalb des sichtbaren Bereichs liegen. Auf schmalen Fenstern stehen Werte und Bedienung über der Karte. Browserleisten/Windows-Skalierung können die verfügbare Fläche verkleinern; für die volle Trainingsfläche kann der Vollbildmodus des Browsers verwendet werden. Der Produktname ist vorläufig.
 
-## Menü und Einstellungsfenster
+## Hauptmenü
 
-- **Strecke importieren und einlesen** öffnet Dateiimport und Streckenbibliothek. Datei auswählen oder Bibliotheksstrecke wählen. RouteRide liest eine ausgewählte Datei automatisch ein. Beim KICKR-Schnellstart wird der erste fahrbare Abschnitt vorbereitet. Bei manueller Trainerwahl stehen Abschnittsauswahl und Vorbereitung zur Verfügung. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
-- **Einstellungen** öffnet ein eigenes Dialogfenster. Dort stehen Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor, verwendete Sessionwerte, Lastmodus und 24-Gang-Konfiguration. Persönliche Werte ausdrücklich speichern; sie gelten erst für die nächste Vorbereitung. Lastmodus/Getriebe vor Start konfigurieren. Technische Trainingsanzeigen bleiben dort sichtbar. **Trainingshistorie und CSV** sowie **Testwerkzeuge ohne Hardware** lassen sich gesondert aufklappen.
+- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Datei auswählen oder Bibliotheksstrecke wählen. RouteRide liest eine ausgewählte Datei automatisch ein. Beim KICKR-Schnellstart wird der erste fahrbare Abschnitt vorbereitet. Bei manueller Trainerwahl stehen Abschnittsauswahl und Vorbereitung zur Verfügung. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
+- **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
+- **Einstellungen** öffnet ein eigenes Dialogfenster. Dort stehen Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor, verwendete Sessionwerte, Lastmodus und 24-Gang-Konfiguration. Persönliche Werte ausdrücklich speichern; sie gelten erst für die nächste Vorbereitung. Lastmodus/Getriebe vor Start konfigurieren. Technische Trainingsanzeigen bleiben dort sichtbar. Hier findest du auch **Datensicherung und Wiederherstellung**.
+- **Werkzeuge** bündelt **Trainer-Ersttest**, **Trainerdiagnose und Bericht**, **Mock-Trainer**, **Fahrphysik ausprobieren** und **Testwerkzeuge ohne Hardware**. Die Mock-Trainer-Regler setzen eine vorbereitete Mock-Fahrt voraus.
 - **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
 
 Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen Browser-Tab und benötigt keine Popup-Freigabe. **Schließen** oder Escape kehrt zur Hauptansicht zurück. Nicht gespeicherte Formulareingaben werden beim Schließen verworfen; gespeicherte Werte bleiben erhalten. Während eines laufenden Befehls kann das Fenster kurz gegen Schließen gesperrt sein. Öffnen/Schließen selbst ändert den Trainingszustand nicht. LAN-Leser können Daten ansehen, aber keine Einstellungen/Steuerbefehle schreiben.
@@ -47,7 +49,7 @@ Die Symbole der Trainingssteuerung sind farbig (#75): **Start/Fortsetzen grün, 
 
 ## Was Speichern bedeutet
 
-Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt ausdrücklich, dass der zum Klick bekannte Aufzeichnungsstand auf diesem Rechner gespeichert ist. Die Fahrt läuft weiter, keine Duplikatfahrt entsteht. Während auf die Bestätigung gewartet wird, bleiben Pause und Beenden verfügbar. Vor Trainingsstart gibt es noch keine Aufzeichnung zu speichern. Bei Speicherfehler oder ausbleibender Bestätigung erscheint keine Erfolgsmeldung. Abgeschlossene Fahrten/CSV findest Du im Einstellungsfenster unter Trainingshistorie und CSV.
+Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt ausdrücklich, dass der zum Klick bekannte Aufzeichnungsstand auf diesem Rechner gespeichert ist. Die Fahrt läuft weiter, keine Duplikatfahrt entsteht. Während auf die Bestätigung gewartet wird, bleiben Pause und Beenden verfügbar. Vor Trainingsstart gibt es noch keine Aufzeichnung zu speichern. Bei Speicherfehler oder ausbleibender Bestätigung erscheint keine Erfolgsmeldung. Abgeschlossene Fahrten und ihre Exporte findest du unter **Trainingshistorie**.
 
 ## Start und Qualität
 
@@ -57,17 +59,17 @@ Automatische lokale Aufzeichnung bleibt eingeschaltet. **Speichern** bestätigt 
 
 
 ## Nutzerpräzisierung bei FIT-Import/Export (#17)
-Das Höhenprofil zeichnet eine homogene monotone kubische Linie ohne einzelne Messpunktkreise. Kurven bleiben zwischen benachbarten Höhen; keine erfundenen Spitzen oder Verbindung über Höhenlücken/Segmentgrenzen. Training und Original behalten ihre Positionsmarker. Höhendaten, Steigung, Fahrphysik und Originalvergleich bleiben unverändert. Die Live-Karte zentriert automatisch ohne zusätzlichen Button. Menü **Strecke importieren und einlesen** unterstützt GPX/FIT, die Historie ergänzt **FIT herunterladen**.
+Das Höhenprofil zeichnet eine homogene monotone kubische Linie ohne einzelne Messpunktkreise. Kurven bleiben zwischen benachbarten Höhen; keine erfundenen Spitzen oder Verbindung über Höhenlücken/Segmentgrenzen. Training und Original behalten ihre Positionsmarker. Höhendaten, Steigung, Fahrphysik und Originalvergleich bleiben unverändert. Die Live-Karte zentriert automatisch ohne zusätzlichen Button. Menü **Strecke importieren** unterstützt GPX/FIT, die Historie ergänzt **FIT herunterladen**.
 
 
 ## Distanzgenauigkeit und Mock-Fenster (#63)
-Gefahrene Distanz, Restdistanz und gefahrene Originaldistanz: eine Nachkommastelle in km. Abstand zur Originalfahrt: zwei, Vorzeichen/Text/Trend bleiben. Originalvergleich/Physik verwenden ungerundete Meter. Nach vorbereiteter Mockfahrt öffnet **Mock-Trainer** ein eigenes Steuerfenster mit Leistung/Kadenz und schnellen Vorgaben; das Hauptbild behält acht Werte und vier Medienbuttons. [Ablauf und Grenzen](MOCK_INPUTS.md).
+Gefahrene Distanz, Restdistanz und gefahrene Originaldistanz: eine Nachkommastelle in km. Abstand zur Originalfahrt: zwei, Vorzeichen/Text/Trend bleiben. Originalvergleich/Physik verwenden ungerundete Meter. Nach vorbereiteter Mockfahrt öffnet **Werkzeuge → Mock-Trainer** ein eigenes Steuerfenster mit Leistung/Kadenz und schnellen Vorgaben; das Hauptbild behält acht Werte und vier Medienbuttons. [Ablauf und Grenzen](MOCK_INPUTS.md).
 
 ## Zusätzliche rechte Wertespalte (#68)
 Die bisherigen acht Werte bleiben in Spalte 1/2; rechts folgen Kadenz, Leistung, Puls und geschätzte Originalleistung. Ab 1000 px drei Spalten, darunter zwei. Originalleistung ist mit ≈ und Tooltip ausdrücklich ein Modell, fehlende Mess-/Zeitdaten bleiben unbekannt. [Details](EXTRA_METRICS.md).
 
 ## Trainingsbilanz (#73)
-Nach Beenden einer gestarteten Einheit öffnet der zusätzliche Menüknopf Trainingsbilanz das lesende Auswertungsfenster. Dieselbe Bilanz steht in den Historiendetails zusammen mit dem neuen Herzfrequenzverlauf. Mittelwerte, Maximalpuls und erfasste Arbeit ergänzen Zeitabdeckung und Quellkennzeichnung; die Hauptansicht mit zwölf Werten bleibt erhalten. [Details](TRAINING_ANALYSIS.md).
+Nach Beenden einer gestarteten Einheit öffnet **Trainingsbilanz** im Dashboard das Auswertungsfenster. Dieselbe Bilanz steht in den Historiendetails zusammen mit dem neuen Herzfrequenzverlauf. Mittelwerte, Maximalpuls und erfasste Arbeit ergänzen Zeitabdeckung und Quellkennzeichnung; die Hauptansicht mit zwölf Werten bleibt erhalten. [Details](TRAINING_ANALYSIS.md).
 
 ## Einheitliche Steuerbuttons (#83)
 Start, Pause, Stop und Speichern verwenden denselben hellen Buttonstil. Aktive

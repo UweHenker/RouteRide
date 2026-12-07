@@ -28,7 +28,7 @@ beforeEach(() => {
 })
 
 async function openImport() {
-  fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren und einlesen' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren' }))
 }
 async function openSettings() {
   fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
@@ -93,6 +93,7 @@ describe('training controls', () => {
     expect(value('Restdistanz')).toHaveTextContent('7,3 km')
     expect(value('Gefahrene Distanz der Originalfahrt')).toHaveTextContent('1,2 km')
     expect(value('Abstand zur Originalfahrt')).toHaveTextContent('+1,44 km')
+    fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
     fireEvent.click(screen.getByRole('button', { name: 'Mock-Trainer' }))
     fireEvent.click(screen.getByRole('button', { name: 'Schneller · 300 W' }))
     await waitFor(() => expect(configureMockInputs).toHaveBeenCalledWith(first.id,

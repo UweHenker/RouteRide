@@ -19,6 +19,6 @@ Diese Schritte wurden noch nicht physisch ausgeführt. Für die Abnahme #23 bitt
 5. Mit niedriger Last aufhören zu treten. RouteRide muss pausieren. Bei Funkverlust muss der Fehler sichtbar werden, es dürfen keine neuen Lastbefehle folgen. Ohne Stopbestätigung tatsächliche Entlastung direkt am Trainer prüfen und die Fahrt dort beenden.
 6. Windows- und iPhone-Gangwahl bei exklusiven Steuerrechten prüfen. Firmware, Werte und tatsächliche Ergebnisse in #23/#9 festhalten.
 
-Wenn die Vorbereitung scheitert, Diagnosebericht prüfen. Der Modus benötigt FTMS-Leistungssteuerung, ein lesbares Leistungsraster und die Unterstützung von 0 W. Fehlende Fähigkeiten werden nicht umgangen. Bei Fehler/unklarem Stop direkt am Trainer beenden. Nach Verlust neue Fahrt ausdrücklich vorbereiten.
+Wenn die Vorbereitung scheitert, **Werkzeuge → Trainerdiagnose und Bericht** öffnen und den Bericht prüfen. Der Modus benötigt FTMS-Leistungssteuerung, ein lesbares Leistungsraster und die Unterstützung von 0 W. Fehlende Fähigkeiten werden nicht umgangen. Bei Fehler/unklarem Stop direkt am Trainer beenden. Nach Verlust neue Fahrt ausdrücklich vorbereiten.
 
 [Strategie und Grenzen](adr/0015-ftms-gear-load.md) · [Issue #23](https://github.com/UweHenker/RouteRide/issues/23)

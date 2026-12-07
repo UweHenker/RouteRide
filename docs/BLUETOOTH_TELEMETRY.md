@@ -8,7 +8,7 @@ MockTrainer bleibt die Voreinstellung. Du kannst den neuen Ablauf ohne Trainer v
 3. Unter **Trainerquelle** auf **Bluetooth-Testtrainer suchen** klicken, danach **Bluetooth-Testtrainer (simuliert)** in der Auswahlliste wählen.
 4. **Training vorbereiten** klicken. Erst jetzt wird der simulierte Adapter verbunden. Im Hauptfenster bleibt die Quelle sichtbar gekennzeichnet. Nach frischen Daten ausdrücklich starten.
 5. Der Testtrainer liefert synthetisch 150 W, 80 U/min, 120 bpm und 18 km/h Trainer-Geschwindigkeit. Leistung treibt die virtuelle GPX-Fahrt; virtuelle und Trainer-Geschwindigkeit können sich unterscheiden. Unter **Einstellungen → Technische Trainingsanzeigen** stehen die Werte.
-6. Pause/Fortsetzen und Stop testen. Die virtuelle Fahrt hält bei Pause an, Messwerte werden weiter empfangen. **Einstellungen → Testwerkzeuge ohne Hardware → Trainingsverbindung unterbrechen** prüft den Fehlerpfad des Testtrainers. Danach neue Fahrt ausdrücklich vorbereiten; keine automatische Wiederaufnahme.
+6. Pause/Fortsetzen und Stop testen. Die virtuelle Fahrt hält bei Pause an, Messwerte werden weiter empfangen. **Werkzeuge → Testwerkzeuge ohne Hardware → Trainingsverbindung unterbrechen** prüft den Fehlerpfad des Testtrainers. Danach neue Fahrt ausdrücklich vorbereiten; keine automatische Wiederaufnahme.
 7. Historie und CSV zeigen `ble_test` als Quelle. Neue Auswahl/Neustart beginnt wieder beim MockTrainer. Schließen des Importdialogs verwirft eine noch nicht verwendete Auswahl.
 
 ## Später: echten Trainer verwenden
@@ -44,4 +44,4 @@ uv pip compile --python-version 3.12 --universal --no-cache --output-file backen
 #68 ergänzt optionale Herzfrequenz aus vorhandenen FTMS-Paketen. Keine separate Verbindung zu Pulsuhr/Brustgurt; fehlende HR bleibt unbekannt. [Dritte Spalte und Leistungsschätzung](EXTRA_METRICS.md).
 
 ## Geführter Ersttest (#79)
-Der Doppelklickstart kann Bluetooth explizit aktivieren. Der normale Streckenmodus bleibt lesend. Zusätzlich erlaubt Menü Trainer-Ersttest eine einmalig bestätigte, begrenzte Leistungsprüfung (5–20 W, maximal 10 s plus Befehls-/Stopzeiten) mit Stopbestätigung/Trennung. Passive Vorbereitung und GET senden keine Control-Point-Befehle. Gemeldete Grenzen, Kadenz und Datenfrische müssen geeignet sein. Keine Strecken-/Cog-/Click-Freigabe oder reale Abnahme. [Bedienung und genaue Grenzen](FIRST_TRAINER_RIDE.md).
+Der Doppelklickstart kann Bluetooth explizit aktivieren. Der normale Streckenmodus bleibt lesend. Zusätzlich erlaubt **Werkzeuge → Trainer-Ersttest** eine einmalig bestätigte, begrenzte Leistungsprüfung (5–20 W, maximal 10 s plus Befehls-/Stopzeiten) mit Stopbestätigung/Trennung. Passive Vorbereitung und GET senden keine Control-Point-Befehle. Gemeldete Grenzen, Kadenz und Datenfrische müssen geeignet sein. Keine Strecken-/Cog-/Click-Freigabe oder reale Abnahme. [Bedienung und genaue Grenzen](FIRST_TRAINER_RIDE.md).

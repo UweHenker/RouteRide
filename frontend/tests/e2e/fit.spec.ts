@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { closeSettings, openImport, openSettings, prepareInWindow } from './uiHelpers'
+import { openImport, openHistory, prepareInWindow } from './uiHelpers'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 
@@ -41,9 +41,7 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     await training.getByRole('button', { name: 'Fortsetzen' }).click()
     await expect(training.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible({ timeout: 45_000 })
     await training.screenshot({ path: 'test-results/fit-elevation-profile.png' })
-    await openSettings(page)
-    await page.getByText('Trainingshistorie und CSV', { exact: true }).click()
-    const history = page.getByRole('region', { name: 'Trainingshistorie', exact: true })
+    const history = await openHistory(page)
     await history.locator('.history-list > li').filter({ hasText: 'Synthetische FIT-Strecke' })
       .getByRole('button', { name: /Details zu/ }).click()
     const downloadEvent = page.waitForEvent('download')
@@ -56,7 +54,7 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     expect(exported.status()).toBe(200)
     expect(bytes.equals(await exported.body())).toBe(true)
     await info.attach('synthetic-training.fit', { body: bytes, contentType: 'application/vnd.ant.fit' })
-    await closeSettings(page)
+    await history.getByRole('button', { name: 'Trainingshistorie schließen' }).click()
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles({
       name: 'exported.fit', mimeType: 'application/vnd.ant.fit', buffer: bytes,

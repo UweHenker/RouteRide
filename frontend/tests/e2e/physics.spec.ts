@@ -1,4 +1,4 @@
-import { tools } from './uiHelpers'
+import { openTool } from './uiHelpers'
 import { expect, test, type Locator } from './fixtures'
 
 async function speed(region: Locator) {
@@ -9,8 +9,8 @@ async function speed(region: Locator) {
 test('calculates flat and uphill motion through the real physics API', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 })
   await page.goto('/')
-  await tools(page)
-  const region = page.getByRole('region', { name: 'Fahrphysik ausprobieren' })
+  const dialog = await openTool(page, 'Fahrphysik ausprobieren')
+  const region = dialog.getByRole('region', { name: 'Fahrphysik ausprobieren' })
   await region.getByLabel('Ausgangsgeschwindigkeit (km/h)').fill('18')
   await region.getByRole('button', { name: 'Fahrt berechnen' }).click()
   await expect(region.getByText('10,0 Sekunden berechnet.')).toBeVisible()
@@ -24,8 +24,8 @@ test('calculates flat and uphill motion through the real physics API', async ({ 
 
 test('zero watts coast downhill while a missing power value blocks progress', async ({ page }) => {
   await page.goto('/')
-  await tools(page)
-  const region = page.getByRole('region', { name: 'Fahrphysik ausprobieren' })
+  const dialog = await openTool(page, 'Fahrphysik ausprobieren')
+  const region = dialog.getByRole('region', { name: 'Fahrphysik ausprobieren' })
   await region.getByLabel('Leistung (W)').fill('0')
   await region.getByLabel('Streckensteigung (%)').fill('-5')
   await region.getByRole('button', { name: 'Fahrt berechnen' }).click()

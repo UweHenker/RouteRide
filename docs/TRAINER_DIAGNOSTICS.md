@@ -1,6 +1,6 @@
 # Trainerdiagnose (#65)
 
-**Einstellungen → Trainerdiagnose und Bericht** öffnen. Beim Öffnen des
+**Werkzeuge → Trainerdiagnose und Bericht** öffnen. Beim Öffnen des
 Einstellungsfensters wird eine Momentaufnahme abgerufen; **Diagnose aktualisieren**
 liest erneut. Es gibt keinen automatischen Scan, Verbindungsversuch, zusätzlichen
 Messwertleser oder physischen Befehl. Der Bericht kann auch ohne vorbereitete Fahrt

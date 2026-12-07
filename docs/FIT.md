@@ -4,7 +4,7 @@ RR-16, [Issue #17](https://github.com/UweHenker/RouteRide/issues/17).
 
 ## Import und Training
 
-**Strecke importieren und einlesen** öffnen, eine `.fit`- oder `.gpx`-Datei wählen und
+**Strecke importieren** öffnen, eine `.fit`- oder `.gpx`-Datei wählen und
 **Datei einlesen** anklicken. FIT-Aktivitäten und FIT-Strecken (Course) mit GPS verwenden
 dieselbe Vorschau, Bibliothek und Trainingsvorbereitung wie GPX. Bei FIT-Kursen erscheint
 deren Name; Aktivitäten ohne Kursnamen heißen **FIT-Aktivität**. Erst **In Bibliothek
@@ -24,7 +24,7 @@ Trainingsleistung kommt vom ausgewählten Trainer, nicht aus historischen FIT-Le
 
 ## Export der Trainingshistorie
 
-Nach Ziel/Stop/Fehler **Einstellungen → Trainingshistorie und CSV** öffnen, Fahrt über
+Nach Ziel/Stop/Fehler **Trainingshistorie** öffnen, Fahrt über
 **Details zu …** wählen und **FIT herunterladen** anklicken. Dateiname:
 `routeride-<Session-ID>.fit`. Fehler erscheinen im Dialog; CSV bleibt daneben verfügbar.
 Aktive Fahrten werden erst nach Abschluss exportiert. Authentisierte LAN-Leser dürfen
