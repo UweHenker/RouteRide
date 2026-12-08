@@ -12,6 +12,7 @@ from routeride.adapters.ftms_codec import (
     decode_indoor_bike_data,
     decode_response,
     encode_simulation,
+    response_matches,
 )
 from routeride.adapters.ftms_transport import (
     BIKE_DATA,
@@ -79,6 +80,7 @@ class FTMSTrainer:
         self._generation = 0
         self._pending: asyncio.Future[int] | None = None
         self._expected_opcode = 0
+        self._abandoned_opcode: int | None = None
         self._queue: asyncio.Queue[TelemetrySample | TrainerError] = asyncio.Queue(maxsize=1)
         self._stream_owner: object | None = None
         self._last_simulation: SimulationParameters | None = None
@@ -86,6 +88,10 @@ class FTMSTrainer:
     @property
     def last_simulation(self) -> SimulationParameters | None:
         return self._last_simulation
+
+    @property
+    def control_attempted(self) -> bool:
+        return self._control_attempted
 
     def _publish(self, item: TelemetrySample | TrainerError) -> None:
         if self._queue.full():
@@ -127,10 +133,14 @@ class FTMSTrainer:
             if result != 1:
                 raise FTMSCommandRejected(f"FTMS opcode {payload[0]:02x} rejected: result {result}")
         except asyncio.CancelledError:
+            if self._expected_opcode != 0x08:
+                self._abandoned_opcode = self._expected_opcode
             pending.cancel()
             self._fault(TrainerConnectionLost("Command cancelled; acknowledgement is unknown"))
             raise
         except TimeoutError as error:
+            if self._expected_opcode != 0x08:
+                self._abandoned_opcode = self._expected_opcode
             pending.cancel()
             failure = FTMSTimeout("Control Point command/indication timed out")
             self._fault(failure)
@@ -150,6 +160,8 @@ class FTMSTrainer:
 
     def _on_response(self, generation: int, payload: bytes) -> None:
         if generation != self._generation or self._pending is None or self._pending.done():
+            return
+        if self._expected_opcode == 0x08 and response_matches(payload, self._abandoned_opcode):
             return
         try:
             result = decode_response(payload, self._expected_opcode)
@@ -175,6 +187,7 @@ class FTMSTrainer:
             await self._transport.disconnect()
             self._generation += 1
             generation = self._generation
+            self._abandoned_opcode = None
             self._queue = asyncio.Queue(maxsize=1)
             self._stream_owner = None
             self._control_attempted = False
@@ -310,6 +323,7 @@ class FTMSTrainer:
             else:
                 self._require_ready()
             await self._exchange(b"\x08\x01")
+            self._abandoned_opcode = None
             self._control_attempted = False
             self._last_simulation = None
             self._last_power_w = None

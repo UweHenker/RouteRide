@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import TrainerFirstRide from '../src/components/TrainerFirstRide'
 import { trainerTest, type TrainerTest } from '../src/api/commissioning'
@@ -116,4 +116,33 @@ test('delayed read from before a command cannot replace its running result', asy
   await screen.findByText(/Begrenzter Leistungstest läuft/)
   release!(response(base))
   await waitFor(() => expect(screen.getByText(/Begrenzter Leistungstest läuft/)).toBeVisible())
+})
+
+test('can stop while the start request is still waiting for a trainer response', async () => {
+  const active = { ...base, can_start: false, status: 'running', test_id: tid, reason: 'testing', remaining_s: 10 }
+  const ended = { ...active, status: 'finished', state: 'finished', reason: 'user_stopped', remaining_s: 0, stop_confirmed: true }
+  let answerStart: ((value: Response) => void) | undefined
+  let readback: unknown = base
+  const fetch = vi.fn().mockImplementation((_url, init) => {
+    if (!init.method) return Promise.resolve(response(readback))
+    if (JSON.parse(init.body).action === 'start') {
+      readback = active
+      return new Promise<Response>(resolve => { answerStart = resolve })
+    }
+    readback = ended
+    return Promise.resolve(response(ended))
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(<TrainerFirstRide sessionId={sid} canControl onImport={vi.fn()} onBusy={vi.fn()} />)
+  await screen.findByText('Simulierter Bluetooth-Testtrainer')
+  fireEvent.click(screen.getByRole('checkbox'))
+  fireEvent.click(screen.getByRole('button', { name: 'Leistungstest starten' }))
+  const stop = screen.getByRole('button', { name: 'Leistungstest sofort beenden' })
+  await waitFor(() => expect(stop).toBeEnabled(), { timeout: 3000 })
+  fireEvent.click(stop)
+  await screen.findByText(/Stop vom Trainer bestätigt/)
+  await act(async () => answerStart?.(response(active)))
+  expect(screen.getByText(/Stop vom Trainer bestätigt/)).toBeVisible()
+  expect(fetch.mock.calls.filter(call => call[1].method === 'POST').map(call => JSON.parse(call[1].body).action))
+    .toEqual(['start', 'stop'])
 })

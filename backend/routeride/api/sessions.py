@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from routeride.adapters.gpx_import import GPXImportError
 from routeride.adapters.route_import import parse_route
+from routeride.api.access import require_controller
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.trainers import TrainerSelectionError
@@ -370,7 +371,10 @@ async def session_action(
     request: Request, session_id: str, action: ActionRequest
 ) -> SessionResponse:
     try:
-        return response(await manager(request).get(session_id).action(action.action))
+        if action.action in {"pause", "stop"}:
+            return response(await manager(request).get(session_id).action(action.action))
+        async with require_controller(request):
+            return response(await manager(request).get(session_id).action(action.action))
     except KeyError as error:
         raise reject(
             404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."

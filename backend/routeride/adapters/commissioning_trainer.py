@@ -8,7 +8,7 @@ No route simulation/Cog release and no control writes during connection.
 import asyncio
 import struct
 
-from routeride.adapters.ftms_codec import decode_response
+from routeride.adapters.ftms_codec import decode_response, response_matches
 from routeride.adapters.ftms_transport import CONTROL_POINT, POWER_RANGE, GattTransport
 from routeride.adapters.telemetry_trainer import DemoGattTransport, TelemetryTrainer
 from routeride.domain.trainer import TrainerError
@@ -23,11 +23,13 @@ class CommissioningTrainer(TelemetryTrainer):
         self.test_reason = "Noch nicht verbunden."
         self._pending: asyncio.Future[int] | None = None
         self._opcode = 0
+        self._abandoned_opcode: int | None = None
         self._armed = False
 
     async def connect(self, device_id: str) -> None:
         self.test_target_w = None
         self.power_range = None
+        self._abandoned_opcode = None
         await super().connect(device_id)
         self.test_reason = "Keine geeignete Leistungssteuerung gemeldet."
         if not (self.reported_features and self.reported_features['target_bits'] & (1 << 3)
@@ -55,6 +57,8 @@ class CommissioningTrainer(TelemetryTrainer):
                 def received(payload: bytes) -> None:
                     if generation != self._generation or not self._pending or self._pending.done():
                         return
+                    if self._opcode == 0x08 and response_matches(payload, self._abandoned_opcode):
+                        return
                     try:
                         result = decode_response(payload, self._opcode)
                     except TrainerError as error:
@@ -78,6 +82,10 @@ class CommissioningTrainer(TelemetryTrainer):
                 await self.transport.write_control(payload)
                 if await pending != 1:
                     raise TrainerError("Trainer hat den Testbefehl abgelehnt.")
+        except (asyncio.CancelledError, TimeoutError):
+            if self._opcode != 0x08:
+                self._abandoned_opcode = self._opcode
+            raise
         finally:
             if not pending.done():
                 pending.cancel()

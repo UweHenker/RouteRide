@@ -121,15 +121,28 @@ describe('monochrome application shell', () => {
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Stop wurde nicht bestätigt')
     expect(screen.queryByText('Anwendung beendet')).not.toBeInTheDocument()
   })
-  it('lets a reader inspect settings but disables editing and all training writes', async () => {
+  it('lets a reader pause and stop, keeping editing and other training writes disabled', async () => {
     render(<AccessContext.Provider value={{ canControl: false }}><Panel /></AccessContext.Provider>)
     await screen.findByText('Training läuft', { exact: true })
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Training beenden' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
     expect(await screen.findByLabelText(/Fahrergewicht/)).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Einstellungen speichern' })).toBeDisabled()
   })
+  it.each(['ble', 'ble_test', 'ble_simulation', 'ble_gear', 'mock'] as const)(
+    'limits the simulated disconnect for trainer source %s', async trainer_type => {
+      vi.mocked(currentSession).mockResolvedValue({ ...runningSession, trainer_type })
+      render(<Panel />)
+      await screen.findByText('Training läuft', { exact: true })
+      fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Testwerkzeuge ohne Hardware' }))
+      const fault = screen.getByRole('button', { name: 'Trainingsverbindung unterbrechen' })
+      if (trainer_type === 'mock') expect(fault).toBeEnabled()
+      else expect(fault).toBeDisabled()
+    },
+  )
   it('aborts a pending save when the workspace unmounts', async () => {
     vi.mocked(saveTraining).mockImplementation(() => new Promise(() => {}))
     const view = render(<Panel />)

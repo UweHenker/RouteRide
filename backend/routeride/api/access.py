@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Request, Response
 
@@ -10,10 +12,29 @@ from routeride.application.access import COOKIE_NAME, AccessManager
 
 router = APIRouter(prefix="/api/v1/access", tags=["Browserzugriff"])
 MAX_LOGIN_BYTES = 2048
+CONTROLLER_REQUIRED = "Dieser Browser ist nur lesend. Bitte Steuerung übernehmen."
 
 
 def access(request: Request) -> AccessManager:
     return request.app.state.access
+
+
+@asynccontextmanager
+async def require_controller(request: Request, *, serialize: bool = True) -> AsyncIterator[None]:
+    """Authorize a validated command on an action route after the ASGI CSRF guard."""
+    manager = access(request)
+    if not manager.config.enabled:
+        yield
+    elif serialize:
+        async with manager.lock:
+            if not manager.controls(manager.session(request.scope)):
+                raise reject(409, "controller_required", CONTROLLER_REQUIRED)
+            yield
+    else:
+        # A test stop may interrupt its controller's own in-flight start.
+        if not manager.controls(manager.session(request.scope)):
+            raise reject(409, "controller_required", CONTROLLER_REQUIRED)
+        yield
 
 
 @router.get("")

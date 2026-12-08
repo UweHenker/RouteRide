@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from routeride.api.access import require_controller
 from routeride.api.gpx_upload import reject
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict
@@ -46,17 +47,19 @@ async def test_status(request: Request, session_id: str) -> dict[str, object]:
 @router.post("/test/{session_id}")
 async def test_action(request: Request, session_id: str, choice: TestRequest) -> dict[str, object]:
     sessions = request.app.state.training_sessions
-    async with sessions.selection_lock():
-        try:
-            return await sessions.get(session_id).commissioning_action(
-                choice.action, str(choice.test_id) if choice.test_id else None
-            )
-        except KeyError:
-            raise reject(
-                404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten."
-            ) from None
-        except SessionConflict as error:
-            raise reject(409, "test_unavailable", str(error)) from None
+    test_id = str(choice.test_id) if choice.test_id else None
+    try:
+        if choice.action == "stop":
+            async with require_controller(request, serialize=False):
+                return await sessions.get(session_id).commissioning_action("stop", test_id)
+        async with require_controller(request), sessions.selection_lock():
+            return await sessions.get(session_id).commissioning_action("start", test_id)
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten."
+        ) from None
+    except SessionConflict as error:
+        raise reject(409, "test_unavailable", str(error)) from None
 
 
 @router.get("")

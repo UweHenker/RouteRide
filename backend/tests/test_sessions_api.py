@@ -2,9 +2,18 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from test_ftms_gears import PowerTransport
+from test_training import segment
 from test_training_engine import ManualClock, pulse
 
+from routeride.adapters.commissioning_trainer import (
+    CommissioningTrainer,
+    DemoCommissioningTransport,
+)
+from routeride.adapters.ftms_trainer import FTMSTrainer
+from routeride.adapters.ftms_transport import FakeGattTransport
 from routeride.adapters.mock_trainer import MockTrainer
+from routeride.application.clock import RealtimeClock
 from routeride.application.training import SessionManager, TrainingEngine
 from routeride.main import create_app
 
@@ -40,6 +49,38 @@ def prepare(client, **indices):
 
 def action(client, session_id, name):
     return client.post(f"/api/v1/sessions/{session_id}/actions", json={"action": name})
+
+
+@pytest.mark.parametrize("source", ["mock", "ble", "ble_test", "ble_simulation", "ble_gear"])
+def test_simulated_disconnect_is_allowed_only_for_mock(source):
+    def factory(profile, name):
+        clock = RealtimeClock()
+        telemetry_only = source in {"ble", "ble_test"}
+        device = "fake:ftms"
+        if source == "mock":
+            return TrainingEngine(profile, name, MockTrainer(clock=clock), clock)
+        if telemetry_only:
+            trainer = CommissioningTrainer(DemoCommissioningTransport())
+        else:
+            power = source == "ble_gear"
+            transport = PowerTransport() if power else FakeGattTransport()
+            trainer = FTMSTrainer(transport, power_mode=power, defer_control=True)
+        return TrainingEngine(profile, name, trainer, clock, device_id=device,
+                              trainer_type=source, telemetry_only=telemetry_only)
+
+    app = create_app(SessionManager(factory))
+    with TestClient(app) as client:
+        before = client.portal.call(app.state.training_sessions.create, segment(), "Review")
+        assert before.state == "ready"
+        reply = action(client, before.id, "fault")
+        if source == "mock":
+            assert reply.json()["state"] == "fault"
+            assert reply.json()["reason"] == "connection_lost"
+        else:
+            assert reply.status_code == 409
+            after = client.get("/api/v1/sessions/current").json()
+            assert (after["id"], after["state"], after["reason"]) == (before.id, "ready", "ready")
+            assert action(client, before.id, "stop").json()["state"] == "finished"
 
 
 def test_session_lifecycle_has_no_pause_progress_and_read_requests_do_not_tick(session_client):

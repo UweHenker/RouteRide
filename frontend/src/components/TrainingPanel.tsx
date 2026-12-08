@@ -64,12 +64,13 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const retried = useRef<TrainingCandidate | null>(null)
   const quickStart = preferred !== null && !manual
   const c = useTrainingController(candidate, feed, quickStart ? search?.id ?? null : trainerId, quickStart)
-  const { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, command } = c
+  const { session, canControl, busy, stopping, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'tools' | 'mock' | 'analysis' |
     'firstRide' | 'diagnostics' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
   const [firstRideBusy, setFirstRideBusy] = useState(false)
+  const [stopSessionId, setStopSessionId] = useState<string | null>(null)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exiting, setExiting] = useState(false)
@@ -245,11 +246,11 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
           <MediaIcon kind="play" />
         </button>
-        <button data-control="pause" aria-label="Pause" title="Pause" disabled={!canControl || busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
+        <button data-control="pause" aria-label="Pause" title="Pause" disabled={busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
           <MediaIcon kind="pause" />
         </button>
-        <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={!canControl || busy || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => setWindow('stop')}>
+        <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={stopping || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => { setStopSessionId(session!.id); setWindow('stop') }}>
           <MediaIcon kind="stop" />
         </button>
         <button aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
@@ -325,7 +326,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     {window === 'testTools' && <WindowDialog title="Testwerkzeuge ohne Hardware" onClose={() => setWindow(null)} busy={busy || exiting}>
       <fieldset className="control-fieldset" disabled={!canControl || exiting} aria-label="Testwerkzeuge ohne Hardware">
         <MockDemo />
-        <button disabled={busy || !session || !['ready', 'running', 'paused'].includes(session.state)}
+        <button disabled={busy || session?.trainer_type !== 'mock' || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { void command('fault') }}>Trainingsverbindung unterbrechen</button>
         {c.error && <p role="alert">{c.error}</p>}
       </fieldset>
@@ -363,12 +364,12 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {c.error && <p role="alert">{c.error}</p>}
       </fieldset>
     </WindowDialog>}
-    {(window === 'stop' || window === 'exit') && <WindowDialog title={window === 'exit' ? 'Anwendung beenden?' : 'Training beenden?'} onClose={() => setWindow(null)} busy={busy || exiting}>
+    {(window === 'stop' || window === 'exit') && <WindowDialog title={window === 'exit' ? 'Anwendung beenden?' : 'Training beenden?'} onClose={() => setWindow(null)} busy={exiting || (window === 'exit' ? busy : stopping)}>
       <p>{window === 'exit' ? 'Die laufende Fahrt wird kontrolliert beendet und die Aufzeichnung gesichert. Dies betrifft alle verbundenen Browser.' : 'Die bisherige Fahrt bleibt lokal erhalten. Das Training wird beendet.'}</p>
       {failure && <p role="alert">{failure}</p>}
       {c.error && <p role="alert">{c.error}</p>}
-      <div className="actions"><button disabled={busy || exiting} onClick={() => setWindow(null)}>Abbrechen</button>
-        <button disabled={!canControl || busy || exiting} onClick={() => {
+      <div className="actions"><button disabled={exiting || (window === 'exit' ? busy : stopping)} onClick={() => setWindow(null)}>Abbrechen</button>
+        <button disabled={exiting || (window === 'exit' ? !canControl || busy : stopping || stopSessionId !== session?.id)} onClick={() => {
           if (window === 'exit') void quit()
           else void command('stop').then(s => { if (s && s.state === 'finished') setWindow(null) })
         }}>{window === 'exit' ? 'Anwendung beenden' : 'Training endgültig beenden'}</button></div>

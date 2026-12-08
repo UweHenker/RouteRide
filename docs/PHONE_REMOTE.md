@@ -54,7 +54,9 @@ und den Server ausdrücklich mit `--bluetooth` starten. Dies verbindet kein Ger�
 3. Start, Pause, Fortsetzen, Training beenden und die virtuelle Gangwahl am Fahrrad bedienen. Die Anzeige
    am PC läuft weiter; der PC-Browser ist währenddessen lesend.
 4. Für neue Strecke/Einstellungen die Steuerung am iPhone freigeben und am PC
-   übernehmen. Es steuert immer genau ein Browser. Eine Übernahme startet nie eine Fahrt.
+   übernehmen. Start, Fortsetzen und Gangwechsel bleiben an die Steuerberechtigung
+   gebunden. **Pause** und **Training beenden** sind auch im angemeldeten Lesemodus
+   für die aktuelle Fahrt verfügbar.
 
 ## Verbindung und Bildschirmsperre
 

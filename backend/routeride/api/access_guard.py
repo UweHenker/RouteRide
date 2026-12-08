@@ -1,6 +1,7 @@
 """Pure ASGI guard for HTTP, static delivery and WebSocket handshakes."""
 
 import ipaddress
+import re
 import secrets
 from urllib.parse import urlsplit
 
@@ -8,11 +9,13 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from routeride.api.access import CONTROLLER_REQUIRED
 from routeride.api.live import local_origin
 from routeride.application.access import AccessManager
 
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 PUBLIC_API = {"/api/v1/health", "/api/v1/access", "/api/v1/access/login"}
+ACTION_ROUTE = re.compile(r"/api/v1/(?:sessions/[^/]+/actions|trainers/test/[^/]+)")
 
 
 class AccessGuard:
@@ -121,14 +124,18 @@ class AccessGuard:
                 message = {**message, "headers": [*message.get("headers", []), *extra]}
             await send(message)
 
-        if lan and unsafe and protected and not scope["path"].startswith("/api/v1/access/"):
+        action_route = (
+            unsafe and scope["method"] == "POST" and ACTION_ROUTE.fullmatch(scope["path"])
+        )
+        if (lan and unsafe and protected and not action_route
+                and not scope["path"].startswith("/api/v1/access/")):
             async with self.access.lock:
                 # Hold ownership through the entire command, including awaited trainer I/O.
                 if not self.access.controls(session):
                     await deny(
                         409,
                         "controller_required",
-                        "Dieser Browser ist nur lesend. Bitte Steuerung übernehmen.",
+                        CONTROLLER_REQUIRED,
                     )
                     return
                 await self.app(scope, receive, secured_send)

@@ -15,22 +15,23 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
 }) {
   const [report, setReport] = useState<TrainerTest | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [confirmed, setConfirmed] = useState(false), [sending, setSending] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const [sending, setSending] = useState<'start' | 'stop' | null>(null)
   const controller = useRef<AbortController | null>(null)
-  const pending = useRef(false), generation = useRef(0)
+  const pending = useRef<'start' | 'stop' | null>(null), generation = useRef(0)
   useEffect(() => {
     const abort = new AbortController(); controller.current = abort
     let timer: ReturnType<typeof setTimeout> | undefined
     async function read() {
       const version = generation.current
-      if (sessionId && !pending.current) {
+      if (sessionId && pending.current !== 'stop') {
         try {
           const data = await trainerTest(sessionId, abort.signal)
           if (!abort.signal.aborted && version === generation.current) {
             setReport(data); setError(null)
           }
         } catch (e) {
-          if (!abort.signal.aborted && version === generation.current) {
+          if (!abort.signal.aborted && version === generation.current && !pending.current) {
             setReport(null); setError(e instanceof Error ? e.message : 'Status nicht verfügbar.')
           }
         }
@@ -40,23 +41,28 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
     void read()
     return () => { abort.abort(); clearTimeout(timer); controller.current = null; onBusy(false) }
   }, [sessionId, onBusy])
-  useEffect(() => { onBusy(sending || report?.status === 'running') }, [sending, report?.status, onBusy])
+  useEffect(() => { onBusy(sending !== null || report?.status === 'running') }, [sending, report?.status, onBusy])
   async function command(action: 'start' | 'stop') {
     const abort = controller.current
-    if (!sessionId || !abort || pending.current || !canControl || !report
-      || action === 'start' && (!confirmed || !report.can_start)) return
-    generation.current++; pending.current = true
-    setSending(true); setError(null); setConfirmed(false)
+    if (!sessionId || !abort || !canControl || !report
+      || action === 'start' && (pending.current || !confirmed || !report.can_start)
+      || action === 'stop' && (pending.current === 'stop' || report.status !== 'running' || !report.test_id)) return
+    const version = ++generation.current
+    pending.current = action
+    setSending(action); setError(null); setConfirmed(false)
     try {
       const data = await trainerTest(sessionId, abort.signal, { action, test_id: report.test_id })
-      if (!abort.signal.aborted) setReport(data)
+      if (!abort.signal.aborted && version === generation.current) setReport(data)
     } catch (e) {
-      if (!abort.signal.aborted) {
+      if (!abort.signal.aborted && version === generation.current) {
         setReport(null); setError(e instanceof Error ? e.message : 'Testbefehl fehlgeschlagen.')
       }
     } finally {
-      pending.current = false
-      if (!abort.signal.aborted) setSending(false)
+      if (version === generation.current) {
+        pending.current = null
+        generation.current++  // Discard any status read that raced the response.
+        if (!abort.signal.aborted) setSending(null)
+      }
     }
   }
   const metric = (v: number | null, unit: string) => v === null ? 'Unbekannt'
@@ -69,7 +75,7 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
       Für den echten Trainer beim Doppelklick-Start Bluetooth wählen. Ohne Gerät den Bluetooth-Testtrainer verwenden.
       Eine bereits vorbereitete Mockfahrt zuerst beenden.</p>
     {!report || report.source === 'mock' || ['finished','fault','disconnected'].includes(report.state)
-      ? <button onClick={onImport} disabled={!canControl || sending || report?.status === 'running'}>Strecke und Trainer vorbereiten</button> : null}
+      ? <button onClick={onImport} disabled={!canControl || sending !== null || report?.status === 'running'}>Strecke und Trainer vorbereiten</button> : null}
     {!sessionId && <p>Noch keine Fahrt vorbereitet.</p>}
     {sessionId && !report && !error && <p role="status">Prüfstatus wird geladen …</p>}
     {error && <p role="alert">{error} Bei unklarem Teststatus aufhören zu treten. Der Server beendet den Test automatisch.</p>}
@@ -89,11 +95,11 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
       <p>Einmalige Vorgabe: {report.target_power_w === null ? 'nicht verfügbar' : report.target_power_w + ' W'},
         höchstens 10 Sekunden ab Freigabe zuzüglich begrenzter Befehls-/Stopzeiten. Anschließend Stop und Trennen.
         Bei Verbindungsverlust ist die physische Stopwirkung nicht garantiert: aufhören zu treten.</p>
-      <label><input type="checkbox" checked={confirmed} disabled={!canControl || !report.can_start || sending}
+      <label><input type="checkbox" checked={confirmed} disabled={!canControl || !report.can_start || sending !== null}
         onChange={e => setConfirmed(e.target.checked)} /> Ich sitze auf dem Rad, trete gleichmäßig und gebe diesen einmaligen Leistungstest frei.</label>
       <div className="actions">
-        <button disabled={!canControl || !confirmed || !report.can_start || sending} onClick={() => { void command('start') }}>Leistungstest starten</button>
-        <button disabled={!canControl || report.status !== 'running' || sending} onClick={() => { void command('stop') }}>Leistungstest sofort beenden</button>
+        <button disabled={!canControl || !confirmed || !report.can_start || sending !== null} onClick={() => { void command('start') }}>Leistungstest starten</button>
+        <button disabled={!canControl || report.status !== 'running' || sending === 'stop'} onClick={() => { void command('stop') }}>Leistungstest sofort beenden</button>
       </div>
       <p role="status">{reasons[report.reason] ?? 'Test wurde wegen eines Fehlers beendet.'}
         {report.status === 'running' && ' Noch ' + Math.ceil(report.remaining_s) + ' s.'}</p>

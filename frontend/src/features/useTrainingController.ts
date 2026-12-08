@@ -16,16 +16,20 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
   const [now, setNow] = useState(() => performance.now())
   const [selected, setSelected] = useState('')
   const [busy, setBusy] = useState(false)
+  const [stopping, setStopping] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const commanding = useRef(false)
   const mutation = useRef<AbortController | null>(null)
+  const stopRequest = useRef<AbortController | null>(null)
+  const generation = useRef(0)
   const mounted = useRef(false)
 
   useEffect(() => {
     mounted.current = true
     const timer = setInterval(() => setNow(performance.now()), 500)
     return () => {
-      mounted.current = false; mutation.current?.abort(); clearInterval(timer)
+      mounted.current = false
+      mutation.current?.abort(); stopRequest.current?.abort(); clearInterval(timer)
     }
   }, [])
 
@@ -45,13 +49,33 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
   const chosen = (firstTrainable ? undefined : options.find(o => o.key === selected)) ?? options.find(o => o.trainable)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
+  async function stop() {
+    if (!session || stopRequest.current) return
+    const controller = new AbortController()
+    stopRequest.current = controller
+    generation.current++
+    setStopping(true); setError(null); pauseFeed()
+    try {
+      const state = await trainingAction(session.id, 'stop', controller.signal)
+      if (mounted.current) publish(state)
+      return state
+    } catch (failure) {
+      if (mounted.current) setError(failure instanceof Error ? failure.message : 'Stop fehlgeschlagen.')
+    } finally {
+      stopRequest.current = null
+      if (mounted.current) { setStopping(false); if (!commanding.current) resumeFeed() }
+    }
+  }
+
   async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode, inputs?: MockInputs) {
-    if (!canControl || commanding.current) return
+    if (action === 'stop') return stop()
+    if ((!canControl && action !== 'pause') || commanding.current || stopRequest.current) return
     const preparing = !action && !gear && !configuration && !mode && !inputs
     if (preparing && (!candidate || !chosen?.trainable)) return
     if (!preparing && !session) return
     commanding.current = true; pauseFeed()
     const controller = new AbortController()
+    const currentGeneration = generation.current
     mutation.current = controller
     setBusy(true); setError(null)
     try {
@@ -65,17 +89,21 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
       else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
-      if (mounted.current) publish(state)
-      return state
+      if (currentGeneration === generation.current) {
+        if (mounted.current) publish(state)
+        return state
+      }
     } catch (failure) {
-      if (mounted.current) setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
+      if (mounted.current && currentGeneration === generation.current) {
+        setError(failure instanceof Error ? failure.message : 'Training nicht erreichbar.')
+      }
     } finally {
       commanding.current = false
       if (mutation.current === controller) mutation.current = null
-      if (mounted.current) { setBusy(false); resumeFeed() }
+      if (mounted.current) { setBusy(false); if (!stopRequest.current) resumeFeed() }
     }
   }
 
-  return { session, canControl, busy, dataStale, sampleAge, fresh, options, chosen, active, selected,
+  return { session, canControl, busy: busy || stopping, stopping, dataStale, sampleAge, fresh, options, chosen, active, selected,
     setSelected, error, command }
 }

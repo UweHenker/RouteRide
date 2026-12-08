@@ -57,6 +57,10 @@ class SessionConflict(ValueError):
     pass
 
 
+class _StopRequested(Exception):
+    """Unwind a lower-priority operation so the waiting stop can take the lock."""
+
+
 @dataclass(frozen=True)
 class SessionEvent:
     sequence: int
@@ -218,6 +222,8 @@ class TrainingEngine:
         self._test_status = "idle"
         self._test_reason = "not_started"
         self._test_stop: bool | None = None
+        self._interruptible_command: asyncio.Future[object] | None = None
+        self._stop_task: asyncio.Task[SessionSnapshot] | None = None
 
     def commissioning_status(self) -> dict[str, object]:
         snapshot = self.snapshot()
@@ -244,15 +250,17 @@ class TrainingEngine:
     async def commissioning_action(
         self, action: str, test_id: str | None = None
     ) -> dict[str, object]:
+        if action == "stop":
+            if self._test_id is None or test_id != self._test_id:
+                raise SessionConflict("Test wurde ersetzt oder nicht gestartet.")
+            if self._test_status == "running":
+                await self._request_stop()
+            return self.commissioning_status()
+        if action != "start":
+            raise SessionConflict("Unbekannter Testbefehl.")
         async with self._lock:
-            if action not in {"start", "stop"}:
-                raise SessionConflict("Unbekannter Testbefehl.")
-            if action == "stop":
-                if self._test_id is None or test_id != self._test_id:
-                    raise SessionConflict("Test wurde ersetzt oder nicht gestartet.")
-                if self._test_status == "running":
-                    await self._finish_test("user_stopped")
-                return self.commissioning_status()
+            if self._stop_task is not None:
+                raise SessionConflict("Training wird beendet.")
             if test_id is not None:
                 raise SessionConflict("Start benötigt eine neue ausdrückliche Freigabe.")
             if not self.commissioning_status()["can_start"]:
@@ -262,7 +270,9 @@ class TrainingEngine:
             self._test_deadline = self._clock.now_s() + FIRST_TEST_DURATION_S
             self._test_task = asyncio.create_task(self._watch_test())
             try:
-                await self._trainer.begin_test()
+                await self._interruptible(self._trainer.begin_test)
+            except _StopRequested:
+                pass  # The pending stop completes and disconnects the test.
             except asyncio.CancelledError:
                 await asyncio.shield(self._finish_test("cancelled"))
                 raise
@@ -382,7 +392,7 @@ class TrainingEngine:
             ramp_torque = ramp_power / omega
             power = self._trainer.quantize_power(ramp_power)
             target = replace(target, target_power_w=float(power), command_torque_nm=power / omega)
-            await self._command(self._trainer.set_target_power(power))
+            await self._interruptible(lambda: self._command(self._trainer.set_target_power(power)))
         elif isinstance(self._trainer, MockTrainer):
             await self._command(self._trainer.set_gear_load(target))
         else:
@@ -566,8 +576,27 @@ class TrainingEngine:
     async def _command(self, operation: Awaitable[None]) -> None:
         await asyncio.wait_for(operation, timeout=self._command_timeout_s)
 
+    async def _interruptible(self, operation: Callable[[], Awaitable[object]]) -> None:
+        if self._stop_task is not None:
+            raise _StopRequested
+        command = asyncio.ensure_future(operation())
+        self._interruptible_command = command
+        try:
+            await command
+        except asyncio.CancelledError:
+            caller = asyncio.current_task()
+            if self._stop_task is not None and caller is not None and not caller.cancelling():
+                raise _StopRequested from None
+            raise
+        finally:
+            self._interruptible_command = None
+
     async def _stop(self) -> bool:
         gear_controlled = self._physical_gears and self._last_mock_load is not None
+        control_attempted = (
+            self._physical_grade and isinstance(self._trainer, FTMSTrainer)
+            and self._trainer.control_attempted
+        )
         self._last_mock_load = None
         self._mock_command_gear = None
         self._mock_torque_nm = 0.0
@@ -584,7 +613,7 @@ class TrainingEngine:
         # A session that never sent a simulation command has no physical stop to confirm.
         if self._trainer_type not in {"ble_simulation", "ble_gear"} or self._applied is not None:
             self._stop_confirmed = True
-        if gear_controlled:
+        if gear_controlled or control_attempted:
             self._stop_confirmed = True
         self._applied = None
         return True
@@ -596,14 +625,15 @@ class TrainingEngine:
             return False
         return True
 
-    async def _fail(self, reason: str) -> None:
+    async def _fail(self, reason: str, *, stop_attempted: bool = False) -> None:
         if self._test_status == "running":
             await self._finish_test(reason)
             return
         if self._state.phase not in ACTIVE_PHASES:
             return
         await self._cancel_reader()
-        await self._stop()
+        if not stop_attempted:
+            await self._stop()
         await self._disconnect()
         self._applied = None
         self._commit(transition(self._state, "fault", reason=reason))
@@ -701,7 +731,7 @@ class TrainingEngine:
             return True
         if not self._cadence_ready(sample.values.cadence_rpm):
             if not await self._stop():
-                await self._fail("stop_failed")
+                await self._fail("stop_failed", stop_attempted=True)
                 return False
             self._commit(transition(self._state, "pause", reason="missing_cadence"))
             self._tick_s = None
@@ -715,7 +745,7 @@ class TrainingEngine:
         )
         if candidate.phase in {Phase.PAUSED, Phase.FINISHED}:
             if not await self._stop():
-                await self._fail("stop_failed")
+                await self._fail("stop_failed", stop_attempted=True)
                 return False
             self._commit(candidate)
             self._tick_s = None
@@ -771,12 +801,10 @@ class TrainingEngine:
                 )
                 change = rate * interval
                 applied = min(previous + change, max(previous - change, target))
-                await self._command(
-                    self._trainer.set_simulation(
-                        SimulationParameters(applied, rolling_resistance=self._settings.crr)
-                    )
-                )
+                await self._set_simulation(applied)
                 self._applied = applied
+        except _StopRequested:
+            return False
         except Exception:
             await self._fail("command_failed")
             return False
@@ -794,12 +822,41 @@ class TrainingEngine:
             return self._history.sequence
 
     async def action(self, action: str) -> SessionSnapshot:
+        if action == "stop":
+            return await self._request_stop()
         async with self._lock:
             try:
                 return await self._action_locked(action)
             except asyncio.CancelledError:
                 await self._fail("action_cancelled")
                 raise
+
+    async def _request_stop(self) -> SessionSnapshot:
+        if self._stop_task is None:
+            task = asyncio.create_task(self._finish_requested_stop())
+            self._stop_task = task
+            if self._interruptible_command is not None:
+                self._interruptible_command.cancel()
+        else:
+            task = self._stop_task
+        # A browser disconnect must not cancel an already requested stop.
+        return await asyncio.shield(task)
+
+    async def _finish_requested_stop(self) -> SessionSnapshot:
+        try:
+            async with self._lock:
+                return await self._action_locked("stop")
+        finally:
+            self._stop_task = None
+
+    async def _set_simulation(self, grade_pct: float) -> None:
+        parameters = SimulationParameters(grade_pct, rolling_resistance=self._settings.crr)
+        if self._physical_grade:
+            await self._interruptible(
+                lambda: self._command(self._trainer.set_simulation(parameters))
+            )
+        else:
+            await self._command(self._trainer.set_simulation(parameters))
 
     async def _action_locked(self, action: str) -> SessionSnapshot:
         if self._closed:
@@ -810,6 +867,10 @@ class TrainingEngine:
                 return self.snapshot()
             raise SessionConflict("Ersttest beenden, danach eine neue Fahrt vorbereiten.")
         if action == "fault":
+            if self._trainer_type != "mock":
+                raise SessionConflict(
+                    "Ein simulierter Verbindungsabbruch ist nur mit MockTrainer möglich."
+                )
             if self._state.phase not in ACTIVE_PHASES:
                 raise InvalidTransition("Session is not active")
             await self._cancel_reader()
@@ -824,12 +885,10 @@ class TrainingEngine:
                 if self._load_mode in {"mock_gear", "ftms_gear"}:
                     await self._mock_load(LoadTarget(0, 0, 0, 0, ("starting",)))
                 elif not self._telemetry_only:
-                    await self._command(
-                        self._trainer.set_simulation(
-                            SimulationParameters(0, rolling_resistance=self._settings.crr)
-                        )
-                    )
+                    await self._set_simulation(0)
                     self._applied = 0.0
+            except _StopRequested:
+                return self.snapshot()
             except Exception:
                 await self._fail("command_failed")
                 return self.snapshot()
@@ -837,7 +896,7 @@ class TrainingEngine:
             self._tick_s = self._command_s = self._clock.now_s()
         else:
             if not await self._stop():
-                await self._fail("stop_failed")
+                await self._fail("stop_failed", stop_attempted=True)
                 return self.snapshot()
             self._tick_s = None
         self._commit(candidate)
