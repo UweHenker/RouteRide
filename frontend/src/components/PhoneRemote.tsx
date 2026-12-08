@@ -11,7 +11,7 @@ const states = { connecting: 'Verbinden …', ready: 'Bereit', running: 'Trainin
 export default function PhoneRemote() {
   const feed = useLiveSession()
   const c = useTrainingController(null, feed)
-  const { session, canControl, busy, fresh, dataStale, command } = c
+  const { session, canControl, busy, stopping, fresh, dataStale, command } = c
   const [foreground, setForeground] = useState(() => ({ visible: !document.hidden, since: performance.now() }))
   const [confirmation, setConfirmation] = useState<string | null>(null)
   const { pauseFeed, resumeFeed } = feed
@@ -51,10 +51,10 @@ export default function PhoneRemote() {
       <button data-control="play" disabled={blocked || !start} onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
         <MediaIcon kind="play" /><span>{session?.state === 'paused' ? 'Fortsetzen' : 'Start'}</span>
       </button>
-      <button data-control="pause" disabled={blocked || !pause} onClick={() => { void command('pause') }}>
+      <button data-control="pause" disabled={busy || !connected || !pause} onClick={() => { void command('pause') }}>
         <MediaIcon kind="pause" /><span>Pause</span>
       </button>
-      <button data-control="stop" disabled={blocked || !stop} onClick={() => setConfirmation(session!.id)}>
+      <button data-control="stop" disabled={stopping || !connected || !stop} onClick={() => setConfirmation(session!.id)}>
         <MediaIcon kind="stop" /><span>Training beenden</span>
       </button>
     </div>
@@ -63,11 +63,11 @@ export default function PhoneRemote() {
       onShift={gear => { void command(undefined, gear) }} />}
     <p className="hint">Nur die Fahrt wird beendet. RouteRide und die Anzeige am PC bleiben geöffnet.</p>
     {confirmation !== null && confirmation === session?.id && stop && <WindowDialog title="Training beenden?"
-      busy={busy} onClose={() => setConfirmation(null)}>
+      busy={stopping} onClose={() => setConfirmation(null)}>
       <p>Die Fahrt wird beendet und lokal gesichert. Der PC bleibt eingeschaltet.</p>
       {c.error && <p role="alert">{c.error}</p>}
-      <div className="actions"><button disabled={busy} onClick={() => setConfirmation(null)}>Abbrechen</button>
-        <button disabled={blocked} onClick={() => {
+      <div className="actions"><button disabled={stopping} onClick={() => setConfirmation(null)}>Abbrechen</button>
+        <button disabled={stopping || !connected} onClick={() => {
           void command('stop').then(result => { if (result?.state === 'finished') setConfirmation(null) })
         }}>Training endgültig beenden</button></div>
     </WindowDialog>}

@@ -61,8 +61,8 @@ Auf PC und Tablet dieselbe Adresse **`https://<tatsächliche-private-IP>:8443`**
 ## Eine Steuerung, weitere Leser
 
 1. Jeder Browser meldet sich mit dem Zugangscode an und beginnt im **Lesemodus**.
-2. Ein Browser klickt **Steuerung übernehmen**. Nur dieser darf GPX importieren/speichern/löschen, Training vorbereiten/steuern oder andere schreibende API-Aktionen auslösen.
-3. Weitere angemeldete Browser sehen dieselbe Live-Session einschließlich Karte/Höhenprofil. Sie können gespeicherte Strecken lesen/ansehen. Schreibbedienung ist deaktiviert; direkte API-Versuche werden ebenfalls abgewiesen.
+2. Ein Browser klickt **Steuerung übernehmen**. Nur dieser darf eine Fahrt vorbereiten, starten oder fortsetzen, Gänge wechseln, Einstellungen ändern oder Strecken verwalten.
+3. Weitere angemeldete Browser sehen dieselbe Live-Session einschließlich Karte und Höhenprofil. Auf PC und iPhone steht **Pause** bei einer laufenden Fahrt und **Training beenden** für die aktuelle Fahrt zur Verfügung. Dafür bleiben Anmeldung, exakte Origin und CSRF nötig. Die Steuerberechtigung bleibt beim bisherigen Browser.
 4. **Steuerung freigeben** gibt die Berechtigung ausdrücklich ab. Ein anderer Browser kann sie danach übernehmen. Die Übernahme allein startet kein Training.
 5. Der steuernde Browser erneuert die Berechtigung alle 15 s; ohne Erneuerung läuft sie nach 60 s ab. Danach ist eine ausdrückliche neue Übernahme nötig. Gleichzeitige Ansprüche erhalten höchstens eine Berechtigung; eine bereits laufende Anfrage wird vor einer Übergabe abgeschlossen.
 6. **Abmelden** widerruft Browser-Sitzung und gegebenenfalls Steuerberechtigung. Die Browser-Sitzung endet spätestens nach acht Stunden. Serverneustart widerruft alle Anmeldungen, erhält aber die Streckenbibliothek.
@@ -84,6 +84,7 @@ Im bestehenden Repository Python-3.12-venv/Node 22 verwenden. Im Ordner `backend
 | POST `/api/v1/access/control/release` | eigene Steuerung freigeben |
 | POST `/api/v1/access/logout` | Sitzung widerrufen, Cookie löschen |
 | Daten-GET / Live-WebSocket | angemeldete Leser erlaubt; unbekannte/abgelaufene Sitzung abgewiesen |
+| POST `/api/v1/sessions/{id}/actions` mit `pause` oder `stop` | Anmeldung + exakte Origin + CSRF; gültige aktuelle Session und passender Zustand |
 | sonstige API-Schreibzugriffe | Anmeldung + exakte Origin + CSRF + aktueller Controller |
 
 Die Authentisierung verwendet zufällige Server-Sitzungstokens und nicht lesbare Secure-/HttpOnly-/SameSite-Strict-Cookies. Der CSRF-Nonce wird separat im Browser-Arbeitsspeicher gehalten. Keine Zugangsdaten in Querystrings, kein LocalStorage. Host/Origin sind fest konfiguriert, Proxy-Header werden vom Launcher nicht vertraut. Die Anmeldeprüfung ist auf 20 Versuche je Minute und 32 aktive Sitzungen begrenzt; Anmeldung max. 2 KiB und 5 s. Fehler geben keine Codes oder Dateiinhalte zurück. Auch ein offener Live-Stream wird nach Widerruf/Ablauf geschlossen.
@@ -92,7 +93,7 @@ Die lokalen Entwickler-APIs bleiben ohne Login erreichbar, jedoch nur von Loopba
 
 ## Tests
 
-Backendtests verwenden temporäre Datenbanken und künstliche Peer-Adressen/Zeit. Sie prüfen Cookies, Origin/Host/CSRF, Leser-Schreibschutz, Sitzungs-/Lease-Ablauf, Widerruf offener Streams, Größen-/Anmeldegrenzen, statische Pfadgrenzen und serialisierte Übergabe. Frontendtests prüfen Anmeldung, Lesemodus, Übernahme/Freigabe, Fehler, fehlgeschlagene Erneuerung und 401-Bereinigung.
+Backendtests verwenden temporäre Datenbanken und künstliche Peer-Adressen und Zeit. Sie prüfen unter anderem Leser-Pause und Stop bei gehaltener Controller-Sperre, die Ablehnung ohne Anmeldung oder CSRF sowie die fortbestehende Controllerpflicht für Start und Fortsetzen. Die Oberflächentests prüfen Pause und Stop auf PC und iPhone.
 
 Playwright startet zusätzlich einen **Loopback-HTTPS-Testserver** auf 8443 mit jeweils frisch erzeugtem Testzertifikat und synthetischem Zugangscode. Dafür benötigt der Testrechner OpenSSL (unter Windows wird auch das mit Git installierte OpenSSL gefunden). Zwei isolierte Browserkontexte prüfen Anmeldung, Leser-Abweisung, Live-Training, Pause, Reload, Übernahme ohne Resume und Logout; Tablet-Viewport ist eingeschlossen. Physische Tablet-/Firewall-/Zertifikatsinstallation beim Nutzer ist keine hier behauptete Hardwareabnahme.
 

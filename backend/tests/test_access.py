@@ -5,8 +5,12 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
+from test_training import segment
+from test_training_engine import ManualClock, pulse
 
+from routeride.adapters.mock_trainer import MockTrainer
 from routeride.application.access import COOKIE_NAME, AccessConfig, AccessManager
+from routeride.application.training import SessionManager, TrainingEngine
 from routeride.main import create_app
 from routeride.serve import main
 
@@ -201,6 +205,61 @@ def test_authenticated_stream_rejects_reader_commands_and_closes_on_logout(monke
             with pytest.raises(WebSocketDisconnect):
                 while True:
                     ws.receive_json()
+
+
+@pytest.mark.parametrize("stop_state", ["running", "paused"])
+def test_authenticated_reader_can_pause_and_stop_without_taking_control(stop_state) -> None:
+    clock = ManualClock()
+    app = create_app(
+        SessionManager(lambda profile, name: TrainingEngine(
+            profile, name, MockTrainer(clock=clock), clock
+        )),
+        access_config=AccessConfig.lan(ORIGIN, CODE),
+    )
+    with TestClient(app, base_url=ORIGIN) as client:
+        owner, _ = login(client)
+        reader, _ = login(client)
+        assert client.post("/api/v1/access/control", headers=owner).status_code == 200
+        prepared = client.portal.call(app.state.training_sessions.create, segment(), "Review")
+        client.portal.call(pulse, clock)
+        url = f"/api/v1/sessions/{prepared.id}/actions"
+        for action in ("start", "resume", "fault"):
+            result = client.post(url, json={"action": action}, headers=reader)
+            assert result.status_code == 409
+            assert result.json()["detail"]["code"] == "controller_required"
+        for action in ("pause", "stop"):
+            assert client.post(url, json={"action": action}, headers={
+                **reader, "cookie": "",
+            }).status_code == 401
+            denied = client.post(url, json={"action": action}, headers={
+                **reader, "x-routeride-csrf": "",
+            })
+            assert denied.status_code == 403
+            assert denied.json()["detail"]["code"] == "csrf_rejected"
+            assert client.post(url, json={"action": action}, headers={
+                **reader, "origin": "https://wrong.example",
+            }).status_code == 403
+        started = client.post(url, json={"action": "start"}, headers=owner)
+        assert started.status_code == 200, started.text
+        assert started.json()["state"] == "running"
+
+        async def stop_while_lease_lock_is_held():
+            transport = httpx.ASGITransport(app=app, client=("127.0.0.1", 50000))
+            async with httpx.AsyncClient(transport=transport, base_url=ORIGIN) as api:
+                async with app.state.access.lock:
+                    if stop_state == "paused":
+                        paused = await asyncio.wait_for(
+                            api.post(url, json={"action": "pause"}, headers=reader), 1
+                        )
+                        assert paused.json()["state"] == "paused"
+                    stopped = await asyncio.wait_for(
+                        api.post(url, json={"action": "stop"}, headers=reader), 1
+                    )
+                    assert stopped.json()["state"] == "finished"
+
+        client.portal.call(stop_while_lease_lock_is_held)
+        assert client.get("/api/v1/access", headers=owner).json()["can_control"]
+        assert not client.get("/api/v1/access", headers=reader).json()["can_control"]
 
 
 def test_controller_transfer_waits_until_pending_command_finishes() -> None:

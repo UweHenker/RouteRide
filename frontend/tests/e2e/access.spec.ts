@@ -10,7 +10,7 @@ async function login(page: Page) {
   await expect(page.getByText('Lesemodus – Live-Anzeigen bleiben verfügbar.', { exact: true })).toBeVisible()
 }
 
-test('two authenticated browsers share live state, only one may control, ownership transfers explicitly', async ({ browser }) => {
+test('two authenticated browsers share live state and can pause or stop without transferring control', async ({ browser }) => {
   const first = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 768, height: 1024 } })
   const second = await browser.newContext({ ignoreHTTPSErrors: true })
   const a = await first.newPage(), b = await second.newPage()
@@ -55,17 +55,21 @@ test('two authenticated browsers share live state, only one may control, ownersh
     })).status()).toBe(409)
     await trainingA.getByRole('button', { name: 'Training starten' }).click()
     await expect(trainingB.getByText('Training läuft', { exact: true })).toBeVisible()
-    await expect(trainingB.getByRole('button', { name: 'Pause', exact: true })).toBeDisabled()
+    await expect(trainingB.getByRole('button', { name: 'Pause', exact: true })).toBeEnabled()
     await expect(trainingB.locator('.original-profile-marker')).toBeVisible()
-    await trainingA.getByRole('button', { name: 'Pause', exact: true }).click()
+    await trainingB.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
+    await expect(trainingB.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+    await trainingA.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
+    await expect(trainingB.getByText('Training läuft', { exact: true })).toBeVisible()
+    await stopTraining(b)
+    await expect(trainingA.getByText('Beendet', { exact: true })).toBeVisible()
     await a.getByRole('button', { name: 'Steuerung freigeben' }).click()
     // Reload preserves the login, observes the free lease, and never starts training.
     await b.reload()
     await b.getByRole('button', { name: 'Steuerung übernehmen' }).click()
-    await expect(trainingB.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
-    await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
-    await stopTraining(b)
+    await expect(b.getByText('Du steuerst das Training.', { exact: true })).toBeVisible()
+    await expect(trainingB.getByText('Beendet', { exact: true })).toBeVisible()
     await expect.poll(async () => (await (await first.request.get(origin + '/api/v1/history/' + current.id)).json()).session?.status).toBe('stopped')
     expect((await first.request.get(origin + '/api/v1/history/' + current.id + '/csv')).status()).toBe(200)
     await b.getByRole('button', { name: 'Abmelden' }).click()

@@ -45,8 +45,12 @@ def encode_simulation(parameters: SimulationParameters) -> bytes:
     )
 
 
+def response_matches(payload: bytes, opcode: int | None) -> bool:
+    return len(payload) == 3 and payload[0] == 0x80 and payload[1] == opcode
+
+
 def decode_response(payload: bytes, expected_opcode: int) -> int:
-    if len(payload) != 3 or payload[0] != 0x80 or payload[1] != expected_opcode:
+    if not response_matches(payload, expected_opcode):
         raise FTMSProtocolError("Control Point indication does not match the pending command")
     if not 1 <= payload[2] <= 5:
         raise FTMSProtocolError("Unknown Control Point result")
