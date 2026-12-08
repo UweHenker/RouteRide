@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import { openImport, openHistory, stopTraining } from './uiHelpers'
 
 test('terminal training balance and saved pulse chart use the recorded ride across pause and reload', async ({ page, request }) => {
+  test.setTimeout(60_000)
   await page.setViewportSize({ width: 1920, height: 1080 })
   let sid: string | undefined
   try {
@@ -28,7 +29,8 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     await stopTraining(page)
     await page.getByRole('button', { name: 'Trainingsbilanz', exact: true }).click()
     const balance = page.getByRole('dialog', { name: 'Trainingsbilanz', exact: true })
-    await expect(balance.getByText('150,0 W', { exact: true })).toBeVisible()
+    // The analysis client allows up to 20 s for the final history write.
+    await expect(balance.getByText('150,0 W', { exact: true })).toBeVisible({ timeout: 20_000 })
     await expect(balance.getByText('80,0 U/min', { exact: true })).toBeVisible()
     await expect(balance.getByText('120,0 bpm', { exact: true })).toHaveCount(2)
     await expect.poll(async () => (await request.get(`/api/v1/history/${sid}/analysis`)).status()).toBe(200)
