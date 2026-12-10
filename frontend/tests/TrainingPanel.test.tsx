@@ -42,6 +42,43 @@ async function prepare() {
 }
 
 describe('training controls', () => {
+  it('explains a gear preparation failure and requires a fresh trainer selection before retry', async () => {
+    const first = { id: '66666666-1111-4444-8888-111111111111', name: 'KICKR CORE 809F', kind: 'ble_gear' }
+    const next = { ...first, id: '77777777-1111-4444-8888-111111111111' }
+    const scan = vi.fn().mockResolvedValueOnce({ devices: [first] }).mockResolvedValueOnce({ devices: [next] })
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true, json: () => url.endsWith('/scan') ? scan() : Promise.resolve({ bluetooth_enabled: true }),
+    })))
+    const fault = { ...readySession, state: 'fault' as const, trainer_type: 'ble_gear' as const,
+      reason: 'ftms_power_range_incompatible', telemetry_ready: false }
+    vi.mocked(prepareTraining).mockResolvedValueOnce(fault)
+    render(<Panel candidate={candidate} />)
+    await openImport()
+    fireEvent.click(screen.getByText('Virtuelle Schaltung mit Trainerlast'))
+    fireEvent.click(screen.getByRole('button', { name: 'Trainer für virtuelle Schaltung suchen' }))
+    const trainer = screen.getByLabelText('Trainer für die nächste Fahrt')
+    await screen.findByRole('option', { name: 'KICKR CORE 809F · Schaltung mit Trainerlast' })
+    fireEvent.change(trainer, { target: { value: first.id } })
+    const prepareButton = screen.getByRole('button', { name: 'Training vorbereiten' })
+    await waitFor(() => expect(prepareButton).toBeEnabled())
+    fireEvent.click(prepareButton)
+    expect(await screen.findByText(/Er muss bei 0 W beginnen/)).toBeInTheDocument()
+    expect(prepareButton).toBeDisabled()
+    expect(screen.queryByRole('option', { name: 'KICKR CORE 809F · Schaltung mit Trainerlast' })).toBeNull()
+    expect(prepareTraining).toHaveBeenNthCalledWith(1, candidate.file, 0, 0, expect.any(AbortSignal), first.id)
+    expect(trainingAction).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren schließen' }))
+    expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Trainer erneut auswählen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trainer für virtuelle Schaltung suchen' }))
+    await screen.findByRole('option', { name: 'KICKR CORE 809F · Schaltung mit Trainerlast' })
+    fireEvent.change(screen.getByLabelText('Trainer für die nächste Fahrt'), { target: { value: next.id } })
+    fireEvent.click(screen.getByRole('button', { name: 'Training vorbereiten' }))
+    expect(await screen.findByText('Bereit', { exact: true })).toBeInTheDocument()
+    expect(prepareTraining).toHaveBeenNthCalledWith(2, candidate.file, 0, 0, expect.any(AbortSignal), next.id)
+  })
+
   it('opens a read-only balance for a completed recorded ride without changing training', async () => {
     const ended = { ...runningSession, state: 'finished' as const, recording_status: 'saved' as const }
     vi.mocked(currentSession).mockResolvedValue(ended)

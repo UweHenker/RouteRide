@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { scanTrainers, type TrainerChoice } from '../api/trainers'
 import { useAccess } from '../features/accessContext'
 
-export default function TrainerSelection({ value, disabled, onChange, onBusy }: {
-  value: string | null; disabled: boolean; onChange: (id: string | null) => void; onBusy: (busy: boolean) => void
+export default function TrainerSelection({ value, disabled, onChange, onBusy, usedSelection, retryMode }: {
+  value: string | null | undefined; disabled: boolean; onChange: (id: string | null | undefined) => void
+  onBusy: (busy: boolean) => void; usedSelection?: string | null; retryMode?: 'ble_gear' | 'ble_simulation'
 }) {
   const { canControl } = useAccess()
   const [devices, setDevices] = useState<TrainerChoice[]>([])
@@ -15,7 +16,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy }: 
   async function scan(mode: TrainerChoice['kind']) {
     if (!canControl || disabled || request.current) return
     const controller = new AbortController()
-    request.current = controller; setBusy(true); onBusy(true); setError(null); setDevices([]); onChange(null)
+    request.current = controller; setBusy(true); onBusy(true); setError(null); setDevices([]); onChange(undefined)
     try {
       const found = await scanTrainers(mode, controller.signal)
       if (!controller.signal.aborted) { setDevices(found); setSearched(true) }
@@ -26,25 +27,27 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy }: 
       if (request.current === controller) request.current = null
     }
   }
+  const selectable = devices.some(device => device.id === usedSelection) ? [] : devices
   return <fieldset className="trainer-selection" disabled={!canControl || disabled || busy}>
     <legend>Trainerquelle</legend>
     <label htmlFor="trainer-choice">Trainer für die nächste Fahrt</label>
-    <select id="trainer-choice" value={devices.some(d => d.id === value) ? value! : ''}
-      onChange={e => onChange(e.target.value || null)}>
-      <option value="">MockTrainer (Standard)</option>
-      {devices.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
+    <select id="trainer-choice" value={value === null ? 'mock' : value ?? ''}
+      onChange={e => onChange(e.target.value === 'mock' ? null : e.target.value || undefined)}>
+      {value === undefined && <option value="" disabled>Trainer auswählen</option>}
+      <option value="mock">MockTrainer (Standard)</option>
+      {selectable.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
     </select>
     <div className="actions">
       <button onClick={() => { void scan('ble_test') }}>Bluetooth-Testtrainer suchen</button>
       <button onClick={() => { void scan('ble') }}>Bluetooth-Geräte suchen</button>
     </div>
-    <details>
+    <details open={retryMode === 'ble_simulation' || undefined}>
       <summary>Experimentelle Streckenlast</summary>
       <p className="hint">Dieser Modus steuert den Trainer beim Fahrtstart. Die Steigung ist auf ±3 % begrenzt.
         Beginne mit leichter Last und tritt gleichmäßig. Wähle diesen Modus nur, wenn du den Test am Gerät begleiten kannst.</p>
       <button onClick={() => { void scan('ble_simulation') }}>Trainer mit Streckenlast suchen</button>
     </details>
-    <details>
+    <details open={retryMode === 'ble_gear' || undefined}>
       <summary>Virtuelle Schaltung mit Trainerlast</summary>
       <p className="hint">Gang, Kadenz und Strecke steuern die FTMS-Sollleistung. Für den ersten Gerätetest
         auf 100 W und geschätzte 10 Nm begrenzt. Bei niedriger Kadenz wird pausiert.
@@ -55,6 +58,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy }: 
     {!busy && searched && devices.length === 0 && <p>Keine FTMS-Trainer gefunden. Trainer einschalten und erneut suchen.</p>}
     {error && <p role="alert">{error}</p>}
     <p className="hint">Der Testtrainer ist vollständig simuliert. Bluetooth-Geräte benötigen den Start mit --bluetooth.
-      Die Auswahl gilt für eine Fahrt und verbindet erst beim Vorbereiten. Die normale Bluetooth-Suche wählt den Messmodus. Die experimentelle Streckenlast muss für jede Fahrt ausdrücklich gewählt werden. Nach einer neuen Suche oder nach zwei Minuten erneut wählen.</p>
+      Die normale Bluetooth-Suche wählt den Messmodus. Klicke nach der Geräteauswahl auf „Training vorbereiten“.
+      Nach einem Vorbereitungsversuch oder nach zwei Minuten musst du erneut suchen und wählen.</p>
   </fieldset>
 }

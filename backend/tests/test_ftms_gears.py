@@ -8,7 +8,7 @@ from test_training import segment
 from test_training_engine import ManualClock
 
 from routeride.adapters.ftms_trainer import FTMSTrainer
-from routeride.adapters.ftms_transport import POWER_RANGE, FakeGattTransport
+from routeride.adapters.ftms_transport import BIKE_DATA, POWER_RANGE, FakeGattTransport
 from routeride.api.sessions import SessionResponse
 from routeride.application.training import SessionConflict, TrainingEngine
 from routeride.domain.load_strategy import LoadLimits, calculate_load
@@ -123,9 +123,50 @@ def test_unsupported_power_ranges_or_features_never_send_commands(kwargs):
     async def scenario():
         engine, _, transport, _, state = await setup(**kwargs)
         assert state.state == "fault"
+        report = engine.diagnostics()
+        if kwargs.get("power_supported") is False:
+            assert state.reason == "ftms_target_power_unsupported"
+            assert report["power_range"] is None
+        else:
+            assert state.reason == "ftms_power_range_incompatible"
+            assert report["power_range"] == {
+                "minimum_w": kwargs.get("minimum", 0), "maximum_w": kwargs.get("maximum", 400),
+                "increment_w": kwargs.get("increment", 1),
+            }
         assert not transport.connected
         assert transport.sent_commands == []
         await engine.close()
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("drop_link", [False, True])
+def test_gear_preparation_reports_subscription_failure_or_connection_loss(drop_link):
+    class FailedSubscription(PowerTransport):
+        async def subscribe(self, characteristic, callback):
+            if not drop_link:
+                raise OSError("private Bluetooth error")
+            await super().subscribe(characteristic, callback)
+            if characteristic == BIKE_DATA:
+                self.simulate_disconnect()
+
+    async def scenario():
+        transport = FailedSubscription()
+        adapter = FTMSTrainer(transport, power_mode=True, defer_control=True)
+        engine = TrainingEngine(
+            segment(length_deg=0.01, height=120), "Synthetic", adapter, ManualClock(),
+            device_id="fake:ftms", trainer_type="ble_gear",
+        )
+        try:
+            snapshot = await engine.prepare()
+            assert snapshot.state == "fault"
+            reason = "ftms_link_failed" if drop_link else "ftms_control_subscription_failed"
+            assert snapshot.reason == reason
+            assert engine.diagnostics()["reason"] == snapshot.reason
+            assert not transport.connected
+            assert transport.sent_commands == []
+        finally:
+            await engine.close()
+
     asyncio.run(scenario())
 
 
