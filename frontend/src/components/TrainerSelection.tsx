@@ -31,10 +31,10 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
   return <fieldset className="trainer-selection" disabled={!canControl || disabled || busy}>
     <legend>Trainerquelle</legend>
     <label htmlFor="trainer-choice">Trainer für die nächste Fahrt</label>
-    <select id="trainer-choice" value={value === null ? 'mock' : value ?? ''}
-      onChange={e => onChange(e.target.value === 'mock' ? null : e.target.value || undefined)}>
-      {value === undefined && <option value="" disabled>Trainer auswählen</option>}
-      <option value="mock">MockTrainer (Standard)</option>
+    <select id="trainer-choice" value={value === undefined ? 'choose' : value ?? ''}
+      onChange={e => onChange(e.target.value === 'choose' ? undefined : e.target.value || null)}>
+      {value === undefined && <option value="choose" disabled>Trainer auswählen</option>}
+      <option value="">MockTrainer (Standard)</option>
       {selectable.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
     </select>
     <div className="actions">
