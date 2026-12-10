@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
 import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
 import useComparisonTrend, { trendAppearance } from '../features/useComparisonTrend'
+import { trainerPreparationMessage } from '../features/trainerPreparation'
 import { exitApplication, saveTraining } from '../api/application'
 import TrainingProfile from './TrainingProfile'
 import RouteMap from './RouteMap'
@@ -52,7 +53,8 @@ const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, 
 export default function TrainingPanel({ candidate, feed, importContent }: {
   candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
 }) {
-  const [trainerId, setTrainerId] = useState<string | null>(null)
+  const [trainerId, setTrainerId] = useState<string | null | undefined>(null)
+  const [usedTrainerId, setUsedTrainerId] = useState<string | null>(null)
   const [trainerBusy, setTrainerBusy] = useState(false)
   const [preferred, setPreferred] = useState<string | null>(null)
   const [manual, setManual] = useState(false)
@@ -63,7 +65,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const attempted = useRef<TrainingCandidate | null>(null)
   const retried = useRef<TrainingCandidate | null>(null)
   const quickStart = preferred !== null && !manual
-  const c = useTrainingController(candidate, feed, quickStart ? search?.id ?? null : trainerId, quickStart)
+  const c = useTrainingController(candidate, feed, (quickStart ? search?.id : trainerId) ?? null, quickStart)
   const { session, canControl, busy, stopping, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
@@ -168,6 +170,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     && !['disabled', 'not_started'].includes(session.recording_status)
   const physicalGears = session?.trainer_type === 'ble_gear'
   const physicalGrade = session?.trainer_type === 'ble_simulation'
+  const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason) : undefined
+  const retryMode = preparationFailure && (physicalGears || physicalGrade)
+    ? (physicalGears ? 'ble_gear' : 'ble_simulation') : undefined
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
@@ -191,14 +196,22 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
       {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
-      {!window && session?.reason === 'connection_failed' && candidate && <p role="alert">
-        Die Bluetooth-Verbindung konnte nicht vorbereitet werden.
-        <button disabled={!canControl || busy || dataStale} onClick={() => {
-          retried.current = null
-          searchAgain()
-          setWindow('import')
-        }}>Trainer erneut verbinden</button>
-      </p>}
+      {!window && preparationFailure && <div role="alert">
+        <p>{preparationFailure}</p>
+        <div className="actions">
+          {candidate && <button disabled={!canControl || busy || dataStale} onClick={() => {
+            if (retryMode || !quickStart) {
+              setManual(true)
+              setTrainerId(undefined)
+            } else {
+              retried.current = null
+              searchAgain()
+            }
+            setWindow('import')
+          }}>Trainer erneut auswählen</button>}
+          <button onClick={() => setWindow('diagnostics')}>Trainerdiagnose und Bericht</button>
+        </div>
+      </div>}
       {session?.stop_confirmed === false && <div role="alert">
         <p>Stop wurde nicht bestätigt.</p>
         {(physicalGrade || physicalGears) && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
@@ -284,19 +297,23 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           </select>
         </label>}
       </section>}
-      {!quickStart && <TrainerSelection value={trainerId} disabled={busy || !!active} onChange={setTrainerId} onBusy={setTrainerBusy} />}
+      {!quickStart && <TrainerSelection value={trainerId} disabled={busy || !!active}
+        onChange={setTrainerId} onBusy={setTrainerBusy} usedSelection={usedTrainerId} retryMode={retryMode} />}
       {quickStart && candidate && !chosen?.trainable && <p role="alert">Kein fahrbarer Abschnitt mit vollständigen Höhen gefunden.</p>}
-      {quickStart && (c.error || session?.state === 'fault') && <p role="alert">{c.error ?? messages[session!.reason] ?? 'Trainer konnte nicht vorbereitet werden.'}</p>}
+      {quickStart && (c.error || session?.state === 'fault') && <p role="alert">{c.error ?? preparationFailure ?? messages[session!.reason] ?? 'Trainer konnte nicht vorbereitet werden.'}</p>}
       {importContent}
       {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}
       {candidate && !quickStart && <section className="training-prepare"><h3>Training vorbereiten</h3><label htmlFor="training-segment">Trainingsabschnitt</label>
         <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active} onChange={e => c.setSelected(e.target.value)}>
           {options.map(o => <option key={o.key} value={o.key} disabled={!o.trainable}>Track {o.segment.track_index + 1}, Segment {o.segment.segment_index + 1} · {kilometres(o.segment.distance_m)}{!o.trainable ? ' · Profil nicht vollständig auswertbar' : ''}</option>)}
         </select>
-        <button disabled={!canControl || trainerBusy || busy || !!active || dataStale || session === undefined || !chosen?.trainable}
-          onClick={() => { void command().then(s => { if (s?.state === 'ready') { setTrainerId(null); setWindow(null) } }) }}>{trainerId ? 'Training vorbereiten' : 'Mock-Training vorbereiten'}</button>
-        {c.error ? <p role="alert">{c.error}</p> : (physicalGrade || physicalGears) && session?.reason === 'connection_failed' &&
-          <p role="alert">Der gewählte FTMS-Modus konnte nicht vorbereitet werden. Verbindung, Fähigkeiten und Leistungsbereich prüfen oder erneut im Messmodus suchen.</p>}
+        <button disabled={!canControl || trainerBusy || busy || !!active || dataStale || session === undefined || trainerId === undefined || !chosen?.trainable}
+          onClick={() => {
+            const result = command()
+            if (trainerId) { setUsedTrainerId(trainerId); setTrainerId(undefined) }
+            void result.then(s => { if (s?.state === 'ready') { setTrainerId(null); setWindow(null) } })
+          }}>{trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>
+        {(c.error || preparationFailure) && <p role="alert">{c.error ?? preparationFailure}</p>}
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
     </WindowDialog>}

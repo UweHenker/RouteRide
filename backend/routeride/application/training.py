@@ -9,7 +9,7 @@ from math import isfinite, pi
 from uuid import uuid4
 
 from routeride.adapters.commissioning_trainer import CommissioningTrainer
-from routeride.adapters.ftms_trainer import FTMSTrainer
+from routeride.adapters.ftms_trainer import FTMSPreparationError, FTMSTrainer
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
@@ -678,6 +678,8 @@ class TrainingEngine:
             }
             self._min_grade = max(-GRADE_LIMIT_PCT, caps.min_grade_pct)
             self._max_grade = min(GRADE_LIMIT_PCT, caps.max_grade_pct)
+        except FTMSPreparationError as error:
+            await self._fail(str(error))
         except Exception:
             await self._fail("connection_failed")
         else:

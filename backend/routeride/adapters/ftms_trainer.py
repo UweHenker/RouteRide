@@ -3,6 +3,7 @@
 import asyncio
 import struct
 from collections.abc import AsyncGenerator
+from contextlib import suppress
 from math import isfinite
 from time import monotonic
 
@@ -44,6 +45,10 @@ class FTMSCommandRejected(TrainerError):
 
 class FTMSTimeout(TrainerError):
     """A write or its indication did not complete in time."""
+
+
+class FTMSPreparationError(TrainerConnectionError):
+    """A stable diagnosis without raw Bluetooth exceptions or device identifiers."""
 
 
 class FTMSTrainer:
@@ -193,6 +198,8 @@ class FTMSTrainer:
             self._control_attempted = False
             self._last_power_w = None
             self.power_range = None
+            self.reported_features = None
+            stage = "ftms_link_failed"
             try:
                 async with asyncio.timeout(self._connection_timeout_s):
                     profile = await self._transport.connect(device_id)
@@ -207,41 +214,52 @@ class FTMSTrainer:
                         FEATURE: {"read"}, BIKE_DATA: {"notify"},
                         CONTROL_POINT: {"write", "indicate"},
                     }
+                    stage = "ftms_profile_missing"
                     if FTMS_SERVICE not in services or any(
                         not props <= chars.get(uuid, frozenset())
                         for uuid, props in required.items()
                     ):
                         raise TrainerConnectionError("Required FTMS GATT profile is missing")
+                    stage = "ftms_feature_read_failed"
                     features = decode_features(await self._transport.read(FEATURE))
                     self.reported_features = {
                         "machine_bits": features.machine_bits, "target_bits": features.target_bits,
                     }
                     if self._power_mode:
-                        if not features.target_bits & (1 << 3) or "read" not in chars.get(
-                            POWER_RANGE, frozenset()
-                        ):
+                        stage = "ftms_target_power_unsupported"
+                        if not features.target_bits & (1 << 3):
                             raise TrainerConnectionError("FTMS target power is not supported")
+                        stage = "ftms_power_range_unavailable"
+                        if "read" not in chars.get(POWER_RANGE, frozenset()):
+                            raise TrainerConnectionError("FTMS power range is not readable")
                         power_range = await self._transport.read(POWER_RANGE)
                         if len(power_range) != 6:
                             raise TrainerConnectionError("Invalid supported power range")
                         minimum, maximum, increment = struct.unpack("<hhH", power_range)
+                        self.power_range = {
+                            "minimum_w": minimum, "maximum_w": maximum, "increment_w": increment,
+                        }
+                        stage = "ftms_power_range_incompatible"
                         if minimum != 0 or maximum <= 0 or increment <= 0 or increment > 20:
                             raise TrainerConnectionError(
                                 "Gear control requires a zero-power target and a step <= 20 W"
                             )
-                        self.power_range = {
-                            "minimum_w": minimum, "maximum_w": maximum, "increment_w": increment,
-                        }
                         self._power_increment_w = increment
                         self._max_power_w = min(100, maximum)
                     elif not features.simulation:
+                        stage = "ftms_simulation_unsupported"
                         raise TrainerConnectionError("FTMS simulation feature is not supported")
+                    stage = "ftms_control_subscription_failed"
                     await self._transport.subscribe(
                         CONTROL_POINT, lambda data: self._on_response(generation, data)
                     )
+                    stage = "ftms_data_subscription_failed"
                     await self._transport.subscribe(
                         BIKE_DATA, lambda data: self._on_data(generation, data)
                     )
+                    if not self._transport.connected:
+                        stage = "ftms_link_failed"
+                        raise TrainerConnectionError("Disconnected during FTMS preparation")
                     if not self._defer_control:
                         await self._exchange(b"\x00")
                         if self._start_required:
@@ -250,11 +268,15 @@ class FTMSTrainer:
                 self._started = self._start_required and not self._defer_control
             except asyncio.CancelledError:
                 self._fault(TrainerConnectionLost("Connection cancelled"))
-                await self._transport.disconnect()
+                with suppress(Exception):
+                    await self._transport.disconnect()
                 raise
-            except (TrainerError, TimeoutError, OSError) as error:
+            except Exception as error:
                 self._fault(TrainerConnectionLost("FTMS connection failed"))
-                await self._transport.disconnect()
+                with suppress(Exception):
+                    await self._transport.disconnect()
+                if self._defer_control:
+                    raise FTMSPreparationError(stage) from error
                 if isinstance(error, TrainerError):
                     raise
                 raise TrainerConnectionError("FTMS connection/handshake failed") from error
