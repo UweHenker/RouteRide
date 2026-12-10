@@ -18,6 +18,7 @@ from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
+from routeride.diagnostic_trace import trace_event
 from routeride.domain.gearbox import GearboxConfig
 from routeride.domain.mock_inputs import MAX_MOCK_CADENCE_RPM, MAX_MOCK_POWER_W, MockInputs
 from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
@@ -370,6 +371,7 @@ async def get_session_profile(request: Request, session_id: str) -> ProfileRespo
 async def session_action(
     request: Request, session_id: str, action: ActionRequest
 ) -> SessionResponse:
+    trace_event("training_action", action=action.action)
     try:
         if action.action in {"pause", "stop"}:
             return response(await manager(request).get(session_id).action(action.action))
@@ -389,6 +391,7 @@ async def session_action(
 
 @router.post("/{session_id}/gear", response_model=SessionResponse)
 async def change_gear(request: Request, session_id: str, selection: GearRequest) -> SessionResponse:
+    trace_event("gear_action", direction=selection.direction, number=selection.number)
     try:
         engine = manager(request).get(session_id)
         await engine.change_gear(direction=selection.direction, number=selection.number)

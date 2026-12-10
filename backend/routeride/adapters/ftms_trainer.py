@@ -21,6 +21,7 @@ from routeride.adapters.ftms_transport import (
     FEATURE,
     FTMS_SERVICE,
     POWER_RANGE,
+    FTMSLinkError,
     GattTransport,
     normalize_uuid,
 )
@@ -275,6 +276,8 @@ class FTMSTrainer:
                 self._fault(TrainerConnectionLost("FTMS connection failed"))
                 with suppress(Exception):
                     await self._transport.disconnect()
+                if isinstance(error, FTMSLinkError):
+                    raise
                 if self._defer_control:
                     raise FTMSPreparationError(stage) from error
                 if isinstance(error, TrainerError):

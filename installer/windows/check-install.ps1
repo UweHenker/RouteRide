@@ -43,6 +43,10 @@ try {
         throw 'Windows Installer did not use the requested installation directory.'
     }
     & "$installed\runtime\python.exe" -B -c "import bleak, winrt.windows.devices.bluetooth"
+    if (-not (Test-Path "$installed\Wahoo-Bluetooth-Test.cmd")) {
+        throw 'Wahoo Bluetooth test launcher is missing.'
+    }
+    & "$installed\runtime\python.exe" -X utf8 -B -m routeride.wahoo_probe --help
     $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RouteRide.lnk'
     if (-not (Test-Path $shortcut)) { throw 'Start menu shortcut is missing.' }
 

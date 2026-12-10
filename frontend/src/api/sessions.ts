@@ -165,9 +165,11 @@ export function validSession(value: unknown): value is TrainingSession {
     })
 }
 
-async function request(path: string, signal: AbortSignal, body?: File | string, method = 'POST'): Promise<unknown> {
+const TRAINER_PREPARATION_TIMEOUT_MS = 45000
+
+async function request(path: string, signal: AbortSignal, body?: File | string, method = 'POST', timeoutMs = 30000): Promise<unknown> {
   const response = await apiFetch('/api/v1/sessions' + path, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     ...(body !== undefined ? { method, body, headers: {
       'Content-Type': typeof body === 'string' ? 'application/json' : routeMediaType(body),
     } } : {}),
@@ -192,7 +194,7 @@ export async function prepareTraining(
 ): Promise<TrainingSession> {
   const query = new URLSearchParams({ track_index: String(trackIndex), segment_index: String(segmentIndex) })
   if (trainerId) query.set('trainer_id', trainerId)
-  const data = await request('?' + query.toString(), signal, file)
+  const data = await request('?' + query.toString(), signal, file, 'POST', trainerId ? TRAINER_PREPARATION_TIMEOUT_MS : undefined)
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }
@@ -203,7 +205,7 @@ export async function prepareSavedTraining(
   const data = await request('/from-route', signal, JSON.stringify({
     route_id: routeId, track_index: trackIndex, segment_index: segmentIndex,
     ...(trainerId ? { trainer_id: trainerId } : {}),
-  }))
+  }), 'POST', trainerId ? TRAINER_PREPARATION_TIMEOUT_MS : undefined)
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }

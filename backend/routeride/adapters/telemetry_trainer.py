@@ -68,7 +68,7 @@ class TelemetryTrainer:
                 self._put(TelemetrySample(self._clock.now_s(), values))
 
         try:
-            async with asyncio.timeout(18):
+            async with asyncio.timeout(24):
                 profile = await self.transport.connect(device_id)
                 self.profile = profile
                 if (FTMS_SERVICE not in profile.services
@@ -84,7 +84,8 @@ class TelemetryTrainer:
                     raise TrainerConnectionError("Disconnected during preparation")
         except BaseException:
             self._generation += 1
-            await self.transport.disconnect()
+            with suppress(Exception):
+                await self.transport.disconnect()
             raise
 
     async def capabilities(self) -> TrainerCapabilities:

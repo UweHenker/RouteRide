@@ -10,9 +10,11 @@ from uuid import uuid4
 
 from routeride.adapters.commissioning_trainer import CommissioningTrainer
 from routeride.adapters.ftms_trainer import FTMSPreparationError, FTMSTrainer
+from routeride.adapters.ftms_transport import FTMSLinkError
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
+from routeride.diagnostic_trace import trace_event
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
@@ -167,13 +169,18 @@ class TrainingEngine:
         parameters: PhysicsParameters = DEFAULT_PARAMETERS,
         sample_timeout_s: float = 5.0,
         command_timeout_s: float = 3.0,
+        prepare_timeout_s: float | None = None,
         gearbox_config: GearboxConfig = DEFAULT_GEARBOX,
         device_id: str = MOCK_DEVICE.device_id,
         trainer_type: str = "mock",
         telemetry_only: bool = False,
     ) -> None:
         validate_segment(segment)
-        if not all(isfinite(v) and v > 0 for v in (sample_timeout_s, command_timeout_s)):
+        if prepare_timeout_s is None:
+            prepare_timeout_s = command_timeout_s
+        if not all(
+            isfinite(v) and v > 0 for v in (sample_timeout_s, command_timeout_s, prepare_timeout_s)
+        ):
             raise ValueError("Timeouts must be finite and positive")
         self.id = str(uuid4())
         self._segment = segment
@@ -188,6 +195,7 @@ class TrainingEngine:
         self._parameters = parameters
         self._sample_timeout_s = sample_timeout_s
         self._command_timeout_s = command_timeout_s
+        self._prepare_timeout_s = prepare_timeout_s
         self._state = TrainingState()
         self._lock = asyncio.Lock()
         self._reader: asyncio.Task[None] | None = None
@@ -216,6 +224,7 @@ class TrainingEngine:
         self._gear_ramp_power_w = 0.0
         self._mock_input_revision = 0
         self._diagnostic_capabilities: dict[str, bool | float] | None = None
+        self._bluetooth_os_error: int | None = None
         self._test_task: asyncio.Task[None] | None = None
         self._test_id: str | None = None
         self._test_deadline = 0.0
@@ -434,6 +443,8 @@ class TrainingEngine:
         changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
         self._state = state
         if changed:
+            trace_event("training_state", mode=self._trainer_type, state=str(state.phase),
+                        reason=state.reason)
             self._sequence += 1
             now = self._clock.now_s()
             self._events.append(
@@ -469,6 +480,7 @@ class TrainingEngine:
             "capabilities": self._diagnostic_capabilities,
             "power_range": getattr(self._trainer, "power_range", None),
             "reported_features": getattr(self._trainer, "reported_features", None),
+            "bluetooth_os_error": self._bluetooth_os_error,
             "hardware_validated": False,
         }
 
@@ -652,7 +664,7 @@ class TrainingEngine:
     async def _prepare_locked(self) -> SessionSnapshot:
         self._commit(transition(self._state, "connect"))
         try:
-            await self._command(self._trainer.connect(self._device_id))
+            await asyncio.wait_for(self._trainer.connect(self._device_id), self._prepare_timeout_s)
             caps = await asyncio.wait_for(
                 self._trainer.capabilities(),
                 timeout=self._command_timeout_s,
@@ -678,6 +690,9 @@ class TrainingEngine:
             }
             self._min_grade = max(-GRADE_LIMIT_PCT, caps.min_grade_pct)
             self._max_grade = min(GRADE_LIMIT_PCT, caps.max_grade_pct)
+        except FTMSLinkError as error:
+            self._bluetooth_os_error = error.os_error
+            await self._fail(error.reason)
         except FTMSPreparationError as error:
             await self._fail(str(error))
         except Exception:

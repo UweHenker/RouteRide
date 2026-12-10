@@ -24,6 +24,7 @@ export default function TrainerDiagnostics() {
       {!t ? <p>Noch kein Trainer vorbereitet. Strecke wählen und Training vorbereiten; anschließend Diagnose aktualisieren.</p> : <>
         <dl className="training-metrics"><div><dt>Trainerquelle</dt><dd>{trainerLabels[t.source]}</dd></div>
           <div><dt>Verbindung</dt><dd>{t.connected ? 'Verbunden' : 'Getrennt'} · {stateLabels[t.state] ?? t.state}</dd></div>
+          {t.bluetooth_os_error != null && <div><dt>Bluetooth-Fehlercode des Betriebssystems</dt><dd>{t.bluetooth_os_error}</dd></div>}
           <div><dt>Datenzustand</dt><dd>{t.fresh ? 'Frische Messwerte' : t.sample_age_s === null ? 'Noch keine Messwerte' : 'Keine aktuellen Messwerte'}</dd></div>
           <div><dt>Messwertalter bei Abruf</dt><dd>{value(t.sample_age_s, 's')}</dd></div>
           <div><dt>Leistung</dt><dd>{value(t.power_w, 'W')}</dd></div><div><dt>Kadenz</dt><dd>{value(t.cadence_rpm, 'U/min')}</dd></div>
@@ -40,7 +41,9 @@ export default function TrainerDiagnostics() {
         <p>Gemeldete FTMS-Fähigkeiten: {t.reported_features ? `Machine 0x${t.reported_features.machine_bits.toString(16).padStart(8, '0')} · Target 0x${t.reported_features.target_bits.toString(16).padStart(8, '0')}` : 'Nicht verfügbar (keine FTMS-Featuremeldung).'} Gemeldete Bits sind keine Freigabe zur Steuerung.</p>
         <p>Reale Trainer-/Cog-/Click-Kompatibilität ist noch nicht geprüft.</p>
       </>}
-      <p>Der Bericht enthält technische Werte dieser Momentaufnahme. Strecken, GPS, Geräteadressen und Zugangsdaten sind nicht enthalten.</p>
+      {report.trace && <p>Der Download enthält das Ablaufprotokoll seit Programmstart mit {report.trace.events.length} Einträgen.
+        {report.trace.discarded > 0 && ` Ältere Einträge verworfen: ${report.trace.discarded}.`}</p>}
+      <p>Der Bericht enthält technische Werte und Bedienaktionen. Strecken, GPS, Geräteadressen und Zugangsdaten sind nicht enthalten.</p>
     </>}
   </section>
 }

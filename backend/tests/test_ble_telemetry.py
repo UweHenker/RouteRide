@@ -13,6 +13,7 @@ from routeride.adapters.ftms_transport import (
     FEATURE,
     FTMS_SERVICE,
     FakeGattTransport,
+    FTMSLinkError,
     GattProfile,
 )
 from routeride.adapters.telemetry_trainer import TelemetryTrainer
@@ -225,8 +226,9 @@ def test_discovery_tokens_expire_are_single_use_and_default_blocks_os_scan():
 class FakeBleakClient:
     instances = []
 
-    def __init__(self, device, disconnected_callback):
+    def __init__(self, device, disconnected_callback, *, services):
         self.device = device
+        self.requested_services = services
         self.disconnected_callback = disconnected_callback
         self.is_connected = False
         self.callback = None
@@ -276,6 +278,7 @@ def test_bleak_boundary_uses_discovered_object_and_marshals_callbacks_without_co
         await transport.connect(devices[0].device_id)
         client = FakeBleakClient.instances[-1]
         assert client.device.address == devices[0].device_id
+        assert client.requested_services == [FTMS_SERVICE]
         assert await transport.read(FEATURE) == bytes(8)
         frames, lost = [], []
         transport.on_disconnect(lambda: lost.append(True))
@@ -300,7 +303,11 @@ def test_bleak_connection_failure_disconnects_and_scan_errors_are_sanitized():
     class BrokenClient(FakeBleakClient):
         async def connect(self):
             self.is_connected = True
-            raise OSError("raw private device address")
+            raise PermissionError(13, "raw private device address")
+
+        async def disconnect(self):
+            await super().disconnect()
+            raise OSError("private cleanup details")
 
     class BrokenScanner:
         @staticmethod
@@ -310,8 +317,11 @@ def test_bleak_connection_failure_disconnects_and_scan_errors_are_sanitized():
     async def scenario():
         transport = BleakReadTransport(scanner=FakeScanner, client_factory=BrokenClient)
         await transport.discover()
-        with pytest.raises(OSError):
+        with pytest.raises(FTMSLinkError) as failure:
             await transport.connect("opaque-os-address")
+        assert failure.value.reason == "ftms_link_access_denied"
+        assert failure.value.os_error == 13
+        assert "private" not in str(failure.value)
         assert not transport.connected and not BrokenClient.instances[-1].is_connected
         discovery = TrainerDiscovery(bluetooth_enabled=True, transport_factory=lambda:
             BleakReadTransport(scanner=BrokenScanner, client_factory=FakeBleakClient))

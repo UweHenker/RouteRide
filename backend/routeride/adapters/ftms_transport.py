@@ -4,12 +4,23 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from routeride.domain.trainer import TrainerConnectionError
+
 FTMS_SERVICE = "00001826-0000-1000-8000-00805f9b34fb"
 FEATURE = "00002acc-0000-1000-8000-00805f9b34fb"
 BIKE_DATA = "00002ad2-0000-1000-8000-00805f9b34fb"
 CONTROL_POINT = "00002ad9-0000-1000-8000-00805f9b34fb"
 POWER_RANGE = "00002ad8-0000-1000-8000-00805f9b34fb"
 Notification = Callable[[bytes], None]
+
+
+class FTMSLinkError(TrainerConnectionError):
+    """Public link failure code and optional numeric OS error, without device identifiers."""
+
+    def __init__(self, reason: str, os_error: int | None = None) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.os_error = os_error
 
 
 def normalize_uuid(value: str) -> str:

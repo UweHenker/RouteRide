@@ -54,3 +54,10 @@ jobs:
         with:
           name: RouteRide-Windows-MSI-logs
           path: dist-msi/*.log
+      - name: Upload standalone Bluetooth test
+        uses: actions/upload-artifact@v4
+        with:
+          name: RouteRide-Wahoo-Bluetooth-Test
+          path: dist-msi/RouteRide-Wahoo-Bluetooth-Test-*.zip
+          if-no-files-found: error
+          retention-days: 30
