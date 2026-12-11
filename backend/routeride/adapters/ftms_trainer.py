@@ -25,6 +25,7 @@ from routeride.adapters.ftms_transport import (
     GattTransport,
     normalize_uuid,
 )
+from routeride.diagnostic_trace import trace_event
 from routeride.domain.trainer import (
     SimulationParameters,
     TelemetrySample,
@@ -132,10 +133,14 @@ class FTMSTrainer:
         pending = asyncio.get_running_loop().create_future()
         self._pending = pending
         self._expected_opcode = payload[0]
+        trace_event("ftms_command", opcode=payload[0],
+                    target_power_w=int.from_bytes(payload[1:], "little", signed=True)
+                    if payload[0] == 0x05 else None)
         try:
             async with asyncio.timeout(self._command_timeout_s):
                 await self._transport.write_control(payload)
                 result = await pending
+            trace_event("ftms_response", opcode=payload[0], result=result)
             if result != 1:
                 raise FTMSCommandRejected(f"FTMS opcode {payload[0]:02x} rejected: result {result}")
         except asyncio.CancelledError:
