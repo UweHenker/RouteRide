@@ -55,6 +55,28 @@ def test_lan_requires_authentication(tmp_path):
         assert c.get("/api/v1/trainers/diagnostics").status_code == 401
 
 
+def test_report_reconstructs_training_actions_without_request_ids(session_client):
+    c, _, _ = session_client
+    c.post("/api/v1/trainers/interaction", json={
+        "action": "trainer_selected", "mode": "mock",
+    }).raise_for_status()
+    sid = prepare(c).json()["id"]
+    action(c, sid, "stop").raise_for_status()
+    trace = c.get("/api/v1/trainers/diagnostics").json()["trace"]
+    events = trace["events"]
+    assert events[0]["event"] == "server_started"
+    assert any(e["event"] == "interaction" and e["mode"] == "mock" for e in events)
+    assert any(e["event"] == "training_state" and e["state"] == "ready" for e in events)
+    assert any(e["event"] == "training_action" and e["action"] == "stop" for e in events)
+    assert any(e["event"] == "response" and e["action"] == "sessions/:id/actions" for e in events)
+    assert trace["discarded"] == 0
+    assert [e["sequence"] for e in events] == list(range(1, len(events) + 1))
+    assert sid not in json.dumps(trace)
+    assert c.post("/api/v1/trainers/interaction", json={
+        "action": "trainer_selected", "name": "private name",
+    }).status_code == 422
+
+
 def test_ftms_features_are_cached_without_diagnostic_adapter_calls():
     import asyncio
 

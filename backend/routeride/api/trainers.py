@@ -12,6 +12,7 @@ from routeride.api.access import require_controller
 from routeride.api.gpx_upload import reject
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict
+from routeride.diagnostic_trace import trace_event
 from routeride.domain.training import ACTIVE_PHASES
 
 router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
@@ -20,6 +21,15 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     mode: Literal["ble", "ble_test", "ble_simulation", "ble_gear"]
+
+
+class TrainerInteraction(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    action: Literal[
+        "import_opened", "import_closed", "manual_selected", "quick_selected",
+        "trainer_selected", "retry_clicked", "diagnostics_opened",
+    ]
+    mode: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear"] | None = None
 
 
 class TestRequest(BaseModel):
@@ -46,6 +56,7 @@ async def test_status(request: Request, session_id: str) -> dict[str, object]:
 
 @router.post("/test/{session_id}")
 async def test_action(request: Request, session_id: str, choice: TestRequest) -> dict[str, object]:
+    trace_event("first_ride_action", action=choice.action)
     sessions = request.app.state.training_sessions
     test_id = str(choice.test_id) if choice.test_id else None
     try:
@@ -85,6 +96,11 @@ async def scan(request: Request, choice: ScanRequest) -> dict[str, list[dict[str
             raise reject(409, "trainer_scan_failed", str(error)) from None
 
 
+@router.post("/interaction", status_code=204)
+async def interaction(request: Request, entry: TrainerInteraction) -> None:
+    request.app.state.diagnostic_trace.record("interaction", action=entry.action, mode=entry.mode)
+
+
 @router.get("/diagnostics")
 async def diagnostics(request: Request, download: bool = False) -> JSONResponse:
     engine = request.app.state.training_sessions.current
@@ -93,6 +109,7 @@ async def diagnostics(request: Request, download: bool = False) -> JSONResponse:
         "created_at": datetime.now(UTC).isoformat(),
         "bluetooth_enabled": request.app.state.trainer_discovery.bluetooth_enabled,
         "trainer": engine.diagnostics() if engine is not None else None,
+        "trace": request.app.state.diagnostic_trace.snapshot(),
     }
     headers = {"Content-Disposition": 'attachment; filename="routeride-diagnose.json"'} \
         if download else {}

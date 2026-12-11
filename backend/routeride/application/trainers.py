@@ -19,6 +19,7 @@ from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import FTMS_SERVICE, GattTransport
 from routeride.application.clock import RealtimeClock
 from routeride.application.training import TrainingEngine
+from routeride.diagnostic_trace import bluetooth_failure_details, trace_event
 from routeride.domain.route_profile import SegmentProfile
 
 
@@ -48,6 +49,7 @@ class TrainerDiscovery:
         self._lock = asyncio.Lock()
 
     async def scan(self, mode: str) -> list[dict[str, str]]:
+        trace_event("trainer_scan", mode=mode)
         if mode not in {"ble", "ble_test", "ble_simulation", "ble_gear"} or (
             mode != "ble_test" and not self.bluetooth_enabled
         ):
@@ -68,7 +70,8 @@ class TrainerDiscovery:
             try:
                 async with asyncio.timeout(10):
                     devices = await transport.discover()
-            except Exception:
+            except Exception as error:
+                trace_event("trainer_scan_failed", mode=mode, **bluetooth_failure_details(error))
                 raise TrainerSelectionError(
                     "Bluetooth-Suche fehlgeschlagen. "
                     "Installation, Bluetooth und Berechtigung prüfen."
@@ -83,24 +86,28 @@ class TrainerDiscovery:
                 )
                 results.append({"id": token, "name": "Bluetooth-Testtrainer (simuliert)"
                                 if mode == "ble_test" else device.name[:100], "kind": mode})
+            trace_event("trainer_scan_finished", mode=mode, found=len(results))
             return results
 
     def engine(self, token: str, segment: SegmentProfile, name: str) -> TrainingEngine:
         selection = self._selections.pop(token, None)
         if selection is None or selection.expires_s < time.monotonic():
+            trace_event("trainer_selection_expired")
             raise TrainerSelectionError(
                 "Trainerauswahl abgelaufen. Bitte erneut suchen und wählen."
             )
         # One selected transport per session; no global active hardware connection.
         self._selections.clear()
+        trace_event("trainer_preparation", mode=selection.kind)
         simulation = selection.kind in {"ble_simulation", "ble_gear"}
         trainer = (
-            FTMSTrainer(selection.transport, connection_timeout_s=16, defer_control=True,
+            # Allow the Windows link timeout plus four bounded FTMS reads/subscriptions.
+            FTMSTrainer(selection.transport, connection_timeout_s=40, defer_control=True,
                         power_mode=selection.kind == "ble_gear")
             if simulation else CommissioningTrainer(selection.transport)
         )
         return TrainingEngine(
             segment, name, trainer, RealtimeClock(),
             device_id=selection.device_id, trainer_type=selection.kind,
-            telemetry_only=not simulation, command_timeout_s=20,
+            telemetry_only=not simulation, command_timeout_s=20, prepare_timeout_s=45,
         )

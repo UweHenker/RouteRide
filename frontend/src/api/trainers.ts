@@ -7,6 +7,16 @@ export const trainerLabels: Record<TrainerKind, string> = { mock: 'MockTrainer',
   ble_simulation: 'Bluetooth · experimentelle Streckenlast',
   ble_gear: 'Bluetooth · virtuelle Schaltung mit Trainerlast' }
 export interface TrainerChoice { id: string; name: string; kind: 'ble' | 'ble_test' | 'ble_simulation' | 'ble_gear' }
+type TrainerInteraction = 'import_opened' | 'import_closed' | 'manual_selected' | 'quick_selected'
+  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened'
+
+export function recordTrainerInteraction(action: TrainerInteraction, mode?: TrainerKind) {
+  void apiFetch('/api/v1/trainers/interaction', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, mode }), signal: AbortSignal.timeout(3000),
+  }).catch(() => { /* Keep the interaction usable if diagnostics are unavailable. */ })
+}
+
 export async function scanTrainers(mode: 'ble' | 'ble_test' | 'ble_simulation' | 'ble_gear', signal: AbortSignal): Promise<TrainerChoice[]> {
   const response = await apiFetch('/api/v1/trainers/scan', { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }),

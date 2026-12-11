@@ -2,9 +2,11 @@ import { apiFetch } from './request'
 import type { TrainerKind } from './trainers'
 export interface TrainerDiagnostics {
   format: 'routeride-trainer-diagnostics'; version: 1; created_at: string; bluetooth_enabled: boolean
+  trace?: { started_at: string; limit: number; discarded: number; events: Array<Record<string, string | number | boolean | null>> }
   trainer: null | { source: TrainerKind; state: string; reason: string; connected: boolean
     sample_age_s: number | null; sample_timeout_s: number; fresh: boolean
     heart_rate_bpm?: number | null
+    bluetooth_os_error?: number | null
     power_w: number | null; cadence_rpm: number | null; trainer_speed_mps: number | null
     capabilities: null | { simulation: boolean; telemetry_only: boolean; min_grade_pct: number; max_grade_pct: number }
     power_range?: null | { minimum_w: number; maximum_w: number; increment_w: number }
@@ -18,8 +20,12 @@ export async function getDiagnostics(signal: AbortSignal): Promise<TrainerDiagno
   const t = data?.trainer
   if (data?.format !== 'routeride-trainer-diagnostics' || data.version !== 1 || typeof data.bluetooth_enabled !== 'boolean'
     || typeof data.created_at !== 'string' || !Number.isFinite(Date.parse(data.created_at)) || t === undefined
+    || (data.trace !== undefined && (!data.trace || !Array.isArray(data.trace.events)
+      || !Number.isSafeInteger(data.trace.discarded) || !Number.isSafeInteger(data.trace.limit)
+      || data.trace.events.length > data.trace.limit))
     || (t !== null && (!['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(t.source) || typeof t.state !== 'string' || typeof t.reason !== 'string'
       || typeof t.connected !== 'boolean' || typeof t.fresh !== 'boolean' || t.hardware_validated !== false
+      || (t.bluetooth_os_error != null && !Number.isSafeInteger(t.bluetooth_os_error))
       || (t.heart_rate_bpm !== undefined && t.heart_rate_bpm !== null && (!Number.isInteger(t.heart_rate_bpm) || t.heart_rate_bpm < 1 || t.heart_rate_bpm > 254))
       || !finite(t.sample_timeout_s) || t.sample_timeout_s <= 0
       || ![t.sample_age_s, t.power_w, t.cadence_rpm, t.trainer_speed_mps].every(n => n === null || finite(n))

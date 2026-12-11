@@ -1,6 +1,10 @@
 const messages = new Map([
   ['connection_failed', 'Die Bluetooth-Verbindung konnte nicht vorbereitet werden.'],
   ['ftms_link_failed', 'Bluetooth-Verbindung zum Trainer fehlgeschlagen. Prüfe, ob der KICKR eingeschaltet ist und keine andere App ihn belegt.'],
+  ['ftms_link_timeout', 'Bluetooth konnte die Verbindung zum Trainer innerhalb des Zeitlimits nicht herstellen. Details stehen im Diagnosebericht.'],
+  ['ftms_link_not_established', 'Bluetooth meldet nach der Suche keine aktive Verbindung zum Trainer.'],
+  ['ftms_link_access_denied', 'Das Betriebssystem hat den Bluetooth-Zugriff auf den FTMS-Dienst verweigert.'],
+  ['ftms_link_os_error', 'Das Betriebssystem hat beim Aufbau der Bluetooth-Verbindung einen Fehler gemeldet. Details stehen im Diagnosebericht.'],
   ['ftms_profile_missing', 'Der Trainer stellt das benötigte Bluetooth-FTMS-Profil für Messwerte und Steuerung nicht bereit.'],
   ['ftms_feature_read_failed', 'Die FTMS-Fähigkeiten des Trainers konnten nicht gelesen werden.'],
   ['ftms_target_power_unsupported', 'Der Trainer meldet keine FTMS-Sollleistungssteuerung für die virtuelle Schaltung.'],

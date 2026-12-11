@@ -68,7 +68,8 @@ class TelemetryTrainer:
                 self._put(TelemetrySample(self._clock.now_s(), values))
 
         try:
-            async with asyncio.timeout(18):
+            # Windows may spend 25 s establishing the link before the two GATT operations.
+            async with asyncio.timeout(33):
                 profile = await self.transport.connect(device_id)
                 self.profile = profile
                 if (FTMS_SERVICE not in profile.services
@@ -84,7 +85,8 @@ class TelemetryTrainer:
                     raise TrainerConnectionError("Disconnected during preparation")
         except BaseException:
             self._generation += 1
-            await self.transport.disconnect()
+            with suppress(Exception):
+                await self.transport.disconnect()
             raise
 
     async def capabilities(self) -> TrainerCapabilities:

@@ -15,6 +15,7 @@ from routeride.api.application import router as application_router
 from routeride.api.backups import router as backups_router
 from routeride.api.data_mutations import DataMutationGuard
 from routeride.api.demo import router as demo_router
+from routeride.api.diagnostic_trace import DiagnosticTraceMiddleware
 from routeride.api.health import router
 from routeride.api.history import router as history_router
 from routeride.api.live import router as live_router
@@ -30,6 +31,7 @@ from routeride.application.library import RouteLibrary
 from routeride.application.settings import SettingsService
 from routeride.application.trainers import TrainerDiscovery
 from routeride.application.training import SessionManager
+from routeride.diagnostic_trace import DiagnosticTrace
 from routeride.domain.history import HistoryNotFound, HistoryUnavailable
 from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
 from routeride.domain.settings import SettingsUnavailable
@@ -41,6 +43,9 @@ from routeride.persistence.settings import SQLiteSettingsRepository
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.diagnostic_trace.record(
+        "server_started", bluetooth_enabled=app.state.trainer_discovery.bluetooth_enabled
+    )
     repository = await asyncio.to_thread(
         SQLiteRouteRepository,
         app.state.library_path or default_library_path(),
@@ -86,7 +91,9 @@ def create_app(
     app.state.training_override = training_manager
     app.state.library_path = library_path
     app.state.access = AccessManager(access_config or AccessConfig())
+    app.state.diagnostic_trace = DiagnosticTrace()
     app.add_middleware(DataMutationGuard, lock=asyncio.Lock())
+    app.add_middleware(DiagnosticTraceMiddleware, trace=app.state.diagnostic_trace)
     app.add_middleware(AccessGuard, access=app.state.access)
 
     @app.exception_handler(RouteNotFound)

@@ -27,6 +27,7 @@ try {
     Copy-Item "$root\frontend\dist" "$payload\frontend\dist" -Recurse
     Copy-Item "$root\scripts\start.py" "$payload\scripts"
     Copy-Item "$PSScriptRoot\RouteRide.cmd" $payload
+    Copy-Item "$PSScriptRoot\Wahoo-Bluetooth-Test.cmd" $payload
 
     $pythonVersion = '3.12.10'
     $archive = Join-Path $work 'python.zip'
@@ -52,8 +53,10 @@ try {
     Get-ChildItem "$runtime\packages" -Directory -Recurse -Filter __pycache__ |
         Remove-Item -Recurse -Force
     & $embedded -B -c "import sqlite3, ssl, bleak, winrt.windows.devices.bluetooth; import routeride.serve"
+    & $embedded -X utf8 -B -m routeride.wahoo_probe --help
 
     wix build -arch x64 -culture de-DE -ext WixToolset.UI.wixext/5.0.2 -d "Version=$Version" -d "Payload=$payload" -o "$Output\RouteRide-$Version-win-x64.msi" "$PSScriptRoot\RouteRide.wxs"
+    Compress-Archive -LiteralPath $runtime, "$payload\Wahoo-Bluetooth-Test.cmd" -CompressionLevel Fastest -DestinationPath "$Output\RouteRide-Wahoo-Bluetooth-Test-$Version-win-x64.zip" -Force
 } finally {
     Remove-Item $work -Recurse -Force
 }

@@ -2,6 +2,8 @@
 
 import asyncio
 from collections.abc import Callable
+from contextlib import suppress
+from sys import platform
 from typing import Any
 
 from routeride.adapters.ftms_trainer import EXPERIMENTAL_GRADE_LIMIT_PCT
@@ -12,10 +14,15 @@ from routeride.adapters.ftms_transport import (
     FTMS_SERVICE,
     POWER_RANGE,
     Advertisement,
+    FTMSLinkError,
     GattProfile,
     Notification,
     normalize_uuid,
 )
+from routeride.diagnostic_trace import bluetooth_failure_details, trace_event
+
+LINK_TIMEOUT_S = 16
+WINDOWS_LINK_TIMEOUT_S = 25
 
 
 class BleakReadTransport:
@@ -72,23 +79,54 @@ class BleakReadTransport:
                     self._lost()
             loop.call_soon_threadsafe(deliver)
 
-        client = self._client_factory(self._devices[device_id], disconnected_callback=lost)
-        self._client = client
+        prepared = False
         try:
-            async with asyncio.timeout(12):
+            windows = platform == "win32"
+            scope = "all_services" if windows else "ftms"
+            timeout_s = WINDOWS_LINK_TIMEOUT_S if windows else LINK_TIMEOUT_S
+            trace_event("gatt_connect", scope=scope, timeout_s=timeout_s)
+            # The KICKR probe timed out with the WinRT filter but connected without it.
+            options = {} if windows else {"services": [FTMS_SERVICE]}
+            client = self._client_factory(
+                self._devices[device_id], disconnected_callback=lost, **options
+            )
+            self._client = client
+            async with asyncio.timeout(timeout_s):
                 await client.connect()
                 if not client.is_connected:
-                    raise OSError("Connection not established")
+                    raise FTMSLinkError("ftms_link_not_established")
                 services = frozenset(normalize_uuid(s.uuid) for s in client.services)
                 characteristics = {
                     normalize_uuid(c.uuid): frozenset(c.properties)
                     for s in client.services if normalize_uuid(s.uuid) == FTMS_SERVICE
                     for c in s.characteristics
                 }
-                return GattProfile(services, characteristics)
-        except BaseException:
-            await self.disconnect()
+                profile = GattProfile(services, characteristics)
+            prepared = True
+            trace_event("gatt_connected", scope=scope, ftms_present=FTMS_SERVICE in services)
+            return profile
+        except FTMSLinkError as error:
+            trace_event("gatt_connect_failed", reason=error.reason)
             raise
+        except TimeoutError as error:
+            trace_event("gatt_connect_failed", reason="ftms_link_timeout")
+            raise FTMSLinkError("ftms_link_timeout") from error
+        except OSError as error:
+            winerror = getattr(error, "winerror", None)
+            os_error = winerror if isinstance(winerror, int) else error.errno
+            denied = isinstance(error, PermissionError) or winerror in {5, 0x80070005, -2147024891}
+            reason = "ftms_link_access_denied" if denied else "ftms_link_os_error"
+            trace_event("gatt_connect_failed", reason=reason, **bluetooth_failure_details(error))
+            raise FTMSLinkError(reason, os_error) from error
+        except Exception as error:
+            trace_event("gatt_connect_failed", reason="ftms_link_failed",
+                        **bluetooth_failure_details(error))
+            raise FTMSLinkError("ftms_link_failed") from error
+        finally:
+            if not prepared:
+                # Preserve the original connect failure even if WinRT has already closed the link.
+                with suppress(Exception):
+                    await self.disconnect()
 
     def on_disconnect(self, callback: Callable[[], None] | None) -> None:
         self._lost = callback
@@ -96,8 +134,16 @@ class BleakReadTransport:
     async def read(self, characteristic: str) -> bytes:
         if not self.connected or characteristic not in self.readable:
             raise OSError("Only FTMS features can be read")
-        async with asyncio.timeout(3):
-            return bytes(await self._client.read_gatt_char(characteristic))
+        trace_event("gatt_read", characteristic=characteristic)
+        try:
+            async with asyncio.timeout(3):
+                result = bytes(await self._client.read_gatt_char(characteristic))
+        except Exception as error:
+            trace_event("gatt_read_failed", characteristic=characteristic,
+                        **bluetooth_failure_details(error))
+            raise
+        trace_event("gatt_read_finished", characteristic=characteristic, size=len(result))
+        return result
 
     async def subscribe(self, characteristic: str, callback: Notification) -> None:
         if not self.connected or characteristic not in self.notifiable:
@@ -113,8 +159,15 @@ class BleakReadTransport:
                     callback(data)
             loop.call_soon_threadsafe(deliver)
 
-        async with asyncio.timeout(3):
-            await self._client.start_notify(characteristic, notified)
+        trace_event("gatt_subscribe", characteristic=characteristic)
+        try:
+            async with asyncio.timeout(3):
+                await self._client.start_notify(characteristic, notified)
+        except Exception as error:
+            trace_event("gatt_subscribe_failed", characteristic=characteristic,
+                        **bluetooth_failure_details(error))
+            raise
+        trace_event("gatt_subscribed", characteristic=characteristic)
 
     async def write_control(self, payload: bytes) -> None:
         raise PermissionError("Physical trainer control is disabled")

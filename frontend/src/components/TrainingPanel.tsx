@@ -5,7 +5,7 @@ import MockTrainerControls from './MockTrainerControls'
 import TrainerDiagnostics from './TrainerDiagnostics'
 import TrainerFirstRide from './TrainerFirstRide'
 import TrainerSelection from './TrainerSelection'
-import { preferredTrainer, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
+import { preferredTrainer, recordTrainerInteraction, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
 import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
@@ -135,7 +135,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       if (state?.state === 'ready') {
         setSearch(null)
         setWindow(null)
-      } else if (retried.current !== candidate && (!state || state.reason === 'connection_failed')) {
+      } else if (retried.current !== candidate && (!state || state.reason === 'connection_failed' || state.reason.startsWith('ftms_link_'))) {
         retried.current = candidate
         searchAgain()
       }
@@ -183,7 +183,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   return <>
     <header className="app-header"><h1>RouteRide</h1>
       <nav aria-label="Hauptmenü">
-        <button onClick={() => setWindow('import')} disabled={exiting}>Strecke importieren</button>
+        <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
+          disabled={exiting}>Strecke importieren</button>
         <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
         <button onClick={() => setWindow('tools')} disabled={exiting}>Werkzeuge</button>
@@ -200,6 +201,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <p>{preparationFailure}</p>
         <div className="actions">
           {candidate && <button disabled={!canControl || busy || dataStale} onClick={() => {
+            recordTrainerInteraction('retry_clicked', session?.trainer_type)
             if (retryMode || !quickStart) {
               setManual(true)
               setTrainerId(undefined)
@@ -209,7 +211,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
             }
             setWindow('import')
           }}>Trainer erneut auswählen</button>}
-          <button onClick={() => setWindow('diagnostics')}>Trainerdiagnose und Bericht</button>
+          <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
         </div>
       </div>}
       {session?.stop_confirmed === false && <div role="alert">
@@ -279,9 +281,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </div>
       </div>
     </section>
-    {window === 'import' && <WindowDialog title="Strecke importieren" onClose={() => setWindow(null)} busy={busy}>
+    {window === 'import' && <WindowDialog title="Strecke importieren"
+      onClose={() => { recordTrainerInteraction('import_closed'); setWindow(null) }} busy={busy}>
+      {busy && <p role="status">Die Fahrt wird vorbereitet. Bei Bluetooth wird zuerst der Fitnessgeräte-Dienst geprüft.</p>}
       {preferred && <button disabled={busy || trainerBusy || !!active || (canSearch && !search)}
-        onClick={() => { setManual(!manual); setTrainerId(null); searchAgain() }}>
+        onClick={() => {
+          recordTrainerInteraction(quickStart ? 'manual_selected' : 'quick_selected')
+          setManual(!manual); setTrainerId(null); searchAgain()
+        }}>
         {quickStart ? 'Trainer oder Abschnitt manuell wählen' : 'KICKR-Schnellstart verwenden'}
       </button>}
       {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
@@ -290,7 +297,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         {search && !search.id && search.devices.length > 0 && <label>Gefundene Bluetooth-Trainer
           <select value="" disabled={busy || !canControl} onChange={event => {
             const id = event.target.value
-            if (id) setSearch({ ...search, id, error: undefined })
+            if (id) { recordTrainerInteraction('trainer_selected', 'ble'); setSearch({ ...search, id, error: undefined }) }
           }}>
             <option value="">Trainer auswählen</option>
             {search.devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
@@ -323,7 +330,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     {window === 'tools' && <WindowDialog title="Werkzeuge" onClose={() => setWindow(null)}>
       <div className="actions">
         <button onClick={() => setWindow('firstRide')} disabled={busy || exiting}>Trainer-Ersttest</button>
-        <button onClick={() => setWindow('diagnostics')}>Trainerdiagnose und Bericht</button>
+        <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
         <button onClick={() => setWindow('mock')} disabled={busy || exiting || session?.trainer_type !== 'mock' || !session.mock_inputs}>
           Mock-Trainer
         </button>

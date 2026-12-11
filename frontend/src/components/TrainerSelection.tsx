@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { scanTrainers, type TrainerChoice } from '../api/trainers'
+import { recordTrainerInteraction, scanTrainers, type TrainerChoice } from '../api/trainers'
 import { useAccess } from '../features/accessContext'
 
 export default function TrainerSelection({ value, disabled, onChange, onBusy, usedSelection, retryMode }: {
@@ -32,7 +32,11 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
     <legend>Trainerquelle</legend>
     <label htmlFor="trainer-choice">Trainer für die nächste Fahrt</label>
     <select id="trainer-choice" value={value === undefined ? 'choose' : value ?? ''}
-      onChange={e => onChange(e.target.value === 'choose' ? undefined : e.target.value || null)}>
+      onChange={e => {
+        const id = e.target.value
+        recordTrainerInteraction('trainer_selected', id === '' ? 'mock' : selectable.find(d => d.id === id)?.kind)
+        onChange(id === 'choose' ? undefined : id || null)
+      }}>
       {value === undefined && <option value="choose" disabled>Trainer auswählen</option>}
       <option value="">MockTrainer (Standard)</option>
       {selectable.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
