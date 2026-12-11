@@ -165,7 +165,7 @@ export function validSession(value: unknown): value is TrainingSession {
     })
 }
 
-const TRAINER_PREPARATION_TIMEOUT_MS = 45000
+const TRAINER_PREPARATION_TIMEOUT_MS = 60000
 
 async function request(path: string, signal: AbortSignal, body?: File | string, method = 'POST', timeoutMs = 30000): Promise<unknown> {
   const response = await apiFetch('/api/v1/sessions' + path, {

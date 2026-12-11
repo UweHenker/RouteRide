@@ -3,6 +3,7 @@
 import asyncio
 from collections.abc import Callable
 from contextlib import suppress
+from sys import platform
 from typing import Any
 
 from routeride.adapters.ftms_trainer import EXPERIMENTAL_GRADE_LIMIT_PCT
@@ -21,6 +22,7 @@ from routeride.adapters.ftms_transport import (
 from routeride.diagnostic_trace import bluetooth_failure_details, trace_event
 
 LINK_TIMEOUT_S = 16
+WINDOWS_LINK_TIMEOUT_S = 25
 
 
 class BleakReadTransport:
@@ -79,13 +81,17 @@ class BleakReadTransport:
 
         prepared = False
         try:
-            trace_event("gatt_connect", scope="ftms", timeout_s=LINK_TIMEOUT_S)
-            # WinRT can resolve just the requested service during its GATT connection setup.
+            windows = platform == "win32"
+            scope = "all_services" if windows else "ftms"
+            timeout_s = WINDOWS_LINK_TIMEOUT_S if windows else LINK_TIMEOUT_S
+            trace_event("gatt_connect", scope=scope, timeout_s=timeout_s)
+            # The KICKR probe timed out with the WinRT filter but connected without it.
+            options = {} if windows else {"services": [FTMS_SERVICE]}
             client = self._client_factory(
-                self._devices[device_id], disconnected_callback=lost, services=[FTMS_SERVICE]
+                self._devices[device_id], disconnected_callback=lost, **options
             )
             self._client = client
-            async with asyncio.timeout(LINK_TIMEOUT_S):
+            async with asyncio.timeout(timeout_s):
                 await client.connect()
                 if not client.is_connected:
                     raise FTMSLinkError("ftms_link_not_established")
@@ -97,7 +103,7 @@ class BleakReadTransport:
                 }
                 profile = GattProfile(services, characteristics)
             prepared = True
-            trace_event("gatt_connected", ftms_present=FTMS_SERVICE in profile.services)
+            trace_event("gatt_connected", scope=scope, ftms_present=FTMS_SERVICE in services)
             return profile
         except FTMSLinkError as error:
             trace_event("gatt_connect_failed", reason=error.reason)

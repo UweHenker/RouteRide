@@ -19,6 +19,7 @@ from routeride.adapters.ftms_transport import (
 from routeride.adapters.telemetry_trainer import TelemetryTrainer
 from routeride.application.trainers import TrainerDiscovery, TrainerSelectionError
 from routeride.application.training import SessionConflict, TrainingEngine
+from routeride.diagnostic_trace import DiagnosticTrace, active_trace
 from routeride.domain.trainer import SimulationParameters, TrainerBusy, TrainerError
 
 FRAME = bytes.fromhex("44 00 08 07 a0 00 96 00")  # 18 km/h, 80 rpm, 150 W
@@ -226,7 +227,7 @@ def test_discovery_tokens_expire_are_single_use_and_default_blocks_os_scan():
 class FakeBleakClient:
     instances = []
 
-    def __init__(self, device, disconnected_callback, *, services):
+    def __init__(self, device, disconnected_callback, *, services=None):
         self.device = device
         self.requested_services = services
         self.disconnected_callback = disconnected_callback
@@ -266,7 +267,15 @@ class FakeScanner:
         )}
 
 
-def test_bleak_boundary_uses_discovered_object_and_marshals_callbacks_without_control():
+@pytest.mark.parametrize(("platform", "services", "scope", "timeout_s"), [
+    ("win32", None, "all_services", 25),
+    ("linux", [FTMS_SERVICE], "ftms", 16),
+])
+def test_bleak_boundary_uses_discovered_object_and_marshals_callbacks_without_control(
+    monkeypatch, platform, services, scope, timeout_s
+):
+    monkeypatch.setattr("routeride.adapters.bleak_transport.platform", platform)
+
     async def scenario():
         transport = BleakReadTransport(scanner=FakeScanner, client_factory=FakeBleakClient)
         assert not transport.connected
@@ -275,10 +284,19 @@ def test_bleak_boundary_uses_discovered_object_and_marshals_callbacks_without_co
         assert FakeScanner.calls[-1]["service_uuids"] == [FTMS_SERVICE]
         with pytest.raises(OSError):
             await transport.connect("arbitrary-address")
-        await transport.connect(devices[0].device_id)
+        trace = DiagnosticTrace()
+        token = active_trace.set(trace)
+        try:
+            await transport.connect(devices[0].device_id)
+        finally:
+            active_trace.reset(token)
         client = FakeBleakClient.instances[-1]
         assert client.device.address == devices[0].device_id
-        assert client.requested_services == [FTMS_SERVICE]
+        assert client.requested_services == services
+        started = trace.snapshot()["events"][0]
+        assert (started["event"], started["scope"], started["timeout_s"]) == (
+            "gatt_connect", scope, timeout_s
+        )
         assert await transport.read(FEATURE) == bytes(8)
         frames, lost = [], []
         transport.on_disconnect(lambda: lost.append(True))

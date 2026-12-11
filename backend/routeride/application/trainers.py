@@ -101,12 +101,13 @@ class TrainerDiscovery:
         trace_event("trainer_preparation", mode=selection.kind)
         simulation = selection.kind in {"ble_simulation", "ble_gear"}
         trainer = (
-            FTMSTrainer(selection.transport, connection_timeout_s=30, defer_control=True,
+            # Allow the Windows link timeout plus four bounded FTMS reads/subscriptions.
+            FTMSTrainer(selection.transport, connection_timeout_s=40, defer_control=True,
                         power_mode=selection.kind == "ble_gear")
             if simulation else CommissioningTrainer(selection.transport)
         )
         return TrainingEngine(
             segment, name, trainer, RealtimeClock(),
             device_id=selection.device_id, trainer_type=selection.kind,
-            telemetry_only=not simulation, command_timeout_s=20, prepare_timeout_s=34,
+            telemetry_only=not simulation, command_timeout_s=20, prepare_timeout_s=45,
         )
