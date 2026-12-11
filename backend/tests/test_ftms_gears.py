@@ -2,6 +2,7 @@
 
 import asyncio
 import struct
+from dataclasses import replace
 
 import pytest
 from test_training import segment
@@ -11,8 +12,9 @@ from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import BIKE_DATA, POWER_RANGE, FakeGattTransport
 from routeride.api.sessions import SessionResponse
 from routeride.application.training import SessionConflict, TrainingEngine
+from routeride.diagnostic_trace import DiagnosticTrace, active_trace
 from routeride.domain.load_strategy import LoadLimits, calculate_load
-from routeride.domain.physics import PhysicsParameters
+from routeride.domain.physics import MotionState, PhysicsParameters
 from routeride.domain.trainer import TelemetrySample, TelemetryValues
 
 
@@ -83,6 +85,68 @@ def test_upshift_changes_wire_power_with_the_same_road_and_sensor_input():
     high = asyncio.run(ride(24))
     assert 0 < low[0] < high[0] <= 100
     assert low[1:] == high[1:]
+
+
+def test_real_road_load_stays_high_when_the_virtual_bike_slows_on_a_climb():
+    async def scenario():
+        transport = PowerTransport()
+        clock = ManualClock()
+        trainer = FTMSTrainer(transport, power_mode=True, defer_control=True)
+        route = segment(length_deg=0.01, height=126.2)
+        engine = TrainingEngine(route, "Synthetic climb", trainer, clock,
+                                device_id="fake:ftms", trainer_type="ble_gear")
+        trace = DiagnosticTrace()
+        token = active_trace.set(trace)
+        try:
+            await engine.prepare()
+            await sample(engine, clock, cadence=65, power=31)
+            await engine.change_gear(number=9)
+            await engine.action("start")
+            # Reproduce 2.36% uphill, 65 rpm, low measured power and high entry speed.
+            engine._state = replace(engine._state, motion=MotionState(6.72, 0))
+            states = [await sample(engine, clock, cadence=65, power=31) for _ in range(11)]
+            assert states[-1].speed_mps < 6.72
+            assert states[-1].load.target_power_w >= 60
+            assert states[-1].load.target_power_w > 3 * 16
+            assert all(s.load.target_power_w <= 100 for s in states)
+            assert all(s.load.applied_torque_nm <= 10 for s in states)
+            events = trace.snapshot()["events"]
+            commands = [e for e in events if e["event"] == "ftms_command"]
+            assert commands[1]["opcode"] == 5 and commands[1]["target_power_w"] == 0
+            assert any(e.get("target_power_w", 0) > 48 for e in commands
+                       if e.get("target_power_w") is not None)
+            assert all(e["result"] == 1 for e in events if e["event"] == "ftms_response")
+        finally:
+            await engine.close()
+            active_trace.reset(token)
+
+    asyncio.run(scenario())
+
+
+def test_downhill_real_load_releases_to_zero_while_the_virtual_bike_rolls():
+    async def scenario():
+        transport = PowerTransport()
+        clock = ManualClock()
+        trainer = FTMSTrainer(transport, power_mode=True, defer_control=True)
+        engine = TrainingEngine(segment(length_deg=0.01, height=50), "Synthetic descent",
+                                trainer, clock, device_id="fake:ftms", trainer_type="ble_gear")
+        try:
+            await engine.prepare()
+            await sample(engine, clock, cadence=65, power=0)
+            await engine.action("start")
+            engine._state = replace(engine._state, motion=MotionState(5, 0))
+            state = await sample(engine, clock, cadence=65, power=0)
+            assert state.speed_mps > 5 and state.distance_m > 0
+            assert state.load.target_power_w == 0
+            assert state.load.applied_torque_nm == 0
+            assert [p for p in transport.sent_commands if p[0] == 5] == [b"\x05\x00\x00"]
+            paused = await sample(engine, clock, cadence=0, power=0)
+            assert paused.state == "paused" and paused.stop_confirmed
+            assert transport.sent_commands[-1] == b"\x08\x01"
+        finally:
+            await engine.close()
+
+    asyncio.run(scenario())
 
 
 def test_pause_resume_and_low_cadence_start_from_zero_without_automatic_resume():

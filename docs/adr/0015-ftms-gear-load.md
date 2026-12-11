@@ -4,7 +4,7 @@ Status: implementierter Softwarepfad, reale Geräteabnahme offen. Autorisiert du
 
 ## Entscheidung
 
-Der ausdrücklich wählbare Modus `ble_gear` überträgt das bestehende reine Lastmodell aus ADR 0007 auf FTMS Set Target Power (0x05, SINT16 Watt). Ein größerer virtueller Gang erhöht bei sonst gleichen Eingaben das rohe Kurbelmoment. Das Ziel wird aus Streckenkräften inklusive Trägheit, Modellradius 0,35 m, Übersetzung und Kadenz berechnet. Die vorhandene virtuelle Fahrphysik und GPX-Topografie bleiben unverändert. Der Steigungsfaktor wirkt nur auf die Last. Für diesen Leistungsmodus wird die Laststeigung nicht an der ±3-%-Grenze des getrennten Simulationsmodus abgeschnitten.
+Der ausdrücklich wählbare Modus `ble_gear` überträgt das bestehende reine Lastmodell aus ADR 0007 auf FTMS Set Target Power (0x05, SINT16 Watt). Ein größerer virtueller Gang erhöht bei sonst gleichen Eingaben das rohe Kurbelmoment. Das Ziel wird aus den Straßenkräften, Modellradius 0,35 m, Übersetzung und Kadenz berechnet. Trägheit wird in der virtuellen Bewegungsintegration berücksichtigt. Die vorhandene virtuelle Fahrphysik und GPX-Topografie bleiben unverändert. Der Steigungsfaktor wirkt nur auf die Last. Für diesen Leistungsmodus wird die Laststeigung nicht an der ±3-%-Grenze des getrennten Simulationsmodus abgeschnitten.
 
 FTMS hat keinen standardisierten Gang-/Kurbelmomentbefehl. Die Sollleistung ist daher eine Annäherung an die virtuelle Last, keine proprietäre Cog-Steuerung und kein kalibrierter Drehmomentsteller. Kurbelmoment wird geschätzt. Die aktuelle Kadenz bestimmt P = M × omega, der Trainer regelt diese Leistung intern. Seine Reaktion zwischen zwei Messwerten, mechanische Mindestlast und Funklatenz sind am Gerät zu prüfen. Negative Leistung/aktiver Antrieb sind ausgeschlossen.
 
@@ -23,6 +23,8 @@ App-Start, Scan, GET, Vorbereitung und Gangwahl in ready senden keine Steuerbefe
 Pause/Stop, zu geringe Kadenz, fehlende Leistung, veraltete Daten, Ablehnung, Timeout und Funkverlust verwenden die vorhandenen Stop-/Fault-Regeln. Ohne bestätigten Stop wird keine erfolgreiche Entlastung behauptet. Keine automatische Wiederverbindung, Wiederaufnahme oder Gangänderung. Controller-Lease und CSRF gelten unverändert auch für die Telefon-Gangwahl.
 
 ## Nachweise und noch erforderliche Abnahme
+
+Korrektur vom 11. Dezember 2026 nach der CSV-Auswertung: Die reale Trainerlast verwendet die Straßenkräfte ohne den aus der virtuellen Fahrt abgeleiteten Beschleunigungsterm. Dieser Term hatte beim virtuellen Verzögern die Steigungskraft weitgehend kompensiert und nur 10–16 W am Anstieg angefordert. Trägheit bleibt Teil der virtuellen Bewegungsintegration. Der Mockpfad behält sein bisheriges Verhalten. Grenzen, Nullanlauf und Fehlerbehandlung bleiben Teil derselben Laststrategie.
 
 Fake-/Modelltests prüfen Gangwirkung bei identischer Straße und Sensorleistung, unveränderte virtuelle Fahrt, Grenzen/Raster/Rampen, passives Vorbereiten, Nullanlauf, Pause/Fortsetzen, Kadenzverlust, fehlende Leistung, Zeitlücken, Ablehnung, Timeout und Disconnect. API-Rundlauf prüft Historie/CSV und Controllerrechte. UI-Tests prüfen die explizite Auswahl, Zielwertanzeige und Verbergen veralteter Werte. Bestehende Mock-/Browserprüfungen bleiben verpflichtend.
 

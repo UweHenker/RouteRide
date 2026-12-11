@@ -788,9 +788,11 @@ class TrainingEngine:
                     duration_s=min(self._sample_timeout_s, 5.0, interval),
                     limits=FTMS_GEAR_LOAD_LIMITS
                     if self._physical_gears else MOCK_LOAD_LIMITS,
+                    # The virtual physics already integrates inertia. Feeding its acceleration
+                    # back into physical resistance cancels the grade force while slowing down.
                     acceleration_mps2=(candidate.motion.speed_mps - self._state.motion.speed_mps)
                     / duration
-                    if duration > 0
+                    if duration > 0 and not self._physical_gears
                     else 0.0,
                 )
                 if self._physical_gears and sample.values.cadence_rpm:
