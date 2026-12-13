@@ -1,3 +1,5 @@
+import GuidedTrainerTest from './GuidedTrainerTest'
+import { startPermission } from '../features/startPermission'
 import TrainerLoadStatus from './TrainerLoadStatus'
 import MediaIcon from './MediaIcon'
 import TrainingAnalysis from './TrainingAnalysis'
@@ -52,8 +54,8 @@ const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits:
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
-export default function TrainingPanel({ candidate, feed, importContent }: {
-  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
+export default function TrainingPanel({ candidate, feed, importContent, onTestRoute }: {
+  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode; onTestRoute?: () => Promise<void>
 }) {
   const [trainerId, setTrainerId] = useState<string | null | undefined>(null)
   const [usedTrainerId, setUsedTrainerId] = useState<string | null>(null)
@@ -181,6 +183,24 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v, 1)
   const savedNotice = notice && session && notice.id === session.id ? notice.text : null
+  const start = startPermission({ session, canControl, busy, exiting, dataStale, fresh: !!fresh })
+  const canPrepare = canControl && !trainerBusy && !busy && !active && !dataStale && session !== undefined
+    && (quickStart ? !!search?.id : trainerId !== undefined) && !!chosen?.trainable
+  function prepareSelected() {
+    if (!canPrepare) return
+    if (quickStart && search && performance.now() - search.foundAt >= 100_000) {
+      searchAgain()
+      return
+    }
+    attempted.current = candidate
+    const result = command()
+    if (!quickStart && trainerId) { setUsedTrainerId(trainerId); setTrainerId(undefined) }
+    void result.then(s => {
+      if (s?.state === 'ready') { setTrainerId(null); setSearch(null); setWindow(null) }
+      else if (quickStart) searchAgain()
+    })
+  }
+
   return <>
     <header className="app-header"><h1>RouteRide</h1>
       <nav aria-label="Hauptmenü">
@@ -222,6 +242,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
       </div>
       <div className="ride-controls">
+      <GuidedTrainerTest session={session} permission={start} canControl={canControl} busy={busy}
+        canPrepare={canPrepare} sampleAge={sampleAge} onPrepare={prepareSelected} onRoute={onTestRoute}
+        onAction={action => { void command(action) }} onGear={number => { void command(undefined, { number }) }} />
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
@@ -249,7 +272,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <TrainerLoadStatus session={session ?? null} />
       <div className="training-actions" aria-label="Training steuern">
         <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : session?.state === 'ready' && (!session.telemetry_ready || !fresh) ? 'Auf einen aktuellen Leistungswert warten' : 'Training starten'}
-          disabled={!canControl || busy || exiting || dataStale || !session || !['ready', 'paused'].includes(session.state) || !session.telemetry_ready || !fresh}
+          disabled={!start.enabled}
           onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
           <MediaIcon kind="play" />
         </button>
@@ -325,20 +348,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <select id="training-segment" value={chosen?.key ?? ''} disabled={!canControl || busy || !!active} onChange={e => c.setSelected(e.target.value)}>
           {options.map(o => <option key={o.key} value={o.key} disabled={!o.trainable}>Track {o.segment.track_index + 1}, Segment {o.segment.segment_index + 1} · {kilometres(o.segment.distance_m)}{!o.trainable ? ' · Profil nicht vollständig auswertbar' : ''}</option>)}
         </select>
-        <button disabled={!canControl || trainerBusy || busy || !!active || dataStale || session === undefined || (quickStart ? !search?.id : trainerId === undefined) || !chosen?.trainable}
-          onClick={() => {
-            if (quickStart && search && performance.now() - search.foundAt >= 100_000) {
-              searchAgain()
-              return
-            }
-            attempted.current = candidate
-            const result = command()
-            if (!quickStart && trainerId) { setUsedTrainerId(trainerId); setTrainerId(undefined) }
-            void result.then(s => {
-              if (s?.state === 'ready') { setTrainerId(null); setSearch(null); setWindow(null) }
-              else if (quickStart) searchAgain()
-            })
-          }}>{!quickStart && trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>
+        <button disabled={!canPrepare} onClick={prepareSelected}>{!quickStart && trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>
         {!chosen?.trainable && <p>Für dieses Training werden positive Segmentlänge und vollständige Höhen benötigt.</p>}
       </section>}
         {!candidate && <p>Strecke über „Strecke importieren“ auswählen.</p>}

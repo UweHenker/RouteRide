@@ -148,3 +148,7 @@ Die implementierte Quelle ble_gear verbindet virtuelle Übersetzung, Strecke und
 ## #116: überarbeitete Streckenlast-Steuerung
 
 Frische Nullkadenz als Ausrollen, reiner Lastplaner, getrennte Modell-/Soll-/Messwerte und sichtbare Grenzen auf Featurebranch. Testanleitung: [ROUTE_LOAD_TEST.md](ROUTE_LOAD_TEST.md), kurze synthetische GPX unter `fixtures/gpx/routeride-control-test.gpx`, Architektur [ADR 0016](adr/0016-route-load-controller.md). Softwareprüfung und Windows-Testversion gehören zum Lieferumfang; reale KICKR-Abnahme und unbeschränkte Streckenlast bleiben offen.
+
+## #119: Geführter Test und automatische lokale Belege
+
+Große Screenanweisungen, gemeinsamer Start-Guard und native Downloads-Ablage auf `feat/guided-trainer-test`, gestapelt auf #118. Bedienung/Dateien: [GUIDED_TRAINER_TEST.md](GUIDED_TRAINER_TEST.md), Architektur [ADR 0017](adr/0017-guided-test-evidence.md). Echte Hardwareprüfung bleibt offen.
