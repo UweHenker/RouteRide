@@ -144,3 +144,7 @@ Für einen ausdrücklich gewählten Bluetooth-Trainer kann RouteRide positiven u
 
 ## #23 – reale Laststrategie, Softwarestand 6. Dezember 2026
 Die implementierte Quelle ble_gear verbindet virtuelle Übersetzung, Strecke und Kadenz mit begrenzten bestätigten FTMS-Leistungsbefehlen. Getrennt von ble_simulation und lesender Messfahrt. ADR 0015 begründet Modus, Fähigkeitenprüfung, Raster, Nullanlauf und Fehlerverhalten. Softwareprüfung und MSI werden auf feat/ftms-gear-load erstellt. #23 bleibt bis zur realen KICKR-Abnahme mit niedriger Last und dokumentierter Firmware/Stop/Funkverlust offen. [Anleitung](FTMS_GEAR_LOAD.md).
+
+## #116: überarbeitete Streckenlast-Steuerung
+
+Frische Nullkadenz als Ausrollen, reiner Lastplaner, getrennte Modell-/Soll-/Messwerte und sichtbare Grenzen auf Featurebranch. Testanleitung: [ROUTE_LOAD_TEST.md](ROUTE_LOAD_TEST.md), kurze synthetische GPX unter `fixtures/gpx/routeride-control-test.gpx`, Architektur [ADR 0016](adr/0016-route-load-controller.md). Softwareprüfung und Windows-Testversion gehören zum Lieferumfang; reale KICKR-Abnahme und unbeschränkte Streckenlast bleiben offen.

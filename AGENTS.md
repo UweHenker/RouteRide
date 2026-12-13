@@ -35,3 +35,6 @@ Keine pauschale Freigabe weiterer Hauptversionen, keine Hardwaretests.
 
 ## Aktueller Nutzerauftrag #23 (6. Dezember 2026)
 „#23 komplett umsetzen“ autorisiert den realen Lastpfad als explizit gewählten ble_gear-Modus. ADR 0015 ergänzt den historischen Mockauftrag: reine Laststrategie → bestätigte FTMS-Sollleistung, geprüfte Power-Range, 0-W-Anlauf und feste niedrige Grenzen. Keine stillen Schreibzugriffe beim Start/Vorbereiten, kein SIM-/ERG-Mischen. Software vollständig prüfen und MSI erstellen. Tatsächliche KICKR-Abnahme bleibt separat, nicht durch Fake-Ergebnisse ersetzen; Issue bis zur realen Abnahme offen halten.
+
+## Aktueller Nutzerauftrag #116 (13. Dezember 2026)
+Trainersteuerung sorgfältig refaktorieren. Frische 0 rpm sind Ausrollen, keine fehlende Kadenz. Unter 20 rpm im ble_gear-Modus 0-W-Ziel, Fahrt läuft weiter; fehlende Werte pausieren weiterhin, keine automatische Wiederaufnahme aus einer echten Pause. Reine Lastplanung getrennt von Bewegung und quittierten Befehlen. Keine Erhöhung von 100 W/10 Nm oder ±3 % SIM. Grenzen und Modellbedarf sichtbar, Teststrecke und Bedienanleitung. Featurebranch, Fake-/Softwaretests und neue Testversion; keine Hardwareversuche durch den Agenten.

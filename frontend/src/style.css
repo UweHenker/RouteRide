@@ -187,3 +187,7 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 .dashboard-trainer select { width: 100%; }
 .dashboard-trainer .trainer-selection { margin-top: 12px; }
 .dashboard-trainer .training-prepare { margin-bottom: 0; }
+
+.trainer-load-status { border-left: 3px solid #777; padding: 4px 10px; margin: 8px 0; font-size: .85rem; }
+.trainer-load-status p { margin: 4px 0; }
+.load-limit-notice { font-weight: 600; }

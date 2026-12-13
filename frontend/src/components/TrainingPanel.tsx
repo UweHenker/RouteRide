@@ -1,3 +1,4 @@
+import TrainerLoadStatus from './TrainerLoadStatus'
 import MediaIcon from './MediaIcon'
 import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
@@ -34,7 +35,8 @@ const messages: Record<string, string> = {
   stopped: 'Training wurde beendet.',
   ready: 'Trainer verbunden. Kurz in die Pedale treten, bis ein aktueller Leistungswert erscheint.',
   missing_power: 'Leistungswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
-  missing_cadence: 'Kadenz fehlt. Training pausiert; keine automatische Wiederaufnahme.',
+  coasting: 'Ausrollen: Fahrt läuft weiter; langsames Treten ist keine Pause.',
+  missing_cadence: 'Kadenzmesswert fehlt. Training pausiert; keine automatische Wiederaufnahme.',
   missing_grade: 'Steigung unbekannt. Training pausiert.',
   connection_lost: 'Trainerverbindung unterbrochen. Bitte ein neues Training vorbereiten.',
   telemetry_lost: 'Keine gültigen Messwerte mehr empfangen. Bitte ein neues Training vorbereiten.',
@@ -244,11 +246,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
         <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt>Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
       </dl>
-      {physicalGears && <p className="hint">Bestätigte Sollleistung: {metric(session?.load.target_power_w, 'W')}.
-        {session?.load.command_gear !== null && session?.load.command_gear !== undefined && ' Letzter Lastbefehl für Gang ' + session.load.command_gear + '.'}
-        {session?.state === 'ready' && ' Für Start sind aktuelle Leistung und mindestens 20 U/min erforderlich.'}</p>}
-      {physicalGrade && <p className="hint">Bestätigte Trainersteigung: {metric(session?.applied_grade_pct, '%')}.
-        {session?.state === 'ready' && ' Für Start sind aktuelle Leistung und mindestens 20 U/min erforderlich.'}</p>}
+      <TrainerLoadStatus session={session ?? null} />
       <div className="training-actions" aria-label="Training steuern">
         <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={session?.state === 'paused' ? 'Fortsetzen' : session?.state === 'ready' && (!session.telemetry_ready || !fresh) ? 'Auf einen aktuellen Leistungswert warten' : 'Training starten'}
           disabled={!canControl || busy || exiting || dataStale || !session || !['ready', 'paused'].includes(session.state) || !session.telemetry_ready || !fresh}

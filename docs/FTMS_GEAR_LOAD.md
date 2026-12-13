@@ -1,6 +1,6 @@
 # Virtuelle Schaltung mit Trainerlast (#23)
 
-Rechts unten unter **Trainereinstellungen → Trainereinstellung** den Modus **Virtuelle Schaltung mit Trainerlast** wählen. RouteRide sucht automatisch nach dem KICKR. Anschließend eine Strecke über **Strecke importieren** wählen und auf dem Hauptscreen **Training vorbereiten** anklicken. Nach erfolgreicher Fähigkeitenprüfung mit mindestens 20 U/min treten, bis frische Watt- und Kadenzwerte erscheinen, dann starten.
+Rechts unten unter **Trainereinstellungen → Trainereinstellung** den Modus **Virtuelle Schaltung mit Trainerlast** wählen. RouteRide sucht automatisch nach dem KICKR. Anschließend eine Strecke über **Strecke importieren** wählen und auf dem Hauptscreen **Training vorbereiten** anklicken. Nach erfolgreicher Fähigkeitenprüfung ggf. kurz treten, bis frische Watt- und Kadenzwerte erscheinen, dann starten. Gemeldete 0 W/0 U/min sind gültig; der Start fordert zunächst 0 W an.
 
 Dieser ausdrücklich gewählte Modus koppelt die 24 virtuellen Gänge an FTMS-Leistungsbefehle. Mehr Übersetzung erhöht bei gleicher Fahrsituation die berechnete Last. Die Last folgt Steigung, Luft- und Rollwiderstand. Die virtuelle Fahrphysik integriert Beschleunigung und Ausrollen. Bergab sinkt die Last, bei nicht positiver Straßenkraft wird 0 W angefordert. Der Trainer kann mechanischen Restwiderstand haben und treibt das Rad nicht aktiv an.
 
@@ -16,7 +16,7 @@ Diese Schritte wurden noch nicht physisch ausgeführt. Für die Abnahme #23 bitt
 2. Auf flacher oder leicht ansteigender Route bei gleichmäßiger Kadenz vorsichtig hoch-/herunterschalten. Bestätigten Watt-Sollwert, Befehls-Gang und tatsächliches Gefühl vergleichen. Begrenzung kann Unterschiede deckeln.
 3. Bergab Entlastung prüfen. Kein aktiver Vortrieb wird erwartet.
 4. Pause drücken und Entlastung/Stopbestätigung prüfen. Fortsetzen beginnt erneut bei 0 W; von selbst darf die Fahrt nicht fortsetzen.
-5. Mit niedriger Last aufhören zu treten. RouteRide muss pausieren. Bei Funkverlust muss der Fehler sichtbar werden, es dürfen keine neuen Lastbefehle folgen. Ohne Stopbestätigung tatsächliche Entlastung direkt am Trainer prüfen und die Fahrt dort beenden.
+5. Mit niedriger Last aufhören zu treten. RouteRide muss bei gültigen Nullwerten weiter ausrollen und 0 W anfordern. Fehlende Werte sind davon getrennt und pausieren weiterhin. Bei Funkverlust muss der Fehler sichtbar werden, es dürfen keine neuen Lastbefehle folgen. Ohne Stopbestätigung tatsächliche Entlastung direkt am Trainer prüfen und die Fahrt dort beenden.
 6. Windows- und iPhone-Gangwahl bei exklusiven Steuerrechten prüfen. Firmware, Werte und tatsächliche Ergebnisse in #23/#9 festhalten.
 
 Wenn die Vorbereitung scheitert, zeigt RouteRide den fehlgeschlagenen Bluetooth- oder FTMS-Schritt an. **Werkzeuge → Trainerdiagnose und Bericht** öffnet die Details und den JSON-Download. Der Bericht enthält den tatsächlich gelesenen Leistungsbereich auch dann, wenn dessen Untergrenze oder Raster den Start sperrt. Für einen neuen Versuch **Trainer erneut auswählen** anklicken, im Hauptfenster die Betriebsart prüfen und **Trainer erneut suchen** verwenden und **Training vorbereiten** anklicken. Die Strecke bleibt ausgewählt. **Bluetooth-Geräte suchen** ermöglicht eine separate Messfahrt ohne Laststeuerung. Bei Fehler oder unklarem Stop direkt am Trainer beenden. Nach einem Verbindungsverlust die Fahrt ausdrücklich neu vorbereiten.
@@ -30,3 +30,7 @@ Die CSV zeigte bei 2,36 % Steigung und 65 U/min nur 10–16 W Sollleistung. Der 
 Das Diagnoseprotokoll enthält gesendete FTMS-Opcodes, Sollleistung in Watt und Bestätigungscodes. Ein Sollwert gilt erst nach einer erfolgreichen Antwort als bestätigt. Zur Geräteprüfung bei gleicher Kadenz auf einem ansteigenden Abschnitt einige Sekunden pro Gang fahren, erst niedrig beginnen. Danach Pause, Fortsetzen und Ausrollen prüfen und CSV sowie Diagnosebericht herunterladen.
 
 Unter Windows verwendet der Bluetooth-Verbindungsaufbau die vollständige GATT-Dienstauflösung. Im Test am KICKR CORE 809F scheiterte die gefilterte WinRT-Verbindung nach 22 Sekunden. Die vollständige Dienstauflösung war nach 17,3 Sekunden verbunden und lieferte FTMS-Fähigkeiten, den Leistungsbereich und Messwerte. RouteRide gibt der Windows-Verbindung bis zu 25 Sekunden. GATT-Abfragen, Abonnements und Steuerbefehle nutzen ihre eigenen Zeitlimits. Die Vorbereitung läuft ohne Lastbefehle. Der JSON-Bericht enthält den Verbindungsweg, den fehlgeschlagenen Schritt und, falls verfügbar, den numerischen Betriebssystemcode.
+
+## Refactoring #116
+
+Lastplanung und quittierter Ausgang sind getrennt. Das Dashboard zeigt Modellbedarf, bestätigten Sollwert, tatsächliche Messleistung und aktive Testgrenzen. Unter 20 U/min ist der reale Sollwert null, ohne die laufende Fahrt zu pausieren. Nur fehlende/veraltete Daten oder explizite Aktionen führen zum Anhalten. [Testanleitung mit kurzer GPX-Strecke](ROUTE_LOAD_TEST.md) · [ADR 0016](adr/0016-route-load-controller.md).

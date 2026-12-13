@@ -237,3 +237,7 @@ CommissioningTrainer erweitert den passiven Telemetriepfad um gelesene Power-Ran
 
 ## 39. Gangabhängige FTMS-Leistungssteuerung (#23)
 Explizite Quelle ble_gear nutzt das reine Lastmodell mit festem FTMS_GEAR_LOAD_LIMITS-Snapshot, Capability-/Power-Range-Prüfung und ausschließlich bestätigten 0x05-Sollwerten. TrainingEngine bleibt einziger Schreiber; SIM und ERG sind je Verbindung ausgeschlossen. Desktop- und Telefon-Gangwahl teilen den bestehenden geschützten API-/Live-Pfad. Keine neue Abhängigkeit oder Datenbankschemaänderung. [ADR 0015](adr/0015-ftms-gear-load.md), [Bedienung und offene Geräteabnahme](FTMS_GEAR_LOAD.md).
+
+## Streckenlast-Refactoring #116
+
+`domain/ride_load.py` kapselt reine Planung und Rampen der gangabhängigen Last. Die Engine schreibt und bestätigt weiterhin allein, Ausrollen ist getrennt von fehlender Kadenz. Details und Grenzen: [ADR 0016](adr/0016-route-load-controller.md).

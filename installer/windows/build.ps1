@@ -6,8 +6,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $root = (Resolve-Path "$PSScriptRoot\..\..").Path
-$Output = [IO.Path]::GetFullPath($Output)
+$Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 New-Item -ItemType Directory -Force $Output | Out-Null
+Write-Host "Build-Ausgabe: $Output"
 $work = Join-Path ([IO.Path]::GetTempPath()) "RouteRide-build-$([guid]::NewGuid())"
 $payload = Join-Path $work 'payload'
 $runtime = Join-Path $payload 'runtime'

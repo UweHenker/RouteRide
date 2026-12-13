@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from time import monotonic
 
 TRACE_LIMIT = 1024
-TraceValue = str | int | bool | None
+TraceValue = str | int | float | bool | None
 
 
 class DiagnosticTrace:
