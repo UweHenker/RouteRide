@@ -107,6 +107,7 @@ class LoadResponse(BaseModel):
     max_power_w: float
     torque_rate_nm_s: float
     hardware_validated: Literal[False]
+    requested_power_w: float | None
 
 
 class LoadModeRequest(BaseModel):

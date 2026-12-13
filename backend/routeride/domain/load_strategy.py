@@ -45,8 +45,13 @@ class LoadTarget:
     target_power_w: float
     cadence_factor: float
     limited_by: tuple[str, ...]
+    requested_power_w: float | None = None
 
     def __post_init__(self) -> None:
+        if self.requested_power_w is not None and (
+            not isfinite(self.requested_power_w) or self.requested_power_w < 0
+        ):
+            raise ValueError("Invalid requested road power")
         values = (
             self.raw_torque_nm,
             self.command_torque_nm,
@@ -137,4 +142,4 @@ def calculate_load(
         commanded = 0.0
     if commanded < ramped - 1e-12:
         flags.append("safety_reduction")
-    return LoadTarget(raw, commanded, commanded * omega, factor, tuple(flags))
+    return LoadTarget(raw, commanded, commanded * omega, factor, tuple(flags), raw * omega)

@@ -22,7 +22,7 @@ Rechts unter der Gangwahl steht **Trainereinstellungen** mit der Auswahl **Train
 - **Bluetooth-Testtrainer (simuliert)** ist eine Hardware-freie Messfahrt.
 - **Mock- und Testtrainer manuell wählen** öffnet die bisherigen Testwerkzeuge direkt im Hauptscreen.
 
-Die Strecke wird unter **Strecke importieren** ausgewählt. **Zurück zum Training** führt zur Hauptansicht. Dort stehen Abschnittsauswahl und **Training vorbereiten**. Beim KICKR kann eine neue importierte Strecke mit dem gefundenen Trainer passiv vorbereitet werden. Suche und Vorbereitung senden keine Lastbefehle. Der Start benötigt frische Leistung und in Lastmodi mindestens 20 U/min. Während einer aktiven Fahrt ist die Betriebsart gesperrt. Zum Wechseln die Fahrt zuerst beenden. Im Fehlerzustand bleiben Betriebsart und neue Suche erreichbar.
+Die Strecke wird unter **Strecke importieren** ausgewählt. **Zurück zum Training** führt zur Hauptansicht. Dort stehen Abschnittsauswahl und **Training vorbereiten**. Beim KICKR kann eine neue importierte Strecke mit dem gefundenen Trainer passiv vorbereitet werden. Suche und Vorbereitung senden keine Lastbefehle. Der Start benötigt frische Leistung und in Lastmodi einen vorhandenen Kadenzwert. Gemeldete 0 U/min sind gültig. Unter 20 U/min wird gangabhängige reale Last auf null gesetzt, die laufende Fahrt rollt weiter aus. Während einer aktiven Fahrt ist die Betriebsart gesperrt. Zum Wechseln die Fahrt zuerst beenden. Im Fehlerzustand bleiben Betriebsart und neue Suche erreichbar.
 
 
 ## Hauptbildschirm
@@ -84,3 +84,7 @@ Nach Beenden einer gestarteten Einheit öffnet **Trainingsbilanz** im Dashboard 
 Start, Pause, Stop und Speichern verwenden denselben hellen Buttonstil. Aktive
 Symbole bleiben grün/gelb/rot beziehungsweise dunkel; jedes deaktivierte Symbol
 ist grau. Dünne graue Symbolkonturen und bestehende Bedienfreigaben bleiben erhalten.
+
+## Nachvollziehbare Trainerlast (#116)
+
+Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen und aktive Testgrenzen. SIM zeigt bestätigte Steigung und seine ±3-%-Grenze; seine Gangwahl hat keine reale Lastwirkung. [Hardware-Testanleitung](ROUTE_LOAD_TEST.md).

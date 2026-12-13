@@ -143,3 +143,7 @@ keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/P
 
 
 Virtuelle Gangwahl mit realen FTMS-Leistungsbefehlen: [Bedienung und aktueller Abnahmestand](docs/FTMS_GEAR_LOAD.md). Expliziter Modus, Capability-Prüfung, zunächst maximal 100 W. Physische KICKR-Validierung bleibt offen.
+
+### Trainersteuerung prüfen (#116)
+
+Ausrollen bei gemeldeten 0 U/min, getrennte Modell-/Soll-/Messwerte und sichtbare Lastgrenzen: [Testanleitung](docs/ROUTE_LOAD_TEST.md). Kurze synthetische GPX-Strecke: `fixtures/gpx/routeride-control-test.gpx`. Hardwareabnahme bleibt offen.

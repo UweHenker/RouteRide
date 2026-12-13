@@ -194,10 +194,14 @@ def test_experimental_route_grade_is_signed_and_stops(direction):
         client.portal.call(coasting)
         for _ in range(50):
             stopped = client.get("/api/v1/sessions/current").json()
-            if stopped["state"] == "paused":
+            if stopped["reason"] == "coasting":
                 break
-        assert stopped["state"] == "paused" and stopped["stop_confirmed"] is True, stopped
+        assert stopped["state"] == "running" and stopped["reason"] == "coasting", stopped
+        assert stopped["cadence_rpm"] == 0 and stopped["telemetry_ready"]
+        assert transport.sent_commands[-1][0] == 0x11
+        paused = action(client, sid, "pause").json()
+        assert paused["state"] == "paused" and paused["stop_confirmed"] is True
         assert transport.sent_commands[-1] == b"\x08\x01"
-        assert action(client, sid, "resume").status_code == 409
+        assert action(client, sid, "resume").status_code == 200
         assert action(client, sid, "stop").json()["state"] == "finished"
         assert not transport.connected

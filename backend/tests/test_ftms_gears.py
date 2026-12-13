@@ -140,9 +140,11 @@ def test_downhill_real_load_releases_to_zero_while_the_virtual_bike_rolls():
             assert state.load.target_power_w == 0
             assert state.load.applied_torque_nm == 0
             assert [p for p in transport.sent_commands if p[0] == 5] == [b"\x05\x00\x00"]
-            paused = await sample(engine, clock, cadence=0, power=0)
-            assert paused.state == "paused" and paused.stop_confirmed
-            assert transport.sent_commands[-1] == b"\x08\x01"
+            coast = await sample(engine, clock, cadence=0, power=0)
+            assert coast.state == "running" and coast.reason == "coasting"
+            assert coast.speed_mps > state.speed_mps and coast.distance_m > state.distance_m
+            assert coast.load.target_power_w == 0
+            assert transport.sent_commands[-1] != b"\x08\x01"
         finally:
             await engine.close()
 
@@ -170,8 +172,11 @@ def test_pause_resume_and_low_cadence_start_from_zero_without_automatic_resume()
             assert engine.snapshot().state == "paused"
             await engine.action("resume")
             assert transport.sent_commands[-3:] == [b"\x00", b"\x05\x00\x00", b"\x07"]
-            stopped = await sample(engine, clock, cadence=10)
-            assert stopped.state == "paused" and stopped.stop_confirmed
+            coast = await sample(engine, clock, cadence=10)
+            assert coast.state == "running" and coast.load.target_power_w == 0
+            assert "coasting" in coast.load.limited_by
+            paused = await sample(engine, clock, cadence=None)
+            assert paused.state == "paused" and paused.stop_confirmed
             with pytest.raises(SessionConflict):
                 await engine.action("resume")
         finally:
@@ -388,4 +393,68 @@ def test_sub_raster_ramp_accumulates_at_high_telemetry_rates(cadence, increment,
             assert engine.snapshot().load.applied_torque_nm <= 10
         finally:
             await engine.close()
+    asyncio.run(scenario())
+
+
+def test_zero_cadence_starts_with_zero_load_and_uphill_coasting_does_not_pause():
+    async def scenario():
+        engine, _, transport, clock, _ = await setup()
+        try:
+            ready = await sample(engine, clock, cadence=0, power=0)
+            assert ready.telemetry_ready
+            started = await engine.action("start")
+            assert started.state == "running" and started.load.target_power_w == 0
+            await sample(engine, clock)
+            engine._state = replace(engine._state, motion=MotionState(5, 0))
+            coast = await sample(engine, clock, cadence=0, power=150)
+            assert coast.state == "running" and coast.reason == "coasting"
+            assert 0 < coast.speed_mps < 5
+            assert coast.load.target_power_w == coast.load.applied_torque_nm == 0
+            assert transport.sent_commands[-1] == b"\x05\x00\x00"
+            assert "coasting" in coast.load.limited_by
+            count = len(transport.sent_commands)
+            await engine.change_gear(direction=1)
+            assert len(transport.sent_commands) == count
+            pedalling = await sample(engine, clock)
+            assert pedalling.state == "running" and pedalling.reason == "running"
+            assert 0 < pedalling.load.target_power_w <= 20
+            assert pedalling.load.requested_power_w > 0
+            SessionResponse.model_validate(pedalling)
+            await engine.action("pause")
+            await sample(engine, clock, cadence=0, power=0)
+            assert engine.snapshot().state == "paused"
+            assert (await engine.action("resume")).state == "running"
+            assert transport.sent_commands[-3:] == [b"\x00", b"\x05\x00\x00", b"\x07"]
+        finally:
+            await engine.close()
+    asyncio.run(scenario())
+
+
+def test_diagnostic_report_reconstructs_demand_limit_ack_and_coasting_without_route_identity():
+    async def scenario():
+        engine, _, _, clock, _ = await setup()
+        trace = DiagnosticTrace()
+        token = active_trace.set(trace)
+        try:
+            await sample(engine, clock)
+            await engine.change_gear(number=24)
+            await engine.action("start")
+            for _ in range(10):
+                await sample(engine, clock)
+            report = engine.diagnostics()
+            assert report["gear_number"] == 24
+            load = report["load_control"]
+            assert load["requested_power_w"] > load["target_power_w"]
+            await sample(engine, clock, cadence=0, power=0)
+            report = engine.diagnostics()
+            assert report["reason"] == "coasting"
+            assert report["load_control"]["target_power_w"] == 0
+            assert "coasting" in report["load_control"]["limited_by"]
+            confirmed = [e for e in trace.snapshot()["events"] if e["event"] == "load_confirmed"]
+            assert confirmed[-1]["target_power_w"] == 0
+            assert confirmed[-1]["cadence_rpm"] == 0
+            assert "route_name" not in report and "device_id" not in report
+        finally:
+            await engine.close()
+            active_trace.reset(token)
     asyncio.run(scenario())
