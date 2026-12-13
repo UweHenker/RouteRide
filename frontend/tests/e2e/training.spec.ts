@@ -39,7 +39,7 @@ test('runs, pauses without progress, resumes and restores controls after reload'
   await page.waitForTimeout(1500)
   expect(await metric(region, 'Gefahrene Distanz')).toBe(distance)
   expect(await metric(region, 'Trainingszeit')).toBe(elapsed)
-  await region.getByRole('button', { name: 'Fortsetzen' }).click()
+  await region.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(paused.distance_m)
   await page.reload()
   await expect(region.getByText('Training läuft', { exact: true })).toBeVisible()

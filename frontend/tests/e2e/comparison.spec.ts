@@ -198,7 +198,7 @@ test('training map and profile move comparison markers together, freeze on pause
   await expect(training.getByText('Synthetische Originalfahrt', { exact: true })).toBeVisible()
   await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
   expect(tileRequests).toBeGreaterThan(0)
-  await training.getByRole('button', { name: 'Fortsetzen' }).click()
+  await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect(goldProfile).not.toHaveAttribute('cx', pausedGold!)
   await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   await stopTraining(page)

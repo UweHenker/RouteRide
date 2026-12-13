@@ -191,3 +191,20 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 .trainer-load-status { border-left: 3px solid #777; padding: 4px 10px; margin: 8px 0; font-size: .85rem; }
 .trainer-load-status p { margin: 4px 0; }
 .load-limit-notice { font-weight: 600; }
+
+.guided-test { border: 2px solid #555; border-radius: 14px; padding: 18px; margin: 0 0 20px; background: #fff; font-size: 20px; line-height: 1.5; }
+.guided-test h2 { font-size: 26px; margin: 0; }
+.guided-test h3 { font-size: 25px; margin: 8px 0; }
+.guided-test p { margin: 10px 0; }
+.guided-test button { font-size: 20px; min-height: 56px; padding: 10px 16px; }
+.guided-test-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; }
+.start-permission { padding: 14px; border-left: 5px solid #777; background: #f3f3f3; margin-top: 16px; }
+.start-permission strong { font-size: 23px; }
+.start-ready { border-color: #16883b; background: #f0f8f2; }
+.test-instruction { font-size: 23px; }
+.test-step-counter { font-weight: 600; }
+.test-large-actions, .test-observations { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.test-save-path { display: block; overflow-wrap: anywhere; font-weight: 600; }
+.test-warning { border-left: 4px solid #b83a30; padding-left: 10px; }
+
+.test-main-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0; background: white; position: sticky; top: 0; z-index: 4; }

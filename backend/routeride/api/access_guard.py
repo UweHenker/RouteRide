@@ -125,7 +125,9 @@ class AccessGuard:
             await send(message)
 
         action_route = (
-            unsafe and scope["method"] == "POST" and ACTION_ROUTE.fullmatch(scope["path"])
+            unsafe and scope["method"] == "POST" and (ACTION_ROUTE.fullmatch(scope["path"])
+            or scope["path"] in {"/api/v1/test-guide/start", "/api/v1/test-guide/finish",
+                                "/api/v1/test-guide/observation"})
         )
         if (lan and unsafe and protected and not action_route
                 and not scope["path"].startswith("/api/v1/access/")):

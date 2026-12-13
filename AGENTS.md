@@ -38,3 +38,6 @@ Keine pauschale Freigabe weiterer Hauptversionen, keine Hardwaretests.
 
 ## Aktueller Nutzerauftrag #116 (13. Dezember 2026)
 Trainersteuerung sorgfältig refaktorieren. Frische 0 rpm sind Ausrollen, keine fehlende Kadenz. Unter 20 rpm im ble_gear-Modus 0-W-Ziel, Fahrt läuft weiter; fehlende Werte pausieren weiterhin, keine automatische Wiederaufnahme aus einer echten Pause. Reine Lastplanung getrennt von Bewegung und quittierten Befehlen. Keine Erhöhung von 100 W/10 Nm oder ±3 % SIM. Grenzen und Modellbedarf sichtbar, Teststrecke und Bedienanleitung. Featurebranch, Fake-/Softwaretests und neue Testversion; keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #119
+Große schrittweise Testführung im Hauptscreen, exakt erklärter Startstatus, automatische lokale Dateien bevorzugt Downloads, sichtbarer Pfad und neues MSI. Gemeinsamer Freigabe-Guard für Symbolleiste/Assistent. Ausschließlich explizite Traineraktionen, lesender serverseitiger Testrecorder außerhalb des Steuerpfads. Keine höheren Hardwaregrenzen, kein stiller Upload, keine automatisch behauptete Geräteabnahme. Vollständiger Featurebranch gegen main einschließlich #116; kein Merge ohne Freigabe.
