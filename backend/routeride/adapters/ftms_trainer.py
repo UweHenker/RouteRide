@@ -227,7 +227,9 @@ class FTMSTrainer:
                     ):
                         raise TrainerConnectionError("Required FTMS GATT profile is missing")
                     stage = "ftms_feature_read_failed"
-                    features = decode_features(await self._transport.read(FEATURE))
+                    feature_bytes = await self._transport.read(FEATURE)
+                    stage = "ftms_feature_invalid"
+                    features = decode_features(feature_bytes)
                     self.reported_features = {
                         "machine_bits": features.machine_bits, "target_bits": features.target_bits,
                     }

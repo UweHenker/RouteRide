@@ -12,7 +12,8 @@ export async function closeSettings(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 export async function prepareInWindow(page: Page) {
-  await page.getByRole('dialog').getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+  await page.getByRole('button', { name: 'Zurück zum Training' }).click()
+  await page.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 export async function stopTraining(page: Page) {

@@ -1,6 +1,6 @@
 # Experimentelle Streckenlast über Bluetooth FTMS
 
-Der Windows-Schnellstart führt weiterhin zur üblichen Messfahrt. Für den Modus mit realen Befehlen im Streckenfenster **Trainer oder Abschnitt manuell wählen**, **Experimentelle Streckenlast** öffnen, **Trainer mit Streckenlast suchen**, den Trainer auswählen und die Fahrt vorbereiten. Beim Vorbereiten prüft RouteRide den FTMS-Dienst, das Simulationsmerkmal, den Control Point und die Telemetrie. Es sendet dabei keine Widerstands- oder Startbefehle.
+Rechts unten auf dem Hauptscreen **Trainereinstellungen → Trainereinstellung → Experimentelle Streckenlast** wählen. Die Suche läuft automatisch. Nach dem Streckenimport **Training vorbereiten** anklicken. Die Vorbereitung prüft FTMS-Fähigkeiten und Messwertempfang. Bei verzögerter Fähigkeitenabfrage wird ein vorübergehender Lesefehler einmal wiederholt. Ein fehlgeschlagener Leseversuch bleibt im Diagnoseprotokoll sichtbar. Eine ungültige Fähigkeitenmeldung wird ausdrücklich als solche gemeldet. Die Vorbereitung sendet keine Lastbefehle.
 
 Erst beim ausdrücklichen Start mit frischen Wattwerten und mindestens 20 U/min fordert RouteRide die Steuerung an, startet FTMS und setzt die erste simulierte Steigung auf 0 %. Danach folgt die bestätigte Trainersteigung der Route. Sie bleibt zwischen −3 % und +3 % und ändert sich mit höchstens 0,5 Prozentpunkten pro Sekunde. Die Anzeige nennt den vom Trainer bestätigten Sollwert. Bestätigte Befehle belegen die Antwort des Trainers, keine gemessene Kraft am Pedal.
 

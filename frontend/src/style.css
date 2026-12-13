@@ -175,3 +175,15 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
   font-size: 12px;
   z-index: 1002;
 }
+
+.dashboard-trainer {
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  background: #fff;
+}
+.dashboard-trainer h3 { margin: 0 0 12px; }
+.dashboard-trainer select { width: 100%; }
+.dashboard-trainer .trainer-selection { margin-top: 12px; }
+.dashboard-trainer .training-prepare { margin-bottom: 0; }
