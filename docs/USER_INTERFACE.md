@@ -4,7 +4,7 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 
 ## Hauptmenü
 
-- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Datei auswählen oder Bibliotheksstrecke wählen. RouteRide liest eine ausgewählte Datei automatisch ein. Beim KICKR-Schnellstart wird der erste fahrbare Abschnitt vorbereitet. Bei manueller Trainerwahl stehen Abschnittsauswahl und Vorbereitung zur Verfügung. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
+- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Datei auswählen oder Bibliotheksstrecke wählen. RouteRide liest eine ausgewählte Datei automatisch ein. Beim KICKR-Schnellstart wird der erste fahrbare Abschnitt vorbereitet. Bei manueller Trainerwahl stehen Abschnittsauswahl und Vorbereitung rechts unten auf dem Hauptscreen. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
 - **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
 - **Einstellungen** öffnet ein eigenes Dialogfenster. Dort stehen Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor, verwendete Sessionwerte, Lastmodus und 24-Gang-Konfiguration. Persönliche Werte ausdrücklich speichern; sie gelten erst für die nächste Vorbereitung. Lastmodus/Getriebe vor Start konfigurieren. Technische Trainingsanzeigen bleiben dort sichtbar. Hier findest du auch **Datensicherung und Wiederherstellung**.
 - **Werkzeuge** bündelt **Trainer-Ersttest**, **Trainerdiagnose und Bericht**, **Mock-Trainer**, **Fahrphysik ausprobieren** und **Testwerkzeuge ohne Hardware**. Die Mock-Trainer-Regler setzen eine vorbereitete Mock-Fahrt voraus.
@@ -12,9 +12,18 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 
 Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen Browser-Tab und benötigt keine Popup-Freigabe. **Schließen** oder Escape kehrt zur Hauptansicht zurück. Nicht gespeicherte Formulareingaben werden beim Schließen verworfen; gespeicherte Werte bleiben erhalten. Während eines laufenden Befehls kann das Fenster kurz gegen Schließen gesperrt sein. Öffnen/Schließen selbst ändert den Trainingszustand nicht. LAN-Leser können Daten ansehen, aber keine Einstellungen/Steuerbefehle schreiben.
 
-## Trainerquelle im Importdialog
+## Trainereinstellungen auf dem Hauptscreen
 
-Vor dem Vorbereiten kann **Trainerquelle** gewählt werden. Standard ist MockTrainer. **Bluetooth-Testtrainer suchen** liefert einen gekennzeichneten simulierten FTMS-Trainer ohne Hardware. **Bluetooth-Geräte suchen** benötigt optionales Bleak und den ausdrücklich aktivierten Serverstart `--bluetooth`. Erst **Training vorbereiten** verbindet die ausgewählte Quelle. Während einer aktiven Fahrt bleibt sie fest; Schließen verwirft eine noch ungenutzte Auswahl. Im Hauptfenster, Einstellungen und Historie ist die Quelle sichtbar. Bluetooth nutzt ausschließlich Messwerte, keine Widerstandssteuerung oder physische Stopbestätigung. [Bedienung und späterer Geräteversuch](BLUETOOTH_TELEMETRY.md).
+Rechts unter der Gangwahl steht **Trainereinstellungen** mit der Auswahl **Trainereinstellung**. Bei aktiviertem Desktop-Bluetooth und konfiguriertem KICKR ist **Virtuelle Schaltung mit Trainerlast** voreingestellt. RouteRide sucht den Trainer beim Öffnen automatisch. Die Auswahl eines anderen Bluetooth-Modus startet eine passende Suche. Der Suchstatus und gegebenenfalls mehrere Geräte erscheinen direkt darunter. Bei einem Fehler kann **Trainer erneut suchen** verwendet werden.
+
+- **Virtuelle Schaltung mit Trainerlast** koppelt Gang und Strecke an die begrenzte Sollleistung.
+- **Experimentelle Streckenlast** steuert die Steigung bis ±3 %, ohne virtuelle Gangkopplung.
+- **Nur Trainerwerte lesen** verwendet die Wattwerte für die virtuelle Fahrt.
+- **Bluetooth-Testtrainer (simuliert)** ist eine Hardware-freie Messfahrt.
+- **Mock- und Testtrainer manuell wählen** öffnet die bisherigen Testwerkzeuge direkt im Hauptscreen.
+
+Die Strecke wird unter **Strecke importieren** ausgewählt. **Zurück zum Training** führt zur Hauptansicht. Dort stehen Abschnittsauswahl und **Training vorbereiten**. Beim KICKR kann eine neue importierte Strecke mit dem gefundenen Trainer passiv vorbereitet werden. Suche und Vorbereitung senden keine Lastbefehle. Der Start benötigt frische Leistung und in Lastmodi mindestens 20 U/min. Während einer aktiven Fahrt ist die Betriebsart gesperrt. Zum Wechseln die Fahrt zuerst beenden. Im Fehlerzustand bleiben Betriebsart und neue Suche erreichbar.
+
 
 ## Hauptbildschirm
 

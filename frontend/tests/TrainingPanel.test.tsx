@@ -29,6 +29,7 @@ beforeEach(() => {
 
 async function openImport() {
   fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Training' }))
 }
 async function openSettings() {
   fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
@@ -54,7 +55,7 @@ describe('training controls', () => {
     vi.mocked(prepareTraining).mockResolvedValueOnce(fault)
     render(<Panel candidate={candidate} />)
     await openImport()
-    fireEvent.click(screen.getByText('Virtuelle Schaltung mit Trainerlast'))
+    fireEvent.click(screen.getByText('Virtuelle Schaltung mit Trainerlast', { selector: 'summary' }))
     fireEvent.click(screen.getByRole('button', { name: 'Trainer für virtuelle Schaltung suchen' }))
     const trainer = screen.getByLabelText('Trainer für die nächste Fahrt')
     await screen.findByRole('option', { name: 'KICKR CORE 809F · Schaltung mit Trainerlast' })
@@ -68,7 +69,6 @@ describe('training controls', () => {
     expect(prepareTraining).toHaveBeenNthCalledWith(1, candidate.file, 0, 0, expect.any(AbortSignal), first.id)
     expect(trainingAction).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren schließen' }))
     expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Trainer erneut auswählen' }))
     fireEvent.click(screen.getByRole('button', { name: 'Trainer für virtuelle Schaltung suchen' }))

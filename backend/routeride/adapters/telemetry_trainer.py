@@ -69,7 +69,7 @@ class TelemetryTrainer:
 
         try:
             # Windows may spend 25 s establishing the link before the two GATT operations.
-            async with asyncio.timeout(33):
+            async with asyncio.timeout(37):
                 profile = await self.transport.connect(device_id)
                 self.profile = profile
                 if (FTMS_SERVICE not in profile.services

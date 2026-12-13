@@ -7,6 +7,7 @@ const messages = new Map([
   ['ftms_link_os_error', 'Das Betriebssystem hat beim Aufbau der Bluetooth-Verbindung einen Fehler gemeldet. Details stehen im Diagnosebericht.'],
   ['ftms_profile_missing', 'Der Trainer stellt das benötigte Bluetooth-FTMS-Profil für Messwerte und Steuerung nicht bereit.'],
   ['ftms_feature_read_failed', 'Die FTMS-Fähigkeiten des Trainers konnten nicht gelesen werden.'],
+  ['ftms_feature_invalid', 'Der Trainer hat eine ungültige FTMS-Fähigkeitenmeldung geliefert. Details stehen im Diagnosebericht.'],
   ['ftms_target_power_unsupported', 'Der Trainer meldet keine FTMS-Sollleistungssteuerung für die virtuelle Schaltung.'],
   ['ftms_power_range_unavailable', 'Der FTMS-Leistungsbereich des Trainers fehlt oder konnte nicht gelesen werden.'],
   ['ftms_power_range_incompatible', 'Der gemeldete Leistungsbereich eignet sich nicht für die virtuelle Schaltung. Er muss bei 0 W beginnen und ein Raster von 1 bis 20 W bieten.'],

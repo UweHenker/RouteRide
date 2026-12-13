@@ -133,17 +133,32 @@ class BleakReadTransport:
 
     async def read(self, characteristic: str) -> bytes:
         if not self.connected or characteristic not in self.readable:
+            trace_event("gatt_read_unavailable", characteristic=characteristic,
+                        connected=self.connected, readable=characteristic in self.readable)
             raise OSError("Only FTMS features can be read")
-        trace_event("gatt_read", characteristic=characteristic)
-        try:
-            async with asyncio.timeout(3):
-                result = bytes(await self._client.read_gatt_char(characteristic))
-        except Exception as error:
-            trace_event("gatt_read_failed", characteristic=characteristic,
-                        **bluetooth_failure_details(error))
-            raise
-        trace_event("gatt_read_finished", characteristic=characteristic, size=len(result))
-        return result
+        # A delayed Windows GATT read may recover without reconnecting or taking control.
+        attempts = 2 if characteristic == FEATURE else 1
+        for attempt in range(1, attempts + 1):
+            trace_event("gatt_read", characteristic=characteristic, attempt=attempt)
+            try:
+                async with asyncio.timeout(4):
+                    result = bytes(await self._client.read_gatt_char(characteristic))
+            except Exception as error:
+                details = bluetooth_failure_details(error)
+                trace_event("gatt_read_failed", characteristic=characteristic, attempt=attempt,
+                            **details)
+                transient = isinstance(error, (TimeoutError, OSError)) or (
+                    details["category"] == "unreachable"
+                )
+                if attempt == attempts or not self.connected or not transient or (
+                    isinstance(error, PermissionError) or details["category"] == "access denied"
+                ):
+                    raise
+                trace_event("gatt_read_retry", characteristic=characteristic)
+            else:
+                trace_event("gatt_read_finished", characteristic=characteristic, size=len(result))
+                return result
+        raise AssertionError("GATT read attempts exhausted")
 
     async def subscribe(self, characteristic: str, callback: Notification) -> None:
         if not self.connected or characteristic not in self.notifiable:

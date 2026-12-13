@@ -21,7 +21,7 @@ Nichtinteraktiver Start bleibt möglich: python scripts/start.py --no-browser
 oder zusätzlich --bluetooth. Vorhandene Port-/Instanz-/Build-/Exitregeln bleiben.
 
 ## Geführter Ablauf
-1. Eine GPX-/FIT-Strecke öffnen. Im Importdialog Bluetooth-Testtrainer suchen und wählen,
+1. Eine GPX-/FIT-Strecke öffnen. Rechts unten unter Trainereinstellung den Bluetooth-Testtrainer wählen,
    oder nach Bluetooth-Start ausdrücklich echte Bluetooth-Geräte suchen.
 2. Training vorbereiten, noch NICHT die virtuelle Fahrt starten. Bei einer schon vorbereiteten
    Mockfahrt erst Stop wählen. Bei echter Hardware gleichmäßig mit 30–120 U/min treten.

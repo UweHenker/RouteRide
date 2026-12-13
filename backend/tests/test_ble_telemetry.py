@@ -6,7 +6,8 @@ import pytest
 from test_training import segment
 from test_training_engine import ManualClock, flush
 
-from routeride.adapters.bleak_transport import BleakReadTransport
+from routeride.adapters.bleak_transport import BleakReadTransport, BleakSimulationTransport
+from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import (
     BIKE_DATA,
     CONTROL_POINT,
@@ -346,4 +347,46 @@ def test_bleak_connection_failure_disconnects_and_scan_errors_are_sanitized():
         with pytest.raises(TrainerSelectionError) as error:
             await discovery.scan("ble")
         assert "private" not in str(error.value)
+    run(scenario())
+
+
+@pytest.mark.parametrize("permanent", [False, True])
+def test_simulation_feature_read_retries_transient_failures_without_control(permanent):
+    class DelayedFeatures(FakeBleakClient):
+        reads = 0
+
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.services[0].characteristics.append(
+                SimpleNamespace(uuid=CONTROL_POINT, properties=["write", "indicate"])
+            )
+
+        async def read_gatt_char(self, uuid):
+            self.reads += 1
+            if permanent or self.reads == 1:
+                raise TimeoutError("Temporary GATT delay")
+            return bytes.fromhex("00 00 00 00 00 20 00 00")
+
+        async def start_notify(self, uuid, callback):
+            assert uuid in {CONTROL_POINT, BIKE_DATA}
+
+        async def write_gatt_char(self, *args, **kwargs):
+            raise AssertionError("Passive preparation must not write control commands")
+
+    async def scenario():
+        transport = BleakSimulationTransport(scanner=FakeScanner, client_factory=DelayedFeatures)
+        trainer = FTMSTrainer(transport, defer_control=True)
+        device = (await transport.discover())[0]
+        try:
+            if permanent:
+                with pytest.raises(TrainerError, match="ftms_feature_read_failed"):
+                    await trainer.connect(device.device_id)
+                assert not transport.connected
+            else:
+                await trainer.connect(device.device_id)
+                assert (await trainer.capabilities()).simulation
+            assert DelayedFeatures.instances[-1].reads == 2
+        finally:
+            await trainer.disconnect()
+
     run(scenario())
