@@ -32,6 +32,7 @@ test('searches with gear load by default and shows mode selection on the dashboa
   await expect(page.getByRole('button', { name: 'Training starten', exact: true })).toBeEnabled()
   await page.screenshot({ path: 'test-results/dashboard-trainer-modes.png' })
   await stopTraining(page)
+  await page.unrouteAll({ behavior: 'wait' })
 })
 
 test('keeps the selected load mode and never starts a mock ride when no KICKR is found', async ({ page }) => {
@@ -75,4 +76,5 @@ test('changing mode automatically searches again before explicit preparation', a
   expect(preparations).toBe(1)
   await expect(page.getByLabel('Trainereinstellung', { exact: true })).toBeDisabled()
   await stopTraining(page)
+  await page.unrouteAll({ behavior: 'wait' })
 })
