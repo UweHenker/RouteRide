@@ -21,7 +21,7 @@ test('finished mock ride persists across reload with details, gap-aware charts a
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     const paused = await (await request.get('/api/v1/sessions/current')).json()
     await page.waitForTimeout(1200)
-    await training.getByRole('button', { name: 'Fortsetzen' }).click()
+    await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(paused.distance_m)
     await stopTraining(page)
     await expect.poll(async () => (await (await request.get('/api/v1/history/' + sid)).json()).session?.status).toBe('stopped')

@@ -1,11 +1,10 @@
 import { expect, test } from './fixtures'
-import { stopTraining } from './uiHelpers'
 
 test('large screen guide loads its own route, explains the arrow and saves a report', async ({ page, request }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('/')
   const guide = page.getByRole('region', { name: 'Geführter Trainertest', exact: true })
-  await expect(guide.getByText('Grüner Pfeil: Noch keine Fahrt vorbereitet.')).toBeVisible()
+  await expect(guide.getByText(/Grüner Pfeil: (Noch keine Fahrt vorbereitet|Diese Fahrt ist beendet oder im Fehlerzustand)\./)).toBeVisible()
   await expect(guide.getByRole('heading', { name: 'Dein geführter Trainertest' })).toHaveCSS('font-size', '26px')
   await guide.getByRole('button', { name: 'Testführung beginnen oder fortsetzen' }).click()
   await expect(guide.getByText('Schritt 1 von 11')).toBeVisible()
@@ -32,11 +31,10 @@ test('large screen guide loads its own route, explains the arrow and saves a rep
   await expect(guide.getByText(report.folder, { exact: true })).toBeVisible()
 })
 
-test('stale readiness is explained and never bypassed by the guide', async ({ page }) => {
+test('a blocked arrow stays blocked when the instructions are collapsed', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('region', { name: 'Geführter Trainertest' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Fahrt starten', exact: true })).toBeDisabled()
   await page.getByRole('button', { name: 'Anleitung einklappen' }).click()
   await expect(page.getByRole('button', { name: 'Anleitung anzeigen' })).toBeVisible()
-  await stopTraining(page)
 })

@@ -25,7 +25,8 @@ Downloads/RouteRide-Tests/JJJJ-MM-TT_HH-MM-SS_Kennung/
 Der Screen zeigt den **wirklich verwendeten vollständigen Pfad**, den letzten erfolgreichen Speicherzeitpunkt und die vorhandenen Dateien. Neben dem Ordner wird beim Abschluss eine gleichnamige ZIP erstellt. Typischer Inhalt:
 
 - `teststrecke.gpx`: die integrierte künstliche Teststrecke.
-- `diagnose.json`: technischer Diagnosecache und begrenzte Ereigniszeitleiste.
+- `diagnose.json`: technischer Diagnosecache und aktuelle begrenzte Ereigniszeitleiste.
+- `ereignisse.jsonl`: fortlaufend gesicherte Ereignisse seit Beginn der Testführung; frühere Befehle bleiben auch nach Umlauf des Diagnose-Ringpuffers erhalten.
 - `testablauf.json`: Programmversion, aktueller Schritt, Deine Beobachtungen, Abschlussgrund.
 - `messwerte.csv`: etwa sekündliche Zustands-Snapshots plus Zwischensicherungen, mit Modus/Gang/Steigung, Datenalter, Modellbedarf, Sollwert und Grenzen. Keine erfundenen Sensorrohdaten.
 - `trainingszustand.json`: letzter vollständiger Trainingszustand.

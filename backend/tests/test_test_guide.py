@@ -167,3 +167,17 @@ def test_windows_downloads_lookup_uses_known_folder_and_frees_native_memory(monk
         ole32=SimpleNamespace(CoTaskMemFree=free)), raising=False)
     assert str(test_guide.downloads_directory()) == 'D:\\Umgeleitet\\Downloads'
     assert freed == [ctypes.addressof(memory)]
+
+
+def test_persistent_timeline_retains_events_after_memory_ring_wraps(tmp_path):
+    with TestClient(app_at(tmp_path)) as client:
+        folder = Path(client.post('/api/v1/test-guide/start', json={}).json()['folder'])
+        before = (folder / 'ereignisse.jsonl').read_text()
+        for number in range(1100):
+            client.app.state.diagnostic_trace.record('synthetic', sequence_in_test=number)
+        client.post('/api/v1/test-guide/observation', json={'step': 0, 'result': 'problem'})
+        content = (folder / 'ereignisse.jsonl').read_text()
+        assert content.startswith(before)
+        assert '"sequence_in_test": 1099' in content
+        rows = [json.loads(line) for line in content.splitlines()]
+        assert [row['sequence'] for row in rows] == sorted({row['sequence'] for row in rows})

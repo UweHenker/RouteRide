@@ -55,7 +55,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     expect(restored.elapsed_s).toBe(paused.elapsed_s)
     expect(restored.original).toEqual(paused.original)
     await expect(training.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
-    await training.getByRole('button', { name: 'Fortsetzen' }).click()
+    await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(training.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
 
     await expect(training.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible({ timeout: 45_000 })

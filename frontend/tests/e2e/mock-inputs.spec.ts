@@ -68,7 +68,7 @@ test('manual mock values drive a real ride, coast, survive paused reload and ent
     await expect(restored.getByLabel('Mock-Leistung (W)')).toHaveValue('80')
     await expect(restored.getByLabel('Mock-Kadenz (U/min)')).toHaveValue('60')
     await closeMock()
-    await training.getByRole('button', { name: 'Fortsetzen' }).click()
+    await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(async () => (await current()).distance_m).toBeGreaterThan(paused.distance_m)
     await stopTraining(page)
     await expect.poll(async () => (await (await request.get('/api/v1/history/' + sid)).json()).session.status).toBe('stopped')

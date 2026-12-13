@@ -59,7 +59,7 @@ test('two authenticated browsers share live state and can pause or stop without 
     await expect(trainingB.locator('.original-profile-marker')).toBeVisible()
     await trainingB.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect(trainingB.getByText('Pausiert', { exact: true })).toBeVisible()
-    await expect(trainingB.getByRole('button', { name: 'Fortsetzen' })).toBeDisabled()
+    await expect(trainingB.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeDisabled()
     await trainingA.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(trainingB.getByText('Training läuft', { exact: true })).toBeVisible()
     await stopTraining(b)

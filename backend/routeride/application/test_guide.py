@@ -95,6 +95,7 @@ class TestGuideRecorder:
         self.reason: str | None = None
         self._task: asyncio.Task[None] | None = None
         self._lock = asyncio.Lock()
+        self._trace_sequence = 0
         self._samples = 0
         self._started_s = monotonic()
         self._engine: TrainingEngine | None = None
@@ -124,6 +125,7 @@ class TestGuideRecorder:
                     await self._task
                 self._task = None
             self.error = self.reason = self.saved_at = self.archive = None
+            self._trace_sequence = 0
             self._started_s = monotonic()
             self.step, self._samples, self._session_id = 0, 0, None
             self.folder = self._engine = None
@@ -211,6 +213,15 @@ class TestGuideRecorder:
 
     def _write(self, report: dict[str, Any], progress: dict[str, Any],
                snapshot: SessionSnapshot | None) -> None:
+        # Keep the whole recorded timeline even when the in-memory ring wraps.
+        events = [event for event in report["trace"]["events"]
+                  if event["sequence"] > self._trace_sequence]
+        if events:
+            with (self.folder / "ereignisse.jsonl").open("a", encoding="utf-8") as stream:
+                for event in events:
+                    stream.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
+            self._trace_sequence = events[-1]["sequence"]
+            self._files.add("ereignisse.jsonl")
         _atomic_json(self.folder / "diagnose.json", report)
         _atomic_json(self.folder / "testablauf.json", progress)
         self._files.update({"diagnose.json", "testablauf.json"})
