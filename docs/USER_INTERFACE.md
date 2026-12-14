@@ -92,3 +92,7 @@ Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, q
 ## Große Testführung (#119)
 
 Der Hauptscreen zeigt rechts einen ein-/ausklappbaren Testassistenten mit großer Schrift, eigenen Start/Pause/Stop-Tasten und genauer Erklärung des Startpfeils. Integrierte GPX-Strecke und automatische Belege im Downloadordner nach Beginn der Testführung. Dateipfad, Speicherzeitpunkt und Fehler bleiben sichtbar. [Ablauf und Dateiliste](GUIDED_TRAINER_TEST.md).
+
+## Positionsmeldungen im geführten Test (#122)
+
+Großer grüner Hinweis mit aktueller Aufgabe und Distanz bis zum nächsten Wegpunkt. Ungelesene Meldungen bleiben bis zur Bestätigung sichtbar; verpasste Aufgaben werden nicht als bestanden behauptet. Prüfung der 1,5-km-Route, Session und Datenfrische. [Ablauf](GUIDED_TRAINER_TEST.md).

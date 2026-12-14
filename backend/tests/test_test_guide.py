@@ -25,7 +25,7 @@ def test_guide_writes_initial_evidence_and_respects_user_observations(tmp_path):
         folder = Path(first['folder'])
         assert first['active'] and folder.is_dir()
         assert folder.parent == tmp_path / 'Downloads' / 'RouteRide-Tests'
-        assert (folder / 'teststrecke.gpx').read_bytes() == route_bytes()
+        assert (folder / 'testvorlage-1500m.gpx').read_bytes() == route_bytes()
         assert json.loads((folder / 'diagnose.json').read_text())['trainer'] is None
         assert client.post('/api/v1/test-guide/start', json={}).json()['folder'] == str(folder)
         client.post('/api/v1/test-guide/observation', json={'step': 0, 'result': 'problem'})
@@ -36,7 +36,8 @@ def test_guide_writes_initial_evidence_and_respects_user_observations(tmp_path):
         final = client.post('/api/v1/test-guide/finish').json()
         assert not final['active'] and final['saved_at']
         with zipfile.ZipFile(final['archive']) as z:
-            assert {'diagnose.json', 'testablauf.json', 'teststrecke.gpx'} <= set(z.namelist())
+            expected = {'diagnose.json', 'testablauf.json', 'testvorlage-1500m.gpx'}
+            assert expected <= set(z.namelist())
 
 
 def test_background_save_on_training_end_without_browser_polling(tmp_path):
@@ -181,3 +182,97 @@ def test_persistent_timeline_retains_events_after_memory_ring_wraps(tmp_path):
         assert '"sequence_in_test": 1099' in content
         rows = [json.loads(line) for line in content.splitlines()]
         assert [row['sequence'] for row in rows] == sorted({row['sequence'] for row in rows})
+
+
+def test_failed_attempt_then_success_records_current_session_and_both_routes(tmp_path):
+    with TestClient(app_at(tmp_path)) as client:
+        folder = Path(client.post('/api/v1/test-guide/start', json={}).json()['folder'])
+        failed = prepare(client).json()
+        engine = client.app.state.training_sessions.current
+        client.portal.call(engine._fail, 'ftms_link_timeout')
+        client.portal.call(client.app.state.test_guide._capture)
+        status = client.get('/api/v1/test-guide').json()
+        assert status['active'] and status['reason'] == 'attempt_failed_retry_available'
+        assert status['session_id'] == failed['id']
+        next_session = client.post('/api/v1/sessions?track_index=0&segment_index=0',
+                                   content=route_bytes(),
+                                   headers={'content-type': 'application/gpx+xml'}).json()
+        async def sample():
+            from routeride.domain.trainer import TelemetrySample, TelemetryValues
+            engine = client.app.state.training_sessions.current
+            async with engine._lock:
+                await engine._receive(TelemetrySample(engine._clock.now_s(), TelemetryValues()))
+        client.portal.call(sample)
+        client.portal.call(client.app.state.test_guide._capture)
+        status = client.get('/api/v1/test-guide').json()
+        assert status['active'] and status['route_matches']
+        assert status['session_id'] == next_session['id'] and not status['reason']
+        action(client, next_session['id'], 'start').raise_for_status()
+        action(client, next_session['id'], 'stop').raise_for_status()
+        client.portal.call(client.app.state.test_guide._capture)
+        status = client.get('/api/v1/test-guide').json()
+        assert not status['active'] and status['reason'] == 'training_finished'
+        saved = json.loads((folder / 'trainingszustand.json').read_text(encoding='utf-8'))
+        assert saved['id'] == next_session['id'] and saved['state'] == 'finished'
+        assert json.loads((folder / f"zustand-{failed['id']}.json").read_text())['state'] == 'fault'
+        rows = list(csv.DictReader((folder / 'messwerte.csv').open(encoding='utf-8-sig')))
+        assert rows[-1]['session_id'] == next_session['id']
+        assert (folder / f"training-{next_session['id']}.csv").exists()
+        assert (folder / f"strecke-{failed['id']}.gpx").exists()
+        assert (folder / f"strecke-{next_session['id']}.gpx").exists()
+        assert '1500' not in (folder / f"strecke-{failed['id']}.gpx").read_text()[:100]
+
+
+def test_actual_segment_export_is_not_replaced_by_test_template(tmp_path):
+    from routeride.adapters.route_import import parse_route
+    from routeride.domain.route_profile import build_profile
+    with TestClient(app_at(tmp_path)) as client:
+        folder = Path(client.post('/api/v1/test-guide/start', json={}).json()['folder'])
+        session = prepare(client).json()
+        client.portal.call(client.app.state.test_guide._capture)
+        assert not client.get('/api/v1/test-guide').json()['route_matches']
+        payload = (folder / f"strecke-{session['id']}.gpx").read_bytes()
+        segment = build_profile(parse_route(payload)).segments[0]
+        actual = client.app.state.training_sessions.current.segment
+        assert abs(segment.distance_m - actual.distance_m) < .001
+        assert [(p.latitude_deg, p.longitude_deg, p.elevation_m) for p in segment.points] == [
+            (p.latitude_deg, p.longitude_deg, p.elevation_m) for p in actual.points]
+        assert (folder / 'testvorlage-1500m.gpx').read_bytes() == route_bytes()
+
+
+def test_waypoint_acknowledgement_is_session_bound_and_only_marks_message_read(tmp_path):
+    with TestClient(app_at(tmp_path)) as client:
+        client.post('/api/v1/test-guide/start', json={})
+        session = client.post('/api/v1/sessions?track_index=0&segment_index=0',
+                                   content=route_bytes(),
+                              headers={'content-type': 'application/gpx+xml'}).json()
+        body = {'session_id': session['id'], 'index': 0}
+        assert client.post('/api/v1/test-guide/waypoint', json=body).status_code == 409
+        async def sample():
+            from routeride.domain.trainer import TelemetrySample, TelemetryValues
+            engine = client.app.state.training_sessions.current
+            async with engine._lock:
+                await engine._receive(TelemetrySample(engine._clock.now_s(), TelemetryValues()))
+        client.portal.call(sample)
+        action(client, session['id'], 'start').raise_for_status()
+        result = client.post('/api/v1/test-guide/waypoint', json=body)
+        result.raise_for_status()
+        assert result.json()['waypoints'][0]['result'] == 'message_acknowledged'
+        assert result.json()['observations'] == []
+        response = client.post('/api/v1/test-guide/waypoint', json={**body, 'index': 4})
+        assert response.status_code == 409
+        response = client.post('/api/v1/test-guide/waypoint', json={**body, 'index': 20})
+        assert response.status_code == 422
+        assert len(client.post('/api/v1/test-guide/waypoint', json=body).json()['waypoints']) == 1
+
+
+def test_downloadable_fixture_and_integrated_route_are_identical():
+    fixture = Path(__file__).resolve().parents[2] / 'fixtures/gpx/routeride-guided-test-1500m.gpx'
+    assert fixture.read_bytes() == route_bytes()
+    from routeride.application.test_guide import _guide_segment
+    from routeride.domain.route_profile import interpolate
+    segment = _guide_segment()
+    assert 1499 < segment.distance_m < 1501
+    assert abs(interpolate(segment, 100).grade_pct) < .001
+    assert abs(interpolate(segment, 350).grade_pct - 2) < .001
+    assert abs(interpolate(segment, 950).grade_pct + 2) < .001

@@ -152,3 +152,7 @@ Frische Nullkadenz als Ausrollen, reiner Lastplaner, getrennte Modell-/Soll-/Mes
 ## #119: Geführter Test und automatische lokale Belege
 
 Große Screenanweisungen, gemeinsamer Start-Guard und native Downloads-Ablage auf `feat/guided-trainer-test-final` gegen main, einschließlich #118. Bedienung/Dateien: [GUIDED_TRAINER_TEST.md](GUIDED_TRAINER_TEST.md), Architektur [ADR 0017](adr/0017-guided-test-evidence.md). Echte Hardwareprüfung bleibt offen.
+
+## #122: Protokollkorrektur und Positionsführung
+
+Auf Nutzerauftrag: Wiederholte Vorbereitungen im Recorder korrekt übernehmen, tatsächliches Segment pro Session exportieren, gemeinsame 1,5-km-GPX und frische positionsabhängige Meldungen. Dokumentation [GUIDED_TRAINER_TEST.md](GUIDED_TRAINER_TEST.md). Echte Hardwarewirkung nicht aus FTMS-Quittierungen ableiten.

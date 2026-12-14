@@ -5,7 +5,7 @@ import { startPermission } from '../src/features/startPermission'
 import { guideRequest, type GuideStatus } from '../src/api/testGuide'
 import { readySession, runningSession } from './trainingFixture'
 vi.mock('../src/api/testGuide', () => ({ guideRequest: vi.fn() }))
-const empty: GuideStatus = { active: false, folder: null, archive: null, step: 0, saved_at: null, error: null, reason: null, files: [], observations: [] }
+const empty: GuideStatus = { active: false, folder: null, archive: null, step: 0, saved_at: null, error: null, reason: null, files: [], observations: [], session_id: readySession.id, route_matches: true }
 const permission = startPermission({ session: readySession, canControl: true, busy: false, exiting: false, dataStale: false, fresh: true })
 function props() { return { session: readySession, permission, canControl: true, busy: false, canPrepare: false, sampleAge: 0, onPrepare: vi.fn(), onRoute: vi.fn(), onAction: vi.fn(), onGear: vi.fn() } }
 describe('large guided trainer test', () => {
@@ -56,5 +56,34 @@ describe('guide follows existing emergency controls and an early explicit start'
     fireEvent.click(screen.getByRole('button', { name: 'Testführung beginnen oder fortsetzen' }))
     await screen.findByText('Schritt 1 von 11')
     expect(screen.getByRole('button', { name: 'Beobachtung passt – weiter' })).toBeEnabled()
+  })
+})
+
+
+describe('position-based instructions', () => {
+  it('announces shifting at 450 m without sending a gear or start command', async () => {
+    vi.mocked(guideRequest).mockResolvedValue({ ...empty, active: true, step: 4 })
+    const p = props()
+    p.session = { ...runningSession, distance_m: 450, length_m: 1500 }
+    const view = render(<GuidedTrainerTest {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Testführung beginnen oder fortsetzen' }))
+    await screen.findByText(/Jetzt zwei Gänge hochschalten/)
+    expect(p.onGear).not.toHaveBeenCalled()
+    expect(p.onAction).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Beobachtung passt – weiter' })).toBeDisabled()
+    view.rerender(<GuidedTrainerTest {...p} session={{ ...p.session, distance_m: 520 }} />)
+    expect(screen.getByText(/Jetzt zwei Gänge herunterschalten/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Beobachtung passt – weiter' })).toBeEnabled()
+    view.rerender(<GuidedTrainerTest {...p} session={{ ...p.session, distance_m: 520 }} dataStale />)
+    expect(screen.getByRole('button', { name: 'Beobachtung passt – weiter' })).toBeDisabled()
+    expect(screen.getByText(/Position nicht aktuell – keine neue Aufgabe/)).toBeVisible()
+  })
+  it('refuses waypoint results on a different route and offers an explicit skip', async () => {
+    vi.mocked(guideRequest).mockResolvedValue({ ...empty, active: true, route_matches: false, step: 3 })
+    render(<GuidedTrainerTest {...props()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Testführung beginnen oder fortsetzen' }))
+    await screen.findByText(/Andere Strecke:/)
+    expect(screen.getByRole('button', { name: 'Beobachtung passt – weiter' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Aufgabe übersprungen – weiter' })).toBeEnabled()
   })
 })

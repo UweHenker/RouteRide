@@ -208,3 +208,6 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 .test-warning { border-left: 4px solid #b83a30; padding-left: 10px; }
 
 .test-main-actions { display: flex; flex-wrap: wrap; gap: 10px; padding: 10px 0; background: white; position: sticky; top: 0; z-index: 4; }
+
+.test-position-prompt { border: 3px solid #267438; border-radius: 12px; padding: 16px; font-size: 24px; background: #f1faf2; color: #111; }
+.test-position-prompt strong { font-size: 26px; }

@@ -12,10 +12,12 @@ import zipfile
 from contextlib import suppress
 from dataclasses import asdict
 from datetime import UTC, datetime
+from functools import lru_cache
 from pathlib import Path
 from time import monotonic
 from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
+from xml.sax.saxutils import escape
 
 if TYPE_CHECKING:
     from routeride.application.history import HistoryService
@@ -25,6 +27,7 @@ if TYPE_CHECKING:
 from routeride.domain.history import TERMINAL_HISTORY, HistoryNotFound, HistoryUnavailable
 
 GUIDE_STEPS = 11
+WAYPOINTS_M = (0, 100, 350, 450, 520, 950, 1050, 1250, 1400)
 MAX_TEST_SECONDS = 3600
 
 
@@ -70,6 +73,27 @@ def test_route_gpx() -> bytes:
             + ''.join(points) + '</trkseg></trk></gpx>').encode()
 
 
+@lru_cache(maxsize=1)
+def _guide_segment():
+    from routeride.adapters.route_import import parse_route
+    from routeride.domain.route_profile import build_profile
+    return build_profile(parse_route(test_route_gpx())).segments[0]
+
+
+def segment_gpx(engine: TrainingEngine) -> bytes:
+    """Derived geometry/elevation of the actual selected segment, not original GPX bytes."""
+    points = []
+    for point in engine.segment.points:
+        height = f'<ele>{point.elevation_m!r}</ele>' if point.elevation_m is not None else ''
+        points.append(f'<trkpt lat="{point.latitude_deg!r}" lon="{point.longitude_deg!r}">'
+                      + height + '</trkpt>')
+    return ('<?xml version="1.0" encoding="UTF-8"?>'
+            '<gpx version="1.1" creator="RouteRide Segmentexport" '
+            'xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'
+            + escape(engine.snapshot().route_name) + '</name><trkseg>'
+            + ''.join(points) + '</trkseg></trk></gpx>').encode()
+
+
 def _atomic_json(path: Path, data: object) -> None:
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False),
@@ -91,6 +115,7 @@ class TestGuideRecorder:
         self.step = 0
         self.version = "Entwicklung"
         self.observations: list[dict[str, str | int]] = []
+        self.waypoints: list[dict[str, Any]] = []
         self.saved_at: str | None = None
         self.reason: str | None = None
         self._task: asyncio.Task[None] | None = None
@@ -101,19 +126,25 @@ class TestGuideRecorder:
         self._engine: TrainingEngine | None = None
         self._session_id: str | None = None
         self._files: set[str] = set()
+        self._pending: list[TrainingEngine] = []
+        self._route_sessions: set[str] = set()
 
     def checkpoint(self) -> None:
-        # Bind immediately after a session mutation; even a sub-second failed
-        # preparation must belong to this guide. No I/O on the command path.
-        if self.active and self._engine is None and self.manager.current is not None:
-            self._engine = self.manager.current
+        # No I/O on the command path; retain replaced attempts until the sampler saves them.
+        engine = self.manager.current
+        if self.active and engine is not None and engine is not self._engine:
+            if self._engine is not None:
+                self._pending.append(self._engine)
+            self._engine = engine
 
     def status(self) -> dict[str, Any]:
         return {"active": self.active, "folder": str(self.folder) if self.folder else None,
                 "archive": str(self.archive) if self.archive else None,
                 "step": self.step, "saved_at": self.saved_at, "error": self.error,
                 "reason": self.reason, "files": sorted(self._files),
-                "observations": list(self.observations)}
+                "observations": list(self.observations), "waypoints": list(self.waypoints),
+                "session_id": self._engine.id if self._engine else None,
+                "route_matches": bool(self._engine and self._engine.segment == _guide_segment())}
 
     async def start(self, version: str) -> dict[str, Any]:
         async with self._lock:
@@ -130,6 +161,8 @@ class TestGuideRecorder:
             self.step, self._samples, self._session_id = 0, 0, None
             self.folder = self._engine = None
             self.observations, self._files = [], set()
+            self._pending, self._route_sessions = [], set()
+            self.waypoints = []
             self.version = version
             try:
                 root = self.root or await asyncio.to_thread(downloads_directory)
@@ -139,9 +172,9 @@ class TestGuideRecorder:
                 )
                 await asyncio.to_thread(self.folder.mkdir, parents=True, exist_ok=False)
                 await asyncio.to_thread(
-                    (self.folder / "teststrecke.gpx").write_bytes, test_route_gpx()
+                    (self.folder / "testvorlage-1500m.gpx").write_bytes, test_route_gpx()
                 )
-                self._files.add("teststrecke.gpx")
+                self._files.add("testvorlage-1500m.gpx")
                 self.active = True
                 await self._capture()
             except OSError:
@@ -164,6 +197,27 @@ class TestGuideRecorder:
             await self._capture()
             return self.status()
 
+    async def acknowledge_waypoint(self, session_id: str, index: int) -> dict[str, Any]:
+        async with self._lock:
+            engine = self.manager.current
+            if not self.active or engine is None or engine.id != session_id:
+                raise ValueError("Diese Testfahrt ist nicht mehr aktiv.")
+            snapshot = engine.snapshot()
+            if engine.segment != _guide_segment() or snapshot.distance_m < WAYPOINTS_M[index]:
+                raise ValueError("Dieser Wegpunkt gehört nicht zur aktuellen Position.")
+            if snapshot.state not in {"running", "paused", "finished"}:
+                raise ValueError("Trainerverbindung prüfen, bevor eine Meldung bestätigt wird.")
+            if snapshot.sample_age_s is None or snapshot.sample_age_s > snapshot.sample_timeout_s:
+                raise ValueError("Die Position ist nicht aktuell.")
+            if not any(w["session_id"] == session_id and w["index"] == index
+                       for w in self.waypoints):
+                self.waypoints.append({"session_id": session_id, "index": index,
+                                       "at": datetime.now(UTC).isoformat(),
+                                       "distance_m": snapshot.distance_m,
+                                       "result": "message_acknowledged"})
+            await self._capture()
+            return self.status()
+
     def _storage_error(self) -> None:
         self.active = False
         self.error = ("Testdateien konnten nicht vollständig gespeichert werden. "
@@ -172,24 +226,23 @@ class TestGuideRecorder:
     async def _capture(self) -> None:
         if self.folder is None:
             return
-        engine = self._engine or self.manager.current
-        if self._engine is not None and self.manager.current is not self._engine:
-            self.active = False
-            self.reason = "session_changed"
+        if self._engine is None and self.manager.current is not None:
+            if self.manager.current.snapshot().state not in {"fault", "finished", "disconnected"}:
+                self.checkpoint()
+        elif self.active:
+            self.checkpoint()
+        engine = self._engine
         snapshot = engine.snapshot() if engine is not None else None
-        if snapshot is not None and self._engine is None and snapshot.state in {
-            "fault", "finished", "disconnected",
-        }:
-            snapshot = None  # Do not bind a new guide to a previous, completed ride.
+        self._session_id = snapshot.id if snapshot else None
         if snapshot is not None:
-            self._engine = engine
-            if self._session_id is not None and snapshot.id != self._session_id:
+            if snapshot.state == "finished":
                 self.active = False
-                self.reason = "session_changed"
-            self._session_id = self._session_id or snapshot.id
-            if snapshot.state in {"fault", "finished", "disconnected"}:
-                self.active = False
-                self.reason = "training_" + snapshot.state
+                self.reason = "training_finished"
+            elif snapshot.state in {"fault", "disconnected"}:
+                # Preparation failure must not end a test that can be retried explicitly.
+                self.reason = "attempt_failed_retry_available"
+            elif self.reason == "attempt_failed_retry_available":
+                self.reason = None
         if self._samples >= MAX_TEST_SECONDS or monotonic() - self._started_s >= MAX_TEST_SECONDS:
             self.active = False
             self.reason = "time_limit"
@@ -200,8 +253,19 @@ class TestGuideRecorder:
                   "trace": self.trace.snapshot()}
         progress = {"version": self.version, "step": self.step, "active": self.active,
                     "reason": self.reason, "observations": self.observations,
+                    "waypoints": self.waypoints,
+                    "session_id": self._session_id,
+                    "route_matches": bool(engine and engine.segment == _guide_segment()),
+                    "route_export": "Derived selected segment; no original timestamps",
                     "samples": self._samples, "sampling": "cached_status_1s_and_checkpoints"}
         try:
+            pending, self._pending = self._pending, []
+            for previous in pending:
+                previous_snapshot = previous.snapshot()
+                await asyncio.to_thread(self._write_attempt, previous, previous_snapshot)
+                await self._history_csv(previous_snapshot.id)
+            if engine is not None:
+                await asyncio.to_thread(self._write_attempt, engine, snapshot)
             await asyncio.to_thread(self._write, report, progress, snapshot)
             if snapshot is not None and snapshot.state in {"fault", "finished", "disconnected"}:
                 await self._history_csv(snapshot.id)
@@ -228,7 +292,8 @@ class TestGuideRecorder:
         if snapshot is None:
             return
         # Cached 1-Hz status snapshots, not invented raw sensor ticks.
-        row = {"recorded_at": report["created_at"], "state": snapshot.state,
+        row = {"session_id": snapshot.id, "recorded_at": report["created_at"],
+               "state": snapshot.state,
                "reason": snapshot.reason, "elapsed_s": snapshot.elapsed_s,
                "distance_m": snapshot.distance_m, "power_w": snapshot.power_w,
                "cadence_rpm": snapshot.cadence_rpm, "sample_age_s": snapshot.sample_age_s,
@@ -249,6 +314,17 @@ class TestGuideRecorder:
         self._files.add("messwerte.csv")
         _atomic_json(self.folder / "trainingszustand.json", asdict(snapshot))
         self._files.add("trainingszustand.json")
+
+    def _write_attempt(self, engine: TrainingEngine, snapshot: SessionSnapshot) -> None:
+        state_name = f"zustand-{snapshot.id}.json"
+        _atomic_json(self.folder / state_name, asdict(snapshot))
+        self._files.add(state_name)
+        if snapshot.id not in self._route_sessions:
+            payload = segment_gpx(engine)
+            name = f"strecke-{snapshot.id}.gpx"
+            (self.folder / name).write_bytes(payload)
+            self._files.add(name)
+            self._route_sessions.add(snapshot.id)
 
     def _zip(self) -> None:
         archive = self.folder.with_suffix(".zip")
@@ -273,6 +349,9 @@ class TestGuideRecorder:
         await asyncio.to_thread((self.folder / "training.csv").write_text,
                                 text.getvalue(), encoding="utf-8")
         self._files.add("training.csv")
+        name = f"training-{session_id}.csv"
+        await asyncio.to_thread((self.folder / name).write_text, text.getvalue(), encoding="utf-8")
+        self._files.add(name)
 
     async def _run(self) -> None:
         while self.active:

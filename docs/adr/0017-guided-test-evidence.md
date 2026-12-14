@@ -9,3 +9,7 @@ Ein app-eigener TestGuideRecorder startet nur nach Beginn der Testführung. Er l
 Native Downloads werden unter Windows per Known-Folder-API bestimmt. Pfade sind ausschließlich serverseitig bestimmt, nicht vom Request. Status zeigt realen Pfad, Speicherzeitpunkt und Fehler. Keine neuen Abhängigkeiten oder Datenbankschemaänderung. Die Recording-Endpunkte unterliegen Auth/CSRF/Controllerrechten, halten aber die globale Mutations-/Controller-Sperre nicht während Datei-I/O, damit Pause/Stop nicht durch langsamen Speicher verzögert werden. Der Restore-Gate bleibt erhalten. Hintergrundaufzeichnung bleibt von Browserpolling unabhängig.
 
 Prüfungen: gemeinsame Startbedingungen/Nullwerte, Schrittführung, Schrift/Viewport, eingebaute GPX, Speicherfehler, terminale/Shutdown-Sicherung, begrenzte Aufzeichnung, Known-Folder-Aufruf, Auth/Controller und langsame Speicherung bei gleichzeitigem Stop. Windows-/Hardwareabnahme separat ausweisen.
+
+## Ergänzung #122
+
+Ein Vorbereitungsfehler schließt eine explizit gestartete Testführung nicht ab. Der Recorder übernimmt erneut vorbereitete Engines und erhält jeden Versuch als ID-bezogenen Segment-/Zustandsexport. Vorlage und tatsächlich gewählte Geometrie werden getrennt bezeichnet. Positionsmeldungen verwenden dieselbe kanonische GPX und frische Live-Session-Distanz. Ungelesene Meldungen bleiben gespeichert; deren Bestätigung ist kein bestandenes Testergebnis und sendet keine Trainerkommandos.

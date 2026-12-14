@@ -243,7 +243,7 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
       </div>
       <div className="ride-controls">
       <GuidedTrainerTest session={session} permission={start} canControl={canControl} busy={busy}
-        canPrepare={canPrepare} sampleAge={sampleAge} onPrepare={prepareSelected} onRoute={onTestRoute}
+        canPrepare={canPrepare} sampleAge={sampleAge} dataStale={dataStale} onPrepare={prepareSelected} onRoute={onTestRoute}
         onAction={action => { void command(action) }} onGear={number => { void command(undefined, { number }) }} />
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>

@@ -2,9 +2,11 @@ import { apiFetch } from './request'
 export interface GuideStatus {
   active: boolean; folder: string | null; archive: string | null; step: number
   saved_at: string | null; error: string | null; reason: string | null
+  session_id?: string | null; route_matches?: boolean
+  waypoints?: { session_id: string; index: number; result: string }[]
   files: string[]; observations: { step: number; result: string; at: string }[]
 }
-export async function guideRequest(action: '' | 'start' | 'finish' | 'observation', signal: AbortSignal, body?: unknown): Promise<GuideStatus> {
+export async function guideRequest(action: '' | 'start' | 'finish' | 'observation' | 'waypoint', signal: AbortSignal, body?: unknown): Promise<GuideStatus> {
   const response = await apiFetch('/api/v1/test-guide' + (action ? '/' + action : ''), {
     signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     ...(action ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) } : {}),

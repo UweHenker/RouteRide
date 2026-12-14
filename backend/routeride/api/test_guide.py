@@ -1,10 +1,12 @@
 """Explicit guide recording to the trainer computer's own Downloads folder."""
 
-from fastapi import APIRouter, Request, Response
+from uuid import UUID
+
+from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from routeride.api.access import require_controller
-from routeride.application.test_guide import GUIDE_STEPS, test_route_gpx
+from routeride.application.test_guide import GUIDE_STEPS, WAYPOINTS_M, test_route_gpx
 
 router = APIRouter(prefix="/api/v1/test-guide", tags=["Geführter Test"])
 
@@ -48,3 +50,20 @@ async def observation(request: Request, choice: Observation) -> dict:
 async def finish(request: Request) -> dict:
     async with require_controller(request, serialize=False):
         return await request.app.state.test_guide.finish()
+
+
+class WaypointAcknowledgement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    session_id: UUID
+    index: int = Field(ge=0, lt=len(WAYPOINTS_M))
+
+
+@router.post("/waypoint")
+async def waypoint(request: Request, choice: WaypointAcknowledgement) -> dict:
+    async with require_controller(request, serialize=False):
+        try:
+            return await request.app.state.test_guide.acknowledge_waypoint(
+                str(choice.session_id), choice.index
+            )
+        except ValueError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error

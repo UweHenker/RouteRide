@@ -41,3 +41,7 @@ Trainersteuerung sorgfältig refaktorieren. Frische 0 rpm sind Ausrollen, keine 
 
 ## Aktueller Nutzerauftrag #119
 Große schrittweise Testführung im Hauptscreen, exakt erklärter Startstatus, automatische lokale Dateien bevorzugt Downloads, sichtbarer Pfad und neues MSI. Gemeinsamer Freigabe-Guard für Symbolleiste/Assistent. Ausschließlich explizite Traineraktionen, lesender serverseitiger Testrecorder außerhalb des Steuerpfads. Keine höheren Hardwaregrenzen, kein stiller Upload, keine automatisch behauptete Geräteabnahme. Vollständiger Featurebranch gegen main einschließlich #116; kein Merge ohne Freigabe.
+
+## Aktueller Nutzerauftrag #122
+
+Recorder über explizite Verbindungswiederholungen hinweg, tatsächlicher Segmentexport und einheitliche 1,5-km-GPX. Große positionsgebundene Meldungen für Gangwechsel/Ausrollen/Pause; reine lesende Hinweise, keine automatischen Schalt-/Startbefehle. Frische, Session- und Routenzuordnung prüfen. Fehlgeschlagene Versuche und verpasste Aufgaben nachvollziehbar sichern; Geräte- und Lastgrenzen unverändert. Softwaretests und MSI im ZIP, kein Main-Merge ohne Freigabe.
