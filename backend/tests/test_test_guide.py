@@ -276,3 +276,28 @@ def test_downloadable_fixture_and_integrated_route_are_identical():
     assert abs(interpolate(segment, 100).grade_pct) < .001
     assert abs(interpolate(segment, 350).grade_pct - 2) < .001
     assert abs(interpolate(segment, 950).grade_pct + 2) < .001
+
+
+def test_status_does_not_finish_before_archive_is_ready(tmp_path):
+    import threading
+    with TestClient(app_at(tmp_path)) as client:
+        client.post('/api/v1/test-guide/start', json={})
+        recorder = client.app.state.test_guide
+        original = recorder._zip
+        entered, release = threading.Event(), threading.Event()
+        def slow_zip():
+            entered.set()
+            release.wait(5)
+            original()
+        recorder._zip = slow_zip
+        worker = threading.Thread(target=lambda: client.post('/api/v1/test-guide/finish'))
+        worker.start()
+        try:
+            assert entered.wait(2)
+            status = client.get('/api/v1/test-guide').json()
+            assert status['active'] and not status['archive']
+        finally:
+            release.set()
+            worker.join(3)
+        status = client.get('/api/v1/test-guide').json()
+        assert not status['active'] and Path(status['archive']).is_file()

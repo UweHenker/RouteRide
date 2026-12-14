@@ -43,3 +43,5 @@ Unter dem tatsächlichen Windows-Downloadordner entsteht `RouteRide-Tests/<Zeitp
 - `training-<Session-ID>.csv` und `training.csv`: vollständiger Historienexport einer gestarteten terminalen Fahrt; die Datei ohne ID ist der zuletzt exportierte Stand.
 
 Ein fehlgeschlagener Versuch beendet die Aufzeichnung nicht; nach expliziter erneuter Vorbereitung wird die neue Session aufgenommen. Ein reguläres Fahrtende, **Testdateien jetzt abschließen**, Anwendungsschluss oder spätestens eine Stunde schließt die ZIP-Datei neben dem Ordner ab. Nach einem Fahrtfehler kann die ZIP mit **Testdateien jetzt abschließen** erzeugt werden. Der Abschluss der Dateien stoppt die Rolle nicht; dazu Stop verwenden. Speicherfehler werden sichtbar gemeldet. Die reale Gerätewirkung bleibt am KICKR zu prüfen.
+
+Die Anzeige beendet die Aufzeichnung erst, wenn Historienexport und ZIP fertig geschrieben sind. Während des Abschlusses wird der Speicherstatus weiter aktualisiert.

@@ -109,6 +109,7 @@ class TestGuideRecorder:
         self.bluetooth_enabled = bluetooth_enabled
         self.root = root
         self.active = False
+        self._finalizing = False
         self.folder: Path | None = None
         self.archive: Path | None = None
         self.error: str | None = None
@@ -138,7 +139,8 @@ class TestGuideRecorder:
             self._engine = engine
 
     def status(self) -> dict[str, Any]:
-        return {"active": self.active, "folder": str(self.folder) if self.folder else None,
+        return {"active": self.active or self._finalizing,
+                "folder": str(self.folder) if self.folder else None,
                 "archive": str(self.archive) if self.archive else None,
                 "step": self.step, "saved_at": self.saved_at, "error": self.error,
                 "reason": self.reason, "files": sorted(self._files),
@@ -258,6 +260,7 @@ class TestGuideRecorder:
                     "route_matches": bool(engine and engine.segment == _guide_segment()),
                     "route_export": "Derived selected segment; no original timestamps",
                     "samples": self._samples, "sampling": "cached_status_1s_and_checkpoints"}
+        self._finalizing = not self.active
         try:
             pending, self._pending = self._pending, []
             for previous in pending:
@@ -274,6 +277,8 @@ class TestGuideRecorder:
             self.saved_at = report["created_at"]
         except (OSError, HistoryUnavailable, ValueError):
             self._storage_error()
+        finally:
+            self._finalizing = False
 
     def _write(self, report: dict[str, Any], progress: dict[str, Any],
                snapshot: SessionSnapshot | None) -> None:
@@ -369,9 +374,10 @@ class TestGuideRecorder:
             return self.status()
 
     async def close(self) -> None:
+        # Wait for the recorder lock before cancelling: a to_thread write must finish.
+        if self.active:
+            await self.finish()
         if self._task:
             self._task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._task
-        if self.active:
-            await self.finish()
