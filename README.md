@@ -147,3 +147,11 @@ Virtuelle Gangwahl mit realen FTMS-Leistungsbefehlen: [Bedienung und aktueller A
 ### Trainersteuerung prüfen (#116)
 
 Ausrollen bei gemeldeten 0 U/min, getrennte Modell-/Soll-/Messwerte und sichtbare Lastgrenzen: [Testanleitung](docs/ROUTE_LOAD_TEST.md). Kurze synthetische GPX-Strecke: `fixtures/gpx/routeride-control-test.gpx`. Hardwareabnahme bleibt offen.
+
+### Geführter Trainertest mit automatischen Dateien (#119)
+
+Große Anweisungen und Tasten direkt im Hauptscreen, genaue Erklärung des Startpfeils und integrierte Teststrecke. Nach Beginn werden Testbelege automatisch im Downloadordner des Trainer-PCs gespeichert. Der verwendete Pfad steht im Screen. [Bedienung, Dateien und Grenzen](docs/GUIDED_TRAINER_TEST.md).
+
+## Positionsabhängiger Test (#122)
+
+[Interaktive Anleitung und Dateien](docs/GUIDED_TRAINER_TEST.md); identische GPX für Import und integrierten Test: `fixtures/gpx/routeride-guided-test-1500m.gpx`. Erneute Verbindungsversuche werden gemeinsam und mit Session-ID protokolliert.

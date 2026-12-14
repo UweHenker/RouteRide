@@ -58,7 +58,11 @@ class DataMutationGuard:
         if not protected:
             await self.app(scope, receive, send)
             return
-        if scope["method"] not in {"GET", "HEAD", "OPTIONS"}:
+        if path.startswith("/api/v1/test-guide/"):
+            # Filesystem evidence must not hold up Stop/Pause or trainer commands.
+            async with self.gate.hold():
+                await self.app(scope, receive, send)
+        elif scope["method"] not in {"GET", "HEAD", "OPTIONS"}:
             async with self.lock:
                 async with self.gate.hold(exclusive=path == "/api/v1/backups/restore"):
                     await self.app(scope, receive, send)

@@ -50,7 +50,7 @@ test('live dashboard shows sensor values and moving profile, survives reload and
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
   await region.screenshot({ path: 'test-results/live-dashboard-mobile.png' })
-  await region.getByRole('button', { name: 'Fortsetzen' }).click()
+  await region.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(pausedState.distance_m)
   await stopTraining(page)
   await expect(region.getByText('Beendet', { exact: true })).toBeVisible()
@@ -85,5 +85,5 @@ test('silent live transport is marked stale; reconnect updates display without r
   await page.waitForTimeout(1400)
   const state = await (await request.get('/api/v1/sessions/current')).json()
   expect(state.state).toBe('paused')
-  await expect(region.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
+  await expect(region.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
 })

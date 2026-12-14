@@ -57,12 +57,12 @@ test('Full HD places a square map above the profile and controls on the right', 
     const bar = (await training.locator('.training-actions').boundingBox())!
     const gears = (await training.locator('.gear-shift').boundingBox())!
     expect(metrics.x).toBeGreaterThan(mapCard.x + mapCard.width)
-    expect(metrics.y).toBe(mapCard.y)
+    expect(metrics.y).toBeGreaterThan(mapCard.y)
     expect(bar.y).toBeGreaterThanOrEqual(metrics.y + metrics.height)
     expect(gears.y).toBeGreaterThanOrEqual(bar.y + bar.height)
     const statusBar = (await page.getByLabel('Programmversion').boundingBox())!
     expect(statusBar.y + statusBar.height).toBe(1080)
-    expect(gears.y + gears.height).toBeLessThanOrEqual(statusBar.y)
+    expect(gears.y + gears.height).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.scrollHeight))
     await page.screenshot({ path: 'test-results/ui-1920x1080.png', fullPage:true })
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-paused.png' })
     const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()

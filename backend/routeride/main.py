@@ -23,12 +23,14 @@ from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
+from routeride.api.test_guide import router as test_guide_router
 from routeride.api.trainers import router as trainers_router
 from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.demo import DemoSession
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
 from routeride.application.settings import SettingsService
+from routeride.application.test_guide import TestGuideRecorder
 from routeride.application.trainers import TrainerDiscovery
 from routeride.application.training import SessionManager
 from routeride.diagnostic_trace import DiagnosticTrace
@@ -61,6 +63,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.history = history
     training.history = history
     app.state.training_sessions = training
+    app.state.test_guide = TestGuideRecorder(
+        training, history, app.state.diagnostic_trace,
+        app.state.trainer_discovery.bluetooth_enabled, app.state.test_export_root,
+    )
     try:
         yield
     finally:
@@ -68,6 +74,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await training.close()
         finally:
             try:
+                await app.state.test_guide.close()
                 await history.close()
             finally:
                 await demo.close()
@@ -82,8 +89,10 @@ def create_app(
     shutdown_callback: Callable[[], None] | None = None,
     trainer_discovery: TrainerDiscovery | None = None,
     bluetooth_enabled: bool = False,
+    test_export_root: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
+    app.state.test_export_root = test_export_root
     app.state.shutdown_callback = shutdown_callback
     app.state.trainer_discovery = trainer_discovery or TrainerDiscovery(
         bluetooth_enabled=bluetooth_enabled
@@ -190,6 +199,7 @@ def create_app(
     app.include_router(routes_router)
     app.include_router(physics_router)
     app.include_router(trainers_router)
+    app.include_router(test_guide_router)
     app.include_router(sessions_router)
     app.include_router(live_router)
     if frontend_path is not None:

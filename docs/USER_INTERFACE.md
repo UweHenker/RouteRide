@@ -88,3 +88,11 @@ ist grau. Dünne graue Symbolkonturen und bestehende Bedienfreigaben bleiben erh
 ## Nachvollziehbare Trainerlast (#116)
 
 Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen und aktive Testgrenzen. SIM zeigt bestätigte Steigung und seine ±3-%-Grenze; seine Gangwahl hat keine reale Lastwirkung. [Hardware-Testanleitung](ROUTE_LOAD_TEST.md).
+
+## Große Testführung (#119)
+
+Der Hauptscreen zeigt rechts einen ein-/ausklappbaren Testassistenten mit großer Schrift, eigenen Start/Pause/Stop-Tasten und genauer Erklärung des Startpfeils. Integrierte GPX-Strecke und automatische Belege im Downloadordner nach Beginn der Testführung. Dateipfad, Speicherzeitpunkt und Fehler bleiben sichtbar. [Ablauf und Dateiliste](GUIDED_TRAINER_TEST.md).
+
+## Positionsmeldungen im geführten Test (#122)
+
+Großer grüner Hinweis mit aktueller Aufgabe und Distanz bis zum nächsten Wegpunkt. Ungelesene Meldungen bleiben bis zur Bestätigung sichtbar; verpasste Aufgaben werden nicht als bestanden behauptet. Prüfung der 1,5-km-Route, Session und Datenfrische. [Ablauf](GUIDED_TRAINER_TEST.md).

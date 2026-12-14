@@ -42,7 +42,7 @@ test('explicit mock gear load responds to gears, stays bounded and stops on paus
     expect(later.distance_m).toBe(paused.distance_m)
     expect(later.state).toBe('paused')
     await closeSettings(page)
-    await training.getByRole('button', { name: 'Fortsetzen' }).click()
+    await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(training.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
     await stopTraining(page)
   } finally {

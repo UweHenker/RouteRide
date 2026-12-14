@@ -38,7 +38,7 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect(training.getByText('Pausiert', { exact: true })).toBeVisible()
     await page.waitForTimeout(1200)
-    await training.getByRole('button', { name: 'Fortsetzen' }).click()
+    await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(training.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible({ timeout: 45_000 })
     await training.screenshot({ path: 'test-results/fit-elevation-profile.png' })
     const history = await openHistory(page)

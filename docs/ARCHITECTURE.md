@@ -241,3 +241,11 @@ Explizite Quelle ble_gear nutzt das reine Lastmodell mit festem FTMS_GEAR_LOAD_L
 ## Streckenlast-Refactoring #116
 
 `domain/ride_load.py` kapselt reine Planung und Rampen der gangabhängigen Last. Die Engine schreibt und bestätigt weiterhin allein, Ausrollen ist getrennt von fehlender Kadenz. Details und Grenzen: [ADR 0016](adr/0016-route-load-controller.md).
+
+## Geführter Test und lokale Belege (#119)
+
+App-eigener lesender TestGuideRecorder, automatische Dateien unter Downloads, gemeinsame Startfreigabe und explizite Assistentenaktionen. Details: [ADR 0017](adr/0017-guided-test-evidence.md). Kein zweiter BLE-Verbraucher oder Lastschreiber.
+
+### Korrektur #122
+
+Recorder bindet explizit neu vorbereitete Engines über I/O-freie Checkpoints und bewahrt ersetzte Versuche bis zur nächsten Sicherung. Fehlversuche bleiben für den Retry offen; Session-ID je CSV-Zeile und separate Zustands-/Segmentdateien verhindern Vermischung. Geprüfte Segmentgleichheit zur kanonischen Testvorlage und Session-ID verknüpfen die lesende UI-Positionsführung. Gelesene Wegpunktmeldungen sind eigene Belege, keine Testergebnis- oder Traineraktionen. Ergänzung zu ADR 0017; kein Schema-/Adapter-/Lastpfadwechsel.
