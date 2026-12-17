@@ -8,7 +8,7 @@ const physical: TrainingSession = {
   ...runningSession, trainer_type: 'ble_gear',
   load: { mode: 'ftms_gear', raw_torque_nm: 30, requested_power_w: 251,
     applied_torque_nm: 10, target_power_w: 83, command_gear: 12,
-    limited_by: ['torque_limit'], max_torque_nm: 10, max_power_w: 100,
+    limited_by: ['torque_limit'], max_torque_nm: 45, max_power_w: 300,
     torque_rate_nm_s: 1, hardware_validated: false },
 }
 

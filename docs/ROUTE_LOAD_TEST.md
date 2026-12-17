@@ -12,7 +12,7 @@ Gemeldete **0 U/min** bedeuten Ausrollen. Die Einheit bleibt laufend; unter 20 U
 
 | Auswahl rechts unten | Reale Steuerung | Gangwahl | Grenze dieser Testversion |
 | --- | --- | --- | --- |
-| Virtuelle Schaltung mit Trainerlast | Berechneter Watt-Sollwert (ERG) | Beeinflusst die berechnete Last | 100 W, geschätzt 10 Nm, Aufbau 1 Nm/s und maximal 20 W/s |
+| Virtuelle Schaltung mit Trainerlast | Berechneter Watt-Sollwert (ERG) | Beeinflusst die berechnete Last | 300 W, geschätzt 45 Nm, Aufbau 1 Nm/s und maximal 20 W/s |
 | Experimentelle Streckenlast | Steigung und Rollwiderstand (SIM) | Keine reale Gangkopplung | ±3 %, Aufbau 0,5 Prozentpunkte/s |
 | Nur Trainerwerte lesen | Keine Widerstandssteuerung | Keine reale Lastwirkung | Nur Messfahrt |
 

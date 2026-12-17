@@ -156,3 +156,7 @@ Große Screenanweisungen, gemeinsamer Start-Guard und native Downloads-Ablage au
 ## #122: Protokollkorrektur und Positionsführung
 
 Auf Nutzerauftrag: Wiederholte Vorbereitungen im Recorder korrekt übernehmen, tatsächliches Segment pro Session exportieren, gemeinsame 1,5-km-GPX und frische positionsabhängige Meldungen. Dokumentation [GUIDED_TRAINER_TEST.md](GUIDED_TRAINER_TEST.md). Echte Hardwarewirkung nicht aus FTMS-Quittierungen ableiten.
+
+## #130: Fester 100-W-Vergleich
+
+Explizit freigegebene stationäre 50/100/50-W-Prüfung mit großen Anweisungen und automatischen Belegen. Nutzerpräzisierung: normale Streckenlast bis 300 W / 45 Nm. Software-/Fakeprüfungen und MSI im ZIP; tatsächliche RouteRide-Wirkung bleibt am KICKR zu prüfen. [Anleitung](FIXED_POWER_TEST.md).

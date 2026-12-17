@@ -15,6 +15,7 @@ from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.diagnostic_trace import trace_event
+from routeride.domain import fixed_power_test as fixed_test
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
@@ -231,6 +232,14 @@ class TrainingEngine:
         self._test_status = "idle"
         self._test_reason = "not_started"
         self._test_stop: bool | None = None
+        self._fixed_test = False
+        self._fixed_requested_w = 0
+        self._fixed_confirmed_w: int | None = None
+        self._fixed_index = 0
+        self._fixed_next_at = 0.0
+        self._fixed_started_at = 0.0
+        self._fixed_elapsed_s = 0.0
+        self._fixed_phase = "not_started"
         self._interruptible_command: asyncio.Future[object] | None = None
         self._stop_task: asyncio.Task[SessionSnapshot] | None = None
 
@@ -241,20 +250,98 @@ class TrainingEngine:
         valid = (snapshot.telemetry_ready and snapshot.cadence_rpm is not None
                  and 30 <= snapshot.cadence_rpm <= 120 and snapshot.power_w is not None
                  and snapshot.power_w <= 200)
+        fixed_available = self._fixed_test_available()
+        fixed_valid = (valid and snapshot.cadence_rpm is not None
+                       and fixed_test.START_MIN_CADENCE_RPM <= snapshot.cadence_rpm
+                       <= fixed_test.MAX_CADENCE_RPM)
+        reported_range = getattr(self._trainer, "power_range", None)
+        if adapter is None and reported_range is not None:
+            reported_range = {"min_w": reported_range["minimum_w"],
+                              "max_w": reported_range["maximum_w"],
+                              "step_w": reported_range["increment_w"]}
         return {
             "session_id": self.id, "source": self._trainer_type,
             "state": str(snapshot.state), "status": self._test_status,
             "test_id": self._test_id, "reason": self._test_reason,
             "can_start": bool(adapter and target is not None and valid and not self._closed
                               and self._state.phase == Phase.READY and self._test_status == "idle"),
-            "target_power_w": target, "power_range": adapter.power_range if adapter else None,
+            "target_power_w": target, "power_range": reported_range,
+            "fixed_mode": self._fixed_test,
+            "can_start_100w": bool(fixed_available and fixed_valid and not self._closed
+                                   and self._state.phase == Phase.READY
+                                   and self._test_status == "idle"),
+            "fixed_requested_w": self._fixed_requested_w,
+            "fixed_confirmed_w": self._fixed_confirmed_w,
+            "fixed_phase": self._fixed_phase,
+            "fixed_elapsed_s": self._fixed_elapsed_s,
+            "fixed_max_torque_nm": fixed_test.MAX_TORQUE_NM,
             "capability_note": adapter.test_reason if adapter else "Bluetooth-Trainer vorbereiten.",
-            "remaining_s": max(0.0, self._test_deadline - self._clock.now_s())
+            "remaining_s": max(0.0, (fixed_test.MAX_SECONDS - self._fixed_elapsed_s)
+                               if self._fixed_test else self._test_deadline - self._clock.now_s())
             if self._test_status == "running" else 0.0,
             "stop_confirmed": self._test_stop, "power_w": snapshot.power_w,
             "cadence_rpm": snapshot.cadence_rpm, "sample_age_s": snapshot.sample_age_s,
             "hardware_validated": False,
         }
+
+    def _fixed_test_available(self) -> bool:
+        adapter = self._trainer
+        return bool(self._physical_gears and isinstance(adapter, FTMSTrainer)
+                    and adapter.power_range is not None
+                    and adapter.power_range["maximum_w"] >= fixed_test.MAX_POWER_W
+                    and all(adapter.quantize_power(w) == w for w in range(0, 101, 5)))
+
+    async def _fixed_power(self, power_w: int) -> None:
+        if isinstance(power_w, bool) or not isinstance(power_w, int) or not 0 <= power_w <= 100:
+            raise ValueError("Fixed comparison must remain within 0–100 W")
+        cadence = self.snapshot().cadence_rpm
+        if (cadence is None or cadence < fixed_test.MIN_CADENCE_RPM
+            or power_w / (cadence / 60 * 2 * pi) > fixed_test.MAX_TORQUE_NM):
+            raise SessionConflict("Kadenz oder Drehmoment außerhalb der Testgrenzen.")
+        self._fixed_requested_w = power_w
+        await self._interruptible(
+            lambda: self._command(self._trainer.set_target_power(power_w))
+        )
+        self._fixed_confirmed_w = power_w
+        trace_event("fixed_power_confirmed", target_power_w=power_w,
+                    cadence_rpm=cadence, phase=self._fixed_phase)
+
+    async def _watch_fixed_test(self) -> None:
+        while True:
+            await asyncio.sleep(.25)
+            async with self._lock:
+                if self._test_status != "running":
+                    return
+                now = asyncio.get_running_loop().time()
+                self._fixed_elapsed_s = min(fixed_test.MAX_SECONDS, now - self._fixed_started_at)
+                sample = self.snapshot()
+                if (not sample.telemetry_ready or sample.cadence_rpm is None
+                    or not fixed_test.MIN_CADENCE_RPM <= sample.cadence_rpm
+                    <= fixed_test.MAX_CADENCE_RPM or sample.power_w is None
+                    or sample.power_w > 200):
+                    await self._finish_test("telemetry_unsafe")
+                    return
+                if now >= self._fixed_started_at + fixed_test.MAX_SECONDS:
+                    await self._finish_test("time_limit")
+                    return
+                if now < self._fixed_next_at:
+                    continue
+                if self._fixed_index == len(fixed_test.STEPS):
+                    await self._finish_test("programme_complete")
+                    return
+                target, hold_s, phase = fixed_test.STEPS[self._fixed_index]
+                self._fixed_phase = ('hold_100' if target == 100 else
+                                     'hold_final50' if target == 50 and phase == 'return_50' else
+                                     'hold_50' if target == 50 else phase)
+                try:
+                    await self._fixed_power(target)
+                except _StopRequested:
+                    return
+                except Exception:
+                    await self._finish_test("command_failed")
+                    return
+                self._fixed_index += 1
+                self._fixed_next_at = asyncio.get_running_loop().time() + hold_s
 
     async def commissioning_action(
         self, action: str, test_id: str | None = None
@@ -265,21 +352,34 @@ class TrainingEngine:
             if self._test_status == "running":
                 await self._request_stop()
             return self.commissioning_status()
-        if action != "start":
+        if action not in {"start", "start_100w"}:
             raise SessionConflict("Unbekannter Testbefehl.")
         async with self._lock:
             if self._stop_task is not None:
                 raise SessionConflict("Training wird beendet.")
             if test_id is not None:
                 raise SessionConflict("Start benötigt eine neue ausdrückliche Freigabe.")
-            if not self.commissioning_status()["can_start"]:
+            fixed = action == "start_100w"
+            allowed = self.commissioning_status()["can_start_100w" if fixed else "can_start"]
+            if not allowed:
                 raise SessionConflict("Bereiten Zustand, frische Leistung und 30–120 U/min prüfen.")
+            self._fixed_test = fixed
+            self._fixed_started_at = asyncio.get_running_loop().time()
+            self._fixed_phase = "starting" if fixed else "not_started"
             self._test_id, self._test_status = str(uuid4()), "running"
             self._test_reason, self._test_stop = "testing", None
-            self._test_deadline = self._clock.now_s() + FIRST_TEST_DURATION_S
-            self._test_task = asyncio.create_task(self._watch_test())
+            self._test_deadline = self._clock.now_s() + (
+                fixed_test.MAX_SECONDS if fixed else FIRST_TEST_DURATION_S
+            )
+            self._test_task = asyncio.create_task(
+                self._watch_fixed_test() if fixed else self._watch_test()
+            )
             try:
-                await self._interruptible(self._trainer.begin_test)
+                if fixed:
+                    await self._fixed_power(0)
+                    self._fixed_next_at = asyncio.get_running_loop().time() + 1
+                else:
+                    await self._interruptible(self._trainer.begin_test)
             except _StopRequested:
                 pass  # The pending stop completes and disconnects the test.
             except asyncio.CancelledError:
@@ -314,13 +414,23 @@ class TrainingEngine:
             with suppress(asyncio.CancelledError):
                 await task
         self._test_reason = reason
-        self._test_stop = await self._trainer.end_test()
+        self._test_stop = (await self._stop() if self._fixed_test
+                           else await self._trainer.end_test())
+        if self._fixed_test:
+            self._fixed_requested_w = 0
+            if self._test_stop:
+                self._fixed_confirmed_w = None
+            self._fixed_phase = "ended"
+            trace_event("fixed_power_test_finished", reason=reason,
+                        stop_confirmed=self._test_stop)
         self._stop_confirmed = self._test_stop
         await self._cancel_reader()
         disconnected = await self._disconnect()
         if not disconnected:
             self._test_reason = "disconnect_failed"
-        okay = self._test_stop and disconnected and reason in {"user_stopped", "time_limit"}
+        okay = self._test_stop and disconnected and reason in {
+            "user_stopped", "time_limit", "programme_complete"
+        }
         self._test_status = "finished" if okay else "fault"
         self._commit(replace(self._state, phase=Phase.FINISHED if okay else Phase.FAULT,
                              reason="trainer_test_finished" if okay else "trainer_test_failed"))
@@ -346,7 +456,8 @@ class TrainingEngine:
         self, *, direction: int | None = None, number: int | None = None
     ) -> GearboxState:
         async with self._lock:
-            if self._closed or self._state.phase not in {Phase.READY, Phase.RUNNING}:
+            if (self._test_status == "running" or self._closed
+                or self._state.phase not in {Phase.READY, Phase.RUNNING}):
                 raise SessionConflict("Gear changes require a ready or running session")
             if (direction is None) == (number is None):
                 raise ValueError("Exactly one gear selection is required")
@@ -363,7 +474,8 @@ class TrainingEngine:
 
     async def configure_gearbox(self, config: GearboxConfig) -> GearboxState:
         async with self._lock:
-            if self._closed or self._state.phase not in {Phase.DISCONNECTED, Phase.READY}:
+            if (self._test_status == "running" or self._closed
+                or self._state.phase not in {Phase.DISCONNECTED, Phase.READY}):
                 raise SessionConflict("Gear configuration is fixed after training starts")
             selected = GearboxState.start(config)
             if selected != self._gearbox:

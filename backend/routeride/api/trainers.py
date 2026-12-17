@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from routeride.api.access import require_controller
 from routeride.api.gpx_upload import reject
@@ -34,9 +34,10 @@ class TrainerInteraction(BaseModel):
 
 class TestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["start", "stop"]
+    action: Literal["start", "stop", "start_100w"]
     confirmed: Literal[True]
     test_id: UUID | None = None
+    version: str = Field(default="Entwicklung", pattern=r"^(Entwicklung|\d+\.\d+\.\d+)$")
 
     @field_validator("confirmed", mode="before")
     @classmethod
@@ -63,8 +64,18 @@ async def test_action(request: Request, session_id: str, choice: TestRequest) ->
         if choice.action == "stop":
             async with require_controller(request, serialize=False):
                 return await sessions.get(session_id).commissioning_action("stop", test_id)
+        if choice.action == "start_100w":
+            async with require_controller(request, serialize=False):
+                engine = sessions.get(session_id)
+                if not engine.commissioning_status()["can_start_100w"]:
+                    raise SessionConflict(
+                        "Virtuelle Schaltung vorbereiten; frisch mit 70–110 U/min treten."
+                    )
+                saved = await request.app.state.test_guide.start(choice.version)
+                if saved["error"]:
+                    raise SessionConflict("Testaufzeichnung nicht verfügbar. Speicher prüfen.")
         async with require_controller(request), sessions.selection_lock():
-            return await sessions.get(session_id).commissioning_action("start", test_id)
+            return await sessions.get(session_id).commissioning_action(choice.action, test_id)
     except KeyError:
         raise reject(
             404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten."

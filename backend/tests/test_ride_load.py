@@ -33,11 +33,12 @@ def test_stopped_or_slow_crank_unloads_immediately_without_a_pause_decision(cade
     assert "coasting" in target.limited_by
 
 
-def test_demand_is_visible_when_the_low_test_ceiling_flattens_different_climbs():
-    moderate, steep = plan(grade_pct=5), plan(grade_pct=10)
-    assert steep.requested_power_w > moderate.requested_power_w > 100
-    assert moderate.target_power_w == steep.target_power_w <= 100
-    assert "torque_limit" in moderate.limited_by
+def test_demand_remains_visible_above_the_300w_ceiling():
+    moderate = plan(grade_pct=12, previous_torque_nm=40, previous_power_w=300)
+    steep = plan(grade_pct=20, previous_torque_nm=40, previous_power_w=300)
+    assert steep.requested_power_w > moderate.requested_power_w > 300
+    assert moderate.target_power_w == steep.target_power_w == 300
+    assert "power_limit" in moderate.limited_by
 
 
 def test_resuming_pedals_uses_a_bounded_ramp_from_zero_after_coasting():

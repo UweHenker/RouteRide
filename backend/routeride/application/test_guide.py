@@ -248,11 +248,15 @@ class TestGuideRecorder:
         if self._samples >= MAX_TEST_SECONDS or monotonic() - self._started_s >= MAX_TEST_SECONDS:
             self.active = False
             self.reason = "time_limit"
+        power_test = engine.commissioning_status() if engine is not None else None
+        if power_test and power_test["fixed_mode"] and power_test["status"] == "fault":
+            self.active = False
+            self.reason = "fixed_power_fault"
         report = {"format": "routeride-trainer-diagnostics", "version": 1,
                   "created_at": datetime.now(UTC).isoformat(),
                   "bluetooth_enabled": self.bluetooth_enabled,
                   "trainer": engine.diagnostics() if engine else None,
-                  "trace": self.trace.snapshot()}
+                  "trace": self.trace.snapshot(), "power_test": power_test}
         progress = {"version": self.version, "step": self.step, "active": self.active,
                     "reason": self.reason, "observations": self.observations,
                     "waypoints": self.waypoints,
@@ -291,13 +295,22 @@ class TestGuideRecorder:
                     stream.write(json.dumps(event, ensure_ascii=False, allow_nan=False) + "\n")
             self._trace_sequence = events[-1]["sequence"]
             self._files.add("ereignisse.jsonl")
+        if (report.get("power_test") or {}).get("fixed_mode"):
+            _atomic_json(self.folder / "leistungstest.json", report["power_test"])
+            self._files.add("leistungstest.json")
         _atomic_json(self.folder / "diagnose.json", report)
         _atomic_json(self.folder / "testablauf.json", progress)
         self._files.update({"diagnose.json", "testablauf.json"})
         if snapshot is None:
             return
         # Cached 1-Hz status snapshots, not invented raw sensor ticks.
-        row = {"session_id": snapshot.id, "recorded_at": report["created_at"],
+        test = report.get("power_test") or {}
+        row = {"test_status": test.get("status"), "test_phase": test.get("fixed_phase"),
+               "test_elapsed_s": test.get("fixed_elapsed_s"),
+               "test_target_power_w": (test.get("fixed_requested_w")
+                                       if test.get("fixed_mode") else None),
+               "test_confirmed_power_w": test.get("fixed_confirmed_w"),
+               "session_id": snapshot.id, "recorded_at": report["created_at"],
                "state": snapshot.state,
                "reason": snapshot.reason, "elapsed_s": snapshot.elapsed_s,
                "distance_m": snapshot.distance_m, "power_w": snapshot.power_w,

@@ -45,3 +45,7 @@ Große schrittweise Testführung im Hauptscreen, exakt erklärter Startstatus, a
 ## Aktueller Nutzerauftrag #122
 
 Recorder über explizite Verbindungswiederholungen hinweg, tatsächlicher Segmentexport und einheitliche 1,5-km-GPX. Große positionsgebundene Meldungen für Gangwechsel/Ausrollen/Pause; reine lesende Hinweise, keine automatischen Schalt-/Startbefehle. Frische, Session- und Routenzuordnung prüfen. Fehlgeschlagene Versuche und verpasste Aufgaben nachvollziehbar sichern; Geräte- und Lastgrenzen unverändert. Softwaretests und MSI im ZIP, kein Main-Merge ohne Freigabe.
+
+## Aktueller Nutzerauftrag #130
+
+Geführter fester 100-W-Vergleich nach erfolgreichem Wahoo-Test, explizite Freigabe und automatische Belege. Ergänzende Nutzerfreigabe: normale Streckenlast bis 300 W mit passender 45-Nm-Grenze; überschreibt deren historische 100-W-/10-Nm-Vorgabe. Fester Vergleichstest bleibt separat 100 W / 15 Nm, Rampe höchstens 5 W/s, maximal 90 s und Kadenzüberwachung. Alter 20-W-Ersttest, Mock und SIM unverändert. Bestehende Engine als alleiniger Schreiber, keine Auto-Wiederaufnahme, Software-/Fakeprüfungen und MSI im ZIP. Anleitung docs/FIXED_POWER_TEST.md, ADR 0018. Kein Main-Merge ohne Freigabe.

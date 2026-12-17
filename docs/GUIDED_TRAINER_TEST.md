@@ -1,6 +1,6 @@
 # Geführter positionsabhängiger Trainertest
 
-Korrektur #122 nach den Protokollen von Version 0.2.3501. Keine Änderung der Lastgrenzen (100 W / 10 Nm bzw. ±3 % SIM). Die empfohlene Quelle für diesen Test ist **Virtuelle Schaltung mit Trainerlast**. Die Positionsmeldungen schalten, starten oder pausieren niemals selbst.
+Korrektur #122 nach den Protokollen von Version 0.2.3501. Aktuelle normale Lastgrenzen nach #130: 300 W / 45 Nm; SIM bleibt ±3 %. Der separate feste 100-W-Test ist in FIXED_POWER_TEST.md beschrieben. Die empfohlene Quelle für diesen Test ist **Virtuelle Schaltung mit Trainerlast**. Die Positionsmeldungen schalten, starten oder pausieren niemals selbst.
 
 ## Start
 

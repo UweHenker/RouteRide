@@ -253,7 +253,7 @@ class BleakGearTransport(BleakReadTransport):
     async def write_control(self, payload: bytes) -> None:
         power = (
             len(payload) == 3 and payload[0] == 0x05
-            and 0 <= int.from_bytes(payload[1:], "little", signed=True) <= 100
+            and 0 <= int.from_bytes(payload[1:], "little", signed=True) <= 300
         )
         if not self.connected or not (power or payload in {b"\x00", b"\x07", b"\x08\x01"}):
             raise PermissionError("Only bounded target power and start/stop are allowed")
