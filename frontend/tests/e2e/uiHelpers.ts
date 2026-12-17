@@ -12,6 +12,9 @@ export async function closeSettings(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 export async function prepareInWindow(page: Page) {
+  // Closing the import window aborts a running upload. Slow browsers (WebKit on Windows)
+  // otherwise close it before the route arrives and the prepare button never appears (#124).
+  await expect(page.getByRole('dialog').getByText('Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Zurück zum Training' }).click()
   await page.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
