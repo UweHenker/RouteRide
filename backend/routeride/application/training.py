@@ -240,6 +240,11 @@ class TrainingEngine:
         self._fixed_started_at = 0.0
         self._fixed_elapsed_s = 0.0
         self._fixed_phase = "not_started"
+        self._fixed_stage: int | None = None
+        self._fixed_soft_since: float | None = None
+        self._fixed_results: list[fixed_test.StageResult] = []
+        self._fixed_hold_started_at = 0.0
+        self._fixed_evaluated_sample_s: float | None = None
         self._interruptible_command: asyncio.Future[object] | None = None
         self._stop_task: asyncio.Task[SessionSnapshot] | None = None
 
@@ -276,6 +281,7 @@ class TrainingEngine:
             "fixed_elapsed_s": self._fixed_elapsed_s,
             "fixed_plateaus_w": fixed_test.PLATEAUS_W,
             "fixed_max_torque_nm": fixed_test.MAX_TORQUE_NM,
+            **self._fixed_progress(),
             "capability_note": adapter.test_reason if adapter else "Bluetooth-Trainer vorbereiten.",
             "remaining_s": max(0.0, (fixed_test.MAX_SECONDS - self._fixed_elapsed_s)
                                if self._fixed_test else self._test_deadline - self._clock.now_s())
@@ -310,6 +316,26 @@ class TrainingEngine:
         trace_event("fixed_power_confirmed", target_power_w=power_w,
                     cadence_rpm=cadence, phase=self._fixed_phase)
 
+    def _fixed_sample_violation(self, now: float) -> bool:
+        """True when the latest sample breaks a hard limit or a soft limit for GRACE_S."""
+        sample = self.snapshot()
+        if (not sample.telemetry_ready or sample.cadence_rpm is None or sample.power_w is None
+                or not fixed_test.HARD_MIN_CADENCE_RPM <= sample.cadence_rpm
+                <= fixed_test.HARD_MAX_CADENCE_RPM
+                or sample.power_w > fixed_test.HARD_MAX_MEASURED_POWER_W):
+            return True
+        soft = (not fixed_test.MIN_CADENCE_RPM <= sample.cadence_rpm
+                <= fixed_test.MAX_CADENCE_RPM
+                or sample.power_w > fixed_test.MAX_MEASURED_POWER_W)
+        if not soft:
+            self._fixed_soft_since = None
+            return False
+        if self._fixed_soft_since is None:
+            self._fixed_soft_since = now
+            trace_event("fixed_power_soft_limit", cadence_rpm=sample.cadence_rpm,
+                        power_w=sample.power_w)
+        return now - self._fixed_soft_since >= fixed_test.GRACE_S
+
     async def _watch_fixed_test(self) -> None:
         while True:
             await asyncio.sleep(.25)
@@ -318,13 +344,10 @@ class TrainingEngine:
                     return
                 now = asyncio.get_running_loop().time()
                 self._fixed_elapsed_s = min(fixed_test.MAX_SECONDS, now - self._fixed_started_at)
-                sample = self.snapshot()
-                if (not sample.telemetry_ready or sample.cadence_rpm is None
-                    or not fixed_test.MIN_CADENCE_RPM <= sample.cadence_rpm
-                    <= fixed_test.MAX_CADENCE_RPM or sample.power_w is None
-                    or sample.power_w > fixed_test.MAX_MEASURED_POWER_W):
+                if self._fixed_sample_violation(now):
                     await self._finish_test("telemetry_unsafe")
                     return
+                self._evaluate_fixed_sample(now)
                 if now >= self._fixed_started_at + fixed_test.MAX_SECONDS:
                     await self._finish_test("time_limit")
                     return
@@ -333,11 +356,13 @@ class TrainingEngine:
                 if self._fixed_index == len(fixed_test.STEPS):
                     await self._finish_test("programme_complete")
                     return
-                target, hold_s, phase = fixed_test.STEPS[self._fixed_index]
+                if self._fixed_soft_since is not None:
+                    continue  # Never raise the load while a soft limit is being exceeded.
+                step = fixed_test.STEPS[self._fixed_index]
                 deadline = asyncio.timeout_at(self._fixed_started_at + fixed_test.MAX_SECONDS)
                 try:
                     async with deadline:
-                        await self._fixed_power(target, phase)
+                        await self._fixed_power(step.target_w, step.phase)
                 except _StopRequested:
                     return
                 except Exception:
@@ -345,7 +370,39 @@ class TrainingEngine:
                     await self._finish_test(reason)
                     return
                 self._fixed_index += 1
-                self._fixed_next_at = asyncio.get_running_loop().time() + hold_s
+                self._fixed_stage = step.stage
+                self._fixed_next_at = asyncio.get_running_loop().time() + step.hold_s
+                if step.phase.startswith("hold_"):
+                    self._fixed_hold_started_at = asyncio.get_running_loop().time()
+                    self._fixed_results.append(fixed_test.StageResult(step.stage, step.target_w))
+
+    def _evaluate_fixed_sample(self, now: float) -> None:
+        """Collect each new measured sample of a settled hold for the stage result."""
+        if (not self._fixed_phase.startswith("hold_") or not self._fixed_results
+                or now - self._fixed_hold_started_at < fixed_test.SETTLE_S
+                or self._sample_s is None or self._sample_s == self._fixed_evaluated_sample_s
+                or self._values.power_w is None):
+            return
+        self._fixed_evaluated_sample_s = self._sample_s
+        self._fixed_results[-1].add(float(self._values.power_w))
+
+    def _fixed_progress(self) -> dict[str, object]:
+        hold_remaining: float | None = None
+        if (self._test_status == "running" and self._fixed_phase.startswith("hold_")):
+            hold_remaining = max(0.0, self._fixed_next_at - asyncio.get_running_loop().time())
+        upcoming = (fixed_test.STEPS[self._fixed_index]
+                    if self._fixed_index < len(fixed_test.STEPS) else None)
+        return {
+            "fixed_stage": self._fixed_stage,
+            "fixed_stage_count": len(fixed_test.PROGRAMME),
+            "fixed_hold_remaining_s": hold_remaining,
+            "fixed_next_target_w": upcoming.target_w if upcoming else None,
+            "fixed_programme": [{"target_w": w, "hold_s": h} for w, h in fixed_test.PROGRAMME],
+            "fixed_max_s": fixed_test.MAX_SECONDS,
+            "fixed_soft_limit": self._fixed_soft_since is not None,
+            "fixed_stage_results": [result.report() for result in self._fixed_results],
+            "fixed_settle_s": fixed_test.SETTLE_S,
+        }
 
     async def commissioning_action(
         self, action: str, test_id: str | None = None
@@ -373,6 +430,8 @@ class TrainingEngine:
             self._fixed_test = fixed
             self._fixed_started_at = asyncio.get_running_loop().time()
             self._fixed_phase = "starting" if fixed else "not_started"
+            self._fixed_index, self._fixed_stage, self._fixed_soft_since = 0, None, None
+            self._fixed_results, self._fixed_evaluated_sample_s = [], None
             self._test_id, self._test_status = str(uuid4()), "running"
             self._test_reason, self._test_stop = "testing", None
             self._test_deadline = self._clock.now_s() + (
@@ -428,6 +487,11 @@ class TrainingEngine:
             if self._test_stop:
                 self._fixed_confirmed_w = None
             self._fixed_phase = "ended"
+            for result in self._fixed_results:
+                summary = result.report()
+                trace_event("fixed_power_stage_result", stage=result.stage,
+                            target_w=result.target_w, samples=result.samples,
+                            mean_w=summary["mean_w"], within_tolerance=summary["within_tolerance"])
             trace_event("fixed_power_test_finished", reason=reason,
                         stop_confirmed=self._test_stop)
         self._stop_confirmed = self._test_stop

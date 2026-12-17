@@ -29,6 +29,9 @@ test('100-W panel requires consent, follows the phase and retains a large stop b
       fixed_mode: running, can_start_power_steps: !running, fixed_requested_w: running ? 100 : 0,
       fixed_confirmed_w: running ? 100 : null, fixed_phase: running ? 'hold_1' : 'not_started',
       fixed_elapsed_s: running ? 31 : 0, fixed_max_torque_nm: 30,
+      fixed_stage: running ? 1 : null, fixed_hold_remaining_s: running ? 149 : null,
+      fixed_settle_s: 10, fixed_stage_results: running ? [{ stage: 1, target_w: 100, samples: 12,
+        mean_w: 99.2, min_w: 96, max_w: 102, deviation_w: -0.8, tolerance_w: 5, within_tolerance: true }] : [],
     } })
   })
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -41,6 +44,8 @@ test('100-W panel requires consent, follows the phase and retains a large stop b
   await start.click()
   await expect(panel.getByText(/Jetzt 100 W halten/)).toBeVisible()
   await expect(panel.getByText('99 W')).toBeVisible()
+  await expect(panel.getByText(/Stufe 1 von 4: 100 W · noch 2:29 min/)).toBeVisible()
+  await expect(panel.getByRole('table', { name: /Auswertung je Stufe/ })).toContainText('im Rahmen')
   await expect(panel.getByRole('button', { name: 'Leistungsstufentest sofort beenden' })).toBeEnabled()
   await page.screenshot({ path: 'test-results/fixed-power-test.png', fullPage: true })
   await panel.getByRole('button', { name: 'Leistungsstufentest sofort beenden' }).click()
