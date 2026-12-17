@@ -1,4 +1,4 @@
-param([ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '0.2.3701')
+param([ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version = '0.2.3901')
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true

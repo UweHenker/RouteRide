@@ -31,18 +31,19 @@ export default function GuidedTrainerTest({ session, permission, canControl, bus
   const [failure, setFailure] = useState<string | null>(null)
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
-  const monitoring = !!status?.active
   useEffect(() => {
-    if (!monitoring || !shown) return
+    if (!shown) return
     const controller = new AbortController()
     const timer = setInterval(() => {
       if (request.current) return
-      void guideRequest('', controller.signal).then(setStatus).catch(() => {
+      void guideRequest('', controller.signal).then(data => {
+        if (data.folder || data.error) setStatus(data)
+      }).catch(() => {
         if (!controller.signal.aborted) setFailure('Speicherstatus nicht erreichbar. Backend prüfen.')
       })
     }, 2000)
     return () => { controller.abort(); clearInterval(timer) }
-  }, [monitoring, shown])
+  }, [shown])
   async function save(action: 'start' | 'observation' | 'finish', result = 'ok') {
     if (!canControl || request.current) return
     const controller = new AbortController(); request.current = controller

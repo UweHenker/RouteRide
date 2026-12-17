@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import GuidedTrainerTest from '../src/components/GuidedTrainerTest'
 import { startPermission } from '../src/features/startPermission'
@@ -86,4 +86,18 @@ describe('position-based instructions', () => {
     expect(screen.getByRole('button', { name: 'Beobachtung passt – weiter' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Aufgabe übersprungen – weiter' })).toBeEnabled()
   })
+})
+
+
+it('shows automatically created completed test files without starting a new recording', async () => {
+  vi.useFakeTimers()
+  try {
+    vi.mocked(guideRequest).mockResolvedValue({ ...empty, active: false,
+      folder: 'automatic-fixed-test', archive: 'automatic-fixed-test.zip', files: ['leistungstest.json'] })
+    render(<GuidedTrainerTest {...props()} />)
+    await act(async () => { await vi.advanceTimersByTimeAsync(2100) })
+    expect(screen.getByText('automatic-fixed-test.zip')).toBeVisible()
+    expect(screen.getByText('leistungstest.json')).toBeVisible()
+    expect(vi.mocked(guideRequest).mock.calls.every(call => call[0] === '')).toBe(true)
+  } finally { vi.useRealTimers() }
 })
