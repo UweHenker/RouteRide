@@ -216,3 +216,9 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 .fixed-power-test h2 { font-size: 28px; }
 .fixed-power-test button { font-size: 20px; min-height: 56px; padding: 10px 16px; }
 .fixed-power-test .test-instruction { border: 3px solid #287438; border-radius: 12px; padding: 16px; font-size: 25px; }
+.fixed-power-stages ol { display: flex; gap: 12px; list-style: none; padding: 0; margin: 8px 0; }
+.fixed-power-stages li { border: 2px solid #999; border-radius: 10px; padding: 6px 12px; }
+.fixed-power-stages li[aria-current="step"] { border-color: #287438; background: #e8f4ea; }
+.fixed-power-results { border-collapse: collapse; margin: 8px 0; }
+.fixed-power-results th, .fixed-power-results td { border: 1px solid #999; padding: 4px 10px; text-align: right; }
+.fixed-power-results caption { text-align: left; font-weight: 600; }

@@ -169,3 +169,40 @@ test('fixed 100-W test needs explicit consent and displays requested, confirmed 
     .toMatchObject({ action: 'start_power_steps', confirmed: true, test_id: null })
   expect(screen.getByRole('button', { name: 'Leistungsstufentest sofort beenden' })).toBeEnabled()
 })
+
+test('power programme guides through stages with remaining hold time and soft-limit warning', async () => {
+  const programme = [{ target_w: 100, hold_s: 180 }, { target_w: 150, hold_s: 180 },
+    { target_w: 200, hold_s: 60 }, { target_w: 150, hold_s: 120 }]
+  const running: TrainerTest = { ...base, source: 'ble_gear', can_start: false, target_power_w: null,
+    can_start_power_steps: false, fixed_mode: true, status: 'running', test_id: tid,
+    fixed_requested_w: 200, fixed_confirmed_w: 200, fixed_phase: 'hold_3', fixed_elapsed_s: 420,
+    fixed_max_torque_nm: 30, cadence_rpm: 76, power_w: 199, remaining_s: 300,
+    fixed_stage: 3, fixed_stage_count: 4, fixed_hold_remaining_s: 42.4, fixed_next_target_w: 195,
+    fixed_programme: programme, fixed_max_s: 720, fixed_soft_limit: true, fixed_settle_s: 10,
+    fixed_stage_results: [
+      { stage: 1, target_w: 100, samples: 170, mean_w: 99.4, min_w: 94, max_w: 104, deviation_w: -0.6, tolerance_w: 5, within_tolerance: true },
+      { stage: 2, target_w: 150, samples: 170, mean_w: 140.2, min_w: 131, max_w: 149, deviation_w: -9.8, tolerance_w: 7.5, within_tolerance: false },
+      { stage: 3, target_w: 200, samples: 0, mean_w: null, min_w: null, max_w: null, deviation_w: null, tolerance_w: 10, within_tolerance: null },
+    ] }
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(response(running))))
+  render(<TrainerFirstRide sessionId={sid} canControl onImport={vi.fn()} onBusy={vi.fn()} />)
+  expect(await screen.findByText(/Stufe 3 von 4: 200 W · noch 0:42 min/)).toBeVisible()
+  expect(screen.getByText(/Kurz 200 W halten/)).toBeVisible()
+  expect(screen.getByText(/nach 3 s bricht der Test sonst ab/)).toBeVisible()
+  const steps = screen.getByRole('list', { name: 'Ablauf' }).querySelectorAll('li')
+  expect([...steps].map(li => li.textContent)).toEqual(
+    ['100 W · 3 min', '150 W · 3 min', '200 W · 1 min', '150 W · 2 min'])
+  expect(steps[2]).toHaveAttribute('aria-current', 'step')
+  const rows = screen.getByRole('table', { name: /Auswertung je Stufe/ }).querySelectorAll('tbody tr')
+  expect([...rows].map(r => r.lastElementChild?.textContent)).toEqual(
+    ['im Rahmen (±5 W)', 'außerhalb ±7,5 W', 'noch keine Werte'])
+})
+
+test('fixed test status above the server watchdog is rejected', async () => {
+  const invalid = { ...base, source: 'ble_gear', can_start: false, target_power_w: null,
+    fixed_mode: true, status: 'running', test_id: tid, fixed_requested_w: 100,
+    fixed_confirmed_w: 100, fixed_phase: 'hold_1', fixed_elapsed_s: 721, fixed_max_torque_nm: 30,
+    remaining_s: 0 }
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(response(invalid))))
+  await expect(trainerTest(sid, new AbortController().signal)).rejects.toThrow('Ungültiger Ersttest-Status.')
+})

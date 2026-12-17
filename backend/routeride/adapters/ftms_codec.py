@@ -45,6 +45,25 @@ def encode_simulation(parameters: SimulationParameters) -> bytes:
     )
 
 
+TARGET_POWER_OPCODE = 0x05
+TARGET_POWER_MIN_W = -32768
+TARGET_POWER_MAX_W = 32767
+
+
+def encode_target_power(power_w: int) -> bytes:
+    """Set Target Power (FTMS 4.16.2.6): opcode 0x05, sint16 little-endian, 1 W resolution."""
+    if type(power_w) is not int or not TARGET_POWER_MIN_W <= power_w <= TARGET_POWER_MAX_W:
+        raise ValueError("Target power must be an integer within the FTMS sint16 range")
+    return struct.pack("<Bh", TARGET_POWER_OPCODE, power_w)
+
+
+def decode_target_power(payload: bytes) -> int:
+    """Inverse of encode_target_power; used for traces and wire tests."""
+    if len(payload) != 3 or payload[0] != TARGET_POWER_OPCODE:
+        raise FTMSProtocolError("Not a Set Target Power command")
+    return int(struct.unpack("<h", payload[1:])[0])
+
+
 def response_matches(payload: bytes, opcode: int | None) -> bool:
     return len(payload) == 3 and payload[0] == 0x80 and payload[1] == opcode
 

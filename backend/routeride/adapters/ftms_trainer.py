@@ -12,7 +12,9 @@ from routeride.adapters.ftms_codec import (
     decode_features,
     decode_indoor_bike_data,
     decode_response,
+    decode_target_power,
     encode_simulation,
+    encode_target_power,
     response_matches,
 )
 from routeride.adapters.ftms_transport import (
@@ -73,6 +75,7 @@ class FTMSTrainer:
         self._power_increment_w = 1
         self._max_power_w = 300
         self._last_power_w: int | None = None
+        self._last_response = b""
         self.reported_features: dict[str, int] | None = None
         self.power_range: dict[str, int] | None = None
         self._transport = transport
@@ -133,14 +136,15 @@ class FTMSTrainer:
         pending = asyncio.get_running_loop().create_future()
         self._pending = pending
         self._expected_opcode = payload[0]
-        trace_event("ftms_command", opcode=payload[0],
-                    target_power_w=int.from_bytes(payload[1:], "little", signed=True)
-                    if payload[0] == 0x05 else None)
+        # Raw bytes make every transmitted target independently verifiable in the evidence.
+        trace_event("ftms_command", opcode=payload[0], payload_hex=payload.hex(" "),
+                    target_power_w=decode_target_power(payload) if payload[0] == 0x05 else None)
         try:
             async with asyncio.timeout(self._command_timeout_s):
                 await self._transport.write_control(payload)
                 result = await pending
-            trace_event("ftms_response", opcode=payload[0], result=result)
+            trace_event("ftms_response", opcode=payload[0], result=result,
+                        response_hex=self._last_response.hex(" "))
             if result != 1:
                 raise FTMSCommandRejected(f"FTMS opcode {payload[0]:02x} rejected: result {result}")
         except asyncio.CancelledError:
@@ -179,6 +183,7 @@ class FTMSTrainer:
         except FTMSProtocolError as error:
             self._fault(error)
         else:
+            self._last_response = bytes(payload)
             self._pending.set_result(result)
 
     def _on_data(self, generation: int, payload: bytes) -> None:
@@ -338,7 +343,7 @@ class FTMSTrainer:
                 await self._exchange(b"\x00")
             # Establish the requested power before enabling or resuming the trainer.
             if self._last_power_w != target:
-                await self._exchange(struct.pack("<Bh", 0x05, target))
+                await self._exchange(encode_target_power(target))
                 self._last_power_w = target
             if not self._started:
                 await self._exchange(b"\x07")
