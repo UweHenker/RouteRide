@@ -34,7 +34,7 @@ class TrainerInteraction(BaseModel):
 
 class TestRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    action: Literal["start", "stop", "start_100w"]
+    action: Literal["start", "stop", "start_power_steps"]
     confirmed: Literal[True]
     test_id: UUID | None = None
     version: str = Field(default="Entwicklung", pattern=r"^(Entwicklung|\d+\.\d+\.\d+)$")
@@ -64,18 +64,18 @@ async def test_action(request: Request, session_id: str, choice: TestRequest) ->
         if choice.action == "stop":
             async with require_controller(request, serialize=False):
                 return await sessions.get(session_id).commissioning_action("stop", test_id)
-        if choice.action == "start_100w":
-            async with require_controller(request, serialize=False):
-                engine = sessions.get(session_id)
-                if not engine.commissioning_status()["can_start_100w"]:
+        async with require_controller(request), sessions.selection_lock():
+            engine = sessions.get(session_id)
+            if choice.action == "start_power_steps":
+                ready = engine.commissioning_status()["can_start_power_steps"]
+                if test_id is not None or not ready:
                     raise SessionConflict(
                         "Virtuelle Schaltung vorbereiten; frisch mit 70–110 U/min treten."
                     )
                 saved = await request.app.state.test_guide.start(choice.version)
                 if saved["error"]:
                     raise SessionConflict("Testaufzeichnung nicht verfügbar. Speicher prüfen.")
-        async with require_controller(request), sessions.selection_lock():
-            return await sessions.get(session_id).commissioning_action(choice.action, test_id)
+            return await engine.commissioning_action(choice.action, test_id)
     except KeyError:
         raise reject(
             404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten."

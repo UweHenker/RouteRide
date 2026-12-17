@@ -17,9 +17,9 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
   const [report, setReport] = useState<TrainerTest | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmed, setConfirmed] = useState(false)
-  const [sending, setSending] = useState<'start' | 'stop' | 'start_100w' | null>(null)
+  const [sending, setSending] = useState<'start' | 'stop' | 'start_power_steps' | null>(null)
   const controller = useRef<AbortController | null>(null)
-  const pending = useRef<'start' | 'stop' | 'start_100w' | null>(null), generation = useRef(0)
+  const pending = useRef<'start' | 'stop' | 'start_power_steps' | null>(null), generation = useRef(0)
   useEffect(() => {
     const abort = new AbortController(); controller.current = abort
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -43,10 +43,10 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
     return () => { abort.abort(); clearTimeout(timer); controller.current = null; onBusy(false) }
   }, [sessionId, onBusy])
   useEffect(() => { onBusy(sending !== null || report?.status === 'running') }, [sending, report?.status, onBusy])
-  async function command(action: 'start' | 'stop' | 'start_100w') {
+  async function command(action: 'start' | 'stop' | 'start_power_steps') {
     const abort = controller.current
     if (!sessionId || !abort || !canControl || !report
-      || action !== 'stop' && (pending.current || !confirmed || !(action === 'start_100w' ? report.can_start_100w : report.can_start))
+      || action !== 'stop' && (pending.current || !confirmed || !(action === 'start_power_steps' ? report.can_start_power_steps : report.can_start))
       || action === 'stop' && (pending.current === 'stop' || report.status !== 'running' || !report.test_id)) return
     const version = ++generation.current
     pending.current = action
@@ -72,13 +72,13 @@ export default function TrainerFirstRide({ sessionId, canControl, onImport, onBu
     : report?.source === 'ble' ? 'Bluetooth-Trainer' : 'MockTrainer'
   if (report?.source === 'ble_gear') return <FixedPowerTestPanel report={report}
     canControl={canControl} sending={sending} confirmed={confirmed} onConfirmed={setConfirmed}
-    onStart={() => { void command('start_100w') }} onStop={() => { void command('stop') }}
+    onStart={() => { void command('start_power_steps') }} onStop={() => { void command('stop') }}
     onImport={onImport} error={error} />
   return <section aria-label="Geführter Trainer-Ersttest">
     <h3>1. Verbinden und Messwerte prüfen</h3>
     <p>Im Importfenster eine Strecke und die Trainerquelle wählen, suchen und vorbereiten.
       Für den echten Trainer beim Doppelklick-Start Bluetooth wählen. Ohne Gerät den Bluetooth-Testtrainer verwenden.
-      Eine bereits vorbereitete Mockfahrt zuerst beenden. Für den 100-W-Vergleich im Hauptscreen Virtuelle Schaltung mit Trainerlast wählen und nur vorbereiten, nicht die Fahrt starten.</p>
+      Eine bereits vorbereitete Mockfahrt zuerst beenden. Für den Leistungsstufentest im Hauptscreen Virtuelle Schaltung mit Trainerlast wählen und nur vorbereiten, nicht die Fahrt starten.</p>
     {!report || report.source === 'mock' || ['finished','fault','disconnected'].includes(report.state)
       ? <button onClick={onImport} disabled={!canControl || sending !== null || report?.status === 'running'}>Strecke und Trainer vorbereiten</button> : null}
     {!sessionId && <p>Noch keine Fahrt vorbereitet.</p>}

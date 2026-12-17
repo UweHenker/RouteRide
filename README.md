@@ -156,6 +156,6 @@ Große Anweisungen und Tasten direkt im Hauptscreen, genaue Erklärung des Start
 
 [Interaktive Anleitung und Dateien](docs/GUIDED_TRAINER_TEST.md); identische GPX für Import und integrierten Test: `fixtures/gpx/routeride-guided-test-1500m.gpx`. Erneute Verbindungsversuche werden gemeinsam und mit Session-ID protokolliert.
 
-## Fester 100-W-Vergleich und 300-W-Streckenlast (#130)
+## Stationärer Leistungsstufentest und 300-W-Streckenlast (#130)
 
-[Bedienung und automatische Testdateien](docs/FIXED_POWER_TEST.md). Werkzeuge → Trainer-Ersttest nach Vorbereitung der virtuellen Schaltung. Der feste Vergleich bleibt bei 100 W; die normale Streckenlast ist auf ausdrücklichen Nutzerwunsch bis 300 W / 45 Nm freigegeben. Keine automatische Geräteabnahme.
+[Bedienung und automatische Testdateien](docs/FIXED_POWER_TEST.md). Werkzeuge → Trainer-Ersttest nach Vorbereitung der virtuellen Schaltung. Der stationäre Test fährt 100, 150, 200 und erneut 150 W an. Die normale Streckenlast erreicht bis zu 300 W / 45 Nm.

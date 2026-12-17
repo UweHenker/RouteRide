@@ -42,4 +42,4 @@ wix extension add -g WixToolset.UI.wixext/5.0.2
 
 Bei neuen Builds die MSI-Version erhöhen. Der Smoke-Test prüft die Dialogverknüpfung im MSI, installiert in einem alternativen Pfad mit Leerzeichen, prüft eingebettete Bluetooth-Imports, startet den Mock-Server, prüft einen belegten Port und testet Reparatur und Deinstallation.
 
-Aktueller fester 100-W-Vergleich und 300-W-Streckenlast: [FIXED_POWER_TEST.md](FIXED_POWER_TEST.md). Die feste Diagnoseprüfung bleibt von der normalen 300-W-Obergrenze getrennt.
+Aktueller stationärer Leistungsstufentest und 300-W-Streckenlast: [FIXED_POWER_TEST.md](FIXED_POWER_TEST.md). Die feste Diagnoseprüfung bleibt von der normalen 300-W-Obergrenze getrennt.

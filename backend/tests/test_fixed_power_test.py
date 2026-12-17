@@ -18,12 +18,20 @@ def run(coro):
     return asyncio.run(coro)
 
 
+async def wait_until(predicate):
+    async with asyncio.timeout(3):
+        while not predicate():
+            await asyncio.sleep(.01)
+
+
 def test_programme_has_exact_plateaus_and_only_five_watt_steps():
     targets = [0] + [w for w, _, _ in programme.STEPS]
-    assert max(targets) == 100 and targets[-1] == 50
+    assert max(targets) == 200 and targets[-1] == 150
     assert all(abs(a - b) <= 5 for a, b in zip(targets, targets[1:], strict=False))
-    assert sum(hold for _, hold, _ in programme.STEPS) < programme.MAX_SECONDS
-    assert [hold for w, hold, _ in programme.STEPS if w == 100] == [30]
+    assert sum(hold for _, hold, _ in programme.STEPS) + 1 < programme.MAX_SECONDS
+    assert [(w, hold, phase) for w, hold, phase in programme.STEPS if phase.startswith('hold')] == [
+        (100, 20, 'hold_1'), (150, 20, 'hold_2'), (200, 20, 'hold_3'), (150, 20, 'hold_4')
+    ]
 
 
 def test_explicit_fixed_test_is_exclusive_ramps_and_stops_without_route_motion():
@@ -33,9 +41,9 @@ def test_explicit_fixed_test_is_exclusive_ramps_and_stops_without_route_motion()
             await engine._cancel_reader()  # This scenario injects deterministic engine samples.
             await sample(engine, clock, cadence=72, power=50)
             status = engine.commissioning_status()
-            assert status['can_start_100w'] and not status['can_start']
+            assert status['can_start_power_steps'] and not status['can_start']
             assert transport.sent_commands == []
-            status = await engine.commissioning_action('start_100w')
+            status = await engine.commissioning_action('start_power_steps')
             assert status['fixed_confirmed_w'] == 0
             assert [c[0] for c in transport.sent_commands] == [0, 5, 7]
             for action in ['start', 'pause']:
@@ -48,11 +56,10 @@ def test_explicit_fixed_test_is_exclusive_ramps_and_stops_without_route_motion()
             for index in range(len(programme.STEPS)):
                 await sample(engine, clock, cadence=72, power=50)
                 engine._fixed_next_at = 0  # Advance each real watcher tick without long holds.
-                await asyncio.sleep(.27)
-                assert engine._fixed_index == index + 1
+                await wait_until(lambda index=index: engine._fixed_index == index + 1)
                 assert engine._fixed_confirmed_w == programme.STEPS[index][0]
             engine._fixed_next_at = 0
-            await asyncio.sleep(.27)
+            await wait_until(lambda: engine.commissioning_status()["status"] != "running")
             status = engine.commissioning_status()
             assert status['status'] == 'finished' and status['reason'] == 'programme_complete'
             assert status['stop_confirmed'] and not transport.connected
@@ -68,15 +75,15 @@ def test_explicit_fixed_test_is_exclusive_ramps_and_stops_without_route_motion()
     run(scenario())
 
 
-@pytest.mark.parametrize('cadence,power', [(64, 50), (111, 50), (None, 50), (72, None), (72, 201)])
+@pytest.mark.parametrize('cadence,power', [(64, 50), (111, 50), (None, 50), (72, None), (72, 231)])
 def test_sensor_boundaries_abort_and_disconnect(cadence, power):
     async def scenario():
         engine, _, transport, clock, _ = await setup()
         try:
             await sample(engine, clock, cadence=72, power=50)
-            await engine.commissioning_action('start_100w')
+            await engine.commissioning_action('start_power_steps')
             await sample(engine, clock, cadence=cadence, power=power)
-            await asyncio.sleep(.28)
+            await wait_until(lambda: engine.commissioning_status()["status"] != "running")
             report = engine.commissioning_status()
             assert report['status'] == 'fault' and report['reason'] == 'telemetry_unsafe'
             assert report['stop_confirmed'] and not transport.connected
@@ -90,14 +97,16 @@ def test_stale_data_deadline_and_shutdown_do_not_need_a_browser():
         for mode in ['stale', 'deadline', 'shutdown']:
             engine, _, transport, clock, _ = await setup()
             await sample(engine, clock, cadence=72, power=50)
-            await engine.commissioning_action('start_100w')
+            await engine.commissioning_action('start_power_steps')
             if mode == 'stale':
                 clock.advance(6)
             elif mode == 'deadline':
                 engine._fixed_started_at -= programme.MAX_SECONDS
             else:
                 await engine.close()
-            await asyncio.sleep(.28)
+            await wait_until(
+                lambda engine=engine: engine.commissioning_status()["status"] != "running"
+            )
             assert engine.commissioning_status()['status'] != 'running'
             assert not transport.connected
             assert transport.sent_commands[-1] == b'\x08\x01'
@@ -105,15 +114,15 @@ def test_stale_data_deadline_and_shutdown_do_not_need_a_browser():
     run(scenario())
 
 
-@pytest.mark.parametrize('settings', [{'maximum': 50}, {'increment': 3}])
+@pytest.mark.parametrize('settings', [{'maximum': 199}, {'increment': 3}])
 def test_incompatible_power_range_never_starts(settings):
     async def scenario():
         engine, _, transport, clock, _ = await setup(**settings)
         try:
             await sample(engine, clock, cadence=72, power=50)
-            assert not engine.commissioning_status()['can_start_100w']
+            assert not engine.commissioning_status()['can_start_power_steps']
             with pytest.raises(SessionConflict):
-                await engine.commissioning_action('start_100w')
+                await engine.commissioning_action('start_power_steps')
             assert transport.sent_commands == []
         finally:
             await engine.close()
@@ -132,7 +141,7 @@ def test_api_requires_confirmation_and_saves_fixed_test_without_training_history
     app = create_app(SessionManager(factory), library_path=tmp_path/'routes.db',
                      test_export_root=tmp_path/'Downloads')
     with TestClient(app) as client:
-        route = Path(__file__).parents[2]/'fixtures/gpx/routeride-guided-test-1500m.gpx'
+        route = Path(__file__).parents[2]/'fixtures/gpx/Test.GPX'
         prepared = client.post('/api/v1/sessions?track_index=0&segment_index=0',
                                content=route.read_bytes(),
                                headers={'Content-Type':'application/gpx+xml'})
@@ -142,11 +151,11 @@ def test_api_requires_confirmation_and_saves_fixed_test_without_training_history
                                    clock, cadence=72, power=50))
         url = '/api/v1/trainers/test/'+sid
         for confirmed in [False, 'true', 1]:
-            response = client.post(url, json={'action':'start_100w','confirmed':confirmed})
+            response = client.post(url, json={'action':'start_power_steps','confirmed':confirmed})
             assert response.status_code == 422
         assert transport.sent_commands == []
         started = client.post(url, json={
-            'action':'start_100w','confirmed':True, 'version':'0.2.4001'
+            'action':'start_power_steps','confirmed':True, 'version':'0.2.4001'
         })
         started.raise_for_status()
         assert started.json()['fixed_mode']
@@ -158,7 +167,7 @@ def test_api_requires_confirmation_and_saves_fixed_test_without_training_history
         assert stopped.json()['stop_confirmed']
         client.portal.call(asyncio.sleep, 1.2)
         saved = client.get('/api/v1/test-guide').json()
-        assert not saved['active'] and saved['archive']
+        assert not saved['active'] and saved['archive'] and not saved['route_matches']
         folder = Path(saved['folder'])
         report = json.loads((folder/'leistungstest.json').read_text())
         assert report['fixed_mode'] and report['status'] == 'finished'
@@ -181,7 +190,7 @@ def test_normal_route_limit_reaches_300w_at_72rpm_without_changing_test_limit():
         assert target.target_power_w <= power + 20
         power, torque = target.target_power_w, target.command_torque_nm
     assert power == 300 and FTMS_GEAR_LOAD_LIMITS.max_power_w == 300
-    assert programme.MAX_POWER_W == 100 and programme.MAX_TORQUE_NM == 15
+    assert programme.MAX_POWER_W == 200 and programme.MAX_TORQUE_NM == 30
 
 
 def test_stop_interrupts_an_unconfirmed_fixed_power_write():
@@ -190,10 +199,10 @@ def test_stop_interrupts_an_unconfirmed_fixed_power_write():
         adapter._command_timeout_s = 3
         try:
             await sample(engine, clock, cadence=72, power=50)
-            status = await engine.commissioning_action('start_100w')
+            status = await engine.commissioning_action('start_power_steps')
             transport.responses = [None]
             engine._fixed_next_at = 0
-            await asyncio.sleep(.3)
+            await wait_until(lambda: engine._interruptible_command is not None)
             assert engine._interruptible_command is not None
             stopped = await asyncio.wait_for(
                 engine.commissioning_action('stop', status['test_id']), timeout=.5

@@ -18,7 +18,7 @@ test('100-W panel requires consent, follows the phase and retains a large stop b
     if (route.request().method() === 'POST') {
       const body = route.request().postDataJSON()
       expect(body.confirmed).toBe(true)
-      running = body.action === 'start_100w'
+      running = body.action === 'start_power_steps'
     }
     await route.fulfill({ json: { session_id: sid, source: 'ble_gear', state: 'ready',
       status: running ? 'running' : 'idle', test_id: running ? sid : null,
@@ -26,24 +26,24 @@ test('100-W panel requires consent, follows the phase and retains a large stop b
       power_range: { min_w: 0, max_w: 2000, step_w: 1 }, capability_note: 'Simulierter Prüfstatus',
       remaining_s: running ? 59 : 0, stop_confirmed: null, power_w: running ? 99 : 50,
       cadence_rpm: 72, sample_age_s: .2, hardware_validated: false,
-      fixed_mode: running, can_start_100w: !running, fixed_requested_w: running ? 100 : 0,
-      fixed_confirmed_w: running ? 100 : null, fixed_phase: running ? 'hold_100' : 'not_started',
-      fixed_elapsed_s: running ? 31 : 0, fixed_max_torque_nm: 15,
+      fixed_mode: running, can_start_power_steps: !running, fixed_requested_w: running ? 100 : 0,
+      fixed_confirmed_w: running ? 100 : null, fixed_phase: running ? 'hold_1' : 'not_started',
+      fixed_elapsed_s: running ? 31 : 0, fixed_max_torque_nm: 30,
     } })
   })
   await page.setViewportSize({ width: 1920, height: 1080 })
   await page.goto('/')
   await openTool(page, 'Trainer-Ersttest')
-  const panel = page.getByRole('region', { name: '100-W-Vergleichstest' })
-  const start = panel.getByRole('button', { name: '100-W-Vergleichstest starten' })
+  const panel = page.getByRole('region', { name: 'Leistungsstufentest' })
+  const start = panel.getByRole('button', { name: 'Leistungsstufentest starten' })
   await expect(start).toBeDisabled()
   await panel.getByRole('checkbox').check()
   await start.click()
   await expect(panel.getByText(/Jetzt 100 W halten/)).toBeVisible()
   await expect(panel.getByText('99 W')).toBeVisible()
-  await expect(panel.getByRole('button', { name: '100-W-Test sofort beenden' })).toBeEnabled()
+  await expect(panel.getByRole('button', { name: 'Leistungsstufentest sofort beenden' })).toBeEnabled()
   await page.screenshot({ path: 'test-results/fixed-power-test.png', fullPage: true })
-  await panel.getByRole('button', { name: '100-W-Test sofort beenden' }).click()
+  await panel.getByRole('button', { name: 'Leistungsstufentest sofort beenden' }).click()
   expect(running).toBe(false)
   await request.post(`/api/v1/sessions/${sid}/actions`, { data: { action: 'stop' } })
 })

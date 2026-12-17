@@ -242,9 +242,9 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
       </div>
       <div className="ride-controls">
-      <GuidedTrainerTest session={session} permission={start} canControl={canControl} busy={busy}
+      {window !== 'firstRide' && <GuidedTrainerTest session={session} permission={start} canControl={canControl} busy={busy}
         canPrepare={canPrepare} sampleAge={sampleAge} dataStale={dataStale} onPrepare={prepareSelected} onRoute={onTestRoute}
-        onAction={action => { void command(action) }} onGear={number => { void command(undefined, { number }) }} />
+        onAction={action => { void command(action) }} onGear={number => { void command(undefined, { number }) }} />}
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
