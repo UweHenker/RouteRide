@@ -53,3 +53,7 @@ Geführter fester 100-W-Vergleich nach erfolgreichem Wahoo-Test, explizite Freig
 ## Aktueller Nutzerauftrag Leistungsstufentest (17. Dezember 2026, #133/#134)
 
 Leistungsstufentest 100 W 3 min, 150 W 3 min, 200 W 1 min, 150 W 2 min mit Programmführung. Sollvorgabe höchstens 200 W / 30 Nm, Rampe 5 W/s mit bestätigten Schritten, Watchdog 720 s. Harte Abbruchgrenzen unter 55 / über 120 U/min und über 260 W Messleistung, weiche Grenzen 65–110 U/min und 230 W nach 3 s. Auswertung je Stufe (±5 %, mindestens ±5 W) ohne automatische Hardwareabnahme. Engine bleibt einziger Schreiber; 20-W-Ersttest, Streckenlast und SIM unverändert. Details in ADR 0019 und docs/TESTPLAN_LEISTUNGSTEST.md.
+
+## Aktueller Nutzerauftrag #139 (17. Dezember 2026)
+
+Eigenständiger Windows-Leistungstest ohne RouteRide-Sitzung, GPX oder virtuelle Schaltung: 100/150/200/150 W, je 15 s ab FTMS-Bestätigung, Übergänge 5 W/s zusätzlich. Grenzen aus ADR 0019 unverändert, eigener auf 0–200 W begrenzter Transport, Last erst nach ausdrücklicher Startbestätigung, Stop jederzeit, keine automatische Wiederaufnahme, Protokoll als JSON/CSV/ZIP auch bei Fehlern. Simulierter Trainer und Fake-Transport; keine Hardwareversuche durch den Agenten. Details in ADR 0020 und docs/KICKR_POWER_TEST.md. Kein Main-Merge ohne Freigabe.

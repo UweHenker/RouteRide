@@ -159,3 +159,7 @@ Große Anweisungen und Tasten direkt im Hauptscreen, genaue Erklärung des Start
 ## Stationärer Leistungsstufentest und 300-W-Streckenlast (#130)
 
 [Bedienung und automatische Testdateien](docs/FIXED_POWER_TEST.md), [Testplan mit Prüfpunkten](docs/TESTPLAN_LEISTUNGSTEST.md). Werkzeuge → Trainer-Ersttest nach Vorbereitung der virtuellen Schaltung. Der stationäre Test fährt 100 W (3 min), 150 W (3 min), 200 W (1 min) und erneut 150 W (2 min) an und wertet jede Stufe automatisch aus. GPX: `fixtures/gpx/routeride-leistungstest-100-150-200-150.gpx`. Die normale Streckenlast erreicht bis zu 300 W / 45 Nm.
+
+## Eigenständiger KICKR-Leistungstest (#139)
+
+Eigenes Windows-Programm ohne RouteRide-Sitzung, GPX oder virtuelle Schaltung: Startmenü → **RouteRide KICKR-Leistungstest**. 100 → 150 → 200 → 150 W, je 15 s ab FTMS-Bestätigung. Last erst nach `START`, Stop jederzeit mit der Eingabetaste, Protokoll als JSON/CSV/ZIP. [Bedienung, Grenzen und Dateien](docs/KICKR_POWER_TEST.md). Die Hardwareprüfung am KICKR steht aus.
