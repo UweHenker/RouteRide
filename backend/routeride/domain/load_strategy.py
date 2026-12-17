@@ -16,7 +16,7 @@ class LoadLimits:
 
     def __post_init__(self) -> None:
         bounds = {
-            "max_torque_nm": (0, 25),
+            "max_torque_nm": (0, 45),
             "max_power_w": (0, 300),
             "torque_rate_nm_s": (0, 5),
             "wheel_radius_m": (0.1, 1),
@@ -34,7 +34,7 @@ class LoadLimits:
 
 
 MOCK_LOAD_LIMITS = LoadLimits()
-FTMS_GEAR_LOAD_LIMITS = LoadLimits(max_torque_nm=10, max_power_w=100, torque_rate_nm_s=1)
+FTMS_GEAR_LOAD_LIMITS = LoadLimits(max_torque_nm=45, max_power_w=300, torque_rate_nm_s=1)
 FTMS_GEAR_POWER_RATE_W_S = 20.0
 
 
@@ -64,7 +64,8 @@ class LoadTarget:
         ):
             raise ValueError("Invalid mock load target")
         if (
-            self.command_torque_nm > MOCK_LOAD_LIMITS.max_torque_nm
+            self.command_torque_nm > max(MOCK_LOAD_LIMITS.max_torque_nm,
+                                         FTMS_GEAR_LOAD_LIMITS.max_torque_nm)
             or self.target_power_w > MOCK_LOAD_LIMITS.max_power_w + 1e-9
             or self.cadence_factor > 1
         ):

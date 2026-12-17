@@ -211,3 +211,8 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 
 .test-position-prompt { border: 3px solid #267438; border-radius: 12px; padding: 16px; font-size: 24px; background: #f1faf2; color: #111; }
 .test-position-prompt strong { font-size: 26px; }
+
+.fixed-power-test { font-size: 20px; line-height: 1.5; }
+.fixed-power-test h2 { font-size: 28px; }
+.fixed-power-test button { font-size: 20px; min-height: 56px; padding: 10px 16px; }
+.fixed-power-test .test-instruction { border: 3px solid #287438; border-radius: 12px; padding: 16px; font-size: 25px; }

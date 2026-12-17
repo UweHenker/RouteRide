@@ -78,7 +78,7 @@ def test_invalid_inputs_never_create_a_target(changes) -> None:
 @pytest.mark.parametrize(
     "changes",
     [
-        {"max_torque_nm": 26},
+        {"max_torque_nm": 46},
         {"max_power_w": 301},
         {"torque_rate_nm_s": 6},
         {"wheel_radius_m": 0},

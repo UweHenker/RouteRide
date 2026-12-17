@@ -6,7 +6,7 @@ Dieser ausdrücklich gewählte Modus koppelt die 24 virtuellen Gänge an FTMS-Le
 
 Gangwahl bleibt rechts im Windows-Dashboard und in der iPhone-Fernsteuerung. Beide bedienen denselben Sessionzustand mit Controllerrechten. Zwift Click ist separat und wird hierfür nicht benötigt. Gang und Übersetzung werden sofort angezeigt; der nächste gültige Messwert übernimmt den Gang für den Lastbefehl. Die bestätigte Sollleistung sowie der zuletzt verwendete Gang stehen im Dashboard, weitere Modellwerte in den Einstellungen.
 
-Die erste Ausbaustufe ist auf 100 W, geschätzte 10 Nm, 1 Nm/s und höchstens 20 W/s nach oben begrenzt. Gerätegrenzen/Raster können weiter begrenzen. Große Gänge können deshalb denselben begrenzten Sollwert erreichen. Die Anzeige zeigt Sollwerte, keine gemessene Kraft. Keine parallelen Steigungs- und Leistungsbefehle. Der separate Modus **Experimentelle Streckenlast** arbeitet weiterhin ohne Gangkopplung, die übliche Bluetooth-Messfahrt bleibt lesend.
+Die erste Ausbaustufe ist auf 300 W, geschätzte 45 Nm, 1 Nm/s und höchstens 20 W/s nach oben begrenzt. Gerätegrenzen/Raster können weiter begrenzen. Große Gänge können deshalb denselben begrenzten Sollwert erreichen. Die Anzeige zeigt Sollwerte, keine gemessene Kraft. Keine parallelen Steigungs- und Leistungsbefehle. Der separate Modus **Experimentelle Streckenlast** arbeitet weiterhin ohne Gangkopplung, die übliche Bluetooth-Messfahrt bleibt lesend.
 
 ## Prüfung am KICKR
 

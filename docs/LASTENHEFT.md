@@ -54,3 +54,7 @@ Click-Generation, Firmware und unterstützte Steuerungsmodi, Kartenanbieter/Offl
 
 ### Konkretisierung VS-04 vom 6. Dezember 2026
 Gangabhängige reale Trainerlast wird als ausdrücklich gewählter FTMS-Leistungsmodus umgesetzt. Strecke, virtuelles Getriebe und Kadenz bestimmen den begrenzten Sollwert. Topografie und virtuelle Fahrphysik bleiben unverändert. Fähigkeiten und Leistungsraster müssen gelesen werden. Keine automatische Steuerübernahme beim Programmstart, keine automatische Wiederaufnahme. Niedrige Softwaregrenzen und physische Geräteabnahme nach [ADR 0015](adr/0015-ftms-gear-load.md).
+
+### Nutzerpräzisierung #130
+
+Normale gangabhängige FTMS-Streckenlast bis 300 W / 45 Nm mit bisherigen Rampen; separater explizit bestätigter stationärer 100-W-Vergleich (maximal 15 Nm, 90 Sekunden), automatische lokale Testbelege. Der bisherige 20-W-Ersttest und SIM-Grenzen bleiben getrennt.

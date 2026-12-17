@@ -249,3 +249,7 @@ App-eigener lesender TestGuideRecorder, automatische Dateien unter Downloads, ge
 ### Korrektur #122
 
 Recorder bindet explizit neu vorbereitete Engines über I/O-freie Checkpoints und bewahrt ersetzte Versuche bis zur nächsten Sicherung. Fehlversuche bleiben für den Retry offen; Session-ID je CSV-Zeile und separate Zustands-/Segmentdateien verhindern Vermischung. Geprüfte Segmentgleichheit zur kanonischen Testvorlage und Session-ID verknüpfen die lesende UI-Positionsführung. Gelesene Wegpunktmeldungen sind eigene Belege, keine Testergebnis- oder Traineraktionen. Ergänzung zu ADR 0017; kein Schema-/Adapter-/Lastpfadwechsel.
+
+## Fester Leistungsvergleich #130
+
+Bestehende TrainingEngine/FTMSTrainer mit separatem endlichen Testplan, Wallclock-Watchdog und TestGuideRecorder. Stationär auf einer vorbereiteten ble_gear-Session, keine parallele Fahrt oder Getriebesteuerung. Ergänzende normale 300-W-/45-Nm-Grenzen sind von den Testgrenzen getrennt. [ADR 0018](adr/0018-fixed-power-comparison.md), [Bedienung](FIXED_POWER_TEST.md).

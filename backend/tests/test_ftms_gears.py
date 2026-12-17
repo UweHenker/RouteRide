@@ -67,8 +67,8 @@ def test_upshift_changes_wire_power_with_the_same_road_and_sensor_input():
             snapshot = engine.snapshot()
             assert snapshot.gear.load_effective
             assert snapshot.load.command_gear == gear
-            assert snapshot.load.max_power_w == 100
-            assert 0 <= snapshot.load.applied_torque_nm <= 10
+            assert snapshot.load.max_power_w == 300
+            assert 0 <= snapshot.load.applied_torque_nm <= 45
             assert snapshot.applied_grade_pct is None
             SessionResponse.model_validate(snapshot)
             assert all(p[0] != 0x11 for p in transport.sent_commands)
@@ -76,14 +76,14 @@ def test_upshift_changes_wire_power_with_the_same_road_and_sensor_input():
                 int.from_bytes(p[1:], "little", signed=True)
                 for p in transport.sent_commands if p[0] == 5
             ]
-            assert max(powers) <= 100
+            assert max(powers) <= 300
             assert all(b - a <= 20 for a, b in zip(powers, powers[1:], strict=False))
             return snapshot.load.target_power_w, snapshot.distance_m, snapshot.grade_pct
         finally:
             await engine.close()
     low = asyncio.run(ride(1))
     high = asyncio.run(ride(24))
-    assert 0 < low[0] < high[0] <= 100
+    assert 0 < low[0] < high[0] <= 300
     assert low[1:] == high[1:]
 
 
@@ -108,8 +108,8 @@ def test_real_road_load_stays_high_when_the_virtual_bike_slows_on_a_climb():
             assert states[-1].speed_mps < 6.72
             assert states[-1].load.target_power_w >= 60
             assert states[-1].load.target_power_w > 3 * 16
-            assert all(s.load.target_power_w <= 100 for s in states)
-            assert all(s.load.applied_torque_nm <= 10 for s in states)
+            assert all(s.load.target_power_w <= 300 for s in states)
+            assert all(s.load.applied_torque_nm <= 45 for s in states)
             events = trace.snapshot()["events"]
             commands = [e for e in events if e["event"] == "ftms_command"]
             assert commands[1]["opcode"] == 5 and commands[1]["target_power_w"] == 0
@@ -362,9 +362,9 @@ def test_physical_transport_denies_other_modes_and_unbounded_targets():
         client = Client()
         transport = BleakGearTransport()
         transport._client = client
-        for payload in [b"\x00", b"\x07", b"\x08\x01", b"\x05\x00\x00", b"\x05\x64\x00"]:
+        for payload in [b"\x00", b"\x07", b"\x08\x01", b"\x05\x00\x00", b"\x05\x2c\x01"]:
             await transport.write_control(payload)
-        for payload in [b"", b"\x05\x65\x00", b"\x05\xff\xff",
+        for payload in [b"", b"\x05\x2d\x01", b"\x05\xff\xff",
                         b"\x11\x00\x00\x00\x00\x00\x00", b"\x04\x00\x00", b"\x01"]:
             with pytest.raises(PermissionError):
                 await transport.write_control(payload)
@@ -389,8 +389,8 @@ def test_sub_raster_ramp_accumulates_at_high_telemetry_rates(cadence, increment,
                 for p in transport.sent_commands if p[0] == 5
             ]
             assert max(powers) > 0
-            assert all(p % increment == 0 and 0 <= p <= 100 for p in powers)
-            assert engine.snapshot().load.applied_torque_nm <= 10
+            assert all(p % increment == 0 and 0 <= p <= 300 for p in powers)
+            assert engine.snapshot().load.applied_torque_nm <= 45
         finally:
             await engine.close()
     asyncio.run(scenario())

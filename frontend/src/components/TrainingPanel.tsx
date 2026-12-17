@@ -322,7 +322,7 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
           <option value="manual">Mock- und Testtrainer manuell wählen</option>
         </select>
         {quickStart && <p className="hint">{scanMode === 'ble_gear'
-          ? 'Gang und Strecke steuern den Widerstand. Testgrenze 100 W und 10 Nm.'
+          ? 'Gang und Strecke steuern den Widerstand. Testgrenze 300 W und 45 Nm.'
           : scanMode === 'ble_simulation' ? 'Die Strecke steuert die Trainersteigung bis ±3 %.'
           : scanMode === 'ble' ? 'Dieser Modus liest Messwerte. Für streckenabhängigen Widerstand wähle Trainerlast.'
           : 'Der Bluetooth-Testtrainer ist vollständig simuliert.'}</p>}

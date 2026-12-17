@@ -54,7 +54,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
     <details open={retryMode === 'ble_gear' || undefined}>
       <summary>Virtuelle Schaltung mit Trainerlast</summary>
       <p className="hint">Gang, Kadenz und Strecke steuern die FTMS-Sollleistung. Für den ersten Gerätetest
-        auf 100 W und geschätzte 10 Nm begrenzt. Bei niedriger Kadenz wird pausiert.
+        auf 300 W und geschätzte 45 Nm begrenzt. Bei niedriger Kadenz wird pausiert.
         Benötigt FTMS-Leistungssteuerung und einen gemeldeten Leistungsbereich ab 0 W.</p>
       <button onClick={() => { void scan('ble_gear') }}>Trainer für virtuelle Schaltung suchen</button>
     </details>

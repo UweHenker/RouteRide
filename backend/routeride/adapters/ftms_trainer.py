@@ -71,7 +71,7 @@ class FTMSTrainer:
             raise ValueError("Power control must be deferred until explicit start")
         self._power_mode = power_mode
         self._power_increment_w = 1
-        self._max_power_w = 100
+        self._max_power_w = 300
         self._last_power_w: int | None = None
         self.reported_features: dict[str, int] | None = None
         self.power_range: dict[str, int] | None = None
@@ -253,7 +253,7 @@ class FTMSTrainer:
                                 "Gear control requires a zero-power target and a step <= 20 W"
                             )
                         self._power_increment_w = increment
-                        self._max_power_w = min(100, maximum)
+                        self._max_power_w = min(300, maximum)
                     elif not features.simulation:
                         stage = "ftms_simulation_unsupported"
                         raise TrainerConnectionError("FTMS simulation feature is not supported")

@@ -11,7 +11,7 @@ import { readySession } from './trainingFixture'
 const state: TrainingSession = { ...readySession, trainer_type: 'ble_gear', state: 'running',
   gear: { ...readySession.gear, load_strategy: 'ftms_gear', load_effective: true },
   load: { ...readySession.load, mode: 'ftms_gear', raw_torque_nm: 15, applied_torque_nm: 5,
-    target_power_w: 40, command_gear: 12, max_torque_nm: 10, max_power_w: 100, torque_rate_nm_s: 1 } }
+    target_power_w: 40, command_gear: 12, max_torque_nm: 45, max_power_w: 300, torque_rate_nm_s: 1 } }
 describe('physical gear mode', () => {
   it('accepts a confirmed physical target without claiming hardware validation', () => {
     expect(validSession(state)).toBe(true)
@@ -48,7 +48,7 @@ describe('physical gear mode', () => {
   })
 })
 
-it.each([{ target_power_w: 101 }, { applied_torque_nm: 11 }])('rejects outputs exceeding physical-mode limits', override => {
+it.each([{ target_power_w: 301 }, { applied_torque_nm: 46 }])('rejects outputs exceeding physical-mode limits', override => {
   expect(validSession({ ...state, load: { ...state.load, ...override } })).toBe(false)
 })
 it('rejects a physical load contract on a different trainer mode', () => {
