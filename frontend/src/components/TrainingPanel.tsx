@@ -1,4 +1,3 @@
-import GuidedTrainerTest from './GuidedTrainerTest'
 import { startPermission } from '../features/startPermission'
 import TrainerLoadStatus from './TrainerLoadStatus'
 import MediaIcon from './MediaIcon'
@@ -6,7 +5,6 @@ import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
 import MockTrainerControls from './MockTrainerControls'
 import TrainerDiagnostics from './TrainerDiagnostics'
-import TrainerFirstRide from './TrainerFirstRide'
 import TrainerSelection from './TrainerSelection'
 import { preferredTrainer, recordTrainerInteraction, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -31,8 +29,6 @@ export type { TrainingCandidate } from '../features/useTrainingController'
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
   running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 const messages: Record<string, string> = {
-  trainer_test_finished: 'Trainer-Ersttest beendet. Für die nächste Fahrt neu vorbereiten.',
-  trainer_test_failed: 'Trainer-Ersttest abgebrochen. Stopmeldung prüfen und neu vorbereiten.',
   completed: 'Streckenziel erreicht.',
   stopped: 'Training wurde beendet.',
   ready: 'Trainer verbunden. Kurz in die Pedale treten, bis ein aktueller Leistungswert erscheint.',
@@ -54,8 +50,8 @@ const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits:
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
-export default function TrainingPanel({ candidate, feed, importContent, onTestRoute }: {
-  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode; onTestRoute?: () => Promise<void>
+export default function TrainingPanel({ candidate, feed, importContent }: {
+  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
 }) {
   const [trainerId, setTrainerId] = useState<string | null | undefined>(null)
   const [usedTrainerId, setUsedTrainerId] = useState<string | null>(null)
@@ -76,8 +72,7 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'tools' | 'mock' | 'analysis' |
-    'firstRide' | 'diagnostics' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
-  const [firstRideBusy, setFirstRideBusy] = useState(false)
+    'diagnostics' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
   const [stopSessionId, setStopSessionId] = useState<string | null>(null)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -242,9 +237,8 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
       </div>
       <div className="ride-controls">
-      <div hidden={window === 'firstRide'}><GuidedTrainerTest session={session} permission={start} canControl={canControl} busy={busy}
-        canPrepare={canPrepare} sampleAge={sampleAge} dataStale={dataStale} onPrepare={prepareSelected} onRoute={onTestRoute}
-        onAction={action => { void command(action) }} onGear={number => { void command(undefined, { number }) }} /></div>
+      <p className={'start-permission ' + (start.enabled ? 'start-ready' : '')} aria-live="polite">
+        <strong>{start.title}</strong> {start.instruction}</p>
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
@@ -318,7 +312,6 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
           <option value="ble_gear">Virtuelle Schaltung mit Trainerlast</option>
           <option value="ble_simulation">Experimentelle Streckenlast</option>
           <option value="ble">Nur Trainerwerte lesen</option>
-          <option value="ble_test">Bluetooth-Testtrainer (simuliert)</option>
           <option value="manual">Mock- und Testtrainer manuell wählen</option>
         </select>
         {quickStart && <p className="hint">{scanMode === 'ble_gear'
@@ -370,7 +363,6 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
     </WindowDialog>}
     {window === 'tools' && <WindowDialog title="Werkzeuge" onClose={() => setWindow(null)}>
       <div className="actions">
-        <button onClick={() => setWindow('firstRide')} disabled={busy || exiting}>Trainer-Ersttest</button>
         <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
         <button onClick={() => setWindow('mock')} disabled={busy || exiting || session?.trainer_type !== 'mock' || !session.mock_inputs}>
           Mock-Trainer
@@ -403,10 +395,6 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
     </WindowDialog>}
     {window === 'analysis' && hasAnalysis && <WindowDialog title="Trainingsbilanz" onClose={() => setWindow(null)}>
       <TrainingAnalysis key={session.id} sessionId={session.id} />
-    </WindowDialog>}
-    {window === 'firstRide' && <WindowDialog title="Trainer-Ersttest" onClose={() => setWindow(null)} busy={firstRideBusy}>
-      <TrainerFirstRide key={session?.id ?? 'none'} sessionId={session?.id ?? null} canControl={canControl}
-        onImport={() => setWindow('import')} onBusy={setFirstRideBusy} />
     </WindowDialog>}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
       <fieldset className="control-fieldset" disabled={maintenance}>
