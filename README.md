@@ -130,7 +130,7 @@ RR-METRICS (#68): [Dritte Wertespalte](docs/EXTRA_METRICS.md) mit Kadenz, Leistu
 
 RR-ANALYSIS (#73) ergänzt die [Trainingsbilanz](docs/TRAINING_ANALYSIS.md) nach Trainingsende und in der Historie: zeitgewichtete Leistung/Kadenz/Puls, Maximalpuls, erfasste mechanische Arbeit und Herzfrequenzverlauf mit sichtbarer Zeitabdeckung. Keine zusätzliche Sensorverbindung.
 
-RR-FIRST-RIDE (#79): [Bluetoothauswahl beim Doppelklickstart und geführter Trainer-Ersttest](docs/FIRST_TRAINER_RIDE.md) mit ausdrücklich bestätigtem, begrenztem 5–20-W-Versuch. Reale Strecken-/Cog-Freigabe und Geräteabnahme bleiben offen.
+RR-FIRST-RIDE (#79): Bluetoothauswahl beim Doppelklickstart. Der damalige Trainer-Ersttest ist mit ADR 0021 entfallen.
 
 ## iPhone-Fernsteuerung (#85)
 Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
@@ -144,22 +144,6 @@ keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/P
 
 Virtuelle Gangwahl mit realen FTMS-Leistungsbefehlen: [Bedienung und aktueller Abnahmestand](docs/FTMS_GEAR_LOAD.md). Expliziter Modus, Capability-Prüfung, zunächst maximal 100 W. Physische KICKR-Validierung bleibt offen.
 
-### Trainersteuerung prüfen (#116)
+## Echte Streckenfahrt (ADR 0021)
 
-Ausrollen bei gemeldeten 0 U/min, getrennte Modell-/Soll-/Messwerte und sichtbare Lastgrenzen: [Testanleitung](docs/ROUTE_LOAD_TEST.md). Kurze synthetische GPX-Strecke: `fixtures/gpx/routeride-control-test.gpx`. Hardwareabnahme bleibt offen.
-
-### Geführter Trainertest mit automatischen Dateien (#119)
-
-Große Anweisungen und Tasten direkt im Hauptscreen, genaue Erklärung des Startpfeils und integrierte Teststrecke. Nach Beginn werden Testbelege automatisch im Downloadordner des Trainer-PCs gespeichert. Der verwendete Pfad steht im Screen. [Bedienung, Dateien und Grenzen](docs/GUIDED_TRAINER_TEST.md).
-
-## Positionsabhängiger Test (#122)
-
-[Interaktive Anleitung und Dateien](docs/GUIDED_TRAINER_TEST.md); identische GPX für Import und integrierten Test: `fixtures/gpx/routeride-guided-test-1500m.gpx`. Erneute Verbindungsversuche werden gemeinsam und mit Session-ID protokolliert.
-
-## Stationärer Leistungsstufentest und 300-W-Streckenlast (#130)
-
-[Bedienung und automatische Testdateien](docs/FIXED_POWER_TEST.md), [Testplan mit Prüfpunkten](docs/TESTPLAN_LEISTUNGSTEST.md). Werkzeuge → Trainer-Ersttest nach Vorbereitung der virtuellen Schaltung. Der stationäre Test fährt 100 W (3 min), 150 W (3 min), 200 W (1 min) und erneut 150 W (2 min) an und wertet jede Stufe automatisch aus. GPX: `fixtures/gpx/routeride-leistungstest-100-150-200-150.gpx`. Die normale Streckenlast erreicht bis zu 300 W / 45 Nm.
-
-## Eigenständiger KICKR-Leistungstest (#139)
-
-Eigenes Windows-Programm ohne RouteRide-Sitzung, GPX oder virtuelle Schaltung: Startmenü → **RouteRide KICKR-Leistungstest**. 100 → 150 → 200 → 150 W, je 15 s ab FTMS-Bestätigung. Last erst nach `START`, Stop jederzeit mit der Eingabetaste, Protokoll als JSON/CSV/ZIP. [Bedienung, Grenzen und Dateien](docs/KICKR_POWER_TEST.md). Die Hardwareprüfung am KICKR steht aus.
+Echte Strecken werden im Modus **Virtuelle Schaltung mit Trainerlast** gefahren (FTMS-Sollleistung, geeignet für Zwift Cog). Die früheren Test- und Abnahmefunktionen (Trainer-Ersttest, geführter Test, Leistungsstufentest, eigenständiger KICKR-Leistungstest und Wahoo-Bluetooth-Test) sind entfernt. Zum Prüfen der Verbindung dient **Werkzeuge → Trainer prüfen**; es liest nur und sendet keine Steuerbefehle. Hintergrund: [ADR 0021](docs/adr/0021-echte-streckenfahrt.md), [Laborbefund](docs/KICKR_FTMS_PYTHON_LAB.md).

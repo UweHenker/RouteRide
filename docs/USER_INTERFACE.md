@@ -7,7 +7,7 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 - **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Datei auswählen oder Bibliotheksstrecke wählen. RouteRide liest eine ausgewählte Datei automatisch ein. Beim KICKR-Schnellstart wird der erste fahrbare Abschnitt vorbereitet. Bei manueller Trainerwahl stehen Abschnittsauswahl und Vorbereitung rechts unten auf dem Hauptscreen. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
 - **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
 - **Einstellungen** öffnet ein eigenes Dialogfenster. Dort stehen Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor, verwendete Sessionwerte, Lastmodus und 24-Gang-Konfiguration. Persönliche Werte ausdrücklich speichern; sie gelten erst für die nächste Vorbereitung. Lastmodus/Getriebe vor Start konfigurieren. Technische Trainingsanzeigen bleiben dort sichtbar. Hier findest du auch **Datensicherung und Wiederherstellung**.
-- **Werkzeuge** bündelt **Trainer-Ersttest**, **Trainerdiagnose und Bericht**, **Mock-Trainer**, **Fahrphysik ausprobieren** und **Testwerkzeuge ohne Hardware**. Die Mock-Trainer-Regler setzen eine vorbereitete Mock-Fahrt voraus.
+- **Werkzeuge** bündelt **Trainer prüfen**, **Trainerdiagnose und Bericht**, **Mock-Trainer**, **Fahrphysik ausprobieren** und **Testwerkzeuge ohne Hardware**. Die Mock-Trainer-Regler setzen eine vorbereitete Mock-Fahrt voraus.
 - **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
 
 Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen Browser-Tab und benötigt keine Popup-Freigabe. **Schließen** oder Escape kehrt zur Hauptansicht zurück. Nicht gespeicherte Formulareingaben werden beim Schließen verworfen; gespeicherte Werte bleiben erhalten. Während eines laufenden Befehls kann das Fenster kurz gegen Schließen gesperrt sein. Öffnen/Schließen selbst ändert den Trainingszustand nicht. LAN-Leser können Daten ansehen, aber keine Einstellungen/Steuerbefehle schreiben.
@@ -87,16 +87,16 @@ ist grau. Dünne graue Symbolkonturen und bestehende Bedienfreigaben bleiben erh
 
 ## Nachvollziehbare Trainerlast (#116)
 
-Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen und aktive Testgrenzen. SIM zeigt bestätigte Steigung und seine ±3-%-Grenze; seine Gangwahl hat keine reale Lastwirkung. [Hardware-Testanleitung](ROUTE_LOAD_TEST.md).
+Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen und aktive Testgrenzen. SIM zeigt bestätigte Steigung und seine ±3-%-Grenze; seine Gangwahl hat keine reale Lastwirkung.
 
 ## Große Testführung (#119)
 
-Der Hauptscreen zeigt rechts einen ein-/ausklappbaren Testassistenten mit großer Schrift, eigenen Start/Pause/Stop-Tasten und genauer Erklärung des Startpfeils. Integrierte GPX-Strecke und automatische Belege im Downloadordner nach Beginn der Testführung. Dateipfad, Speicherzeitpunkt und Fehler bleiben sichtbar. [Ablauf und Dateiliste](GUIDED_TRAINER_TEST.md).
+Seit ADR 0021 zeigt der Hauptscreen statt des Testassistenten eine kurze Startfreigabe: warum der Startpfeil gerade gesperrt ist und was zu tun ist.
 
 ## Positionsmeldungen im geführten Test (#122)
 
-Großer grüner Hinweis mit aktueller Aufgabe und Distanz bis zum nächsten Wegpunkt. Ungelesene Meldungen bleiben bis zur Bestätigung sichtbar; verpasste Aufgaben werden nicht als bestanden behauptet. Prüfung der 1,5-km-Route, Session und Datenfrische. [Ablauf](GUIDED_TRAINER_TEST.md).
+Die positionsabhängige Testführung (#122) ist mit ADR 0021 entfallen.
 
 ## Stationärer Leistungsstufentest
 
-Werkzeuge → Trainer-Ersttest zeigt bei vorbereiteter virtueller Schaltung den festen Vergleich. Große automatische Phasenanweisungen sowie getrennte Soll-/Bestätigungs-/Messwerte. Explizites Häkchen vor Start, sofortiger Stop und automatische Downloads-Belege. [Ablauf](FIXED_POWER_TEST.md).
+Der feste Leistungsvergleich (#130) ist mit ADR 0021 entfallen.

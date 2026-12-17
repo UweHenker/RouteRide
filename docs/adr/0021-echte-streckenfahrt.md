@@ -1,6 +1,6 @@
 # ADR 0021: Echte Streckenfahrt mit virtueller Schaltung, Testfunktionen entfallen
 
-Status: **vorgeschlagen, wartet auf Freigabe.** Entscheidungen des Nutzers vom 17. Dezember 2026. Löst nach Freigabe ADR 0014, 0017, 0018, 0019 und 0020 ab und ändert ADR 0015 und 0016.
+Status: **angenommen** (Nutzerfreigabe am 17. Dezember 2026). Entscheidungen des Nutzers vom 17. Dezember 2026. Löst ADR 0014, 0017, 0018, 0019 und 0020 ab und ändert ADR 0015 und 0016. RR-RIDE-1 entfernt die Testfunktionen; die SIM-Streckenlast entfällt zusammen mit den Fahrmodus-Änderungen in RR-RIDE-2.
 
 ## Kontext
 
@@ -44,6 +44,8 @@ Das [Review vom selben Tag](../reviews/2026-12-17-ftms-abgleich.md) bestätigt d
 | Eigenständiger Leistungstest (#139) | `kickr_power_test.py`, `domain/stage_power_check.py`, `BleakStagePowerTransport` | – | `KICKR-Leistungstest.cmd`, MSI-Eintrag, eigenes ZIP |
 | Eigenständiger Bluetooth-Test | `wahoo_probe.py` | – | `Wahoo-Bluetooth-Test.cmd`, MSI-Eintrag |
 | SIM-Streckenlast | `BleakSimulationTransport`, Modus `ble_simulation` | Auswahl in den Trainereinstellungen | – |
+
+Abweichung bei der Umsetzung (RR-RIDE-1): Der Modus `ble_test` bleibt im Backend als **rein lesender, vollständig simulierter** Bluetooth-Trainer (`TelemetryTrainer` mit `DemoGattTransport`) erhalten. Viele automatische Backend- und E2E-Tests brauchen eine Bluetooth-Quelle ohne Hardware. Er sendet keine Steuerbefehle, hat keinen Testkanal mehr und ist aus der normalen Trainerauswahl entfernt; er erscheint nur in der manuellen Entwicklerauswahl. Gespeicherte Historie mit `ble_test` oder `ble_simulation` bleibt lesbar.
 
 Zugehörige Tests entfallen mit. Die Dokumente FIRST_TRAINER_RIDE, GUIDED_TRAINER_TEST, FIXED_POWER_TEST, TESTPLAN_LEISTUNGSTEST, KICKR_POWER_TEST, ROUTE_LOAD_TEST und FTMS_ROUTE_LOAD werden als „abgelöst durch ADR 0021“ markiert oder entfernt. Das Laborwerkzeug `scripts/kickr_lab/` bleibt außerhalb der App erhalten.
 

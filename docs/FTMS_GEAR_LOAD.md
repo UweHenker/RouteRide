@@ -33,4 +33,4 @@ Unter Windows verwendet der Bluetooth-Verbindungsaufbau die vollständige GATT-D
 
 ## Refactoring #116
 
-Lastplanung und quittierter Ausgang sind getrennt. Das Dashboard zeigt Modellbedarf, bestätigten Sollwert, tatsächliche Messleistung und aktive Testgrenzen. Unter 20 U/min ist der reale Sollwert null, ohne die laufende Fahrt zu pausieren. Nur fehlende/veraltete Daten oder explizite Aktionen führen zum Anhalten. [Testanleitung mit kurzer GPX-Strecke](ROUTE_LOAD_TEST.md) · [ADR 0016](adr/0016-route-load-controller.md).
+Lastplanung und quittierter Ausgang sind getrennt. Das Dashboard zeigt Modellbedarf, bestätigten Sollwert, tatsächliche Messleistung und aktive Testgrenzen. Unter 20 U/min ist der reale Sollwert null, ohne die laufende Fahrt zu pausieren. Nur fehlende/veraltete Daten oder explizite Aktionen führen zum Anhalten. [ADR 0016](adr/0016-route-load-controller.md).

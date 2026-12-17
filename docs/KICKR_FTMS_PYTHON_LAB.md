@@ -3,7 +3,7 @@
 Ein eigenständiges Laborwerkzeug ([`scripts/kickr_lab/kickr_lab.py`](../scripts/kickr_lab/kickr_lab.py))
 spricht den Wahoo KICKR direkt über Bluetooth-FTMS an, **ohne RouteRide-Code**. Zweck: das
 Verhalten des Trainers mit einem möglichst schlanken Client prüfen, als Vergleichsbasis für
-RouteRide und den [eigenständigen Leistungstest](KICKR_POWER_TEST.md).
+RouteRide und den früheren eigenständigen Leistungstest (mit ADR 0021 entfernt).
 
 > **Hardwaretest.** Die Messungen unten sind reale Hardwaretests, vom Nutzer im Chat einzeln
 > freigegeben und von ihm gefahren. Sie sind keine Geräteabnahme im Sinne von #9/#23 Phase B.

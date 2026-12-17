@@ -1,5 +1,7 @@
 # ADR 0020: Eigenständiger KICKR-Leistungstest mit vier 15-s-Stufen
 
+Status: **abgelöst durch [ADR 0021](0021-echte-streckenfahrt.md)** (RR-RIDE-1, Dezember 2026). Die Funktion ist entfernt; der folgende Text ist historisch.
+
 Status: vorgeschlagen mit Issue #139. Der Nutzerauftrag „#139 umsetzen“ autorisiert die Software.
 Ergänzt ADR 0018 und ADR 0019.
 

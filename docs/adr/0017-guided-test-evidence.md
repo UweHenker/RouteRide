@@ -1,5 +1,7 @@
 # ADR 0017: Lesbare Testführung und lokale Testbelege (#119)
 
+Status: **abgelöst durch [ADR 0021](0021-echte-streckenfahrt.md)** (RR-RIDE-1, Dezember 2026). Die Funktion ist entfernt; der folgende Text ist historisch.
+
 Status: implementierter Vorschlag auf Featurebranch, vom Nutzer ausdrücklich beauftragt. Baut auf ADR 0016 auf.
 
 Der Assistent leitet seine Freigabe aus demselben reinen Start-Guard wie die Symbolleiste ab. Explizite Testaktionen nutzen den vorhandenen Controller. Er beobachtet, steuert aber niemals automatisch den Trainer, wechselt keine reale Laststrategie und ersetzt keine Messwerte. Beobachtungen bleiben Angaben des Nutzers, keine automatisch behauptete Geräteabnahme.

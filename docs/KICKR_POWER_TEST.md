@@ -1,5 +1,7 @@
 # Eigenständiger KICKR-Leistungstest (#139)
 
+> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-1, Dezember 2026).** Die hier beschriebene Funktion ist aus RouteRide entfernt. Das Dokument bleibt nur als Verlauf erhalten.
+
 Ein eigenes Windows-Programm prüft die Bluetooth-FTMS-Leistungssteuerung am Wahoo
 KICKR CORE 2 (**KICKR CORE 809F**). Dafür sind keine RouteRide-Sitzung, keine GPX-Datei und
 keine virtuelle Schaltung nötig. Grundlage ist der vorhandene [Bluetooth-Test](TRAINER_DIAGNOSTICS.md).

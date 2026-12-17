@@ -1,5 +1,7 @@
 # ADR 0018: Fester Leistungsvergleich über den bestehenden FTMS-Pfad
 
+Status: **abgelöst durch [ADR 0021](0021-echte-streckenfahrt.md)** (RR-RIDE-1, Dezember 2026). Die Funktion ist entfernt; der folgende Text ist historisch.
+
 Status: umgesetzt, **ergänzt durch [ADR 0019](0019-power-steps-duration-and-evaluation.md)**. Die Stufen, Grenzen und Zeiten im Absatz „Ein endlicher Stufenplan …“ sind historisch (Stand #130). Seit #133/#134 gelten 100/150/200/150 W, höchstens 200 W / 30 Nm Sollvorgabe, Haltezeiten 3/3/1/2 min und ein 720-s-Watchdog; maßgeblich sind ADR 0019 und `backend/routeride/domain/fixed_power_test.py`.
 
 Nutzerauftrag #130, ergänzt um die ausdrücklich gewünschte 300-W-Grenze. Eine bestätigte Wahoo-ERG-Fahrt liefert die Referenz. Die alte GPX-Vorgabe von maximal 52 W und die 10-Nm-Grenze reichen dafür nicht.

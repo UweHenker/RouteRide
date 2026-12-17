@@ -32,7 +32,7 @@ Fahrt; PC und RouteRide-Server bleiben dabei an. Unter den Fahrtasten stehen Min
 
 Die Platzhalter vor dem Ausführen ersetzen. Der Server fragt den Zugangscode
 verdeckt ab (20–256 Zeichen). Falls Bluetooth gebraucht wird, zusätzlich die
-optionalen Pakete gemäß [Trainer-Ersttest](FIRST_TRAINER_RIDE.md) installieren
+optionalen Pakete gemäß [Start](START.md) installieren
 und den Server ausdrücklich mit `--bluetooth` starten. Dies verbindet kein Gerät.
 
 6. Am PC **`https://<PC-IP>:8443/`**, auf dem iPhone in Safari

@@ -1,5 +1,7 @@
 # RouteRide Leistungsstufentest
 
+> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-1, Dezember 2026).** Die hier beschriebene Funktion ist aus RouteRide entfernt. Das Dokument bleibt nur als Verlauf erhalten.
+
 Der stationäre Test prüft die FTMS-Leistungssteuerung am Wahoo KICKR CORE 2.
 RouteRide gibt die Leistung vor. Du hältst möglichst gleichmäßig 70–80 U/min.
 
