@@ -54,7 +54,7 @@ def test_explicit_fixed_test_is_exclusive_ramps_and_stops_without_route_motion()
             with pytest.raises(SessionConflict):
                 await engine.commissioning_action('stop', 'wrong-id')
             for index in range(len(programme.STEPS)):
-                await sample(engine, clock, cadence=72, power=50)
+                await sample(engine, clock, cadence=72, power=engine._fixed_confirmed_w)
                 engine._fixed_next_at = 0  # Advance each real watcher tick without long holds.
                 await wait_until(lambda index=index: engine._fixed_index == index + 1)
                 assert engine._fixed_confirmed_w == programme.STEPS[index][0]
@@ -107,7 +107,9 @@ def test_stale_data_deadline_and_shutdown_do_not_need_a_browser():
             await wait_until(
                 lambda engine=engine: engine.commissioning_status()["status"] != "running"
             )
-            assert engine.commissioning_status()['status'] != 'running'
+            status = engine.commissioning_status()
+            if mode == 'deadline':
+                assert status['status'] == 'fault' and status['reason'] == 'time_limit'
             assert not transport.connected
             assert transport.sent_commands[-1] == b'\x08\x01'
             await engine.close()
@@ -210,6 +212,23 @@ def test_stop_interrupts_an_unconfirmed_fixed_power_write():
             assert stopped['stop_confirmed'] and stopped['status'] == 'finished'
             assert not transport.connected
             assert engine._fixed_confirmed_w is None
+        finally:
+            await engine.close()
+    run(scenario())
+
+
+def test_unconfirmed_step_is_reported_as_command_failure():
+    async def scenario():
+        engine, _, transport, clock, _ = await setup()
+        try:
+            await sample(engine, clock, cadence=72, power=50)
+            await engine.commissioning_action('start_power_steps')
+            transport.responses = [None]
+            engine._fixed_next_at = 0
+            await wait_until(lambda: engine.commissioning_status()['status'] != 'running')
+            status = engine.commissioning_status()
+            assert status['status'] == 'fault' and status['reason'] == 'command_failed'
+            assert status['stop_confirmed'] and not transport.connected
         finally:
             await engine.close()
     run(scenario())

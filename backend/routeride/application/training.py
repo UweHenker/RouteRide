@@ -334,18 +334,15 @@ class TrainingEngine:
                     await self._finish_test("programme_complete")
                     return
                 target, hold_s, phase = fixed_test.STEPS[self._fixed_index]
+                deadline = asyncio.timeout_at(self._fixed_started_at + fixed_test.MAX_SECONDS)
                 try:
-                    async with asyncio.timeout_at(
-                        self._fixed_started_at + fixed_test.MAX_SECONDS
-                    ):
+                    async with deadline:
                         await self._fixed_power(target, phase)
                 except _StopRequested:
                     return
-                except TimeoutError:
-                    await self._finish_test("time_limit")
-                    return
                 except Exception:
-                    await self._finish_test("command_failed")
+                    reason = "time_limit" if deadline.expired() else "command_failed"
+                    await self._finish_test(reason)
                     return
                 self._fixed_index += 1
                 self._fixed_next_at = asyncio.get_running_loop().time() + hold_s
@@ -438,9 +435,9 @@ class TrainingEngine:
         disconnected = await self._disconnect()
         if not disconnected:
             self._test_reason = "disconnect_failed"
-        okay = self._test_stop and disconnected and reason in {
-            "user_stopped", "time_limit", "programme_complete"
-        }
+        completed = reason in {"user_stopped", "programme_complete"}
+        completed = completed or (reason == "time_limit" and not self._fixed_test)
+        okay = self._test_stop and disconnected and completed
         self._test_status = "finished" if okay else "fault"
         self._commit(replace(self._state, phase=Phase.FINISHED if okay else Phase.FAULT,
                              reason="trainer_test_finished" if okay else "trainer_test_failed"))
