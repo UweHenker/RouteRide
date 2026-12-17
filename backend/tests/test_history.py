@@ -401,3 +401,31 @@ def test_slow_storage_does_not_hold_the_engine_lock(tmp_path):
             await service.close()
 
     asyncio.run(scenario())
+
+
+def test_reads_after_a_finished_ride_wait_for_queued_history_records(session_client, monkeypatch):
+    # A slow disk (Windows CI) must not leave the detail of a just-finished ride at an older,
+    # still "active" state while the terminal record is queued: no export buttons appear then.
+    import time
+
+    client, clocks, app = session_client
+    repo = app.state.history.repository
+    original = repo.write
+
+    def slow(record):
+        time.sleep(0.05)
+        original(record)
+
+    monkeypatch.setattr(repo, "write", slow)
+    sid = prepare(client).json()["id"]
+    client.portal.call(pulse, clocks[-1])
+    action(client, sid, "start")
+    for _ in range(5):
+        client.portal.call(pulse, clocks[-1])
+    action(client, sid, "stop")
+    detail = client.get(f"/api/v1/history/{sid}").json()
+    assert detail["session"]["status"] == "stopped"
+    listed = client.get("/api/v1/history").json()["sessions"]
+    assert [row["status"] for row in listed if row["id"] == sid] == ["stopped"]
+    assert client.get(f"/api/v1/history/{sid}/csv").status_code == 200
+    assert client.get(f"/api/v1/history/{sid}/fit").status_code == 200

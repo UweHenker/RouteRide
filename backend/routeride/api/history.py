@@ -85,6 +85,7 @@ async def list_history(
     offset: int = Query(0, ge=0, le=1_000_000),
 ) -> HistoryPage:
     service = request.app.state.history
+    await service.flush()  # Reads reflect every record queued before the request.
     rows, more = await service.call(service.repository.list, limit, offset)
     return HistoryPage(
         sessions=rows, next_offset=offset + limit if more else None, recording_error=service.error
@@ -94,6 +95,7 @@ async def list_history(
 @router.get("/{session_id}", response_model=HistoryDetail)
 async def history_detail(request: Request, session_id: UUID) -> HistoryDetail:
     service = request.app.state.history
+    await service.flush()
     row = await service.call(service.repository.get, str(session_id))
     preview = await service.call(service.repository.preview, str(session_id), row["last_sequence"])
     return HistoryDetail(
@@ -104,6 +106,7 @@ async def history_detail(request: Request, session_id: UUID) -> HistoryDetail:
 @router.get("/{session_id}/csv")
 async def history_csv(request: Request, session_id: UUID) -> StreamingResponse:
     service = request.app.state.history
+    await service.flush()
     row = await service.call(service.repository.get, str(session_id))
     if row["status"] not in TERMINAL_HISTORY:
         raise reject(
@@ -159,6 +162,7 @@ async def checkpoint_status(
 @router.get("/{session_id}/fit")
 async def history_fit(request: Request, session_id: UUID) -> Response:
     service = request.app.state.history
+    await service.flush()
     row = await service.call(service.repository.get, str(session_id))
     if row["status"] not in TERMINAL_HISTORY:
         raise reject(409, "history_active", "FIT ist nach Abschluss der Fahrt verfügbar.")
