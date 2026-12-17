@@ -74,5 +74,8 @@ test('phone remote controls the prepared PC ride with explicit ownership and lar
     await desktop.reload()
     await desktop.getByRole('button', { name: 'Steuerung übernehmen', exact: true }).click()
     await expect(desktop.getByText('Du steuerst das Training.', { exact:true })).toBeVisible()
-  } finally { await pc.close(); await phone.close() }
+  } finally {
+    // A failed close must not replace the error of the step that actually failed (#124).
+    await Promise.allSettled([pc.close(), phone.close()])
+  }
 })
