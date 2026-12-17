@@ -34,3 +34,5 @@ Der JSON-Download unter **Werkzeuge → Trainerdiagnose und Bericht** enthält e
 Windows x64: **Wahoo-Bluetooth-Test.cmd** aus dem RouteRide-Ordner öffnen oder das eigenständige Test-ZIP vollständig entpacken und dieselbe Datei starten. RouteRide und andere Trainer-Apps vorher schließen. Den KICKR einschalten und für die Messwertprüfung die Pedale leicht bewegen. Der Test sucht standardmäßig **KICKR CORE 809F**. Für einen abweichenden Namen kann `Wahoo-Bluetooth-Test.cmd --name "Gerätename"` aus der Eingabeaufforderung gestartet werden.
 
 Der Test verbindet sich über Bleak zunächst gezielt mit FTMS. Falls Verbindungsaufbau oder Auslesen des FTMS-Profils scheitern, prüft er danach separat die vollständige Geräte-Dienstauflösung. Er liest Fähigkeiten und Leistungsbereich und wartet auf ein Messwertpaket. Es werden keine Trainersteuerung oder Lastbefehle ausgelöst. Der Bericht liegt unter `%LOCALAPPDATA%\RouteRide\Diagnose`. Der Starter zeigt den Ordner nach dem Test an.
+
+Der [eigenständige KICKR-Leistungstest](KICKR_POWER_TEST.md) baut auf diesem Test auf und steuert nach ausdrücklicher Freigabe vier feste Leistungsstufen an.

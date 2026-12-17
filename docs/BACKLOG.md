@@ -160,3 +160,7 @@ Auf Nutzerauftrag: Wiederholte Vorbereitungen im Recorder korrekt übernehmen, t
 ## #130: Fester 100-W-Vergleich
 
 Explizit freigegebene stationäre 50/100/50-W-Prüfung mit großen Anweisungen und automatischen Belegen. Nutzerpräzisierung: normale Streckenlast bis 300 W / 45 Nm. Software-/Fakeprüfungen und MSI im ZIP; tatsächliche RouteRide-Wirkung bleibt am KICKR zu prüfen. [Anleitung](FIXED_POWER_TEST.md).
+
+## #139: Eigenständiger KICKR-Leistungstest
+
+Konsolenprogramm mit Trainerauswahl, Leistungsbereichsprüfung, ausdrücklicher Startfreigabe und vier 15-s-Stufen (100/150/200/150 W) ab FTMS-Bestätigung. Stop jederzeit, Diagnose als JSON/CSV/ZIP, Startmenüeintrag und eigenes ZIP. [Anleitung](KICKR_POWER_TEST.md), [ADR 0020](adr/0020-standalone-stage-power-test.md). Software- und Fakeprüfungen; die Messwertprüfung am KICKR bleibt offen.

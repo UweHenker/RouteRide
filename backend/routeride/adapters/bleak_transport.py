@@ -244,6 +244,27 @@ class BleakSimulationTransport(BleakReadTransport):
             await self._client.write_gatt_char(CONTROL_POINT, payload, response=True)
 
 
+class BleakStagePowerTransport(BleakReadTransport):
+    """Standalone four-stage power check (#139): start/stop and targets up to its limit."""
+
+    readable = frozenset({FEATURE, POWER_RANGE})
+    notifiable = frozenset({BIKE_DATA, CONTROL_POINT})
+
+    def __init__(self, *, max_power_w: int, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self._max_power_w = max_power_w
+
+    async def write_control(self, payload: bytes) -> None:
+        power = (
+            len(payload) == 3 and payload[0] == 0x05
+            and 0 <= int.from_bytes(payload[1:], "little", signed=True) <= self._max_power_w
+        )
+        if not self.connected or not (power or payload in {b"\x00", b"\x07", b"\x08\x01"}):
+            raise PermissionError("Only bounded target power and start/stop are allowed")
+        async with asyncio.timeout(3):
+            await self._client.write_gatt_char(CONTROL_POINT, payload, response=True)
+
+
 class BleakGearTransport(BleakReadTransport):
     """FTMS target-power transport used exclusively by the selected gear mode."""
 

@@ -3,7 +3,7 @@
 1. Unter **Actions → Windows MSI** einen erfolgreichen Lauf öffnen.
 2. Unter **Artifacts** das ZIP **RouteRide-Windows-x64** herunterladen, entpacken und die MSI öffnen. Im Assistenten **Zielordner** auswählen oder den Vorschlag bestätigen. Bei der ersten Installation lautet der Vorschlag **C:\Program Files\RouteRide**. Bei einem Versionsupdate erscheint die Ordnerseite erneut. Nach der ersten Installation mit diesem Assistenten wird der zuletzt verwendete Ordner vorgeschlagen. Für die Installation sind Administratorrechte erforderlich.
 3. Im Startmenü **RouteRide** öffnen. RouteRide sucht nach **KICKR CORE 809F**. Öffne **Strecke importieren** und wähle eine GPX-/FIT-Datei. Der erste fahrbare Abschnitt wird vorbereitet, und mit **Training starten** beginnt die Fahrt. Über die manuelle Wahl kannst du einen anderen Trainer, den MockTrainer oder einen anderen Abschnitt auswählen.
-4. Gespeicherte Fahrten stehen unter **Trainingshistorie**. Ersttest und Diagnose findest du unter **Werkzeuge**.
+4. Gespeicherte Fahrten stehen unter **Trainingshistorie**. Ersttest und Diagnose findest du unter **Werkzeuge**. Der eigenständige [KICKR-Leistungstest](KICKR_POWER_TEST.md) hat einen eigenen Startmenüeintrag **RouteRide KICKR-Leistungstest**.
 5. Zum Beenden in RouteRide **Beenden → Anwendung beenden** wählen.
 
 Das Paket enthält eine eigene Python-3.12-Laufzeit mit Backend und Bluetooth-Paketen sowie die fertig gebaute Oberfläche. Windows Installer installiert die Dateien auch offline. Globale Installationen von Python, Node.js oder Git sind für die Nutzung entbehrlich. Ein Windows-Browser und für reale Trainersuche ein Bluetooth-Adapter mit Windows-Treiber werden vorausgesetzt. Online-Kartenkacheln benötigen Internet.
