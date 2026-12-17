@@ -12,6 +12,10 @@ export async function closeSettings(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 export async function prepareInWindow(page: Page) {
+  // Closing the import dialog unmounts GPXImport and aborts a running upload, so wait until the
+  // selected file or library route has become the training candidate before leaving the dialog.
+  const dialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
+  await expect(dialog.getByText('Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Zurück zum Training' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // Before preparing, the region is still named after the previous ride's trainer.
