@@ -149,15 +149,15 @@ test('can stop while the start request is still waiting for a trainer response',
 
 test('fixed 100-W test needs explicit consent and displays requested, confirmed and measured power', async () => {
   const ready: TrainerTest = { ...base, source: 'ble_gear', can_start: false, target_power_w: null,
-    can_start_100w: true, fixed_mode: false, fixed_requested_w: 0, fixed_confirmed_w: null,
-    fixed_phase: 'not_started', fixed_elapsed_s: 0, fixed_max_torque_nm: 15, cadence_rpm: 72 }
-  const active = { ...ready, fixed_mode: true, can_start_100w: false, status: 'running', test_id: tid,
-    fixed_requested_w: 100, fixed_confirmed_w: 100, fixed_phase: 'hold_100', fixed_elapsed_s: 31,
+    can_start_power_steps: true, fixed_mode: false, fixed_requested_w: 0, fixed_confirmed_w: null,
+    fixed_phase: 'not_started', fixed_elapsed_s: 0, fixed_max_torque_nm: 30, cadence_rpm: 72 }
+  const active = { ...ready, fixed_mode: true, can_start_power_steps: false, status: 'running', test_id: tid,
+    fixed_requested_w: 100, fixed_confirmed_w: 100, fixed_phase: 'hold_1', fixed_elapsed_s: 31,
     remaining_s: 59, power_w: 98 }
   const fetch = vi.fn().mockImplementation((_url, init) => Promise.resolve(response(init.method ? active : ready)))
   vi.stubGlobal('fetch', fetch)
   render(<TrainerFirstRide sessionId={sid} canControl onImport={vi.fn()} onBusy={vi.fn()} />)
-  const start = await screen.findByRole('button', { name: '100-W-Vergleichstest starten' })
+  const start = await screen.findByRole('button', { name: 'Leistungsstufentest starten' })
   expect(start).toBeDisabled()
   expect(fetch.mock.calls.every(c => !c[1].method)).toBe(true)
   fireEvent.click(screen.getByRole('checkbox'))
@@ -166,6 +166,6 @@ test('fixed 100-W test needs explicit consent and displays requested, confirmed 
   expect(screen.getByText('98 W')).toBeVisible()
   expect(screen.getAllByText('100 W')).toHaveLength(2)
   expect(JSON.parse(fetch.mock.calls.find(c => c[1].method === 'POST')![1].body))
-    .toMatchObject({ action: 'start_100w', confirmed: true, test_id: null })
-  expect(screen.getByRole('button', { name: '100-W-Test sofort beenden' })).toBeEnabled()
+    .toMatchObject({ action: 'start_power_steps', confirmed: true, test_id: null })
+  expect(screen.getByRole('button', { name: 'Leistungsstufentest sofort beenden' })).toBeEnabled()
 })

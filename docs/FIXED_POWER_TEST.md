@@ -1,47 +1,36 @@
-# 100-W-Vergleichstest und 300-W-Obergrenze
+# RouteRide Leistungsstufentest
 
-Version zum Nutzerauftrag #130. Der erfolgreiche Wahoo-Vergleich (100 W bei 72 U/min und 150 W bei 77 U/min) ist die Referenz für diesen Test in RouteRide. Die tatsächliche Gerätewirkung dieser RouteRide-Version ist noch zu prüfen.
+Der stationäre Test prüft die FTMS-Leistungssteuerung am Wahoo KICKR CORE 2.
+RouteRide gibt die Leistung vor. Du hältst möglichst gleichmäßig 70–80 U/min.
 
-## Installieren und vorbereiten
+## Vorbereitung und Start
 
-1. RouteRide schließen. Das neue ZIP entpacken und die enthaltene MSI installieren.
-2. Die Wahoo-App und andere Trainerprogramme vollständig beenden. RouteRide mit Bluetooth starten.
-3. Im Hauptscreen eine GPX laden (die beiliegende 1,5-km-Teststrecke genügt).
-4. Rechts unten **Virtuelle Schaltung mit Trainerlast** wählen, Suche abwarten und **Training vorbereiten** anklicken. Den grünen Startpfeil für die GPX-Fahrt **noch nicht** drücken. Eine bereits laufende Fahrt erst mit Stop beenden und neu vorbereiten.
-5. **Werkzeuge → Trainer-Ersttest** öffnen. Bei vorbereiteter virtueller Schaltung erscheint dort **100-W-Vergleich mit der Wahoo-App**.
-6. Gleichmäßig mit etwa **70–80 U/min** treten. Leistung und Kadenz müssen bekannt und frisch sein. Die Testfreigabe erfordert 70–110 U/min, höchstens 200 W gemessene Leistung und einen auswertbaren Trainer-Leistungsbereich mit den benötigten 5-W-Stufen.
-7. Das Häkchen für **bis 100 W und 15 Nm** setzen und **100-W-Vergleichstest starten** drücken. Erst diese Aktion sendet Lastbefehle. Die Aufzeichnung beginnt automatisch; bei fehlendem Speicher wird der Start abgewiesen.
+1. RouteRide schließen, das ZIP entpacken und die neue MSI installieren.
+2. Wahoo-App und andere Trainerprogramme vollständig schließen. RouteRide mit Bluetooth starten.
+3. `Test.GPX` importieren. Die flache Strecke dient zur Vorbereitung der Sitzung.
+4. Rechts unten **Virtuelle Schaltung mit Trainerlast** wählen, KICKR auswählen und **Training vorbereiten** anklicken. Den grünen Startpfeil für die GPX-Fahrt unberührt lassen.
+5. **Werkzeuge → Trainer-Ersttest** öffnen. Gleichmäßig treten, das Freigabehäkchen setzen und **Leistungsstufentest starten** wählen. RouteRide startet die Aufzeichnung automatisch.
 
-## Während des Tests
+## Ablauf
 
-Die großen Anweisungen wechseln automatisch nach den tatsächlich bestätigten Laststufen. Angeforderte Leistung, bestätigter aktiver Sollwert und gemessene Leistung stehen getrennt auf dem Bildschirm. Nicht schalten; möglichst gleichmäßig treten.
+| Stufe | Sollwert | Haltedauer nach Bestätigung |
+| --- | ---: | ---: |
+| 1 | 100 W | 20 s |
+| 2 | 150 W | 20 s |
+| 3 | 200 W | 20 s |
+| 4 | 150 W | 20 s |
 
-| Abschnitt | Deine Aufgabe |
-|---|---|
-| Anlauf 0 → 50 W | Gleichmäßig weiter treten. Die Vorgabe steigt um höchstens 5 W pro bestätigter Stufe, mit mindestens einer Sekunde Abstand. |
-| 50 W, etwa 10 Sekunden | Gefühl und gemessene Leistung merken. |
-| Rampe 50 → 100 W | Gleiche Kadenz beibehalten, Lastaufbau abwarten. |
-| 100 W, etwa 30 Sekunden | Mit dem Wahoo-Test vergleichen: liegt die Messleistung nach Einregelung ungefähr bei 100 W und passt die Anstrengung? |
-| Rampe 100 → 50 W | Entlastung beobachten. |
-| 50 W, etwa 10 Sekunden | Anschließend folgen automatisch Stop und Trennen. |
+RouteRide beginnt bei 0 W und fährt jede Zielstufe in bestätigten 5-W-Schritten mit mindestens einer Sekunde Abstand an. Gleichmäßig weiter treten und den Gang beibehalten. Angeforderte, bestätigte und gemessene Leistung stehen getrennt im Fenster. Die virtuelle Strecke steht während des Tests still.
 
-Der Server beendet den Test spätestens nach 90 Sekunden, auch wenn der Browser geschlossen wurde. Langsame Bestätigungen verlängern einzelne Stufen; die Gesamtdauer bleibt begrenzt. **100-W-Test sofort beenden** funktioniert auch während der Last aufgebaut wird. Unter 65 bzw. über 110 U/min, bei fehlenden oder veralteten Messwerten, über 200 W Messleistung, unbestätigten Befehlen oder Verbindungsverlust wird abgebrochen. Bei unerwarteter Belastung aufhören zu treten. Es gibt keine automatische Wiederaufnahme.
+**Leistungsstufentest sofort beenden** sendet Stop und trennt den Trainer. Dasselbe geschieht automatisch nach der letzten Stufe. Bei unerwarteter Last aufhören zu treten und Stop drücken. Vor dem Start verlangt RouteRide frische Messwerte, 70–110 U/min und einen passenden Leistungsbereich. Der Test begrenzt die Sollleistung auf 200 W und das geschätzte Kurbelmoment auf 30 Nm. Der Server beendet ihn spätestens nach 180 Sekunden, bei fehlenden oder veralteten Messwerten, unter 65 oder über 110 U/min, über 230 W Messleistung oder bei Kommunikationsfehlern. Er startet anschließend erst nach erneuter ausdrücklicher Freigabe und neuer Vorbereitung.
 
-Der Test bewegt die virtuelle GPX-Position nicht. Er prüft dieselbe FTMS-Leistungsübertragung wie die Streckenlast, mit fester Testvorgabe statt Steigungs-/Gangberechnung. Nach dem Test für die nächste Fahrt neu suchen und vorbereiten. Eine Befehlsbestätigung ist kein Beweis der mechanischen Gerätewirkung.
+## Auswertung
 
-## Dateien für die Auswertung
+Nach Testende das Werkzeugfenster schließen. Im Hauptscreen steht unter der Testführung der Pfad zur ZIP-Datei in `Downloads/RouteRide-Tests`. Sende diese ZIP und beschreibe, wie Lastaufbau, 200-W-Stufe und Rückkehr auf 150 W spürbar waren.
 
-Die Dateien entstehen automatisch im Windows-Downloadordner unter `RouteRide-Tests/<Zeitpunkt_Kennung>/`. Die ZIP liegt daneben. Den tatsächlichen Pfad zeigt die Testführung im Hauptscreen; nach dem Test das Werkzeugfenster schließen und dort nachsehen.
+- `leistungstest.json` enthält Test-ID, die geplanten Stufen, Ergebnis und Stopbestätigung.
+- `messwerte.csv` enthält Phasen, angeforderte und bestätigte Sollwerte, gemessene Leistung und Kadenz.
+- `ereignisse.jsonl` enthält FTMS-Befehle und Antworten.
+- `testablauf.json` enthält die Programmversion und die Aufzeichnungsdaten.
 
-- `leistungstest.json`: Testart, ID, Status, Phase, Laufzeit, letzte Soll-/Bestätigungswerte, gemessene Leistung/Kadenz und Stopbestätigung.
-- `messwerte.csv`: Verlauf einschließlich `test_target_power_w`, `test_confirmed_power_w`, `test_phase`, `test_elapsed_s` sowie Messleistung und Kadenz. Dies sind regelmäßig gelesene Statuswerte; bei Speicherverzögerungen können Zwischenstufen fehlen.
-- `ereignisse.jsonl`: vollständige persistierte Befehlsfolge einschließlich der bestätigten Leistungsstufen.
-- `diagnose.json`, `testablauf.json` und die ID-bezogenen Zustands-/Streckenexporte ergänzen den Bericht.
-
-Dieser stationäre Test erzeugt keine reguläre Trainingshistorie; eine fehlende `training.csv` ist hier erwartbar. Die ZIP wird erst als abgeschlossen angezeigt, wenn die Dateien geschrieben sind. Bei einem Fehler erscheint der Speicherfehler ausdrücklich. Bitte die ZIP und die Beobachtung senden: Fühlten sich 50 und 100 W wie in Wahoo an? Welche Messleistung wurde angezeigt?
-
-## 300 W für die normale Streckenfahrt
-
-Auf ausdrücklichen Nutzerwunsch ist die Obergrenze des **normalen Modus Virtuelle Schaltung mit Trainerlast jetzt 300 W** statt 100 W. Das geschätzte Kurbelmoment ist dabei auf 45 Nm begrenzt, damit 300 W bei etwa 70–80 U/min nicht an der alten 10-Nm-Grenze scheitern. Die Last steigt weiterhin höchstens um 1 Nm/s und 20 W/s; niedrigere gemeldete Gerätegrenzen und das Leistungsraster gelten zusätzlich. Es wird nicht automatisch auf 300 W geregelt: Strecke, Gang und Kadenz bestimmen weiterhin den benötigten Sollwert. Unter 20 U/min wird entlastet, fehlende Werte führen weiter zur Pause/Beendigung ohne automatische Wiederaufnahme. Der getrennte Simulationsmodus bleibt bei ±3 %.
-
-Der feste Vergleichstest bleibt ausdrücklich bei **100 W / 15 Nm**. Eine 300-W-Intervallprüfung ist nicht Teil dieses Tests.
+Vergleiche bei jeder Haltephase die eingeregelte Messleistung mit dem Sollwert. Die FTMS-Bestätigung dokumentiert die Annahme der Vorgabe. Die Messwerte und dein Fahreindruck dokumentieren die tatsächliche Lastwirkung.

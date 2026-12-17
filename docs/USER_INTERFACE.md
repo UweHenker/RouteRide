@@ -97,6 +97,6 @@ Der Hauptscreen zeigt rechts einen ein-/ausklappbaren Testassistenten mit große
 
 Großer grüner Hinweis mit aktueller Aufgabe und Distanz bis zum nächsten Wegpunkt. Ungelesene Meldungen bleiben bis zur Bestätigung sichtbar; verpasste Aufgaben werden nicht als bestanden behauptet. Prüfung der 1,5-km-Route, Session und Datenfrische. [Ablauf](GUIDED_TRAINER_TEST.md).
 
-## 100-W-Vergleichstest
+## Stationärer Leistungsstufentest
 
 Werkzeuge → Trainer-Ersttest zeigt bei vorbereiteter virtueller Schaltung den festen Vergleich. Große automatische Phasenanweisungen sowie getrennte Soll-/Bestätigungs-/Messwerte. Explizites Häkchen vor Start, sofortiger Stop und automatische Downloads-Belege. [Ablauf](FIXED_POWER_TEST.md).

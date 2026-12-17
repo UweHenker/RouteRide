@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="RouteRide" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>RouteRide Leistungsstufentest</name>
+    <desc>Ebene Vorbereitung für den stationären Test in RouteRide</desc>
+    <trkseg>
+      <trkpt lat="52.00000000" lon="13.00000000"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00073037"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00146074"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00219111"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00292148"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00365185"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00438222"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00511259"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00584296"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00657333"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00730370"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00803407"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00876444"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.00949481"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01022518"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01095555"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01168592"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01241629"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01314666"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01387702"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01460739"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01533776"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01606813"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01679850"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01752887"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01825924"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01898961"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.01971998"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.02045035"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.02118072"><ele>100</ele></trkpt>
+      <trkpt lat="52.00000000" lon="13.02191109"><ele>100</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
