@@ -1,5 +1,6 @@
 import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Locator } from './fixtures'
+import type { WebSocketRoute } from '@playwright/test'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 import type { TrainingSession } from '../../src/api/sessions'
@@ -32,21 +33,31 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
   })
   expect(created.status()).toBe(201)
   const base: TrainingSession = await created.json()
-  let sendFrame: ((session: TrainingSession) => void) | undefined
   let sequence = 0, elapsed_s = 10
+  let latest: TrainingSession | undefined
   // Deterministic browser-only snapshots; no simulated or real trainer commands.
+  // Like the real server, every (re)connected client receives the latest snapshot at once:
+  // React StrictMode and the watchdog can replace the socket, and a frame sent to a socket
+  // the page already closed would otherwise be lost (flaky "0,00 km — Gleichauf").
+  const open = new Set<WebSocketRoute>()
+  const deliver = (ws: WebSocketRoute) => {
+    if (latest) ws.send(JSON.stringify({ version: 1, type: 'session', sequence: ++sequence, session: latest }))
+  }
+  const sendFrame = (session: TrainingSession) => { latest = session; open.forEach(deliver) }
   await page.routeWebSocket('**/api/v1/live', ws => {
-    sendFrame = session => ws.send(JSON.stringify({ version: 1, type: 'session', sequence: ++sequence, session }))
+    open.add(ws)
+    ws.onClose(() => { open.delete(ws) })
+    deliver(ws)
   })
   await page.goto('/')
-  await expect.poll(() => !!sendFrame).toBe(true)
+  await expect.poll(() => open.size).toBeGreaterThan(0)
   const gap = page.locator('.main-metrics > div').filter({ has: page.getByText('Abstand zur Originalfahrt', { exact: true }) })
   const trend = gap.locator('.comparison-trend')
   const frame = (delta_m: number, state: TrainingSession['state'] = 'running'): TrainingSession => ({
     ...base, state, elapsed_s: elapsed_s++, distance_m: 40 + delta_m, remaining_m: base.length_m - 40 - delta_m,
     original: { ...base.original, distance_m: 40 },
   })
-  sendFrame!(frame(-20))
+  sendFrame(frame(-20))
   await expect(gap).toContainText('−0,02 km')
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
   for (const [delta, direction, glyph, color, position] of [
@@ -56,7 +67,7 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     [20, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Vorsprung'],
     [10, 'verlierst', '↓', 'rgb(185, 28, 28)', 'Vorsprung'],
   ] as const) {
-    sendFrame!(frame(delta))
+    sendFrame(frame(delta))
     await expect(trend).toHaveAccessibleName(`Du ${direction} gegenüber der Originalfahrt`)
     await expect(trend).toHaveText(glyph)
     await expect(trend.locator('svg path')).toHaveAttribute('fill', 'currentColor')
@@ -67,20 +78,20 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920)
   for (const width of [768, 390]) {
     await page.setViewportSize({ width, height: 900 })
-    sendFrame!(frame(10))
+    sendFrame(frame(10))
     await expect(trend).toHaveAccessibleName('Abstand unverändert')
     await expect(trend).toHaveText('→')
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     const box = (await trend.boundingBox())!, field = (await gap.boundingBox())!
     expect(box.x + box.width).toBeLessThanOrEqual(field.x + field.width)
   }
-  sendFrame!(frame(10, 'paused'))
+  sendFrame(frame(10, 'paused'))
   await expect(page.getByText('Pausiert', { exact: true })).toBeVisible()
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
-  sendFrame!(frame(10))
+  sendFrame(frame(10))
   await expect(page.getByText('Training läuft', { exact: true })).toBeVisible()
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
-  sendFrame!(frame(20))
+  sendFrame(frame(20))
   await expect(trend).toHaveAccessibleName('Du gewinnst gegenüber der Originalfahrt')
 })
 
