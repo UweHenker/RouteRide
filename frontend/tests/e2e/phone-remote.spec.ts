@@ -9,6 +9,11 @@ test('phone remote controls the prepared PC ride with explicit ownership and lar
   const phone = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   const desktop = await pc.newPage(), remote = await phone.newPage()
   for (const page of [desktop, remote]) await page.route('https://tile.openstreetmap.org/**', route => route.abort())
+  // DIAGNOSE #124 (temporär): Konsole, fehlgeschlagene Requests und Import-Antworten des Desktops.
+  desktop.on('console', m => console.log(`[desktop console] ${m.type()}: ${m.text()}`))
+  desktop.on('pageerror', e => console.log(`[desktop pageerror] ${e.message}`))
+  desktop.on('requestfailed', r => console.log(`[desktop requestfailed] ${r.method()} ${r.url()} ${r.failure()?.errorText ?? ''}`))
+  desktop.on('response', r => { if (r.url().includes('/api/v1/routes')) console.log(`[desktop response] ${r.request().method()} ${r.url()} ${r.status()}`) })
   try {
     await desktop.goto(origin)
     await desktop.getByLabel('Zugangscode', { exact: true }).fill('synthetic-e2e-access-code-32-chars')
