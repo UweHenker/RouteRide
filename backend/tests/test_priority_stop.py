@@ -5,16 +5,11 @@ import asyncio
 import pytest
 from test_ftms_gears import PowerTransport, sample
 from test_training import segment
-from test_training_engine import ManualClock, flush
+from test_training_engine import ManualClock
 
-from routeride.adapters.commissioning_trainer import (
-    CommissioningTrainer,
-    DemoCommissioningTransport,
-)
 from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import CONTROL_POINT
-from routeride.application.clock import RealtimeClock
-from routeride.application.training import SessionConflict, TrainingEngine
+from routeride.application.training import TrainingEngine
 
 STOP_WRITE_BUDGET_S = 0.5
 
@@ -86,41 +81,6 @@ def test_stop_preempts_a_hanging_gear_target_without_counting_a_late_ack(stop_re
             assert [cmd[0] for cmd in transport.sent_commands] == [0, 5, 7, 5, 8]
             assert not transport.connected
             assert engine.snapshot().state == expected
-        finally:
-            await engine.close()
-
-    asyncio.run(scenario())
-
-
-@pytest.mark.parametrize("pending_opcode", [0, 5, 7])
-def test_stop_preempts_begin_test_at_each_command(pending_opcode):
-    async def scenario():
-        transport = DemoCommissioningTransport()
-        trainer = CommissioningTrainer(transport)
-        engine = TrainingEngine(segment(), "Test", trainer, RealtimeClock(),
-                                device_id="fake:ftms", trainer_type="ble_test", telemetry_only=True)
-        try:
-            await engine.prepare()
-            await flush()
-            assert engine.commissioning_status()["can_start"]
-            probe = StopProbe(transport, pending_opcode, hang_write=True)
-            start = asyncio.create_task(engine.commissioning_action("start"))
-            await asyncio.wait_for(probe.command_entered.wait(), 1)
-            with pytest.raises(SessionConflict):
-                await engine.commissioning_action("stop", "obsolete")
-            assert not probe.stop_entered.is_set()
-            stop = asyncio.create_task(engine.commissioning_action(
-                "stop", engine.commissioning_status()["test_id"]
-            ))
-            await asyncio.wait_for(probe.stop_entered.wait(), STOP_WRITE_BUDGET_S)
-            assert engine.commissioning_status()["stop_confirmed"] is None
-            probe.allow_stop_reply.set()
-            stopped = await stop
-            await start
-            assert stopped["status"] == "finished" and stopped["stop_confirmed"] is True
-            expected = [0, 5, 7][: [0, 5, 7].index(pending_opcode) + 1] + [8]
-            assert [cmd[0] for cmd in transport.sent_commands] == expected
-            assert not transport.connected and not transport.armed
         finally:
             await engine.close()
 

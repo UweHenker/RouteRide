@@ -17,7 +17,6 @@ from routeride.adapters.ftms_codec import (
 )
 from routeride.adapters.ftms_trainer import FTMSCommandRejected, FTMSTrainer
 from routeride.diagnostic_trace import DiagnosticTrace, active_trace
-from routeride.domain import fixed_power_test as programme
 from routeride.domain.trainer import TrainerError
 
 
@@ -44,12 +43,12 @@ def test_target_power_rejects_non_integer_or_out_of_range(bad):
         encode_target_power(bad)
 
 
-def test_every_programme_target_round_trips_exactly():
-    for step in programme.STEPS:
-        payload = encode_target_power(step.target_w)
+def test_every_ride_target_round_trips_exactly():
+    for target_w in range(0, 301, 5):
+        payload = encode_target_power(target_w)
         assert len(payload) == 3 and payload[0] == 0x05
-        assert payload[1] | payload[2] << 8 == step.target_w
-        assert decode_target_power(payload) == step.target_w
+        assert payload[1] | payload[2] << 8 == target_w
+        assert decode_target_power(payload) == target_w
 
 
 @pytest.mark.parametrize("payload", ["05 64", "07 64 00", "05 64 00 00"])

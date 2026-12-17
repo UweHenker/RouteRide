@@ -7,8 +7,8 @@ from fastapi.testclient import TestClient
 from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 
-from routeride.adapters.commissioning_trainer import DemoCommissioningTransport
 from routeride.adapters.ftms_transport import FakeGattTransport
+from routeride.adapters.telemetry_trainer import DemoGattTransport
 from routeride.application.trainers import TrainerDiscovery
 from routeride.main import create_app
 
@@ -116,7 +116,7 @@ def test_two_scans_and_preparation_are_serialized():
 
 
 def test_bluetooth_gear_changes_and_ride_do_not_write_to_trainer():
-    transport = DemoCommissioningTransport()
+    transport = DemoGattTransport()
     discovery = TrainerDiscovery(bluetooth_enabled=True, transport_factory=lambda: transport)
     with TestClient(create_app(trainer_discovery=discovery)) as client:
         devices = client.post("/api/v1/trainers/scan", json={"mode": "ble"}).json()["devices"]
