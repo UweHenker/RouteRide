@@ -14,7 +14,14 @@ export async function closeSettings(page: Page) {
 export async function prepareInWindow(page: Page) {
   // Closing the import window aborts a running upload. Slow browsers (WebKit on Windows)
   // otherwise close it before the route arrives and the prepare button never appears (#124).
-  await expect(page.getByRole('dialog').getByText('Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.')).toHaveCount(0)
+  const dialog = page.getByRole('dialog')
+  try {
+    await expect(dialog.getByText('Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.')).toHaveCount(0, { timeout: 15000 })
+  } catch (error) {
+    // Name the import failure instead of a later, misleading wait for the prepare button.
+    const messages = await dialog.locator('[role=alert], [role=status]').allInnerTexts()
+    throw new Error(`Import im Dialog nicht abgeschlossen. Meldungen: ${messages.join(' | ') || 'keine'}`, { cause: error })
+  }
   await page.getByRole('button', { name: 'Zurück zum Training' }).click()
   await page.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
