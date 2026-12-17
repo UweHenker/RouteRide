@@ -7,8 +7,11 @@ export const trainerLabels: Record<TrainerKind, string> = { mock: 'MockTrainer',
   ble_simulation: 'Bluetooth · experimentelle Streckenlast',
   ble_gear: 'Bluetooth · virtuelle Schaltung mit Trainerlast' }
 export interface TrainerChoice { id: string; name: string; kind: 'ble' | 'ble_test' | 'ble_simulation' | 'ble_gear' }
+/** Search modes: ride sources plus the read-only „Trainer prüfen“ (ble_check). */
+export type ScanMode = TrainerChoice['kind'] | 'ble_check'
+export type ScanChoice<M extends ScanMode> = Omit<TrainerChoice, 'kind'> & { kind: M }
 type TrainerInteraction = 'import_opened' | 'import_closed' | 'manual_selected' | 'quick_selected'
-  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened'
+  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened' | 'check_opened'
 
 export function recordTrainerInteraction(action: TrainerInteraction, mode?: TrainerKind) {
   void apiFetch('/api/v1/trainers/interaction', {
@@ -17,14 +20,14 @@ export function recordTrainerInteraction(action: TrainerInteraction, mode?: Trai
   }).catch(() => { /* Keep the interaction usable if diagnostics are unavailable. */ })
 }
 
-export async function scanTrainers(mode: 'ble' | 'ble_test' | 'ble_simulation' | 'ble_gear', signal: AbortSignal): Promise<TrainerChoice[]> {
+export async function scanTrainers<M extends ScanMode>(mode: M, signal: AbortSignal): Promise<ScanChoice<M>[]> {
   const response = await apiFetch('/api/v1/trainers/scan', { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) })
   const data = await response.json()
   if (!response.ok) throw new Error(typeof data?.detail?.message === 'string'
     ? data.detail.message : 'Trainersuche fehlgeschlagen.')
-  if (!Array.isArray(data?.devices) || data.devices.length > 64 || !data.devices.every((d: TrainerChoice) =>
+  if (!Array.isArray(data?.devices) || data.devices.length > 64 || !data.devices.every((d: ScanChoice<M>) =>
     !!d && validRouteId(d.id) && typeof d.name === 'string' && d.name.length <= 100 && d.kind === mode)) {
     throw new Error('Ungültige Trainersuche.')
   }

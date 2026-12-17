@@ -56,7 +56,7 @@ Menüeintrag **Werkzeuge → Trainer prüfen**:
 2. Lesend verbinden (`TelemetryTrainer` mit `BleakReadTransport`) und Folgendes anzeigen: Name, FTMS-Fähigkeiten, Leistungsbereich und 15 s Live-Werte (Leistung, Kadenz, Tempo, Messwertalter, Rohflags).
 3. Trennen.
 
-Dabei werden **keine Steuerbefehle** gesendet. Das Ergebnis lässt sich als Teil des bestehenden Diagnoseberichts (#65) herunterladen. Der Lesemodus `ble` und die Trainerdiagnose bleiben erhalten. `ble` läuft künftig direkt über den vorhandenen lesenden `TelemetryTrainer` mit `BleakReadTransport`, statt über `CommissioningTrainer`/`BleakTestTransport`, die beide entfallen.
+Dabei werden **keine Steuerbefehle** gesendet. Umsetzung (RR-RIDE-1): eigener Suchmodus `ble_check` mit `BleakCheckTransport` (liest zusätzlich den Leistungsbereich, verweigert Schreibzugriffe), Endpunkt `POST /api/v1/trainers/check`; eine Prüf-Auswahl kann keine Fahrt vorbereiten. Das Ergebnis lässt sich als Teil des bestehenden Diagnoseberichts (#65) herunterladen. Der Lesemodus `ble` und die Trainerdiagnose bleiben erhalten. `ble` läuft künftig direkt über den vorhandenen lesenden `TelemetryTrainer` mit `BleakReadTransport`, statt über `CommissioningTrainer`/`BleakTestTransport`, die beide entfallen.
 
 ## Folgen
 

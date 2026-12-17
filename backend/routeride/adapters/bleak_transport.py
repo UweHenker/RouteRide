@@ -196,6 +196,12 @@ class BleakReadTransport:
                 await client.disconnect()
 
 
+class BleakCheckTransport(BleakReadTransport):
+    """Trainer check (ADR 0021): additionally reads the power range. Never writes."""
+
+    readable = frozenset({FEATURE, POWER_RANGE})
+
+
 class BleakSimulationTransport(BleakReadTransport):
     """Allow only the FTMS procedures used by the experimental grade mode."""
 

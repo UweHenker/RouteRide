@@ -21,6 +21,7 @@ import SessionSettings from './SessionSettings'
 import TrainingSettings from './TrainingSettings'
 import LoadControls from './LoadControls'
 import WindowDialog from './WindowDialog'
+import TrainerCheck from './TrainerCheck'
 import TrainingHistory from './TrainingHistory'
 import PhysicsPreview from './PhysicsPreview'
 import MockDemo from './MockDemo'
@@ -71,8 +72,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const { session, canControl, busy, stopping, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
+  const [checkBusy, setCheckBusy] = useState(false)
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'tools' | 'mock' | 'analysis' |
-    'diagnostics' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
+    'diagnostics' | 'check' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
   const [stopSessionId, setStopSessionId] = useState<string | null>(null)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -363,6 +365,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     </WindowDialog>}
     {window === 'tools' && <WindowDialog title="Werkzeuge" onClose={() => setWindow(null)}>
       <div className="actions">
+        <button onClick={() => { recordTrainerInteraction('check_opened'); setWindow('check') }} disabled={busy || exiting || !!active}>Trainer prüfen</button>
         <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
         <button onClick={() => setWindow('mock')} disabled={busy || exiting || session?.trainer_type !== 'mock' || !session.mock_inputs}>
           Mock-Trainer
@@ -374,6 +377,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     </WindowDialog>}
     {window === 'diagnostics' && <WindowDialog title="Trainerdiagnose und Bericht" onClose={() => setWindow(null)}>
       <TrainerDiagnostics />
+    </WindowDialog>}
+    {window === 'check' && <WindowDialog title="Trainer prüfen" onClose={() => setWindow(null)} busy={checkBusy}>
+      <TrainerCheck disabled={!canControl || !!active} onBusy={setCheckBusy} />
     </WindowDialog>}
     {window === 'physics' && <WindowDialog title="Fahrphysik ausprobieren" onClose={() => setWindow(null)}>
       <fieldset className="control-fieldset" disabled={!canControl || exiting} aria-label="Fahrphysik">

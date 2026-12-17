@@ -50,7 +50,7 @@ describe('monochrome application shell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
     const tools = screen.getByRole('dialog', { name: 'Werkzeuge' })
-    for (const name of ['Trainerdiagnose und Bericht', 'Mock-Trainer',
+    for (const name of ['Trainer prüfen', 'Trainerdiagnose und Bericht', 'Mock-Trainer',
       'Fahrphysik ausprobieren', 'Testwerkzeuge ohne Hardware']) {
       expect(within(tools).getByRole('button', { name })).toBeVisible()
     }

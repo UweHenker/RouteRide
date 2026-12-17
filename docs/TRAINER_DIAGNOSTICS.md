@@ -31,4 +31,12 @@ Der JSON-Download unter **Werkzeuge → Trainerdiagnose und Bericht** enthält e
 
 ## Trainer prüfen
 
-Der frühere eigenständige Wahoo-Bluetooth-Test und der KICKR-Leistungstest sind mit [ADR 0021](adr/0021-echte-streckenfahrt.md) entfallen. Die lesende Prüfung ist jetzt **Werkzeuge → Trainer prüfen** in RouteRide.
+**Werkzeuge → Trainer prüfen** ersetzt den früheren eigenständigen Wahoo-Bluetooth-Test und den KICKR-Leistungstest ([ADR 0021](adr/0021-echte-streckenfahrt.md)). Voraussetzung: RouteRide mit Bluetooth gestartet, keine aktive Fahrt, andere Trainer-Apps geschlossen.
+
+1. **Trainer suchen** sucht ausdrücklich nach FTMS-Trainern (Suchmodus `ble_check`).
+2. Trainer wählen und **Prüfen (etwa 15 s)** klicken. Dabei leicht treten.
+3. RouteRide verbindet lesend, liest Fähigkeiten (Feature) und Leistungsbereich (Supported Power Range), hört etwa 15 Sekunden auf Indoor Bike Data und trennt danach.
+
+Angezeigt werden: Leistungsbereich, steuerbare Ziele und Messgrößen mit den rohen Feature-Bits, Anzahl lesbarer Pakete, alle gesehenen Flags und je Paket Zeit, Flags, Leistung, Kadenz, Tempo und Rohbytes. Pakete, die RouteRide nicht auswerten kann (zum Beispiel mit Bit 5 Widerstandsstufe), werden mit Hinweis gezeigt statt die Prüfung abzubrechen. So lässt sich klären, welche Flags ein Gerät tatsächlich sendet.
+
+Die Prüfung schreibt **nie** auf den Control Point: Der verwendete Transport (`BleakCheckTransport`) verweigert jeden Schreibzugriff, und `tests/test_trainer_check.py` belegt, dass kein Befehl gesendet wird. Eine Auswahl gilt nur für eine Prüfung und kann keine Fahrt vorbereiten. Das letzte Ergebnis steht ohne Gerätename und Adresse im Diagnosebericht (`trainer_check`).
