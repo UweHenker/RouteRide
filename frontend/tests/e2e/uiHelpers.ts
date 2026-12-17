@@ -12,9 +12,19 @@ export async function closeSettings(page: Page) {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 export async function prepareInWindow(page: Page) {
+  // Closing the import dialog unmounts GPXImport and aborts a running upload, so wait until the
+  // selected file or library route has become the training candidate before leaving the dialog.
+  const dialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
+  await expect(dialog.getByText('Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Zurück zum Training' }).click()
-  await page.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  // Before preparing, the region is still named after the previous ride's trainer.
+  const training = page.getByRole('region', { name: /^Streckentraining mit / })
+  await training.getByRole('button', { name: 'Mock-Training vorbereiten' }).click()
+  // The prepare button lives outside any dialog, so wait for the prepared session itself:
+  // callers read /sessions/current right after this helper and must not see the previous ride.
+  await expect(training.getByText('Trainerverbindung und Fähigkeiten werden vorbereitet …')).toHaveCount(0)
+  await expect(training.getByText('Bereit', { exact: true })).toBeVisible()
 }
 export async function stopTraining(page: Page) {
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click()

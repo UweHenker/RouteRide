@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   workers: 1, // The local Mock backend intentionally owns a single active session.
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL: 'http://127.0.0.1:5173' },
+  // Traces of failed tests are uploaded by CI; without them Windows-only failures stay opaque.
+  use: { baseURL: 'http://127.0.0.1:5173', trace: 'retain-on-failure' },
   webServer: [
     { command: 'python -m uvicorn routeride.main:app --host 127.0.0.1 --port 8000',
       cwd: '../backend', url: 'http://127.0.0.1:8000/api/v1/health',

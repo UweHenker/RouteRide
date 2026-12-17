@@ -1,5 +1,7 @@
 # ADR 0018: Fester Leistungsvergleich über den bestehenden FTMS-Pfad
 
+Status: umgesetzt, **ergänzt durch [ADR 0019](0019-power-steps-duration-and-evaluation.md)**. Die Stufen, Grenzen und Zeiten im Absatz „Ein endlicher Stufenplan …“ sind historisch (Stand #130). Seit #133/#134 gelten 100/150/200/150 W, höchstens 200 W / 30 Nm Sollvorgabe, Haltezeiten 3/3/1/2 min und ein 720-s-Watchdog; maßgeblich sind ADR 0019 und `backend/routeride/domain/fixed_power_test.py`.
+
 Nutzerauftrag #130, ergänzt um die ausdrücklich gewünschte 300-W-Grenze. Eine bestätigte Wahoo-ERG-Fahrt liefert die Referenz. Die alte GPX-Vorgabe von maximal 52 W und die 10-Nm-Grenze reichen dafür nicht.
 
 Die bestehende TrainingEngine bleibt einziger Leser und Schreiber. Ein explizites `start_100w` auf einer vorbereiteten ble_gear-Session nutzt den bestehenden FTMSTrainer, 0x05, Request Control, Start, Stop und dessen ACK-/Timeoutregeln. Der vorhandene Trainer-Ersttest/API-/Controllerpfad wird ergänzt. Der alte 20-W-Ersttest bleibt unverändert. Kein zweiter BLE-Verbraucher oder Physikpfad. Normaler Trainingsstart, Gänge und Getriebekonfiguration sind während des festen Tests gesperrt.

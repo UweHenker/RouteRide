@@ -74,5 +74,17 @@ test('phone remote controls the prepared PC ride with explicit ownership and lar
     await desktop.reload()
     await desktop.getByRole('button', { name: 'Steuerung übernehmen', exact: true }).click()
     await expect(desktop.getByText('Du steuerst das Training.', { exact:true })).toBeVisible()
-  } finally { await pc.close(); await phone.close() }
+  } finally {
+    // The LAN server outlives this test (and is shared with the Chromium E2E step). A context
+    // that still holds the exclusive control lease would lock the next run into read-only mode
+    // until the lease expires, so release it explicitly before closing the browsers.
+    for (const context of [pc, phone]) {
+      const access = await (await context.request.get(origin + '/api/v1/access')).json().catch(() => null)
+      if (access?.can_control) {
+        await context.request.post(origin + '/api/v1/access/control/release', {
+          headers: { origin, 'x-routeride-csrf': access.csrf_token }, data: {} })
+      }
+    }
+    await pc.close(); await phone.close()
+  }
 })

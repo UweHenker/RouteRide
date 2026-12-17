@@ -73,7 +73,13 @@ test('Full HD places a square map above the profile and controls on the right', 
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Einstellungen', exact: true })).toBeFocused()
     expect(await map.evaluate((node, previous) => node === previous, originalMap)).toBe(true)
-    await training.getByRole('button', { name: 'Speichern', exact: true }).click()
+    const save = training.getByRole('button', { name: 'Speichern', exact: true })
+    await save.click()
+    // Saving waits until the history writer has persisted the checkpoint; the app itself allows
+    // up to 12 s (saveTraining) before it reports a failure. On a slow CI disk this regularly takes
+    // longer than the default 5 s, so wait for the app's own outcome, then require success.
+    await expect(save).toHaveAttribute('aria-busy', 'false', { timeout: 13_000 })
+    await expect(training.getByRole('alert')).toHaveCount(0)
     await expect(training.getByText('Aktueller Trainingsstand wurde lokal gespeichert.', { exact: true })).toBeVisible()
     expect((await (await request.get('/api/v1/sessions/current')).json()).state).toBe('paused')
     for (const width of [1280,768,390]) {
