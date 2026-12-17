@@ -57,3 +57,7 @@ Leistungsstufentest 100 W 3 min, 150 W 3 min, 200 W 1 min, 150 W 2 min mit Progr
 ## Aktueller Nutzerauftrag #139 (17. Dezember 2026)
 
 Eigenständiger Windows-Leistungstest ohne RouteRide-Sitzung, GPX oder virtuelle Schaltung: 100/150/200/150 W, je 15 s ab FTMS-Bestätigung, Übergänge 5 W/s zusätzlich. Grenzen aus ADR 0019 unverändert, eigener auf 0–200 W begrenzter Transport, Last erst nach ausdrücklicher Startbestätigung, Stop jederzeit, keine automatische Wiederaufnahme, Protokoll als JSON/CSV/ZIP auch bei Fehlern. Simulierter Trainer und Fake-Transport; keine Hardwareversuche durch den Agenten. Details in ADR 0020 und docs/KICKR_POWER_TEST.md. Kein Main-Merge ohne Freigabe.
+
+## Nutzerentscheidung Echte Streckenfahrt (17. Dezember 2026, ADR 0021 vorgeschlagen)
+
+Entscheidungen des Nutzers: (1) Echte Strecken werden im Modus „Virtuelle Schaltung mit Trainerlast“ (FTMS-Sollleistung) gefahren, weil der KICKR mit Zwift Cog betrieben wird. (2) Die Streckensteigung geht mit −10 % bis +10 % in die Lastberechnung ein. (3) Alle Test- und Abnahmefunktionen entfallen, eine lesende Funktion „Trainer prüfen“ bleibt. Technische Ausgestaltung, entfallende Dateien und Prüfungen stehen in ADR 0021 und BACKLOG (RR-RIDE-1/2). Die Umsetzung beginnt erst nach Freigabe des ADR; danach getrennte Feature-PRs, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
