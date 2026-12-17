@@ -8,15 +8,12 @@ from uuid import uuid4
 
 from routeride.adapters.bleak_transport import (
     BleakGearTransport,
+    BleakReadTransport,
     BleakSimulationTransport,
-    BleakTestTransport,
-)
-from routeride.adapters.commissioning_trainer import (
-    CommissioningTrainer,
-    DemoCommissioningTransport,
 )
 from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import FTMS_SERVICE, GattTransport
+from routeride.adapters.telemetry_trainer import DemoGattTransport, TelemetryTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.training import TrainingEngine
 from routeride.diagnostic_trace import bluetooth_failure_details, trace_event
@@ -37,7 +34,7 @@ class Selection:
 
 class TrainerDiscovery:
     def __init__(self, *, bluetooth_enabled: bool = False,
-                 transport_factory: Callable[[], GattTransport] = BleakTestTransport,
+                 transport_factory: Callable[[], GattTransport] = BleakReadTransport,
                  gear_factory: Callable[[], GattTransport] = BleakGearTransport,
                  simulation_factory: Callable[[], GattTransport] = BleakSimulationTransport
                  ) -> None:
@@ -50,17 +47,18 @@ class TrainerDiscovery:
 
     async def scan(self, mode: str) -> list[dict[str, str]]:
         trace_event("trainer_scan", mode=mode)
+        # ble_test is a synthetic read-only Bluetooth trainer for automated tests; no OS access.
         if mode not in {"ble", "ble_test", "ble_simulation", "ble_gear"} or (
             mode != "ble_test" and not self.bluetooth_enabled
         ):
-            raise TrainerSelectionError("Bluetooth ist nicht aktiviert. Testtrainer verwenden.")
+            raise TrainerSelectionError("Bluetooth ist nicht aktiviert. MockTrainer verwenden.")
         if self._lock.locked():
             raise TrainerSelectionError("Eine Trainersuche läuft bereits.")
         async with self._lock:
             # Each scan replaces old selections. Never persist addresses or auto-reconnect.
             self._selections.clear()
             if mode == "ble_test":
-                transport = DemoCommissioningTransport()
+                transport = DemoGattTransport()
             elif mode == "ble_gear":
                 transport = self._gear_factory()
             elif mode == "ble_simulation":
@@ -104,7 +102,7 @@ class TrainerDiscovery:
             # Allow the Windows link timeout plus four bounded FTMS reads/subscriptions.
             FTMSTrainer(selection.transport, connection_timeout_s=44, defer_control=True,
                         power_mode=selection.kind == "ble_gear")
-            if simulation else CommissioningTrainer(selection.transport)
+            if simulation else TelemetryTrainer(selection.transport)
         )
         return TrainingEngine(
             segment, name, trainer, RealtimeClock(),

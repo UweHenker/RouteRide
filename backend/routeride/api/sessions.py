@@ -37,10 +37,7 @@ class SessionRoute(APIRoute):
 
         async def safe_handler(request: Request) -> Response:
             try:
-                response = await handler(request)
-                if request.method not in {"GET", "HEAD", "OPTIONS"}:
-                    request.app.state.test_guide.checkpoint()
-                return response
+                return await handler(request)
             except RequestValidationError as error:
                 raise reject(
                     422,
