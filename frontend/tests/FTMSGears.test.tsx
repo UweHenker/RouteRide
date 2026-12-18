@@ -11,7 +11,7 @@ import { readySession } from './trainingFixture'
 const state: TrainingSession = { ...readySession, trainer_type: 'ble_gear', state: 'running',
   gear: { ...readySession.gear, load_strategy: 'ftms_gear', load_effective: true },
   load: { ...readySession.load, mode: 'ftms_gear', raw_torque_nm: 15, applied_torque_nm: 5,
-    target_power_w: 40, command_gear: 12, max_torque_nm: 45, max_power_w: 300, torque_rate_nm_s: 1 } }
+    target_power_w: 40, command_gear: 12, max_torque_nm: 45, max_power_w: 300, torque_rate_nm_s: 5 } }
 describe('physical gear mode', () => {
   it('accepts a confirmed physical target without claiming hardware validation', () => {
     expect(validSession(state)).toBe(true)

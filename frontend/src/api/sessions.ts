@@ -71,14 +71,14 @@ export interface LoadState {
   mode: LoadMode; raw_torque_nm: number | null; applied_torque_nm: number | null
   target_power_w: number | null; command_gear: number | null; limited_by: string[]
   requested_power_w?: number | null
-  max_torque_nm: 25 | 45; max_power_w: 300; torque_rate_nm_s: 5 | 1; hardware_validated: false
+  max_torque_nm: 25 | 45; max_power_w: 300; torque_rate_nm_s: 5; hardware_validated: false
 }
 function validLoad(value: unknown): value is LoadState {
   if (!value || typeof value !== 'object') return false
   const v = value as Record<string, unknown>
   return ['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.mode)) && v.hardware_validated === false
     && (v.mode === 'ftms_gear'
-      ? v.max_torque_nm === 45 && v.max_power_w === 300 && v.torque_rate_nm_s === 1
+      ? v.max_torque_nm === 45 && v.max_power_w === 300 && v.torque_rate_nm_s === 5
       : v.max_torque_nm === 25 && v.max_power_w === 300 && v.torque_rate_nm_s === 5)
     && ['raw_torque_nm', 'applied_torque_nm', 'target_power_w'].every(k => v[k] === null || (finite(v[k]) && v[k] >= 0))
     && (v.applied_torque_nm === null || (v.applied_torque_nm as number) <= (v.max_torque_nm as number) + 1e-9)
@@ -86,7 +86,7 @@ function validLoad(value: unknown): value is LoadState {
     && (v.requested_power_w === undefined || v.requested_power_w === null || (finite(v.requested_power_w) && v.requested_power_w >= 0))
     && (v.command_gear === null || (Number.isInteger(v.command_gear) && (v.command_gear as number) >= 1 && (v.command_gear as number) <= 24))
     && Array.isArray(v.limited_by) && v.limited_by.length <= 8
-    && v.limited_by.every(flag => ['starting', 'coasting', 'downhill', 'low_cadence', 'torque_limit', 'power_limit', 'rate_limit', 'safety_reduction'].includes(String(flag)))
+    && v.limited_by.every(flag => ['starting', 'coasting', 'downhill', 'low_cadence', 'torque_limit', 'power_limit', 'rate_limit', 'safety_reduction', 'grade_limit'].includes(String(flag)))
     && (v.mode !== 'simulation' || (v.raw_torque_nm === null && v.applied_torque_nm === null && v.target_power_w === null && v.command_gear === null))
 }
 export type GearSelection = { direction: -1 | 1; number?: never } | { number: number; direction?: never }

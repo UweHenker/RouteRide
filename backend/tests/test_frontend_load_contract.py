@@ -1,0 +1,72 @@
+"""The frontend validator must accept every load state the backend can send.
+
+RR-RIDE-2 raised the ftms_gear torque rate and added ``grade_limit`` without
+updating ``frontend/src/api/sessions.ts``; the UI then rejected every session
+as "Ungültiger Trainingszustand". This test reads the validator source so such
+drift fails here instead of on the trainer.
+"""
+
+import re
+from pathlib import Path
+
+from routeride.domain.load_strategy import FTMS_GEAR_LOAD_LIMITS, MOCK_LOAD_LIMITS
+
+ROOT = Path(__file__).resolve().parents[2]
+SESSIONS_TS = ROOT / "frontend" / "src" / "api" / "sessions.ts"
+BACKEND = ROOT / "backend" / "routeride"
+FLAG_SOURCES = (
+    BACKEND / "domain" / "load_strategy.py",
+    BACKEND / "domain" / "ride_load.py",
+    BACKEND / "application" / "training.py",
+)
+FLAG_PATTERNS = (
+    re.compile(r'flags\.append\("([a-z_]+)"\)'),
+    re.compile(r'limited_by=\(\*[\w.]+, "([a-z_]+)"\)'),
+    re.compile(r'\(\*target\.limited_by, "([a-z_]+)"\)'),
+    re.compile(r'LoadTarget\([^)]*\("([a-z_]+)",\)\)'),
+)
+
+
+def _validator() -> str:
+    source = SESSIONS_TS.read_text(encoding="utf-8")
+    start = source.index("function validLoad(")
+    return source[start : source.index("\n}", start)]
+
+
+def _number(value: float) -> str:
+    return str(int(value)) if float(value).is_integer() else str(value)
+
+
+def test_ftms_gear_limits_match_frontend_validator() -> None:
+    validator = _validator()
+    limits = FTMS_GEAR_LOAD_LIMITS
+    expected = (
+        f"? v.max_torque_nm === {_number(limits.max_torque_nm)}"
+        f" && v.max_power_w === {_number(limits.max_power_w)}"
+        f" && v.torque_rate_nm_s === {_number(limits.torque_rate_nm_s)}"
+    )
+    assert expected in validator
+
+
+def test_mock_limits_match_frontend_validator() -> None:
+    validator = _validator()
+    limits = MOCK_LOAD_LIMITS
+    expected = (
+        f": v.max_torque_nm === {_number(limits.max_torque_nm)}"
+        f" && v.max_power_w === {_number(limits.max_power_w)}"
+        f" && v.torque_rate_nm_s === {_number(limits.torque_rate_nm_s)}"
+    )
+    assert expected in validator
+
+
+def test_every_backend_limit_flag_is_accepted_by_frontend() -> None:
+    match = re.search(r"v\.limited_by\.every\(flag => \[([^\]]*)\]", _validator())
+    assert match is not None
+    accepted = set(re.findall(r"'([a-z_]+)'", match.group(1)))
+    emitted: set[str] = set()
+    for path in FLAG_SOURCES:
+        text = path.read_text(encoding="utf-8")
+        for pattern in FLAG_PATTERNS:
+            emitted.update(pattern.findall(text))
+    assert {"grade_limit", "coasting", "rate_limit", "starting"} <= emitted
+    assert emitted <= accepted, sorted(emitted - accepted)

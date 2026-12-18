@@ -12,7 +12,7 @@ export default function LoadControls({ session, busy, stale, onMode }: {
     ? 'Unbekannt' : (value > 1e6 ? value.toExponential(2).replace('.', ',') : value.toLocaleString('de-DE', { maximumFractionDigits: 2 })) + ' ' + unit
   if (session.trainer_type === 'ble_gear') return <section><h3>Gangabhängige Trainerlast</h3>
     <p>FTMS-Sollleistung aus Strecke, virtuellem Gang und Kadenz. Maximal 300 W,
-      geschätztes Kurbelmoment 45 Nm und 1 Nm/s. Nach oben zusätzlich höchstens 20 W/s.
+      geschätztes Kurbelmoment 45 Nm und 5 Nm/s. Nach oben zusätzlich höchstens 20 W/s.
       Der Trainer begrenzt den Sollwert zusätzlich auf sein gemeldetes Leistungsraster.</p>
     <dl className="training-metrics">
       <div><dt>Berechnetes Kurbelmoment</dt><dd>{metric(load.raw_torque_nm, 'Nm')}</dd></div>
