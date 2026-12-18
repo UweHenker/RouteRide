@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { settingBounds, settingsRequest, validSettings, type TrainingSettings as Settings } from '../api/settings'
 import { useAccess } from '../features/accessContext'
 
-const labels = { rider_mass_kg: 'Fahrergewicht (kg)', bike_mass_kg: 'Fahrradgewicht (kg)',
-  crr: 'Rollwiderstand Crr', grade_factor: 'Steigungsfaktor' }
+// Only the rider's own values are editable; rolling resistance and grade factor keep their stored values.
+const labels = { rider_mass_kg: 'Fahrergewicht (kg)', bike_mass_kg: 'Fahrradgewicht (kg)' }
 
 export default function TrainingSettings() {
   const { canControl } = useAccess()
@@ -33,7 +33,8 @@ export default function TrainingSettings() {
       const text = String(data.get(key) ?? '').trim()
       return [key, text ? Number(text) : NaN]
     }))
-    const proposed = { ...values, total_mass_kg: values.rider_mass_kg + values.bike_mass_kg, revision: settings.revision }
+    const proposed = { ...values, crr: settings.crr, grade_factor: settings.grade_factor,
+      total_mass_kg: values.rider_mass_kg + values.bike_mass_kg, revision: settings.revision }
     if (!validSettings(proposed)) { setError('Bitte gültige Werte innerhalb der angegebenen Grenzen eingeben.'); return }
     const controller = new AbortController()
     active.current = controller
@@ -50,8 +51,7 @@ export default function TrainingSettings() {
   }
   return <section aria-labelledby="settings-title" className="training-settings">
     <h2 id="settings-title">Fahrer- und Trainingseinstellungen</h2>
-    <p>Vor dem Vorbereiten speichern. Änderungen gelten für die nächste Trainingseinheit;
-      bereits vorbereitete Einheiten behalten ihre Werte. Der Steigungsfaktor verändert die Mock-Last.</p>
+    <p>Änderungen gelten ab der nächsten Strecke; eine vorbereitete Fahrt behält ihre Werte.</p>
     {!settings && !error && <p>Einstellungen werden geladen …</p>}
     {settings && <form key={settings.revision} onSubmit={event => { void save(event) }}>
       <fieldset disabled={!canControl || busy} className="settings-fields">
@@ -67,7 +67,7 @@ export default function TrainingSettings() {
         })}
         <button type="submit">Einstellungen speichern</button>
       </fieldset>
-      <p>Gespeicherte Gesamtmasse: {settings.total_mass_kg.toLocaleString('de-DE')} kg · Revision {settings.revision}</p>
+      <p>Gesamtmasse: {settings.total_mass_kg.toLocaleString('de-DE')} kg</p>
     </form>}
     {saved && <p role="status">Einstellungen gespeichert. Sie gelten ab der nächsten Vorbereitung.</p>}
     {error && <p role="alert" className="error">{error}</p>}

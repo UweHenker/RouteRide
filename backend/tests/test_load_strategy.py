@@ -125,6 +125,8 @@ def test_mode_is_explicit_and_physics_is_identical_with_slew_limited_commands() 
             assert engine.snapshot().load.mode == "simulation"
             if mode == "mock_gear":
                 await engine.configure_load_mode(mode)
+                # Manual gear: the automatic gearbox (ADR 0023) stays out of this check.
+                await engine.change_gear(number=12)
             await pulse(clock)
             await engine.action("start")
             previous = 0

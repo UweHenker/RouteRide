@@ -14,7 +14,14 @@ from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.diagnostic_trace import trace_event
-from routeride.domain.auto_shift import MANUAL_HOLD_S, AutoShift
+from routeride.domain.auto_shift import (
+    DWELL_S,
+    MANUAL_HOLD_S,
+    MAX_CADENCE_RPM,
+    MIN_CADENCE_RPM,
+    TARGET_POWER_W,
+    AutoShift,
+)
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
@@ -22,6 +29,7 @@ from routeride.domain.load_strategy import (
     FTMS_GEAR_LOAD_LIMITS,
     MOCK_LOAD_LIMITS,
     LoadTarget,
+    calculate_load,
 )
 from routeride.domain.mock_inputs import MockInputs
 from routeride.domain.original_power import estimate_original_power
@@ -83,7 +91,8 @@ class GearSnapshot:
     load_effective: bool = False
     click_status: str = "not_integrated"
     shift_mode: str = "manual"
-    cadence_band: tuple[float, float] = (80.0, 95.0)
+    cadence_band: tuple[float, float] = (MIN_CADENCE_RPM, MAX_CADENCE_RPM)
+    target_power_w: float = TARGET_POWER_W
     auto_resume_s: float | None = None
 
 
@@ -221,6 +230,7 @@ class TrainingEngine:
         self.click_status: Callable[[], str] = lambda: "not_integrated"
         self._auto = AutoShift()
         self._manual_since_s: float | None = None
+        self._manual_fast_since_s: float | None = None
         self._settings = SettingsSnapshot()
         self._history: HistoryRecorder | None = None
         self._load_mode = "ftms_gear" if self._physical_gears else "simulation"
@@ -269,6 +279,7 @@ class TrainingEngine:
                     self._gear_revision += 1
                     trace_event("manual_override", source=source)
                 self._manual_since_s = self._clock.now_s()
+                self._manual_fast_since_s = None
                 self._auto.reset()
             selected = (
                 self._gearbox.shift(direction)
@@ -485,7 +496,8 @@ class TrainingEngine:
                 load_strategy=self._load_mode,
                 click_status=self.click_status(),
                 shift_mode=self._shift_mode,
-                cadence_band=(self._auto.band.low_rpm, self._auto.band.high_rpm),
+                cadence_band=(MIN_CADENCE_RPM, MAX_CADENCE_RPM),
+                target_power_w=TARGET_POWER_W,
                 auto_resume_s=self._auto_resume_s(self._clock.now_s()),
                 load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
                 and self._confirmed_load is not None,
@@ -755,17 +767,20 @@ class TrainingEngine:
                                 resume_power_w=round(previous_power_w, 1))
                     self._coast_since_s = None
                     self._coast_hold_power_w = 0.0
-                if self._auto_resume_s(now) == 0.0:
-                    self._manual_since_s = None
-                    self._gear_revision += 1
-                    trace_event("auto_resumed")
-                    # ADR 0023: on take-over pick the fitting gear at once, no dwell.
-                    gearbox = self._gearbox
-                    self._apply_auto_step(gearbox.number, cadence, self._auto.match(
-                        now_s=now, cadence_rpm=cadence, gear=gearbox.number,
-                        ratios=gearbox.config.ratios))
-                elif self._shift_mode == "auto":
-                    self._auto_shift(now, cadence, candidate.motion.speed_mps)
+                if self._auto_available:
+                    power = self._model_power(candidate.motion.speed_mps, target, cadence)
+                    if self._take_over_due(now, cadence):
+                        self._manual_since_s = None
+                        self._manual_fast_since_s = None
+                        self._gear_revision += 1
+                        trace_event("auto_resumed")
+                        # ADR 0023: on take-over pick the fitting gear at once, no dwell.
+                        gearbox = self._gearbox
+                        self._apply_auto_step(gearbox.number, cadence, self._auto.match(
+                            now_s=now, cadence_rpm=cadence, power_w=power,
+                            gear=gearbox.number, ratios=gearbox.config.ratios))
+                    elif self._shift_mode == "auto":
+                        self._auto_shift(now, cadence, candidate.motion.speed_mps, power)
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
@@ -806,11 +821,35 @@ class TrainingEngine:
         self._tick_s = now
         return True
 
-    def _auto_shift(self, now: float, cadence_rpm: float, speed_mps: float) -> None:
+    def _take_over_due(self, now: float, cadence_rpm: float) -> bool:
+        """Manual override ends after the hold time or after 2 s above the cadence limit."""
+        if self._manual_since_s is None:
+            return False
+        if cadence_rpm > MAX_CADENCE_RPM:
+            if self._manual_fast_since_s is None:
+                self._manual_fast_since_s = now
+        else:
+            self._manual_fast_since_s = None
+        fast = self._manual_fast_since_s is not None and now - self._manual_fast_since_s >= DWELL_S
+        return fast or self._auto_resume_s(now) == 0.0
+
+    def _model_power(self, speed_mps: float, grade_pct: float, cadence_rpm: float) -> float:
+        """Road load of the current gear at the current cadence, without ramp or caps."""
+        load = calculate_load(
+            speed_mps=speed_mps, grade_pct=grade_pct, cadence_rpm=cadence_rpm,
+            gear_ratio=self._gearbox.ratio, parameters=self._parameters,
+            previous_torque_nm=0.0, duration_s=0.0,
+            limits=FTMS_GEAR_LOAD_LIMITS if self._physical_gears else MOCK_LOAD_LIMITS,
+        )
+        return load.requested_power_w or 0.0
+
+    def _auto_shift(self, now: float, cadence_rpm: float, speed_mps: float,
+                    power_w: float) -> None:
         gearbox = self._gearbox
         step = self._auto.update(
-            now_s=now, cadence_rpm=cadence_rpm, speed_mps=speed_mps, gear=gearbox.number,
-            start_gear=gearbox.config.start_gear,
+            now_s=now, cadence_rpm=cadence_rpm, speed_mps=speed_mps, power_w=power_w,
+            gear=gearbox.number, start_gear=gearbox.config.start_gear,
+            ratios=gearbox.config.ratios,
         )
         self._apply_auto_step(gearbox.number, cadence_rpm, step)
 

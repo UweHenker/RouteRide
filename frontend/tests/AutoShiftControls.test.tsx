@@ -12,22 +12,23 @@ const gearSession: TrainingSession = {
 
 test('shows Automatik by default and +/- still shift gears', () => {
   const onShift = vi.fn()
-  render(<GearControls view="shift" session={gearSession} busy={false} stale={false} onShift={onShift} />)
+  render(<GearControls session={gearSession} busy={false} stale={false} onShift={onShift} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Automatik · Gang 12 / 24')
-  expect(screen.getByText('Automatik hält 80–95 U/min. Selbst schalten übernimmt für 15 s.')).toBeInTheDocument()
+  expect(screen.getByText(/Automatik hält ca\. 100 W bei 60–90 U\/min\. Selbst schalten übernimmt für 15 s\./)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Einen Gang hochschalten' }))
   expect(onShift).toHaveBeenCalledWith({ direction: 1 })
 })
 
 test('after a manual shift shows the countdown back to Automatik', () => {
-  const manual: TrainingSession = { ...gearSession, gear: { ...gearSession.gear, shift_mode: 'manual', auto_resume_s: 24.2, number: 13 } }
-  render(<GearControls view="shift" session={manual} busy={false} stale={false} onShift={() => {}} />)
+  const manual: TrainingSession = { ...gearSession, gear: { ...gearSession.gear, shift_mode: 'manual', auto_resume_s: 14.2, number: 13 } }
+  render(<GearControls session={manual} busy={false} stale={false} onShift={() => {}} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Manuell · Gang 13 / 24')
-  expect(screen.getByText('Automatik übernimmt wieder in 25 s ohne Schalten.')).toBeInTheDocument()
+  expect(screen.getByText('15 s')).toBeInTheDocument()
+  expect(screen.getByText('früher bei über 90 U/min')).toBeInTheDocument()
 })
 
 test('mock route simulation without gear load shows no automatic hint', () => {
-  render(<GearControls view="shift" session={readySession} busy={false} stale={false} onShift={() => {}} />)
+  render(<GearControls session={readySession} busy={false} stale={false} onShift={() => {}} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent(/^Gang 12 \/ 24$/)
   expect(screen.queryByText(/Automatik/)).toBeNull()
 })

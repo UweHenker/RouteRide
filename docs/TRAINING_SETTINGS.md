@@ -2,6 +2,8 @@
 
 Die Oberfläche bietet **Fahrer- und Trainingseinstellungen** für die nächste GPX-Trainingseinheit. Erst **Einstellungen speichern** übernimmt die Eingaben dauerhaft. Beim **Mock-Training vorbereiten** lädt der Server einen unveränderlichen Snapshot. Die Session zeigt diese Werte unter **Verwendete Einstellungen dieser Einheit**, auch nach Browserneuladen. Ein späteres Speichern wirkt erst auf die nächste Vorbereitung.
 
+**Seit ADR 0025** zeigt die Oberfläche nur noch Fahrer- und Fahrradgewicht. Rollwiderstand und Steigungsfaktor bleiben im Datenmodell, behalten ihre gespeicherten Werte (Standard 0,004 und 1) und werden beim Speichern unverändert mitgesendet ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
+
 | Einstellung | Standard | Softwarebereich | Wirkung |
 |---|---|---|---|
 | Fahrergewicht | 75 kg | 20–400 kg | zusammen mit Fahrradgewicht in der Fahrphysik |

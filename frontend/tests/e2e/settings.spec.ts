@@ -19,19 +19,18 @@ test('settings persist across reload and a prepared session retains its own valu
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
     await prepareInWindow(page)
+    const used = async () => (await (await request.get('/api/v1/sessions/current')).json()).settings.total_mass_kg
+    expect(await used()).toBe(115)
     await openSettings(page)
-    const used = page.getByRole('region', { name: 'Verwendete Einstellungen dieser Einheit' })
-    await expect(used.getByText('115 kg', { exact: true })).toBeVisible()
     await settings.getByLabel(/Fahrergewicht/).fill('80')
     await settings.getByRole('button', { name: 'Einstellungen speichern' }).click()
     await expect(settings.getByRole('status')).toBeVisible()
-    await expect(used.getByText('115 kg', { exact: true })).toBeVisible()
+    expect(await used()).toBe(115)
     await closeSettings(page)
     await stopTraining(page)
     await openImport(page)
     await prepareInWindow(page)
-    await openSettings(page)
-    await expect(used.getByText('95 kg', { exact: true })).toBeVisible()
+    expect(await used()).toBe(95)
   } finally {
     const current = await (await request.get('/api/v1/sessions/current')).json()
     if (current && ['ready', 'running', 'paused'].includes(current.state)) {

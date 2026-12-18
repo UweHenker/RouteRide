@@ -5,7 +5,7 @@ import { validSession } from '../src/api/sessions'
 import { scanTrainers } from '../src/api/trainers'
 import TrainerSelection from '../src/components/TrainerSelection'
 import GearControls from '../src/components/GearControls'
-import LoadControls from '../src/components/LoadControls'
+import TrainerLoadStatus from '../src/components/TrainerLoadStatus'
 import { readySession } from './trainingFixture'
 
 const state: TrainingSession = { ...readySession, trainer_type: 'ble_gear', state: 'running',
@@ -34,17 +34,11 @@ describe('physical gear mode', () => {
   it('retains user shifting and displays the actual command target', () => {
     const shift = vi.fn()
     render(<><GearControls session={state} busy={false} stale={false} onShift={shift} />
-      <LoadControls session={state} busy={false} stale={false} onMode={vi.fn()} /></>)
+      <TrainerLoadStatus session={state} /></>)
     fireEvent.click(screen.getByRole('button', { name: 'Einen Gang hochschalten' }))
     expect(shift).toHaveBeenCalledWith({ direction: 1 })
-    expect(screen.getByText('Bestätigte Sollleistung')).toBeInTheDocument()
-    expect(screen.getByText('40 W')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'Trainerlast' })).toHaveTextContent('Bestätigter Sollwert: 40 W')
     expect(screen.queryByLabelText('Lastmodus dieser Einheit')).not.toBeInTheDocument()
-  })
-  it('hides stale power and torque rather than showing previous confirmed targets', () => {
-    render(<LoadControls session={state} busy={false} stale onMode={vi.fn()} />)
-    expect(screen.getAllByText('Unbekannt')).toHaveLength(3)
-    expect(screen.queryByText('40 W')).not.toBeInTheDocument()
   })
 })
 

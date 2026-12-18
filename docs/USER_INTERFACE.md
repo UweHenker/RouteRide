@@ -4,11 +4,11 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 
 ## Hauptmenü
 
-- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Datei auswählen oder Bibliotheksstrecke wählen. RouteRide liest eine ausgewählte Datei automatisch ein. Beim KICKR-Schnellstart wird der erste fahrbare Abschnitt vorbereitet. Bei manueller Trainerwahl stehen Abschnittsauswahl und Vorbereitung rechts unten auf dem Hauptscreen. Danach schließt der Dialog und die Hauptansicht zeigt die vorbereitete Strecke. Das Training startet erst mit **Training starten**. Ein anderer Import ersetzt keine aktive Fahrt; Beenden ist nötig, bevor eine andere Fahrt vorbereitet wird.
+- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Beim KICKR-Schnellstart öffnet RouteRide diesen Dialog beim Start von selbst, während Trainer und Zwift Click gesucht werden. Datei auswählen oder Bibliotheksstrecke wählen; RouteRide liest sie ein, nimmt den **längsten fahrbaren Abschnitt** (keine Abschnittswahl) und bereitet die Fahrt automatisch vor, sobald der Trainer gefunden ist. Bei manueller Mock-/Testtrainerwahl steht **Training vorbereiten** rechts unten ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
 - **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
-- **Einstellungen** öffnet ein eigenes Dialogfenster. Dort stehen Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor, verwendete Sessionwerte, Lastmodus und 24-Gang-Konfiguration. Persönliche Werte ausdrücklich speichern; sie gelten erst für die nächste Vorbereitung. Lastmodus/Getriebe vor Start konfigurieren. Technische Trainingsanzeigen bleiben dort sichtbar. Hier findest du auch **Datensicherung und Wiederherstellung**.
-- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide wählt den Gang nach der Trittfrequenz (Ziel 80–95 U/min). Wer selbst schaltet („+“/„−“ oder Zwift Click), fährt **Manuell**; nach 15 s ohne Schalten übernimmt die Automatik wieder und wählt sofort den passenden Gang; die Anzeige zählt herunter. Der Gang steht groß in der Mitte ([ADR 0023](adr/0023-automatikgetriebe.md)).
-- **Trainereinstellungen → Zwift Click** verbindet den Zwift Click ausdrücklich per Knopf. „+“ schaltet einen Gang schwerer, „−“ einen leichter; Status und Batterie werden angezeigt. Die Bildschirmtasten bleiben immer nutzbar ([ADR 0022](adr/0022-zwift-click-gangwechsel.md)).
+- **Einstellungen** öffnet ein eigenes Dialogfenster mit Datensicherung, **Fahrer- und Fahrradgewicht** und **Trainerdiagnose und Bericht**. Werte ausdrücklich speichern; sie gelten ab der nächsten Vorbereitung. Lastmodus, Getriebekonfiguration, Rollwiderstand, Steigungsfaktor und technische Anzeigen sind entfernt ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
+- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide hält etwa **100 W** bei 60–90 U/min und schaltet über 90 U/min schwerer. Wer selbst schaltet („+“/„−“ oder Zwift Click), fährt **Manuell**; nach 15 s ohne Schalten – oder früher nach 2 s über 90 U/min – übernimmt die Automatik wieder und wählt sofort den passenden Gang. Der Countdown steht groß unter dem Gang ([ADR 0023](adr/0023-automatikgetriebe.md)).
+- **Trainereinstellungen → Zwift Click** verbindet sich im Schnellstart beim Start einmal automatisch; sonst per Knopf. „+“ schaltet einen Gang schwerer, „−“ einen leichter; Status und Batterie werden angezeigt. Die Bildschirmtasten bleiben immer nutzbar ([ADR 0022](adr/0022-zwift-click-gangwechsel.md)).
 - **Einstellungen → Trainerdiagnose und Bericht** zeigt den Trainerzustand und lädt den technischen Bericht herunter. Entwicklerwerkzeuge (Trainer prüfen, Mock-Trainer, Fahrphysik, Testwerkzeuge) sind entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)).
 - **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
 
@@ -23,7 +23,7 @@ Rechts unter der Gangwahl steht **Trainereinstellungen** mit der Auswahl **Train
 - **Bluetooth-Testtrainer (simuliert)** ist eine Hardware-freie Messfahrt.
 - **Mock- und Testtrainer manuell wählen** öffnet die bisherigen Testwerkzeuge direkt im Hauptscreen.
 
-Die Strecke wird unter **Strecke importieren** ausgewählt. **Zurück zum Training** führt zur Hauptansicht. Dort stehen Abschnittsauswahl und **Training vorbereiten**. Beim KICKR kann eine neue importierte Strecke mit dem gefundenen Trainer passiv vorbereitet werden. Suche und Vorbereitung senden keine Lastbefehle. Der Start benötigt frische Leistung und in Lastmodi einen vorhandenen Kadenzwert. Gemeldete 0 U/min sind gültig. Unter 20 U/min wird gangabhängige reale Last auf null gesetzt, die laufende Fahrt rollt weiter aus. Während einer aktiven Fahrt ist die Betriebsart gesperrt. Zum Wechseln die Fahrt zuerst beenden. Im Fehlerzustand bleiben Betriebsart und neue Suche erreichbar.
+Die Strecke wird unter **Strecke importieren** ausgewählt. **Zurück zum Training** führt zur Hauptansicht. Eine Abschnittsauswahl gibt es nicht mehr. Beim KICKR kann eine neue importierte Strecke mit dem gefundenen Trainer passiv vorbereitet werden. Suche und Vorbereitung senden keine Lastbefehle. Der Start benötigt frische Leistung und in Lastmodi einen vorhandenen Kadenzwert. Gemeldete 0 U/min sind gültig. Unter 20 U/min wird gangabhängige reale Last auf null gesetzt, die laufende Fahrt rollt weiter aus. Während einer aktiven Fahrt ist die Betriebsart gesperrt. Zum Wechseln die Fahrt zuerst beenden. Im Fehlerzustand bleiben Betriebsart und neue Suche erreichbar.
 
 
 ## Hauptbildschirm
@@ -101,3 +101,7 @@ Die positionsabhängige Testführung (#122) ist mit ADR 0021 entfallen.
 ## Stationärer Leistungsstufentest
 
 Der feste Leistungsvergleich (#130) ist mit ADR 0021 entfallen.
+
+## Bereinigte Hauptansicht (ADR 0025)
+
+Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt ist, zeigt der Tooltip der Start-Taste. Die Lastinfo („Streckenmodell …“) steht klein rechts unten.

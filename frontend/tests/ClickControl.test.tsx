@@ -39,3 +39,21 @@ test('offers reconnect after a lost connection and hides itself without Bluetoot
   await vi.waitFor(() => expect(fetch).toBeDefined())
   expect(container).toBeEmptyDOMElement()
 })
+
+test('connects automatically once at start when asked to', async () => {
+  const fetch = vi.fn((url: string) => url === '/api/v1/click/connect'
+    ? json(state('connected', { parts: 2, battery_pct: 90 }))
+    : json(state('disconnected')))
+  vi.stubGlobal('fetch', fetch)
+  render(<ClickControl autoConnect />)
+  expect(await screen.findByText(/Verbunden · 2 Teile · Batterie 90 %/)).toBeInTheDocument()
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/connect')).toHaveLength(1)
+})
+
+test('does not connect automatically without autoConnect or when already connected', async () => {
+  const fetch = vi.fn((url: string) => json(state(url ? 'connected' : 'lost', { parts: 2 })))
+  vi.stubGlobal('fetch', fetch)
+  render(<ClickControl autoConnect />)
+  await screen.findByText(/Verbunden · 2 Teile/)
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/connect')).toHaveLength(0)
+})

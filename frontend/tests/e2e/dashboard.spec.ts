@@ -1,4 +1,4 @@
-import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
+import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Locator } from './fixtures'
 import path from 'node:path'
 
@@ -23,11 +23,8 @@ test('live dashboard shows sensor values and moving profile, survives reload and
   const region = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
   await prepareInWindow(page)
   await expect(region.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-  await openSettings(page)
-  const diagnostics = page.getByRole('region', { name: 'Technische Trainingsanzeigen' })
-  await expect.poll(() => value(diagnostics, 'Leistung')).toBe('150,0 W')
-  await expect.poll(() => value(diagnostics, 'Trainer-Geschwindigkeit')).toBe('18,0 km/h')
-  await closeSettings(page)
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).power_w).toBe(150)
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).trainer_speed_mps).toBe(5)
   await expect(region.getByRole('img', { name: /Live-Höhenprofil/ })).toBeVisible()
   const marker = region.locator('.live-profile-marker')
   const before = await marker.getAttribute('cx')

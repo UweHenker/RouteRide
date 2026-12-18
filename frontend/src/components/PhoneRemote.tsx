@@ -58,7 +58,7 @@ export default function PhoneRemote() {
         <MediaIcon kind="stop" /><span>Training beenden</span>
       </button>
     </div>
-    {session && <GearControls view="shift" session={session}
+    {session && <GearControls session={session}
       busy={blocked || confirmation !== null} stale={!connected}
       onShift={gear => { void command(undefined, gear) }} />}
     <p className="hint">Nur die Fahrt wird beendet. RouteRide und die Anzeige am PC bleiben geöffnet.</p>

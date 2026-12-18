@@ -1,4 +1,4 @@
-import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
+import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test } from './fixtures'
 import path from 'node:path'
 
@@ -14,12 +14,9 @@ test('tablet gear UI configures bounds, shifts, restores after reload and blocks
     await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 12 / 24')
     const before = await (await request.get('/api/v1/sessions/current')).json()
     const profile = await (await request.get('/api/v1/sessions/' + before.id + '/profile')).json()
-    await openSettings(page)
-    await page.getByText('24 Gänge konfigurieren (vor Trainingsstart)', { exact: true }).click()
-    await page.getByRole('dialog').getByLabel(/24 Übersetzungen:/).fill(Array.from({ length: 24 }, (_, i) => (i + 1) / 10).join(' '))
-    await page.getByRole('dialog').getByLabel('Startgang', { exact: true }).fill('24')
-    await page.getByRole('dialog').getByRole('button', { name: 'Getriebe übernehmen' }).click()
-    await closeSettings(page)
+    // The gearbox is fixed in the UI; the endpoint remains a test interface.
+    expect((await request.put('/api/v1/sessions/' + before.id + '/gearbox', {
+      data: { ratios: Array.from({ length: 24 }, (_, i) => (i + 1) / 10), start_gear: 24 } })).ok()).toBe(true)
     await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 24 / 24')
     await expect(region.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
     await region.getByRole('button', { name: 'Einen Gang herunterschalten' }).click()

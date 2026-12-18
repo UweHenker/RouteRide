@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { closeSettings, openImport, openHistory, openSettings, prepareInWindow } from './uiHelpers'
+import { openImport, openHistory, prepareInWindow, setLoadMode } from './uiHelpers'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -33,9 +33,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     expect(prepared.trainer_type).toBe('mock')
     const sid: string = prepared.id
     await expect(training.locator('.leaflet-control-scale-line')).toHaveText('500 m')
-    await openSettings(page)
-    await page.getByRole('dialog').getByLabel('Lastmodus dieser Einheit').selectOption('mock_gear')
-    await closeSettings(page)
+    await setLoadMode(request, 'mock_gear')
     await training.getByRole('button', { name: 'Training starten' }).click()
     await expect(training.locator('.live-profile-marker')).toBeVisible()
     await expect(training.locator('.original-profile-marker')).toBeVisible()

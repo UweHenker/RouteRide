@@ -8,7 +8,7 @@ import { AccessContext } from '../src/features/accessContext'
 import { pausedSession, readySession, recordedSession, runningSession } from './trainingFixture'
 import { profile } from './profileFixture'
 vi.mock('../src/api/sessions', () => ({ currentSession: vi.fn(), trainingProfile: vi.fn(), trainingAction: vi.fn(),
-  prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingGear: vi.fn(), configureGearbox: vi.fn(), configureLoadMode: vi.fn() }))
+  prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingGear: vi.fn() }))
 vi.mock('../src/api/application', () => ({ saveTraining: vi.fn(), exitApplication: vi.fn() }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 function Panel() { const feed = useLiveSession(); return <TrainingPanel candidate={null} feed={feed} /> }
@@ -79,7 +79,11 @@ describe('monochrome application shell', () => {
     const opener = screen.getByRole('button', { name: 'Einstellungen' }); opener.focus(); fireEvent.click(opener)
     const dialog = screen.getByRole('dialog', { name: 'Einstellungen' })
     expect(await within(dialog).findByLabelText(/Fahrergewicht/)).toBeVisible()
-    expect(within(dialog).getByLabelText('Lastmodus dieser Einheit')).toBeDisabled()
+    for (const removed of ['Lastmodus dieser Einheit', 'Startgang', /Rollwiderstand/, /Steigungsfaktor/]) {
+      expect(within(dialog).queryByLabelText(removed)).not.toBeInTheDocument()
+    }
+    expect(within(dialog).getByLabelText(/Fahrradgewicht/)).toBeVisible()
+    expect(within(dialog).queryByRole('region', { name: 'Technische Trainingsanzeigen' })).not.toBeInTheDocument()
     fireEvent(dialog, new Event('cancel', { cancelable: true }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(opener).toHaveFocus()

@@ -1,7 +1,17 @@
+import type { APIRequestContext } from '@playwright/test'
 import { expect, type Page } from './fixtures'
 export async function openImport(page: Page) {
-  await page.getByRole('button', { name: 'Strecke importieren', exact: true }).click()
-  return page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
+  const dialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
+  // With a preferred trainer RouteRide opens the import dialog by itself at start.
+  if (!await dialog.isVisible()) await page.getByRole('button', { name: 'Strecke importieren', exact: true }).click()
+  return dialog
+}
+/** The load mode is a test interface only; the settings dialog no longer offers it. */
+export async function setLoadMode(request: APIRequestContext, mode: 'simulation' | 'mock_gear', headers: Record<string, string> = {}) {
+  const current = await (await request.get('/api/v1/sessions/current')).json()
+  const response = await request.put('/api/v1/sessions/' + current.id + '/load-mode', { data: { mode }, headers })
+  expect(response.ok()).toBe(true)
+  return response.json()
 }
 export async function openSettings(page: Page) {
   await page.getByRole('button', { name: 'Einstellungen', exact: true }).click()

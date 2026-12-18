@@ -52,6 +52,7 @@ describe('Automatikgetriebe contract (ADR 0023)', () => {
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'auto', auto_resume_s: 10 } })).toBe(false)
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, auto_resume_s: 31 } })).toBe(false)
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, cadence_band: [95, 80] } })).toBe(false)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, target_power_w: 0 } })).toBe(false)
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'sport' } })).toBe(false)
   })
 })

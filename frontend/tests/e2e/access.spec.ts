@@ -1,4 +1,4 @@
-import { openImport, openSettings, closeSettings, prepareInWindow, stopTraining } from './uiHelpers'
+import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test, type Page } from './fixtures'
 import path from 'node:path'
 
@@ -39,13 +39,14 @@ test('two authenticated browsers share live state and can pause or stop without 
     const trainingB = b.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await prepareInWindow(a)
     await expect(trainingA.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-    await openSettings(a)
-    await a.getByRole('dialog').getByLabel('Lastmodus dieser Einheit').selectOption('mock_gear')
-    await closeSettings(a)
-    await openSettings(b)
-    await expect(b.getByRole('dialog').getByLabel('Lastmodus dieser Einheit')).toHaveValue('mock_gear')
-    await expect(b.getByRole('dialog').getByLabel('Lastmodus dieser Einheit')).toBeDisabled()
-    await closeSettings(b)
+    const own = await (await a.request.get(origin + '/api/v1/access')).json()
+    const sessionA = await (await a.request.get(origin + '/api/v1/sessions/current')).json()
+    expect((await a.request.put(origin + '/api/v1/sessions/' + sessionA.id + '/load-mode', {
+      headers: { Origin: origin, 'X-RouteRide-CSRF': own.csrf_token }, data: { mode: 'mock_gear' },
+    })).ok()).toBe(true)
+    expect((await second.request.put(origin + '/api/v1/sessions/' + sessionA.id + '/load-mode', {
+      headers: { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }, data: { mode: 'simulation' },
+    })).status()).toBe(409)
     await trainingA.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
     await expect(trainingB.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 13 \/ 24$/)
     await expect(trainingB.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
