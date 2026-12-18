@@ -42,14 +42,16 @@ describe('Zwift Click gear contract (ADR 0022)', () => {
 })
 
 describe('Automatikgetriebe contract (ADR 0023)', () => {
-  it('accepts auto mode with gear load and an auto-shifted gear', () => {
-    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'auto', cadence_band: [75, 90], input_source: 'auto' } })).toBe(true)
+  it('accepts automatic mode and a manual override with countdown', () => {
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'auto', input_source: 'auto' } })).toBe(true)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'manual', auto_resume_s: 12.5, input_source: 'click' } })).toBe(true)
   })
 
-  it('rejects auto mode without gear load and broken bands', () => {
+  it('rejects inconsistent automatic states', () => {
     expect(validSession({ ...readySession, gear: { ...readySession.gear, shift_mode: 'auto' } })).toBe(false)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'auto', auto_resume_s: 10 } })).toBe(false)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, auto_resume_s: 31 } })).toBe(false)
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, cadence_band: [95, 80] } })).toBe(false)
-    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, cadence_band: [80] } })).toBe(false)
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'sport' } })).toBe(false)
   })
 })

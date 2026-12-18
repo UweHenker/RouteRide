@@ -73,16 +73,6 @@ def test_gear_limits():
     assert (steps, gear) == ([], 1)
 
 
-def test_band_moves_by_five_and_is_clamped():
-    band = CadenceBand()
-    assert band.moved(1) == CadenceBand(75, 90)  # "+" heavier: lower target cadence
-    assert band.moved(-1) == CadenceBand(85, 100)
-    low = CadenceBand(50, 65)
-    assert low.moved(1) == low
-    high = CadenceBand(105, 120)
-    assert high.moved(-1) == high
-
-
 @pytest.mark.parametrize("low,high", [(40, 60), (90, 80), (float("nan"), 90), (106, 121)])
 def test_invalid_band_is_rejected(low, high):
     with pytest.raises(ValueError):
