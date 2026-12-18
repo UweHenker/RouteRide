@@ -21,7 +21,7 @@ def test_ride_starts_in_automatic_mode_with_cadence_target():
         try:
             gear = engine.snapshot().gear
             assert (gear.shift_mode, gear.auto_resume_s, gear.number) == ("auto", None, 10)
-            assert (gear.cadence_band, gear.target_power_w) == ((78.0, 92.0), 100.0)
+            assert (gear.cadence_band, gear.target_power_w) == ((70.0, 92.0), 100.0)
         finally:
             await engine.close()
     asyncio.run(scenario())
@@ -45,7 +45,7 @@ def test_low_cadence_shifts_lighter():
         try:
             gears = []
             for _ in range(8):
-                snapshot = await sample(engine, clock, cadence=70)
+                snapshot = await sample(engine, clock, cadence=65)
                 gears.append(snapshot.gear.number)
             assert gears[0] == 10 and gears[-1] < 10
             assert snapshot.gear.input_source == "auto"
@@ -68,7 +68,7 @@ def test_cadence_above_92_shifts_heavier_even_on_a_climb():
     asyncio.run(scenario())
 
 
-def test_manual_gear_has_priority_for_15_s_then_automatic_decides_at_once():
+def test_manual_gear_has_priority_for_10_s_then_automatic_decides_at_once():
     async def scenario():
         engine, _, clock = await climb(200)
         try:
@@ -76,14 +76,14 @@ def test_manual_gear_has_priority_for_15_s_then_automatic_decides_at_once():
             await engine.change_gear(direction=1, source="click")
             gear = engine.snapshot().gear
             assert (gear.number, gear.shift_mode, gear.input_source) == (11, "manual", "click")
-            assert gear.auto_resume_s == 15.0
-            # 70 rpm would shift lighter in automatic mode, but the manual gear has priority.
-            for _ in range(14):
-                snapshot = await sample(engine, clock, cadence=70)
+            assert gear.auto_resume_s == 10.0
+            # 65 rpm would shift lighter in automatic mode, but the manual gear has priority.
+            for _ in range(9):
+                snapshot = await sample(engine, clock, cadence=65)
             assert (snapshot.gear.number, snapshot.gear.shift_mode) == (11, "manual")
             assert snapshot.gear.auto_resume_s == 1.0
-            # At 15 s the automatic gearbox returns and shifts at once (70 rpm for 14 s).
-            snapshot = await sample(engine, clock, cadence=70)
+            # At 10 s the automatic gearbox returns and shifts at once (65 rpm for 9 s).
+            snapshot = await sample(engine, clock, cadence=65)
             assert (snapshot.gear.shift_mode, snapshot.gear.auto_resume_s) == ("auto", None)
             assert snapshot.gear.number < 11
             assert snapshot.gear.input_source == "auto"
@@ -92,20 +92,20 @@ def test_manual_gear_has_priority_for_15_s_then_automatic_decides_at_once():
     asyncio.run(scenario())
 
 
-def test_manual_shift_just_before_the_end_restarts_the_15_s():
+def test_manual_shift_just_before_the_end_restarts_the_10_s():
     async def scenario():
         engine, _, clock = await climb(200)
         try:
             await sample(engine, clock, cadence=85)
             await engine.change_gear(direction=1)
-            for _ in range(14):
-                await sample(engine, clock, cadence=70)
+            for _ in range(9):
+                await sample(engine, clock, cadence=65)
             await engine.change_gear(direction=-1)
-            assert engine.snapshot().gear.auto_resume_s == 15.0
-            for _ in range(14):
-                snapshot = await sample(engine, clock, cadence=70)
+            assert engine.snapshot().gear.auto_resume_s == 10.0
+            for _ in range(9):
+                snapshot = await sample(engine, clock, cadence=65)
             assert (snapshot.gear.shift_mode, snapshot.gear.number) == ("manual", 10)
-            snapshot = await sample(engine, clock, cadence=70)
+            snapshot = await sample(engine, clock, cadence=65)
             assert snapshot.gear.shift_mode == "auto" and snapshot.gear.number < 10
         finally:
             await engine.close()
@@ -198,4 +198,4 @@ def test_api_mock_route_simulation_is_manual_gear_load_is_automatic():
         assert auto["gear"]["shift_mode"] == "auto"
         manual = client.post(f"{path}/gear", json={"direction": 1}).json()
         assert manual["gear"]["shift_mode"] == "manual"
-        assert 14 < manual["gear"]["auto_resume_s"] <= 15
+        assert 9 < manual["gear"]["auto_resume_s"] <= 10

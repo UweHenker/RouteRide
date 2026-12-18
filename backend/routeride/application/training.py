@@ -273,7 +273,7 @@ class TrainingEngine:
             if source not in {"ui", "click"}:
                 raise ValueError("Unknown gear input source")
             if self._auto_available:
-                # ADR 0023: a manual shift overrides the automatic gearbox for 15 s.
+                # ADR 0023/0037: a manual shift overrides the automatic gearbox for 10 s.
                 if self._manual_since_s is None:
                     self._gear_revision += 1
                     trace_event("manual_override", source=source)

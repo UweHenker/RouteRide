@@ -14,16 +14,16 @@ test('shows Automatik by default and +/- still shift gears', () => {
   const onShift = vi.fn()
   render(<GearControls session={gearSession} busy={false} stale={false} onShift={onShift} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Automatik · Gang 12 / 24')
-  expect(screen.getByText(/Automatik hält ca\. 85 U\/min und schaltet unter 78 oder über 92 U\/min\. Selbst schalten übernimmt für 15 s\./)).toBeInTheDocument()
+  expect(screen.getByText(/Automatik hält ca\. 85 U\/min: leichter unter 70, schwerer über 92 U\/min\. Selbst schalten übernimmt für 10 s\./)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Einen Gang hochschalten' }))
   expect(onShift).toHaveBeenCalledWith({ direction: 1 })
 })
 
 test('after a manual shift shows the countdown back to Automatik', () => {
-  const manual: TrainingSession = { ...gearSession, gear: { ...gearSession.gear, shift_mode: 'manual', auto_resume_s: 14.2, number: 13 } }
+  const manual: TrainingSession = { ...gearSession, gear: { ...gearSession.gear, shift_mode: 'manual', auto_resume_s: 9.2, number: 13 } }
   render(<GearControls session={manual} busy={false} stale={false} onShift={() => {}} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Manuell · Gang 13 / 24')
-  expect(screen.getByText('15 s')).toBeInTheDocument()
+  expect(screen.getByText('10 s')).toBeInTheDocument()
   expect(screen.getByText('früher bei über 92 U/min')).toBeInTheDocument()
 })
 

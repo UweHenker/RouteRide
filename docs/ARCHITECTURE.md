@@ -316,3 +316,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 55. Click: Neustart des linken Teils (ADR 0036)
 
 `ClickService._refresh` startet Teil `0B` alle 40 s mit `RESET` (`0x18`) neu, findet ihn mit `BleakClickTransport.find` und meldet ihn mit `RideOn` an. Ohne Rückkehr greift `_seek`.
+
+## 56. Automatik: 70 U/min und 10 s (ADR 0037)
+
+`AutoShiftConfig.downshift_below_rpm` = 70, `manual_hold_s` = 10, `anticipate_downshift` = False.

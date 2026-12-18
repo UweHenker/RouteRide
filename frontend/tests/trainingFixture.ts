@@ -7,7 +7,7 @@ export const readySession: TrainingSession = {
     command_gear: null, limited_by: [], max_torque_nm: 25, max_power_w: 300, torque_rate_nm_s: 5, hardware_validated: false },
   gear: { number: 12, ratio: 1.398983, start_gear: 12, revision: 0, input_source: null,
     min_gear: 1, max_gear: 24, load_strategy: 'simulation', load_effective: false, click_status: 'not_integrated',
-    shift_mode: 'manual', cadence_band: [78, 92], target_power_w: 100, auto_resume_s: null,
+    shift_mode: 'manual', cadence_band: [70, 92], target_power_w: 100, auto_resume_s: null,
     ratios: Array.from({ length: 24 }, (_, i) => Math.round(0.6 * 1.08 ** i * 1e6) / 1e6) },
   state: 'ready', reason: 'ready', distance_m: 0, length_m: 100, remaining_m: 100,
   speed_mps: 0, elapsed_s: 0, power_w: 150, cadence_rpm: 80, sample_age_s: 0,

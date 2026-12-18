@@ -112,7 +112,7 @@ export function validGear(value: unknown): value is GearState {
     || !finite(v.cadence_band[0]) || !finite(v.cadence_band[1])
     || (v.cadence_band[0] as number) < 50 || (v.cadence_band[0] as number) >= (v.cadence_band[1] as number) || (v.cadence_band[1] as number) > 150
     || !(finite(v.target_power_w) && v.target_power_w > 0 && v.target_power_w <= 300)
-    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 15 && v.shift_mode === 'manual'))
+    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 10 && v.shift_mode === 'manual'))
     || !Array.isArray(v.ratios) || v.ratios.length !== top) return false
   // Neighbouring gears may share a ratio, as on the real bike; the ratios never decrease.
   return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0

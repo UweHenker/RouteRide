@@ -17,11 +17,12 @@ class AutoShiftConfig:
     target_cadence_rpm: float = 85.0
     comfort_low_rpm: float = 80.0
     comfort_high_rpm: float = 90.0
-    downshift_below_rpm: float = 78.0
+    # ADR 0037 (user after the sixth ride): shift lighter only below 70 rpm, manual priority 10 s.
+    downshift_below_rpm: float = 70.0
     upshift_above_rpm: float = 92.0
     dwell_s: float = 2.0
     min_interval_s: float = 1.5
-    manual_hold_s: float = 15.0
+    manual_hold_s: float = 10.0
     coast_rpm: float = 20.0
     stopped_mps: float = 0.5
     # Power modulates the dwell time (ADR 0029).
@@ -37,6 +38,8 @@ class AutoShiftConfig:
     trend_cadence_rpm_s: float = 3.0
     trend_power_w_s: float = 8.0
     anticipate_dwell_s: float = 1.0
+    # ADR 0037: no early lighter shift above downshift_below_rpm; only upshifts are anticipated.
+    anticipate_downshift: bool = False
     # ADR 0031 (first real ride): the rider's cadence does not follow the gear like on the road,
     # so the gearbox moves one distinct ratio per shift instead of jumping (10 -> 1 at 44 rpm).
     max_step: int = 1
@@ -251,7 +254,7 @@ class AutoShift:
         # a trend, coming back from beyond a threshold into this zone ends the demand.
         for direction, outside in ((-1, cadence_rpm < c.comfort_low_rpm),
                                    (1, cadence_rpm > c.comfort_high_rpm)):
-            if not outside:
+            if not outside or (direction < 0 and not c.anticipate_downshift):
                 continue
             kept = self._anticipated and self._direction == direction
             if kept or self._trend_towards(direction):
