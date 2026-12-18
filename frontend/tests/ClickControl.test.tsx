@@ -1,0 +1,41 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+import ClickControl from '../src/components/ClickControl'
+
+const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
+const state = (status: string, extra = {}) => ({ status, parts: 0, battery_pct: null, shifts: 0, ...extra })
+afterEach(() => vi.unstubAllGlobals())
+
+test('connects the Click explicitly and shows parts and battery', async () => {
+  const fetch = vi.fn((url: string) => url === '/api/v1/click/connect'
+    ? json(state('connected', { parts: 2, battery_pct: 100 }))
+    : json(state('disconnected')))
+  vi.stubGlobal('fetch', fetch)
+  render(<ClickControl />)
+  const connect = await screen.findByRole('button', { name: 'Zwift Click verbinden' })
+  expect(screen.getByRole('status')).toHaveTextContent('Nicht verbunden')
+  fireEvent.click(connect)
+  expect(await screen.findByText(/Verbunden · 2 Teile · Batterie 100 %/)).toBeInTheDocument()
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/connect')).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Zwift Click trennen' })).toBeInTheDocument()
+})
+
+test('shows the server message when no Click is found', async () => {
+  vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/v1/click/connect'
+    ? json({ detail: { code: 'click_not_found', message: 'Kein Zwift Click gefunden.' } }, 409)
+    : json(state('disconnected'))))
+  render(<ClickControl />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Zwift Click verbinden' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Kein Zwift Click gefunden.')
+})
+
+test('offers reconnect after a lost connection and hides itself without Bluetooth', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => json(state('lost'))))
+  const { unmount } = render(<ClickControl />)
+  expect(await screen.findByRole('button', { name: 'Zwift Click erneut verbinden' })).toBeInTheDocument()
+  unmount()
+  vi.stubGlobal('fetch', vi.fn(() => json(state('not_integrated'))))
+  const { container } = render(<ClickControl />)
+  await vi.waitFor(() => expect(fetch).toBeDefined())
+  expect(container).toBeEmptyDOMElement()
+})

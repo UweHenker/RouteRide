@@ -40,7 +40,7 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
     <p className="hint">{session.trainer_type === 'ble_gear' ? 'Die Gangwahl verändert die Sollleistung beim nächsten gültigen Messtakt. Der Trainer muss den Befehl bestätigen.' : session.trainer_type !== 'mock' ? 'Nur Messwerte: Gänge verändern keinen physischen Widerstand.' : session.load.mode === 'mock_gear'
       ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
       : 'Die Gangwahl verändert in der Streckensimulation keine Trainerlast. Gangabhängige Mocklast kann vor Start gewählt werden.'}
-      Schalten funktioniert hier ohne Click; Click ist noch nicht angebunden.</p>
+      {' '}Schalten funktioniert hier auch ohne Zwift Click; den Click verbindest du unter Trainereinstellungen.</p>
     <details>
       <summary>24 Gänge konfigurieren (vor Trainingsstart)</summary>
       <form onSubmit={configure} key={gear.ratios.join(' ') + ':' + gear.start_gear}>

@@ -21,7 +21,8 @@ describe('training API contract', () => {
     { ...readySession.gear, number: 0 }, { ...readySession.gear, number: 25 },
     { ...readySession.gear, ratios: [1] }, { ...readySession.gear, ratio: 999 },
     { ...readySession.gear, ratios: Array(24).fill(1) }, { ...readySession.gear, revision: -1 },
-    { ...readySession.gear, load_effective: true }, { ...readySession.gear, input_source: 'click' },
+    { ...readySession.gear, load_effective: true }, { ...readySession.gear, input_source: 'keyboard' },
+    { ...readySession.gear, click_status: 'paired' },
   ])('rejects malformed gear snapshots', async gear => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...readySession, gear })))
     await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')

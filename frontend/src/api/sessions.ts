@@ -63,9 +63,11 @@ export interface TrainingSession {
 const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'finished', 'fault']
 export interface GearState {
   number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
-  input_source: 'ui' | null; min_gear: 1; max_gear: 24
-  load_strategy: LoadMode; load_effective: boolean; click_status: 'not_integrated'
+  input_source: 'ui' | 'click' | null; min_gear: 1; max_gear: 24
+  load_strategy: LoadMode; load_effective: boolean; click_status: ClickStatus
 }
+export type ClickStatus = 'not_integrated' | 'disconnected' | 'connecting' | 'connected' | 'incompatible' | 'lost'
+export const clickStatuses: readonly ClickStatus[] = ['not_integrated', 'disconnected', 'connecting', 'connected', 'incompatible', 'lost']
 export type LoadMode = 'simulation' | 'mock_gear' | 'ftms_gear'
 export interface LoadState {
   mode: LoadMode; raw_torque_nm: number | null; applied_torque_nm: number | null
@@ -99,8 +101,8 @@ export function validGear(value: unknown): value is GearState {
     || !Number.isInteger(v.start_gear) || (v.start_gear as number) < 1 || (v.start_gear as number) > 24
     || !Number.isSafeInteger(v.revision) || (v.revision as number) < 0
     || v.min_gear !== 1 || v.max_gear !== 24 || !['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.load_strategy))
-    || typeof v.load_effective !== 'boolean' || (v.load_effective === true && v.load_strategy !== 'ftms_gear') || v.click_status !== 'not_integrated'
-    || !(v.input_source === null || v.input_source === 'ui')
+    || typeof v.load_effective !== 'boolean' || (v.load_effective === true && v.load_strategy !== 'ftms_gear') || !clickStatuses.includes(v.click_status as ClickStatus)
+    || !(v.input_source === null || v.input_source === 'ui' || v.input_source === 'click')
     || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
   return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0
     && (i === 0 || (v.ratios as number[])[i - 1] < r))

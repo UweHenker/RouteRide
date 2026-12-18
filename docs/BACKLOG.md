@@ -184,3 +184,13 @@ Nutzerentscheidungen: echte Strecken im Modus „Virtuelle Schaltung mit Trainer
 - Messwerte: negative Leistung → 0 W mit Warnung. Bit 5 wird nach Gerätemitschnitt übersprungen (offen: Mitschnitt mit „Trainer prüfen“ am KICKR).
 - Grenzen 300 W / 45 Nm unverändert. Keine automatische Wiederaufnahme.
 - Gerätefahrt durch den Nutzer: Strecke mit Anstieg bis 10 %, Gangwechsel, Ausrollen. Das Ergebnis wird mit Modell und Firmware dokumentiert.
+
+## In Arbeit: Gangwechsel mit Zwift Click (18. Dezember 2026, ADR 0022)
+
+Umsetzung von VS-01/VS-02 und Lastenheft F19. Grundlage: [Laborbefund](ZWIFT_CLICK_LAB.md), Details: [ADR 0022](adr/0022-zwift-click-gangwechsel.md).
+
+- Trainereinstellungen → „Zwift Click verbinden“: bis zu zwei Teile, je Teil einmal `RideOn`, keine weiteren Schreibbefehle.
+- „+“ = ein Gang schwerer, „−“ = ein Gang leichter; gemeinsamer Zustand beider Teile, ein Druck = ein Gang, kein Wiederholen beim Halten.
+- Gleiche Gangwahl wie die Bildschirmtasten (nur bereit/laufend, Gang 1–24), Eingabequelle `click`, abgelehnte Drücke im Diagnoseprotokoll.
+- Status und Batterie sichtbar, kein automatisches Wiederverbinden, keine Adressen oder Seriennummern im Protokoll.
+- Offen: Gerätefahrt durch den Nutzer mit KICKR und Click gleichzeitig, längere Pause, Verbindungsverlust.

@@ -256,3 +256,7 @@ Bestehende TrainingEngine/FTMSTrainer mit separatem endlichen Testplan, Wallcloc
 
 ## 40. Echte Streckenfahrt (ADR 0021)
 Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die Testprogramme und ihre Bleak-Transporte sind entfernt. Bluetooth-Quellen ohne Laststeuerung (`ble`, simuliert `ble_test`) laufen über den lesenden `TelemetryTrainer`. Last wird nur noch im normalen Fahrbetrieb über `FTMSTrainer` gesendet. **Trainer prüfen** nutzt einen getrennten lesenden Ablauf ohne Control-Point-Schreibzugriff. [ADR 0021](adr/0021-echte-streckenfahrt.md).
+
+## 41. Zwift Click (ADR 0022)
+
+`domain/click_protocol.py` dekodiert Tastenmeldungen (`0x23`, aktiv-niedrige Bits, „+“ = 12, „−“ = 8) und bildet mit `ShiftDetector` aus beiden Click-Teilen einen gemeinsamen Zustand; nur steigende Flanken schalten, der erste Zustand nach dem Verbinden ist Ausgangslage. `adapters/bleak_click.py` sucht Geräte mit Zwift-Kennung `0x094A` und Dienst `FC82` und sendet je Teil einmal `RideOn`. `application/click.py` (`ClickService`) verbindet nur auf ausdrückliche Anfrage (`POST /api/v1/click/connect`), meldet `click_status` und ruft für jeden Schritt `TrainingEngine.change_gear(direction, source="click")` auf, denselben Weg wie die Bildschirmtasten. Verbindungsverlust führt zu `lost`, ohne automatisches Wiederverbinden. Tests: `tests/test_click.py` mit Fake-Transport aus dem Mitschnitt; Laborwerkzeug `scripts/click_lab`.

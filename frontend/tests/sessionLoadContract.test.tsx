@@ -30,3 +30,13 @@ describe('ftms_gear load contract (ADR 0021)', () => {
     expect(validSession({ ...gearReady, load: { ...gearReady.load, limited_by: ['unknown'] } })).toBe(false)
   })
 })
+
+describe('Zwift Click gear contract (ADR 0022)', () => {
+  it.each(['disconnected', 'connecting', 'connected', 'incompatible', 'lost'])('accepts click_status %s', status => {
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, click_status: status } })).toBe(true)
+  })
+
+  it('accepts a gear changed by the Click', () => {
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, input_source: 'click', click_status: 'connected' } })).toBe(true)
+  })
+})

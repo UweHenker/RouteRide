@@ -77,12 +77,14 @@ class GearResponse(BaseModel):
     ratios: tuple[float, ...]
     start_gear: int
     revision: int
-    input_source: Literal["ui"] | None
+    input_source: Literal["ui", "click"] | None
     min_gear: Literal[1]
     max_gear: Literal[24]
     load_strategy: Literal["simulation", "mock_gear", "ftms_gear"]
     load_effective: bool
-    click_status: Literal["not_integrated"]
+    click_status: Literal[
+        "not_integrated", "disconnected", "connecting", "connected", "incompatible", "lost"
+    ]
 
 
 class SessionSettingsResponse(BaseModel):

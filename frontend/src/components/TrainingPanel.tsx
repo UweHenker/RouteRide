@@ -16,6 +16,7 @@ import { exitApplication, saveTraining } from '../api/application'
 import TrainingProfile from './TrainingProfile'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
+import ClickControl from './ClickControl'
 import GearControls from './GearControls'
 import SessionSettings from './SessionSettings'
 import TrainingSettings from './TrainingSettings'
@@ -319,6 +320,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           : scanMode === 'ble' ? 'Dieser Modus liest Messwerte. Für streckenabhängigen Widerstand wähle Trainerlast.'
           : 'Der Bluetooth-Testtrainer ist vollständig simuliert.'}</p>}
         {!!active && <p>Aktive Fahrt · {trainerLabels[session!.trainer_type]}. Zum Wechseln zuerst Training beenden.</p>}
+        {quickStart && <ClickControl />}
       {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
         <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' gefunden.' : (preferred ?? 'Trainer') + ' wird gesucht …')}</p>
         <button disabled={busy || !search} onClick={() => { retried.current = null; searchAgain() }}>Trainer erneut suchen</button>
