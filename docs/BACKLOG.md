@@ -194,3 +194,12 @@ Umsetzung von VS-01/VS-02 und Lastenheft F19. Grundlage: [Laborbefund](ZWIFT_CLI
 - Gleiche Gangwahl wie die Bildschirmtasten (nur bereit/laufend, Gang 1–24), Eingabequelle `click`, abgelehnte Drücke im Diagnoseprotokoll.
 - Status und Batterie sichtbar, kein automatisches Wiederverbinden, keine Adressen oder Seriennummern im Protokoll.
 - Offen: Gerätefahrt durch den Nutzer mit KICKR und Click gleichzeitig, längere Pause, Verbindungsverlust.
+
+## In Arbeit: Automatikgetriebe (18. Dezember 2026, ADR 0023)
+
+Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-automatikgetriebe.md).
+
+- Gangsteuerung: Umschalter „Manuell“ / „Automatik“ (nur mit gangabhängiger Last), `PUT /api/v1/sessions/{id}/shift-mode`.
+- Zielband 80–95 U/min; 2 s über/unter dem Band → ein Gang schwerer/leichter, höchstens ein Gang je 1,5 s, kein Schalten unter 20 U/min, beim Anhalten zurück zum Startgang.
+- In der Automatik verschieben „+“/„−“ (Bildschirm und Zwift Click) das Band um 5 U/min.
+- Offen: Gerätefahrt durch den Nutzer; vorausschauendes Schalten; gespeichertes Band; gemeinsames Feld „Fahrmodus“.

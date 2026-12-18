@@ -40,3 +40,16 @@ describe('Zwift Click gear contract (ADR 0022)', () => {
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, input_source: 'click', click_status: 'connected' } })).toBe(true)
   })
 })
+
+describe('Automatikgetriebe contract (ADR 0023)', () => {
+  it('accepts auto mode with gear load and an auto-shifted gear', () => {
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'auto', cadence_band: [75, 90], input_source: 'auto' } })).toBe(true)
+  })
+
+  it('rejects auto mode without gear load and broken bands', () => {
+    expect(validSession({ ...readySession, gear: { ...readySession.gear, shift_mode: 'auto' } })).toBe(false)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, cadence_band: [95, 80] } })).toBe(false)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, cadence_band: [80] } })).toBe(false)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'sport' } })).toBe(false)
+  })
+})

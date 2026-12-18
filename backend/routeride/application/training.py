@@ -14,6 +14,7 @@ from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.diagnostic_trace import trace_event
+from routeride.domain.auto_shift import AutoShift
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
@@ -56,6 +57,10 @@ class SessionConflict(ValueError):
     pass
 
 
+class AutoShiftActive(SessionConflict):
+    """Absolute gear selection is not available while the automatic gearbox is active."""
+
+
 class _StopRequested(Exception):
     """Unwind a lower-priority operation so the waiting stop can take the lock."""
 
@@ -81,6 +86,8 @@ class GearSnapshot:
     load_strategy: str = "simulation"
     load_effective: bool = False
     click_status: str = "not_integrated"
+    shift_mode: str = "manual"
+    cadence_band: tuple[float, float] = (80.0, 95.0)
 
 
 @dataclass(frozen=True)
@@ -215,6 +222,8 @@ class TrainingEngine:
         self._gear_revision = 0
         self._gear_source: str | None = None
         self.click_status: Callable[[], str] = lambda: "not_integrated"
+        self._shift_mode = "manual"
+        self._auto = AutoShift()
         self._settings = SettingsSnapshot()
         self._history: HistoryRecorder | None = None
         self._load_mode = "ftms_gear" if self._physical_gears else "simulation"
@@ -255,18 +264,43 @@ class TrainingEngine:
                 raise SessionConflict("Gear changes require a ready or running session")
             if (direction is None) == (number is None):
                 raise ValueError("Exactly one gear selection is required")
+            if source not in {"ui", "click"}:
+                raise ValueError("Unknown gear input source")
+            if self._shift_mode == "auto":
+                if direction is None:
+                    raise AutoShiftActive("Gear numbers cannot be chosen in automatic mode")
+                band = self._auto.band.moved(direction)
+                if band != self._auto.band:
+                    self._auto.band = band
+                    self._gear_revision += 1
+                    self._gear_source = source
+                    trace_event("auto_band", low_rpm=band.low_rpm, high_rpm=band.high_rpm,
+                                source=source)
+                return self._gearbox
             selected = (
                 self._gearbox.shift(direction)
                 if direction is not None
                 else self._gearbox.select(number)
             )
-            if source not in {"ui", "click"}:
-                raise ValueError("Unknown gear input source")
             if selected != self._gearbox:
                 self._gear_revision += 1
                 self._gear_source = source
             self._gearbox = selected
             return self._gearbox
+
+    async def configure_shift_mode(self, mode: str) -> None:
+        async with self._lock:
+            if mode not in {"manual", "auto"}:
+                raise ValueError("Unknown shift mode")
+            if self._closed or self._state.phase not in {Phase.READY, Phase.RUNNING, Phase.PAUSED}:
+                raise SessionConflict("Shift mode requires a ready, running or paused session")
+            if mode == "auto" and self._load_mode not in {"mock_gear", "ftms_gear"}:
+                raise SessionConflict("Automatic shifting needs a gear-dependent load")
+            if mode != self._shift_mode:
+                self._shift_mode = mode
+                self._auto.reset()
+                self._gear_revision += 1
+                trace_event("shift_mode", mode=mode)
 
     async def configure_gearbox(self, config: GearboxConfig) -> GearboxState:
         async with self._lock:
@@ -290,6 +324,9 @@ class TrainingEngine:
             if mode == "mock_gear" and not isinstance(self._trainer, MockTrainer):
                 raise SessionConflict("Mock gear load requires the actual MockTrainer")
             self._load_mode = mode
+            if mode == "simulation" and self._shift_mode == "auto":
+                self._shift_mode = "manual"
+                self._gear_revision += 1
             self._confirmed_load = None
             self._load_command_gear = None
             self._load_torque_nm = 0.0
@@ -456,6 +493,8 @@ class TrainingEngine:
                 self._gear_source,
                 load_strategy=self._load_mode,
                 click_status=self.click_status(),
+                shift_mode=self._shift_mode,
+                cadence_band=(self._auto.band.low_rpm, self._auto.band.high_rpm),
                 load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
                 and self._confirmed_load is not None,
             ),
@@ -724,6 +763,8 @@ class TrainingEngine:
                                 resume_power_w=round(previous_power_w, 1))
                     self._coast_since_s = None
                     self._coast_hold_power_w = 0.0
+                if self._shift_mode == "auto":
+                    self._auto_shift(now, cadence, candidate.motion.speed_mps)
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
@@ -763,6 +804,20 @@ class TrainingEngine:
         self._commit(candidate)
         self._tick_s = now
         return True
+
+    def _auto_shift(self, now: float, cadence_rpm: float, speed_mps: float) -> None:
+        gearbox = self._gearbox
+        step = self._auto.update(
+            now_s=now, cadence_rpm=cadence_rpm, speed_mps=speed_mps, gear=gearbox.number,
+            start_gear=gearbox.config.start_gear,
+        )
+        if not step:
+            return
+        self._gearbox = gearbox.select(gearbox.number + step)
+        self._gear_revision += 1
+        self._gear_source = "auto"
+        trace_event("auto_shift", gear=self._gearbox.number, step=step,
+                    cadence_rpm=round(cadence_rpm, 1))
 
     async def history_checkpoint(self) -> int:
         async with self._lock:

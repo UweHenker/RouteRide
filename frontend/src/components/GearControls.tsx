@@ -1,17 +1,22 @@
 import { useState, type FormEvent } from 'react'
-import type { GearConfiguration, GearSelection, TrainingSession } from '../api/sessions'
+import type { GearConfiguration, GearSelection, ShiftMode, TrainingSession } from '../api/sessions'
 import { useAccess } from '../features/accessContext'
 
-export default function GearControls({ session, busy, stale, onShift, onConfigure, view = 'full' }: {
+export default function GearControls({ session, busy, stale, onShift, onConfigure, onShiftMode, view = 'full' }: {
   view?: 'full' | 'shift' | 'configuration'
   session: TrainingSession; busy: boolean; stale: boolean
   onShift: (selection: GearSelection) => void; onConfigure?: (configuration: GearConfiguration) => void
+  onShiftMode?: (mode: ShiftMode) => void
 }) {
   const { canControl } = useAccess()
   const [error, setError] = useState<string | null>(null)
   const gear = session.gear
   const allowed = canControl && !busy && !stale && ['ready', 'running'].includes(session.state)
   const configurable = canControl && !busy && !stale && session.state === 'ready'
+  const auto = gear.shift_mode === 'auto'
+  const autoAvailable = gear.load_strategy !== 'simulation'
+  const modeChangeable = canControl && !busy && !stale && ['ready', 'running', 'paused'].includes(session.state)
+  const [low, high] = gear.cadence_band
   function configure(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!configurable) return
@@ -27,13 +32,20 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
   }
   return <section className={"gear-controls gear-" + view} aria-labelledby={view === 'configuration' ? 'gear-config-title' : 'gear-title'}>
     <h3 id={view === 'configuration' ? 'gear-config-title' : 'gear-title'} className={view === 'shift' ? 'sr-only' : ''}>{view === 'configuration' ? 'Getriebeeinstellungen' : 'Virtuelle Gangwahl'}</h3>
+    {view !== 'configuration' && onShiftMode && autoAvailable && <div className="shift-mode" role="group" aria-label="Schaltung">
+      <button aria-pressed={!auto} disabled={!modeChangeable || !auto} onClick={() => onShiftMode('manual')}>Manuell</button>
+      <button aria-pressed={auto} disabled={!modeChangeable || auto} onClick={() => onShiftMode('auto')}>Automatik</button>
+    </div>}
     {view !== 'configuration' && <div className="gear-buttons">
-      <button aria-label="Einen Gang herunterschalten" disabled={!allowed || gear.number <= gear.min_gear}
+      <button aria-label={auto ? 'Ziel-Trittfrequenz erhöhen (leichter)' : 'Einen Gang herunterschalten'}
+        disabled={!allowed || (auto ? low >= 105 : gear.number <= gear.min_gear)}
         onClick={() => onShift({ direction: -1 })}>−</button>
-      <output aria-label="Aktueller Gang" aria-live="polite">{stale ? 'Unbekannt' : `Gang ${gear.number} / ${gear.max_gear}`}</output>
-      <button aria-label="Einen Gang hochschalten" disabled={!allowed || gear.number >= gear.max_gear}
+      <output aria-label="Aktueller Gang" aria-live="polite">{stale ? 'Unbekannt' : `${auto ? 'Automatik · ' : ''}Gang ${gear.number} / ${gear.max_gear}`}</output>
+      <button aria-label={auto ? 'Ziel-Trittfrequenz senken (schwerer)' : 'Einen Gang hochschalten'}
+        disabled={!allowed || (auto ? low <= 50 : gear.number >= gear.max_gear)}
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>}
+    {view !== 'configuration' && auto && <p className="cadence-band">Ziel-Trittfrequenz {low}–{high} U/min · „+“ schwerer, „−“ leichter</p>}
     <p>Virtuelle Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 }) + ' : 1'}
       {session.trainer_type === 'ble_gear' ? ' · Gangabhängige Trainerlast' : session.trainer_type !== 'mock' && ' · RouteRide liest nur Messwerte'}</p>
     {view !== 'shift' && <>
