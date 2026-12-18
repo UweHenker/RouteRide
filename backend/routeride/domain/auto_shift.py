@@ -1,33 +1,85 @@
-"""Automatic virtual gear selection by power (ADR 0023). Pure logic, no trainer access.
+"""Automatic virtual gear selection by cadence (ADR 0023, ADR 0029). Pure logic, no trainer access.
 
-The automatic gearbox aims at about TARGET_POWER_W of model power (the road load of the current
-gear at the current cadence, which scales with the gear ratio). Cadence limits take precedence:
-above MAX_CADENCE_RPM it shifts heavier, below MIN_CADENCE_RPM lighter.
+The rider wants to pedal steadily at about 85 rpm. Inside the shift thresholds (78-92 rpm) the gear
+is held; this hysteresis around the 80-90 rpm comfort band prevents pendulum shifts. Beyond a
+threshold for the dwell time the gearbox shifts to the gear whose predicted cadence at the current
+road speed is closest to the target. Power modulates how readily it shifts; a clear opposing trend
+of cadence and power lets it act a little earlier. All parameters live in AutoShiftConfig.
 """
 
+from collections import deque
+from dataclasses import dataclass
 from math import isfinite
 
-TARGET_POWER_W = 100.0
-POWER_TOLERANCE_W = 10.0
-MAX_CADENCE_RPM = 90.0
-MIN_CADENCE_RPM = 60.0
-MANUAL_HOLD_S = 15.0
-DWELL_S = 2.0
-MIN_INTERVAL_S = 1.5
-COAST_RPM = 20.0
-STOPPED_MPS = 0.5
+
+@dataclass(frozen=True)
+class AutoShiftConfig:
+    target_cadence_rpm: float = 85.0
+    comfort_low_rpm: float = 80.0
+    comfort_high_rpm: float = 90.0
+    downshift_below_rpm: float = 78.0
+    upshift_above_rpm: float = 92.0
+    dwell_s: float = 2.0
+    min_interval_s: float = 1.5
+    manual_hold_s: float = 15.0
+    coast_rpm: float = 20.0
+    stopped_mps: float = 0.5
+    # Power modulates the dwell time (ADR 0029).
+    desired_power_w: float = 100.0
+    low_power_dwell_factor: float = 1.5  # below 100 W: shift reluctantly (3 s)
+    high_power_w: float = 180.0
+    high_power_dwell_factor: float = 0.75  # 180-250 W: react to deviations sooner (1.5 s)
+    very_high_power_w: float = 250.0
+    very_high_power_dwell_factor: float = 1.5  # above 250 W: avoid shifts, one gear at a time
+    # Anticipation: cadence falling while power rises (or the reverse) lets the gearbox act early.
+    trend_window_s: float = 3.0
+    trend_min_span_s: float = 1.5
+    trend_cadence_rpm_s: float = 3.0
+    trend_power_w_s: float = 8.0
+    anticipate_dwell_s: float = 1.0
+    # Plausibility: values outside hold the gear (safe state).
+    max_cadence_rpm: float = 200.0
+    max_power_w: float = 2500.0
+
+    def __post_init__(self) -> None:
+        if not (
+            0 < self.coast_rpm < self.downshift_below_rpm <= self.comfort_low_rpm
+            < self.target_cadence_rpm < self.comfort_high_rpm <= self.upshift_above_rpm
+            < self.max_cadence_rpm
+        ):
+            raise ValueError("Cadence thresholds must be ordered")
+        times = (self.dwell_s, self.min_interval_s, self.manual_hold_s, self.anticipate_dwell_s,
+                 self.trend_window_s, self.trend_min_span_s)
+        if min(times) <= 0 or self.trend_min_span_s > self.trend_window_s:
+            raise ValueError("Times must be positive")
+        factors = (self.low_power_dwell_factor, self.high_power_dwell_factor,
+                   self.very_high_power_dwell_factor)
+        if min(factors) <= 0 or not 0 < self.desired_power_w < self.high_power_w \
+                < self.very_high_power_w < self.max_power_w:
+            raise ValueError("Power bands must be ordered and factors positive")
 
 
-def _finite(*values: float) -> bool:
-    return all(isfinite(v) for v in values)
+DEFAULT_CONFIG = AutoShiftConfig()
+# Names used by the engine, the API snapshot and the frontend contract test.
+MANUAL_HOLD_S = DEFAULT_CONFIG.manual_hold_s
+DWELL_S = DEFAULT_CONFIG.dwell_s
+TARGET_CADENCE_RPM = DEFAULT_CONFIG.target_cadence_rpm
+COMFORT_BAND_RPM = (DEFAULT_CONFIG.comfort_low_rpm, DEFAULT_CONFIG.comfort_high_rpm)
+SHIFT_BAND_RPM = (DEFAULT_CONFIG.downshift_below_rpm, DEFAULT_CONFIG.upshift_above_rpm)
+DESIRED_POWER_W = DEFAULT_CONFIG.desired_power_w
 
 
-def _scaled(power_w: float, ratios: tuple[float, ...], gear: int, other: int) -> float:
-    """Model power in another gear at the same cadence and road speed."""
-    return power_w * ratios[other - 1] / ratios[gear - 1]
+def plausible(cadence_rpm: float | None, power_w: float | None,
+              config: AutoShiftConfig = DEFAULT_CONFIG) -> bool:
+    """False for missing, non-finite or impossible sensor values: the gearbox then holds."""
+    if cadence_rpm is None or not isfinite(cadence_rpm):
+        return False
+    if not 0 <= cadence_rpm <= config.max_cadence_rpm:
+        return False
+    return power_w is None or (isfinite(power_w) and 0 <= power_w <= config.max_power_w)
 
 
-def _next_distinct(gear: int, direction: int, ratios: tuple[float, ...]) -> int | None:
+def _distinct(gear: int, direction: int, ratios: tuple[float, ...]) -> int | None:
     """Nearest gear in the direction whose ratio differs; equal ratios change nothing."""
     other = gear + direction
     while 1 <= other <= len(ratios):
@@ -37,112 +89,186 @@ def _next_distinct(gear: int, direction: int, ratios: tuple[float, ...]) -> int 
     return None
 
 
-def desired_step(
-    *, cadence_rpm: float, power_w: float | None, gear: int, ratios: tuple[float, ...]
-) -> int:
-    """Gear step for the current tick, before dwell and interval rules.
+def target_gear(*, cadence_rpm: float, gear: int, ratios: tuple[float, ...], direction: int,
+                single_step: bool = False, config: AutoShiftConfig = DEFAULT_CONFIG) -> int:
+    """Gear in the direction whose predicted cadence is closest to the target cadence.
 
-    Usually -1, 0 or +1; gears with the same ratio as the current one are skipped, so the step
-    can be larger (ADR 0027).
+    At constant road speed cadence scales with 1/ratio. At least the next gear with a different
+    ratio (ADR 0027); with single_step exactly that one. The current gear when none is left.
     """
-    if cadence_rpm > MAX_CADENCE_RPM:
-        other = _next_distinct(gear, 1, ratios)
-        return 0 if other is None else other - gear
-    if cadence_rpm < MIN_CADENCE_RPM:
-        other = _next_distinct(gear, -1, ratios)
-        return 0 if other is None else other - gear
-    if power_w is None or abs(power_w - TARGET_POWER_W) <= POWER_TOLERANCE_W:
-        return 0
-    found = _next_distinct(gear, 1 if power_w < TARGET_POWER_W else -1, ratios)
-    if found is None:
-        return 0
-    other = found
-    # Only shift when the neighbouring gear is closer to the target: no pendulum.
-    closer = abs(_scaled(power_w, ratios, gear, other) - TARGET_POWER_W) < abs(
-        power_w - TARGET_POWER_W
-    )
-    return other - gear if closer else 0
+    first = _distinct(gear, direction, ratios)
+    if first is None:
+        return gear
+    if single_step:
+        return first
+    current = ratios[gear - 1]
+    candidates = range(first, len(ratios) + 1) if direction > 0 else range(first, 0, -1)
+
+    def miss(g: int) -> float:
+        return abs(cadence_rpm * current / ratios[g - 1] - config.target_cadence_rpm)
+
+    return min(candidates, key=lambda g: (miss(g), abs(g - gear)))
 
 
 class AutoShift:
-    """Returns a gear step per telemetry tick. Feed only ticks of a running ride."""
+    """Returns a gear step per telemetry tick of a running ride.
 
-    def __init__(self) -> None:
+    During a manual override the engine calls observe() instead of update(): the demand timers keep
+    running, so take_over() can decide at once with the usual hysteresis and dwell (ADR 0029).
+    """
+
+    def __init__(self, config: AutoShiftConfig = DEFAULT_CONFIG) -> None:
+        self.config = config
         self._direction = 0
         self._since: float | None = None
         self._last_shift_s: float | None = None
+        self._history: deque[tuple[float, float, float | None]] = deque()
+        self._anticipated = False
 
     def reset(self) -> None:
         self._direction = 0
         self._since = None
+        self._anticipated = False
+        self._history.clear()
+
+    def observe(self, *, now_s: float, cadence_rpm: float | None, power_w: float | None) -> bool:
+        """Track demand and trend without shifting. False for implausible input (timers reset)."""
+        c = self.config
+        if not isfinite(now_s) or not plausible(cadence_rpm, power_w, c):
+            self.reset()
+            return False
+        assert cadence_rpm is not None
+        self._history.append((now_s, cadence_rpm, power_w))
+        while self._history and now_s - self._history[0][0] > c.trend_window_s:
+            self._history.popleft()
+        direction = 0 if cadence_rpm < c.coast_rpm else self._demand(cadence_rpm)
+        if direction == 0:
+            self._direction, self._since, self._anticipated = 0, None, False
+        elif direction != self._direction or self._since is None:
+            self._direction, self._since = direction, now_s
+        return True
 
     def update(
         self,
         *,
         now_s: float,
-        cadence_rpm: float,
+        cadence_rpm: float | None,
         speed_mps: float,
         power_w: float | None,
         gear: int,
         start_gear: int,
         ratios: tuple[float, ...],
     ) -> int:
-        if not _finite(now_s, cadence_rpm, speed_mps) or (
-            power_w is not None and not isfinite(power_w)
-        ):
-            raise ValueError("Auto shift needs finite inputs")
-        if cadence_rpm < COAST_RPM:
+        """Gear step for this tick in automatic mode; 0 holds the gear."""
+        c = self.config
+        if not isfinite(speed_mps) or not self.observe(
+                now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w):
             self.reset()
-            if speed_mps < STOPPED_MPS and gear > start_gear:
+            return 0
+        assert cadence_rpm is not None
+        if cadence_rpm < c.coast_rpm:
+            if speed_mps < c.stopped_mps and gear > start_gear:
                 return self._shift(now_s, start_gear - gear)
             return 0
-        direction = desired_step(cadence_rpm=cadence_rpm, power_w=power_w, gear=gear,
-                                 ratios=ratios)
-        if direction == 0:
-            self.reset()
-            return 0
-        sign = 1 if direction > 0 else -1
-        if sign != self._direction or self._since is None:
-            self._direction, self._since = sign, now_s
-        if now_s - self._since >= DWELL_S and self._ready(now_s):
-            self._since = now_s
-            return self._shift(now_s, direction)
-        return 0
+        return self._decide(now_s, cadence_rpm, power_w, gear, ratios)
 
-    def match(
+    def take_over(
         self,
         *,
         now_s: float,
-        cadence_rpm: float,
+        cadence_rpm: float | None,
         power_w: float | None,
         gear: int,
         ratios: tuple[float, ...],
     ) -> int:
-        """Step straight to the fitting gear when the automatic gearbox takes over.
+        """Decide at once when automatic mode returns after a manual override.
 
-        No dwell, several gears at once. Cadence above the limit shifts at least one heavier,
-        below the limit at least one lighter. Returns 0 when coasting or nothing fits better.
+        The timers kept running during the override, so a cadence beyond a threshold for the dwell
+        time shifts now; inside the thresholds the manually chosen gear stays. The minimum interval
+        after the last automatic shift does not apply to this first decision.
         """
-        if not _finite(now_s, cadence_rpm) or (power_w is not None and not isfinite(power_w)):
-            raise ValueError("Auto shift needs finite inputs")
         if not 1 <= gear <= len(ratios):
             raise ValueError("Gear outside the gearbox")
-        self.reset()
-        if cadence_rpm < COAST_RPM:
+        if not self.observe(now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w):
             return 0
-        best = gear
-        if power_w is not None and power_w > 0:
-            best = min(range(1, len(ratios) + 1), key=lambda g: (
-                abs(_scaled(power_w, ratios, gear, g) - TARGET_POWER_W), abs(g - gear)))
-        heavier, lighter = _next_distinct(gear, 1, ratios), _next_distinct(gear, -1, ratios)
-        if cadence_rpm > MAX_CADENCE_RPM and heavier is not None:
-            best = max(best, heavier)
-        elif cadence_rpm < MIN_CADENCE_RPM and lighter is not None:
-            best = min(best, lighter)
-        return self._shift(now_s, best - gear) if best != gear else 0
+        assert cadence_rpm is not None
+        if cadence_rpm < self.config.coast_rpm:
+            return 0
+        self._last_shift_s = None
+        return self._decide(now_s, cadence_rpm, power_w, gear, ratios)
+
+    def _demand(self, cadence_rpm: float) -> int:
+        c = self.config
+        if cadence_rpm > c.upshift_above_rpm:
+            return 1
+        if cadence_rpm < c.downshift_below_rpm:
+            return -1
+        # Anticipation only between comfort band and threshold, never inside 80-90 rpm. A trend
+        # starts it; it lasts while the cadence stays on that side of the comfort band. Without
+        # a trend, coming back from beyond a threshold into this zone ends the demand.
+        for direction, outside in ((-1, cadence_rpm < c.comfort_low_rpm),
+                                   (1, cadence_rpm > c.comfort_high_rpm)):
+            if not outside:
+                continue
+            kept = self._anticipated and self._direction == direction
+            if kept or self._trend_towards(direction):
+                self._anticipated = True
+                return direction
+        self._anticipated = False
+        return 0
+
+    def _trend_towards(self, direction: int) -> bool:
+        """Cadence moves out of the band and power the other way (heavier load or easing off)."""
+        if len(self._history) < 2:
+            return False
+        (t0, c0, p0), (t1, c1, p1) = self._history[0], self._history[-1]
+        span = t1 - t0
+        if span < self.config.trend_min_span_s or p0 is None or p1 is None:
+            return False
+        cadence_slope, power_slope = (c1 - c0) / span, (p1 - p0) / span
+        c = self.config
+        return (direction * cadence_slope >= c.trend_cadence_rpm_s
+                and -direction * power_slope >= c.trend_power_w_s)
+
+    def _dwell(self, cadence_rpm: float, power_w: float | None) -> float:
+        c = self.config
+        beyond = cadence_rpm > c.upshift_above_rpm or cadence_rpm < c.downshift_below_rpm
+        if not beyond:
+            dwell = c.anticipate_dwell_s
+        elif self._trend_towards(self._direction):
+            dwell = min(c.dwell_s, 1.5 * c.anticipate_dwell_s)
+        else:
+            dwell = c.dwell_s
+        if power_w is None:
+            return dwell
+        if power_w > c.very_high_power_w:
+            return dwell * c.very_high_power_dwell_factor
+        if power_w >= c.high_power_w:
+            return dwell * c.high_power_dwell_factor
+        if power_w < c.desired_power_w:
+            return dwell * c.low_power_dwell_factor
+        return dwell
+
+    def _decide(self, now_s: float, cadence_rpm: float, power_w: float | None, gear: int,
+                ratios: tuple[float, ...]) -> int:
+        c = self.config
+        if self._direction == 0 or self._since is None:
+            return 0
+        if now_s - self._since < self._dwell(cadence_rpm, power_w) or not self._ready(now_s):
+            return 0
+        single = power_w is not None and power_w > c.very_high_power_w
+        goal = target_gear(cadence_rpm=cadence_rpm, gear=gear, ratios=ratios,
+                           direction=self._direction, single_step=single, config=c)
+        if goal == gear:
+            return 0
+        # The cadence answers the new gear: measure demand and trend afresh.
+        self._since = now_s
+        self._history.clear()
+        return self._shift(now_s, goal - gear)
 
     def _ready(self, now_s: float) -> bool:
-        return self._last_shift_s is None or now_s - self._last_shift_s >= MIN_INTERVAL_S
+        last = self._last_shift_s
+        return last is None or now_s - last >= self.config.min_interval_s
 
     def _shift(self, now_s: float, step: int) -> int:
         self._last_shift_s = now_s

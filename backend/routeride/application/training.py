@@ -15,11 +15,10 @@ from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.diagnostic_trace import trace_event
 from routeride.domain.auto_shift import (
+    DESIRED_POWER_W,
     DWELL_S,
     MANUAL_HOLD_S,
-    MAX_CADENCE_RPM,
-    MIN_CADENCE_RPM,
-    TARGET_POWER_W,
+    SHIFT_BAND_RPM,
     AutoShift,
 )
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GEAR_COUNT, GearboxConfig, GearboxState
@@ -91,8 +90,8 @@ class GearSnapshot:
     load_effective: bool = False
     click_status: str = "not_integrated"
     shift_mode: str = "manual"
-    cadence_band: tuple[float, float] = (MIN_CADENCE_RPM, MAX_CADENCE_RPM)
-    target_power_w: float = TARGET_POWER_W
+    cadence_band: tuple[float, float] = SHIFT_BAND_RPM
+    target_power_w: float = DESIRED_POWER_W
     auto_resume_s: float | None = None
 
 
@@ -274,7 +273,7 @@ class TrainingEngine:
             if source not in {"ui", "click"}:
                 raise ValueError("Unknown gear input source")
             if self._auto_available:
-                # ADR 0023: a manual shift overrides the automatic gearbox for 30 s.
+                # ADR 0023: a manual shift overrides the automatic gearbox for 15 s.
                 if self._manual_since_s is None:
                     self._gear_revision += 1
                     trace_event("manual_override", source=source)
@@ -497,8 +496,8 @@ class TrainingEngine:
                 load_strategy=self._load_mode,
                 click_status=self.click_status(),
                 shift_mode=self._shift_mode,
-                cadence_band=(MIN_CADENCE_RPM, MAX_CADENCE_RPM),
-                target_power_w=TARGET_POWER_W,
+                cadence_band=SHIFT_BAND_RPM,
+                target_power_w=DESIRED_POWER_W,
                 auto_resume_s=self._auto_resume_s(self._clock.now_s()),
                 load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
                 and self._confirmed_load is not None,
@@ -775,13 +774,17 @@ class TrainingEngine:
                         self._manual_fast_since_s = None
                         self._gear_revision += 1
                         trace_event("auto_resumed")
-                        # ADR 0023: on take-over pick the fitting gear at once, no dwell.
+                        # ADR 0029: decide at once on the current values, with the usual
+                        # hysteresis and dwell (the timers ran during the override).
                         gearbox = self._gearbox
-                        self._apply_auto_step(gearbox.number, cadence, self._auto.match(
+                        self._apply_auto_step(gearbox.number, cadence, self._auto.take_over(
                             now_s=now, cadence_rpm=cadence, power_w=power,
                             gear=gearbox.number, ratios=gearbox.config.ratios))
                     elif self._shift_mode == "auto":
                         self._auto_shift(now, cadence, candidate.motion.speed_mps, power)
+                    else:
+                        # Manual override: never shift, only keep the cadence timers running.
+                        self._auto.observe(now_s=now, cadence_rpm=cadence, power_w=power)
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
@@ -823,10 +826,10 @@ class TrainingEngine:
         return True
 
     def _take_over_due(self, now: float, cadence_rpm: float) -> bool:
-        """Manual override ends after the hold time or after 2 s above the cadence limit."""
+        """Manual override ends after the hold time or after 2 s above the upshift threshold."""
         if self._manual_since_s is None:
             return False
-        if cadence_rpm > MAX_CADENCE_RPM:
+        if cadence_rpm > SHIFT_BAND_RPM[1]:
             if self._manual_fast_since_s is None:
                 self._manual_fast_since_s = now
         else:

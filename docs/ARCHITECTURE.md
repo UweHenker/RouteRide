@@ -284,3 +284,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 47. Kartenpunkt im unteren Drittel (ADR 0028)
 
 `RouteMap.liveCenter` verschiebt den Kartenmittelpunkt um 20 % der Kartenhöhe nach oben, sodass der Live-Punkt auf 70 % der Höhe liegt; `zoomend` stellt die Lage nach dem Zoomen wieder her.
+
+## 48. Automatik nach Trittfrequenz (ADR 0029)
+
+`AutoShift` (Domäne) regelt auf 85 U/min mit Schaltschwellen 78/92 U/min, 2 s Verzögerung und leistungsabhängiger Bereitschaft; alle Werte in `AutoShiftConfig`. Die Engine ruft im Automatikbetrieb `update`, während des manuellen Vorrangs nur `observe` und bei der Rückkehr `take_over`. Ungültige Sensorwerte halten den Gang.

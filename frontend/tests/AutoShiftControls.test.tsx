@@ -14,7 +14,7 @@ test('shows Automatik by default and +/- still shift gears', () => {
   const onShift = vi.fn()
   render(<GearControls session={gearSession} busy={false} stale={false} onShift={onShift} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Automatik · Gang 12 / 24')
-  expect(screen.getByText(/Automatik hält ca\. 100 W bei 60–90 U\/min\. Selbst schalten übernimmt für 15 s\./)).toBeInTheDocument()
+  expect(screen.getByText(/Automatik hält ca\. 85 U\/min und schaltet unter 78 oder über 92 U\/min\. Selbst schalten übernimmt für 15 s\./)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Einen Gang hochschalten' }))
   expect(onShift).toHaveBeenCalledWith({ direction: 1 })
 })
@@ -24,7 +24,7 @@ test('after a manual shift shows the countdown back to Automatik', () => {
   render(<GearControls session={manual} busy={false} stale={false} onShift={() => {}} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Manuell · Gang 13 / 24')
   expect(screen.getByText('15 s')).toBeInTheDocument()
-  expect(screen.getByText('früher bei über 90 U/min')).toBeInTheDocument()
+  expect(screen.getByText('früher bei über 92 U/min')).toBeInTheDocument()
 })
 
 test('mock route simulation without gear load shows no automatic hint', () => {

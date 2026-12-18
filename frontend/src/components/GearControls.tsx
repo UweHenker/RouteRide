@@ -25,7 +25,7 @@ export default function GearControls({ session, busy, stale, onShift }: {
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>
     {!stale && auto && <p className="cadence-band">
-      Automatik hält ca. {gear.target_power_w} W bei {low}–{high} U/min. Selbst schalten übernimmt für 15 s.</p>}
+      Automatik hält ca. {(low + high) / 2} U/min und schaltet unter {low} oder über {high} U/min. Selbst schalten übernimmt für 15 s.</p>}
     {!stale && !auto && resume !== null && <p className="auto-countdown">
       Automatik in <strong>{Math.ceil(resume)} s</strong>
       <span>früher bei über {high} U/min</span></p>}
