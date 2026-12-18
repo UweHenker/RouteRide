@@ -147,3 +147,5 @@ Virtuelle Gangwahl mit realen FTMS-Leistungsbefehlen: [Bedienung und aktueller A
 ## Echte Streckenfahrt (ADR 0021)
 
 Echte Strecken werden im Modus **Virtuelle Schaltung mit Trainerlast** gefahren (FTMS-Sollleistung, geeignet für Zwift Cog). Die früheren Test- und Abnahmefunktionen (Trainer-Ersttest, geführter Test, Leistungsstufentest, eigenständiger KICKR-Leistungstest und Wahoo-Bluetooth-Test) sind entfernt. Zum Prüfen der Verbindung dient **Werkzeuge → Trainer prüfen**; es liest nur und sendet keine Steuerbefehle. Hintergrund: [ADR 0021](docs/adr/0021-echte-streckenfahrt.md), [Laborbefund](docs/KICKR_FTMS_PYTHON_LAB.md).
+
+Geschaltet wird über „+“/„−“ auf dem Bildschirm oder mit dem **Zwift Click** (Trainereinstellungen → „Zwift Click verbinden“, ohne Zwift-App). Hintergrund: [ADR 0022](docs/adr/0022-zwift-click-gangwechsel.md), [Click-Befund](docs/ZWIFT_CLICK_LAB.md).

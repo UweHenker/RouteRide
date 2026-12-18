@@ -70,3 +70,15 @@ def test_every_backend_limit_flag_is_accepted_by_frontend() -> None:
             emitted.update(pattern.findall(text))
     assert {"grade_limit", "coasting", "rate_limit", "starting"} <= emitted
     assert emitted <= accepted, sorted(emitted - accepted)
+
+
+def test_click_status_values_match_frontend() -> None:
+    from typing import get_args
+
+    from routeride.application.click import ClickStatus
+
+    source = SESSIONS_TS.read_text(encoding="utf-8")
+    match = re.search(r"export const clickStatuses[^=]*= \[([^\]]*)\]", source)
+    assert match is not None
+    assert set(re.findall(r"'([a-z_]+)'", match.group(1))) == set(get_args(ClickStatus))
+    assert "v.input_source === 'click'" in source

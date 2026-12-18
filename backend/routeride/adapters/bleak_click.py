@@ -1,0 +1,109 @@
+"""Optional OS boundary for the Zwift Click (ADR 0022). Only write: RideOn once per part."""
+
+import asyncio
+from collections.abc import Callable
+from contextlib import suppress
+from dataclasses import dataclass
+from typing import Any
+
+from routeride.domain.click_protocol import (
+    CH_COMMAND,
+    CH_EVENTS,
+    CH_RESPONSE,
+    RIDE_ON,
+    ZWIFT_COMPANY_ID,
+    ZWIFT_SERVICE,
+)
+
+SCAN_S = 8
+CONNECT_TIMEOUT_S = 20
+MAX_PARTS = 2
+
+
+@dataclass(frozen=True)
+class ClickPart:
+    """A found Click part. `key` is an opaque per-scan id; the address stays in the adapter."""
+
+    key: str
+    kind: str
+
+
+class BleakClickTransport:
+    def __init__(self, *, scanner: Any = None, client_factory: Any = None) -> None:
+        self._scanner = scanner
+        self._client_factory = client_factory
+        self._devices: dict[str, Any] = {}
+        self._clients: dict[str, Any] = {}
+
+    def _load(self) -> None:
+        if self._scanner is None or self._client_factory is None:
+            from bleak import BleakClient, BleakScanner
+
+            self._scanner = BleakScanner
+            self._client_factory = BleakClient
+
+    async def discover(self) -> tuple[ClickPart, ...]:
+        self._load()
+        self._devices.clear()
+        async with asyncio.timeout(SCAN_S + 4):
+            found = await self._scanner.discover(timeout=SCAN_S, return_adv=True)
+        parts = []
+        for device, advert in found.values():
+            data = advert.manufacturer_data.get(ZWIFT_COMPANY_ID)
+            services = {s.lower() for s in advert.service_uuids}
+            if not data or ZWIFT_SERVICE not in services:
+                continue
+            key = f"part{len(parts) + 1}"
+            self._devices[key] = device
+            parts.append(ClickPart(key, data[:1].hex()))
+            if len(parts) >= MAX_PARTS:
+                break
+        return tuple(sorted(parts, key=lambda p: p.kind))
+
+    async def connect(
+        self,
+        key: str,
+        on_frame: Callable[[bytes], None],
+        on_response: Callable[[bytes], None],
+        on_lost: Callable[[], None],
+    ) -> None:
+        if key not in self._devices or key in self._clients:
+            raise OSError("Select a Click part from the latest scan")
+        loop = asyncio.get_running_loop()
+
+        def lost(_client: Any) -> None:
+            loop.call_soon_threadsafe(on_lost)
+
+        def frame(_sender: Any, payload: bytearray) -> None:
+            data = bytes(payload)
+            loop.call_soon_threadsafe(on_frame, data)
+
+        def response(_sender: Any, payload: bytearray) -> None:
+            data = bytes(payload)
+            loop.call_soon_threadsafe(on_response, data)
+
+        client = self._client_factory(self._devices[key], disconnected_callback=lost)
+        self._clients[key] = client
+        try:
+            async with asyncio.timeout(CONNECT_TIMEOUT_S):
+                await client.connect()
+                await client.start_notify(CH_EVENTS, frame)
+                await client.start_notify(CH_RESPONSE, response)
+                await client.write_gatt_char(CH_COMMAND, RIDE_ON, response=False)
+        except BaseException:
+            self._clients.pop(key, None)
+            with suppress(Exception):
+                await client.disconnect()
+            raise
+
+    async def disconnect(self) -> None:
+        clients = list(self._clients.values())
+        self._clients.clear()
+        errors = []
+        for client in clients:
+            try:
+                await client.disconnect()
+            except Exception as error:  # collected and re-raised below
+                errors.append(error)
+        if errors:
+            raise OSError("click_disconnect_failed") from errors[0]

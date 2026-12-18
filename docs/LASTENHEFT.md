@@ -24,7 +24,7 @@ Der Nutzer fährt zuvor mit Garmin aufgezeichnete Touren auf seinem eigenen Fahr
 | F15 | Garmin FIT importieren und absolvierte Fahrten als FIT exportieren | Kann |
 | F17 | ANT+ FE-C als alternativen Traineradapter ergänzen | Kann |
 | F18 | Virtuelle Gangwahl mit 24 konfigurierbaren Stufen, Anzeige und Gangwechsel über PC/Tablet | Muss |
-| F19 | Zwift Click erkennen und Gangwechsel auslösen, sofern konkrete Generation/Firmware kompatibel | Soll |
+| F19 | Zwift Click erkennen und Gangwechsel auslösen, sofern konkrete Generation/Firmware kompatibel (umgesetzt mit [ADR 0022](adr/0022-zwift-click-gangwechsel.md), geprüft mit Firmware 1.2.0) | Soll |
 | F20 | Gangabhängige Laststeuerung mit Cog; Streckentopografie unverändert lassen | Muss |
 
 ## 3. Qualitätsanforderungen

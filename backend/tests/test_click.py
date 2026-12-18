@@ -1,0 +1,280 @@
+"""Zwift Click as gear input (ADR 0022); fake transport from the capture of 18 Dec 2026."""
+
+import asyncio
+
+import pytest
+from fastapi.testclient import TestClient
+from test_sessions_api import prepare
+
+from routeride.adapters.bleak_click import ClickPart
+from routeride.application.click import ClickService, ClickUnavailable
+from routeride.application.trainers import TrainerDiscovery
+from routeride.diagnostic_trace import DiagnosticTrace
+from routeride.domain.click_protocol import (
+    BIT_SHIFT_DOWN,
+    BIT_SHIFT_UP,
+    ClickProtocolError,
+    ShiftDetector,
+    decode_battery,
+    decode_keypad,
+)
+from routeride.main import create_app
+
+IDLE = bytes.fromhex("23 08 ff ff ff ff 0f")
+PLUS = bytes.fromhex("23 08 ff df ff ff 0f")
+MINUS = bytes.fromhex("23 08 ff fd ff ff 0f")
+BATTERY = bytes.fromhex("19 10 64")
+
+
+class FakeClick:
+    """Two parts like the user's Click: 0a reports "+", 0b reports both keys."""
+
+    def __init__(self, kinds=("0a", "0b"), *, answer=True, fail_connect=False):
+        self.parts = tuple(ClickPart(f"part{i + 1}", kind) for i, kind in enumerate(kinds))
+        self.answer = answer
+        self.fail_connect = fail_connect
+        self.callbacks = {}
+        self.writes = []
+        self.disconnects = 0
+
+    async def discover(self):
+        return self.parts
+
+    async def connect(self, key, on_frame, on_response, on_lost):
+        if self.fail_connect:
+            raise OSError("unreachable")
+        self.callbacks[key] = (on_frame, on_lost)
+        self.writes.append((key, b"RideOn"))
+        if self.answer:
+            on_response(b"RideOn")
+
+    async def disconnect(self):
+        self.disconnects += 1
+
+    def kind(self, kind):
+        return next(p.key for p in self.parts if p.kind == kind)
+
+    def send(self, kind, frame):
+        self.callbacks[self.kind(kind)][0](frame)
+
+    def lose(self, kind):
+        self.callbacks[self.kind(kind)][1]()
+
+
+def service_with(fake, shifts, *, trace=None, handler_error=None):
+    click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake,
+                         trace=trace, ride_on_timeout_s=0.05)
+
+    async def handler(direction):
+        if handler_error is not None:
+            raise handler_error
+        shifts.append(direction)
+
+    click.shift_handler = handler
+    return click
+
+
+async def settle():
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+
+def press(fake, *frames):
+    for kind, frame in frames:
+        fake.send(kind, frame)
+
+
+def test_protocol_decodes_capture():
+    assert decode_keypad(IDLE) == frozenset()
+    assert decode_keypad(PLUS) == {BIT_SHIFT_UP}
+    assert decode_keypad(MINUS) == {BIT_SHIFT_DOWN}
+    assert decode_keypad(BATTERY) is None
+    assert decode_battery(BATTERY) == 100
+    with pytest.raises(ClickProtocolError):
+        decode_keypad(bytes.fromhex("23 08 ff ff"))
+    with pytest.raises(ClickProtocolError):
+        decode_battery(bytes.fromhex("19 10 65"))
+
+
+def test_detector_merges_both_parts_and_ignores_baseline():
+    detector = ShiftDetector()
+    assert detector.update("a", frozenset({BIT_SHIFT_UP})) == ()  # baseline, even when pressed
+    assert detector.update("b", frozenset()) == ()
+    assert detector.update("a", frozenset()) == ()
+    assert detector.update("a", frozenset({BIT_SHIFT_UP})) == (1,)
+    assert detector.update("b", frozenset({BIT_SHIFT_UP})) == ()  # relayed by part 0b
+    assert detector.update("b", frozenset({BIT_SHIFT_UP})) == ()  # held: no repeat
+    assert detector.update("a", frozenset()) == ()
+    assert detector.update("b", frozenset({BIT_SHIFT_DOWN})) == (-1,)
+
+
+def test_one_press_is_one_shift_although_both_parts_report_it():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = service_with(fake, shifts)
+        snapshot = await click.connect()
+        assert (snapshot.status, snapshot.parts) == ("connected", 2)
+        press(fake, ("0a", IDLE), ("0b", IDLE))
+        for _ in range(3):
+            press(fake, ("0a", PLUS), ("0b", PLUS), ("0b", PLUS), ("0a", IDLE), ("0b", IDLE))
+        for _ in range(3):
+            press(fake, ("0b", MINUS), ("0b", MINUS), ("0b", IDLE))
+        await settle()
+        assert shifts == [1, 1, 1, -1, -1, -1]
+        assert click.snapshot().shifts == 6
+        assert fake.writes == [("part1", b"RideOn"), ("part2", b"RideOn")]
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_key_held_while_connecting_does_not_shift():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = service_with(fake, shifts)
+        await click.connect()
+        press(fake, ("0b", PLUS), ("0b", PLUS), ("0b", IDLE))
+        await settle()
+        assert shifts == []
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_battery_is_reported():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = service_with(fake, shifts)
+        await click.connect()
+        press(fake, ("0b", BATTERY))
+        assert click.snapshot().battery_pct == 100
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_rejected_shift_is_traced_not_silent():
+    async def scenario():
+        trace = DiagnosticTrace()
+        fake = FakeClick()
+        click = service_with(fake, [], trace=trace, handler_error=LookupError("no session"))
+        await click.connect()
+        press(fake, ("0b", IDLE), ("0b", PLUS))
+        await settle()
+        events = [e for e in trace.snapshot()["events"] if e["event"] == "click_shift_ignored"]
+        assert events == [{**events[0], "direction": 1, "reason": "no_session"}]
+        assert click.snapshot().shifts == 0
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_no_ride_on_answer_is_incompatible_and_disconnects():
+    async def scenario():
+        fake = FakeClick(answer=False)
+        click = service_with(fake, [])
+        with pytest.raises(ClickUnavailable) as error:
+            await click.connect()
+        assert error.value.reason == "incompatible"
+        assert click.status == "incompatible"
+        assert fake.disconnects == 1
+
+    asyncio.run(scenario())
+
+
+def test_not_found_and_connect_failure():
+    async def scenario():
+        click = service_with(FakeClick(kinds=()), [])
+        with pytest.raises(ClickUnavailable) as error:
+            await click.connect()
+        assert (error.value.reason, click.status) == ("not_found", "disconnected")
+        click = service_with(FakeClick(fail_connect=True), [])
+        with pytest.raises(ClickUnavailable) as error:
+            await click.connect()
+        assert (error.value.reason, click.status) == ("connect_failed", "disconnected")
+
+    asyncio.run(scenario())
+
+
+def test_losing_both_parts_reports_lost_without_reconnect():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = service_with(fake, shifts)
+        await click.connect()
+        fake.lose("0a")
+        assert (click.status, click.snapshot().parts) == ("connected", 1)
+        fake.lose("0b")
+        assert (click.status, click.snapshot().parts) == ("lost", 0)
+        press(fake, ("0b", IDLE), ("0b", PLUS))  # late frames after loss are ignored
+        await settle()
+        assert shifts == []
+        assert len(fake.writes) == 2  # no automatic reconnect
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_disconnect_ignores_late_frames():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = service_with(fake, shifts)
+        await click.connect()
+        old = fake.callbacks[fake.kind("0b")][0]
+        assert (await click.disconnect()).status == "disconnected"
+        old(IDLE)
+        old(PLUS)
+        await settle()
+        assert shifts == []
+
+    asyncio.run(scenario())
+
+
+def test_bluetooth_disabled_is_not_integrated():
+    async def scenario():
+        click = ClickService(bluetooth_enabled=False, transport_factory=FakeClick)
+        assert click.status == "not_integrated"
+        with pytest.raises(ClickUnavailable):
+            await click.connect()
+
+    asyncio.run(scenario())
+
+
+def test_api_click_shifts_the_training_gear():
+    fake = FakeClick()
+    click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake,
+                         ride_on_timeout_s=0.05)
+    discovery = TrainerDiscovery(bluetooth_enabled=False)
+    with TestClient(create_app(trainer_discovery=discovery, click_service=click)) as client:
+        assert client.get("/api/v1/click").json()["status"] == "disconnected"
+        session = prepare(client).json()
+        assert session["gear"]["click_status"] == "disconnected"
+        start_gear = session["gear"]["number"]
+        connected = client.post("/api/v1/click/connect")
+        assert connected.status_code == 200
+        assert connected.json() == {"status": "connected", "parts": 2, "battery_pct": None,
+                                    "shifts": 0}
+
+        def ride():
+            press(fake, ("0a", IDLE), ("0b", IDLE), ("0a", PLUS), ("0b", PLUS),
+                  ("0a", IDLE), ("0b", IDLE))
+
+        client.portal.call(ride)
+        for _ in range(50):
+            current = client.get(f"/api/v1/sessions/{session['id']}").json()["gear"]
+            if current["number"] != start_gear:
+                break
+        assert current["number"] == start_gear + 1
+        assert current["input_source"] == "click"
+        assert current["click_status"] == "connected"
+        again = client.post("/api/v1/click/connect")
+        assert again.status_code == 409
+        assert again.json()["detail"]["code"] == "click_already_connected"
+        assert client.post("/api/v1/click/disconnect").json()["status"] == "disconnected"
+
+
+def test_api_without_bluetooth_reports_message():
+    with TestClient(create_app()) as client:
+        assert client.get("/api/v1/click").json()["status"] == "not_integrated"
+        response = client.post("/api/v1/click/connect")
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "click_bluetooth_disabled"

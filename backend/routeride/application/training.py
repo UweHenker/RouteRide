@@ -214,6 +214,7 @@ class TrainingEngine:
         self._gearbox = GearboxState.start(gearbox_config)
         self._gear_revision = 0
         self._gear_source: str | None = None
+        self.click_status: Callable[[], str] = lambda: "not_integrated"
         self._settings = SettingsSnapshot()
         self._history: HistoryRecorder | None = None
         self._load_mode = "ftms_gear" if self._physical_gears else "simulation"
@@ -247,7 +248,7 @@ class TrainingEngine:
             return self.snapshot()
 
     async def change_gear(
-        self, *, direction: int | None = None, number: int | None = None
+        self, *, direction: int | None = None, number: int | None = None, source: str = "ui"
     ) -> GearboxState:
         async with self._lock:
             if self._closed or self._state.phase not in {Phase.READY, Phase.RUNNING}:
@@ -259,9 +260,11 @@ class TrainingEngine:
                 if direction is not None
                 else self._gearbox.select(number)
             )
+            if source not in {"ui", "click"}:
+                raise ValueError("Unknown gear input source")
             if selected != self._gearbox:
                 self._gear_revision += 1
-                self._gear_source = "ui"
+                self._gear_source = source
             self._gearbox = selected
             return self._gearbox
 
@@ -452,6 +455,7 @@ class TrainingEngine:
                 self._gear_revision,
                 self._gear_source,
                 load_strategy=self._load_mode,
+                click_status=self.click_status(),
                 load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
                 and self._confirmed_load is not None,
             ),
@@ -884,6 +888,7 @@ class SessionManager:
     ) -> None:
         self.current: TrainingEngine | None = None
         self._factory = factory
+        self.click_status: Callable[[], str] = lambda: "not_integrated"
         self.history: HistoryService | None = None
         self._lock = asyncio.Lock()
         self._closed = False
@@ -924,6 +929,7 @@ class SessionManager:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
             engine = (engine_factory or self._factory)(segment, name)
+            engine.click_status = self.click_status
             if self.history is not None:
                 engine.configure_history(self.history.recorder())
             if settings is not None:

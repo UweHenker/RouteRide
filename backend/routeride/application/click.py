@@ -1,0 +1,233 @@
+"""Zwift Click as a second gear input next to the UI (ADR 0022).
+
+Connects only on an explicit request, never reconnects by itself and uses the same engine gear
+selection as the UI buttons. Addresses and serial numbers are never stored or reported.
+"""
+
+import asyncio
+from collections.abc import Awaitable, Callable
+from contextlib import suppress
+from dataclasses import dataclass
+from typing import Literal, Protocol
+
+from routeride.adapters.bleak_click import BleakClickTransport, ClickPart
+from routeride.diagnostic_trace import DiagnosticTrace, TraceValue, bluetooth_failure_details
+from routeride.domain.click_protocol import (
+    RIDE_ON,
+    ClickProtocolError,
+    ShiftDetector,
+    decode_battery,
+    decode_keypad,
+)
+
+ClickStatus = Literal[
+    "not_integrated", "disconnected", "connecting", "connected", "incompatible", "lost"
+]
+RIDE_ON_TIMEOUT_S = 5.0
+
+
+class ClickTransport(Protocol):
+    async def discover(self) -> tuple[ClickPart, ...]: ...
+
+    async def connect(
+        self,
+        key: str,
+        on_frame: Callable[[bytes], None],
+        on_response: Callable[[bytes], None],
+        on_lost: Callable[[], None],
+    ) -> None: ...
+
+    async def disconnect(self) -> None: ...
+
+
+class ClickUnavailable(RuntimeError):
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class ClickSnapshot:
+    status: ClickStatus
+    parts: int
+    battery_pct: int | None
+    shifts: int
+
+
+ShiftHandler = Callable[[int], Awaitable[None]]
+
+
+class ClickService:
+    def __init__(
+        self,
+        *,
+        bluetooth_enabled: bool,
+        transport_factory: Callable[[], ClickTransport] = BleakClickTransport,
+        trace: DiagnosticTrace | None = None,
+        ride_on_timeout_s: float = RIDE_ON_TIMEOUT_S,
+    ) -> None:
+        self._enabled = bluetooth_enabled
+        self._factory = transport_factory
+        self._trace = trace
+        self._timeout_s = ride_on_timeout_s
+        self._transport: ClickTransport | None = None
+        self._status: ClickStatus = "disconnected" if bluetooth_enabled else "not_integrated"
+        self._parts: set[str] = set()
+        self._answered: set[str] = set()
+        self._answer = asyncio.Event()
+        self._detector = ShiftDetector()
+        self._battery: int | None = None
+        self._shifts = 0
+        self._generation = 0
+        self._lock = asyncio.Lock()
+        self._shift_lock = asyncio.Lock()
+        self._pending: set[asyncio.Task[None]] = set()
+        self.shift_handler: ShiftHandler | None = None
+
+    @property
+    def status(self) -> ClickStatus:
+        return self._status
+
+    def snapshot(self) -> ClickSnapshot:
+        return ClickSnapshot(self._status, len(self._parts), self._battery, self._shifts)
+
+    def _record(self, event: str, **details: TraceValue) -> None:
+        if self._trace is not None:
+            self._trace.record(event, **details)
+
+    async def connect(self) -> ClickSnapshot:
+        if not self._enabled:
+            raise ClickUnavailable("bluetooth_disabled")
+        async with self._lock:
+            if self._status in {"connecting", "connected"}:
+                raise ClickUnavailable("already_connected")
+            await self._release()
+            self._generation += 1
+            generation = self._generation
+            self._status = "connecting"
+            self._record("click_connect_started")
+            transport = self._factory()
+            self._transport = transport
+            try:
+                parts = await transport.discover()
+                if not parts:
+                    self._status = "disconnected"
+                    self._record("click_not_found")
+                    raise ClickUnavailable("not_found")
+                for part in parts:
+                    await transport.connect(
+                        part.key,
+                        lambda data, key=part.key: self._on_frame(generation, key, data),
+                        lambda data, key=part.key: self._on_response(generation, key, data),
+                        lambda key=part.key: self._on_lost(generation, key),
+                    )
+                    self._parts.add(part.key)
+                with suppress(TimeoutError):
+                    async with asyncio.timeout(self._timeout_s):
+                        while self._answered != self._parts:
+                            self._answer.clear()
+                            await self._answer.wait()
+            except ClickUnavailable:
+                await self._release()
+                raise
+            except Exception as error:
+                self._record("click_connect_failed", **bluetooth_failure_details(error))
+                await self._release()
+                self._status = "disconnected"
+                raise ClickUnavailable("connect_failed") from error
+            if not self._answered:
+                self._record("click_incompatible", parts=len(parts))
+                await self._release()
+                self._status = "incompatible"
+                raise ClickUnavailable("incompatible")
+            self._parts &= self._answered
+            self._status = "connected"
+            self._record("click_connected", parts=len(self._parts),
+                         kinds=",".join(sorted(p.kind for p in parts)))
+            return self.snapshot()
+
+    async def disconnect(self) -> ClickSnapshot:
+        async with self._lock:
+            self._generation += 1
+            await self._release()
+            if self._enabled:
+                self._status = "disconnected"
+            self._record("click_disconnected")
+            return self.snapshot()
+
+    async def close(self) -> None:
+        async with self._lock:
+            self._generation += 1
+            await self._release()
+            for task in list(self._pending):
+                task.cancel()
+            if self._pending:
+                await asyncio.gather(*self._pending, return_exceptions=True)
+
+    async def _release(self) -> None:
+        transport, self._transport = self._transport, None
+        self._parts.clear()
+        self._answered.clear()
+        self._detector = ShiftDetector()
+        self._battery = None
+        if transport is not None:
+            try:
+                await transport.disconnect()
+            except Exception as error:
+                self._record("click_disconnect_failed", **bluetooth_failure_details(error))
+
+    def _on_response(self, generation: int, key: str, data: bytes) -> None:
+        if generation != self._generation:
+            return
+        if data.startswith(RIDE_ON):
+            self._answered.add(key)
+            self._answer.set()
+        else:
+            self._record("click_unexpected_response", length=len(data))
+
+    def _on_lost(self, generation: int, key: str) -> None:
+        if generation != self._generation or key not in self._parts:
+            return
+        self._parts.discard(key)
+        self._detector.forget(key)
+        self._record("click_part_lost", remaining=len(self._parts))
+        if not self._parts and self._status == "connected":
+            self._status = "lost"
+
+    def _on_frame(self, generation: int, key: str, data: bytes) -> None:
+        if generation != self._generation or key not in self._answered \
+                or key not in self._parts:
+            return
+        try:
+            battery = decode_battery(data)
+            if battery is not None:
+                self._battery = battery if self._battery is None else min(self._battery, battery)
+                return
+            bits = decode_keypad(data)
+        except ClickProtocolError as error:
+            self._record("click_frame_invalid", reason=str(error), length=len(data))
+            return
+        if bits is None:
+            return
+        for direction in self._detector.update(key, bits):
+            task = asyncio.get_running_loop().create_task(self._shift(direction))
+            self._pending.add(task)
+            task.add_done_callback(self._pending.discard)
+
+    async def _shift(self, direction: int) -> None:
+        async with self._shift_lock:
+            handler = self.shift_handler
+            if handler is None:
+                self._record("click_shift_ignored", direction=direction, reason="no_handler")
+                return
+            try:
+                await handler(direction)
+            except LookupError:
+                self._record("click_shift_ignored", direction=direction, reason="no_session")
+                return
+            except Exception as error:
+                self._record("click_shift_ignored", direction=direction,
+                             reason=type(error).__name__)
+                return
+            self._shifts += 1
+            self._record("click_shift", direction=direction)

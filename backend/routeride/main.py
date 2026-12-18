@@ -13,6 +13,7 @@ from routeride.api.access import router as access_router
 from routeride.api.access_guard import AccessGuard
 from routeride.api.application import router as application_router
 from routeride.api.backups import router as backups_router
+from routeride.api.click import router as click_router
 from routeride.api.data_mutations import DataMutationGuard
 from routeride.api.demo import router as demo_router
 from routeride.api.diagnostic_trace import DiagnosticTraceMiddleware
@@ -25,6 +26,7 @@ from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
 from routeride.api.trainers import router as trainers_router
 from routeride.application.access import AccessConfig, AccessManager
+from routeride.application.click import ClickService
 from routeride.application.demo import DemoSession
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
@@ -61,10 +63,21 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.history = history
     training.history = history
     app.state.training_sessions = training
+    click: ClickService = app.state.click
+    training.click_status = lambda: click.status
+
+    async def shift_from_click(direction: int) -> None:
+        engine = training.current
+        if engine is None:
+            raise LookupError("no training session")
+        await engine.change_gear(direction=direction, source="click")
+
+    click.shift_handler = shift_from_click
     try:
         yield
     finally:
         try:
+            await click.close()
             await training.close()
         finally:
             try:
@@ -82,6 +95,7 @@ def create_app(
     shutdown_callback: Callable[[], None] | None = None,
     trainer_discovery: TrainerDiscovery | None = None,
     bluetooth_enabled: bool = False,
+    click_service: ClickService | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
@@ -92,6 +106,10 @@ def create_app(
     app.state.library_path = library_path
     app.state.access = AccessManager(access_config or AccessConfig())
     app.state.diagnostic_trace = DiagnosticTrace()
+    app.state.click = click_service or ClickService(
+        bluetooth_enabled=app.state.trainer_discovery.bluetooth_enabled,
+        trace=app.state.diagnostic_trace,
+    )
     app.add_middleware(DataMutationGuard, lock=asyncio.Lock())
     app.add_middleware(DiagnosticTraceMiddleware, trace=app.state.diagnostic_trace)
     app.add_middleware(AccessGuard, access=app.state.access)
@@ -190,6 +208,7 @@ def create_app(
     app.include_router(routes_router)
     app.include_router(physics_router)
     app.include_router(trainers_router)
+    app.include_router(click_router)
     app.include_router(sessions_router)
     app.include_router(live_router)
     if frontend_path is not None:
