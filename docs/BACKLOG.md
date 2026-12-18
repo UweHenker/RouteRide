@@ -222,3 +222,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Bergab: Trittlast bei der Geschwindigkeit des Gangs, schwere Gänge geben Last und Tempo ([ADR 0030](adr/0030-last-bei-gang-geschwindigkeit.md)).
 - Logdatei je Programmstart; Automatik: ein Gang pro Schritt, Leistungsuntergrenze 100 W ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
 - Schnelleres Hochschalten über 100 U/min; Click-Signale im Log; Ursache für fehlende Click-Schaltungen offen ([ADR 0032](adr/0032-schnelleres-hochschalten-click-protokoll.md)).
+- Leistungsuntergrenze springt Richtung 100 W; Click sendet ohne zweiten Teil keine Tasten – Hardwaretest offen ([ADR 0033](adr/0033-leistungsuntergrenze-schneller-click-befund.md)).

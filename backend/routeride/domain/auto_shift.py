@@ -45,7 +45,12 @@ class AutoShiftConfig:
     low_power_downshift_below_rpm: float = 70.0
     # At or above the target cadence but below the desired power for this time: one gear heavier
     # (otherwise the gearbox stays in gear 1 at 91 rpm and 35 W on the flat).
-    power_floor_dwell_s: float = 5.0
+    power_floor_dwell_s: float = 3.0
+    # ADR 0033 (third ride: gear 1 -> 4 on the flat took 30 s at 30-45 W): the power floor jumps
+    # to the gear whose ratio would bring the power to the desired value, assuming power grows
+    # in proportion to the ratio (it grows faster on the flat, so this never overshoots), at most
+    # power_floor_max_step distinct ratios at once.
+    power_floor_max_step: int = 4
     # ADR 0032 (second ride: 77 -> 112 rpm within 3 s, upshift only after 4 s): under the
     # desired power an upshift is wanted, so it waits only half the dwell; far above the
     # threshold it reacts after 1 s and moves up to two gears.
@@ -69,6 +74,8 @@ class AutoShiftConfig:
                  self.trend_window_s, self.trend_min_span_s, self.power_floor_dwell_s)
         if min(times) <= 0 or self.trend_min_span_s > self.trend_window_s:
             raise ValueError("Times must be positive")
+        if type(self.power_floor_max_step) is not int or self.power_floor_max_step < 1:
+            raise ValueError("power_floor_max_step must be a positive integer")
         if type(self.max_step) is not int or self.max_step < 1 \
                 or type(self.fast_max_step) is not int or self.fast_max_step < 1:
             raise ValueError("max_step must be a positive integer")
@@ -300,7 +307,14 @@ class AutoShift:
             return 0
         if now_s - self._since < self._dwell(cadence_rpm, power_w) or not self._ready(now_s):
             return 0
-        single = self._power_floor or (power_w is not None and power_w > c.very_high_power_w)
+        if self._power_floor and power_w is not None:
+            goal = self._power_floor_gear(power_w, gear, ratios)
+            if goal == gear:
+                return 0
+            self._since = now_s
+            self._history.clear()
+            return self._shift(now_s, goal - gear)
+        single = power_w is not None and power_w > c.very_high_power_w
         step_config = c
         if self._direction > 0 and cadence_rpm > c.fast_upshift_above_rpm and not single:
             step_config = replace(c, max_step=c.fast_max_step)
@@ -312,6 +326,21 @@ class AutoShift:
         self._since = now_s
         self._history.clear()
         return self._shift(now_s, goal - gear)
+
+    def _power_floor_gear(self, power_w: float, gear: int, ratios: tuple[float, ...]) -> int:
+        """Heavier gear towards the desired power, one to power_floor_max_step ratios away."""
+        c = self.config
+        wanted = ratios[gear - 1] * c.desired_power_w / max(power_w, 1.0)
+        goal, other = gear, gear
+        for _ in range(c.power_floor_max_step):
+            nxt = _distinct(other, 1, ratios)
+            if nxt is None:
+                break
+            other = nxt
+            if goal != gear and ratios[other - 1] > wanted:
+                break
+            goal = other
+        return goal
 
     def _ready(self, now_s: float) -> bool:
         last = self._last_shift_s

@@ -240,17 +240,23 @@ def test_easy_pedalling_below_100_w_does_not_spiral_down_to_gear_1():
     assert ride(AutoShift(), [(65, 60)] * 13)[0] == [(3.0, -1)]
 
 
-def test_power_below_100_w_at_target_cadence_shifts_heavier_every_5_s():
-    # Recorded: gear 1 at 91 rpm and 35 W on the flat, never shifted.
-    steps, gear = ride(AutoShift(), [(91, 35)] * 44, gear=1, start_gear=10)
-    assert steps == [(5.0, 1), (10.0, 1)]
-    assert gear == 3
+def test_power_below_100_w_at_target_cadence_jumps_towards_100_w():
+    # Recorded: gear 1 at 85-91 rpm and 30-45 W on the flat; one gear per 5-15 s took minutes.
+    steps, gear = ride(AutoShift(), [(91, 35)] * 28, gear=1, start_gear=10)
+    assert steps == [(3.0, 4), (6.0, 4)]
+    assert gear == 9
+
+
+def test_power_floor_jump_stops_at_the_ratio_for_100_w():
+    # 90 W in gear 12 (ratio 2.1): 100 W needs ratio 2.33 -> gear 14 (2.3), not further.
+    steps, gear = ride(AutoShift(), [(88, 90)] * 13)
+    assert steps == [(3.0, 2)]
 
 
 def test_power_floor_stops_once_the_cadence_drops_below_the_target():
     shift = AutoShift()
-    assert ride(shift, [(91, 60)] * 21)[0] == [(5.0, 1)]
-    assert ride(shift, [(83, 70)] * 60, t0=5.25) == ([], 12)
+    assert ride(shift, [(91, 60)] * 13)[0] == [(3.0, 4)]
+    assert ride(shift, [(83, 70)] * 60, t0=3.25) == ([], 12)
 
 
 def test_power_floor_never_fires_with_unknown_power():

@@ -300,3 +300,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 51. Schnelleres Hochschalten, Click-Signale im Log (ADR 0032)
 
 `AutoShift` wartet unter 100 W vor dem Hochschalten nur 1 s und schaltet über 100 U/min nach 1 s bis zu zwei Gänge. `ClickService` schreibt jedes empfangene Signal mit Typ, Länge und gedrückten Tasten in die Logdatei.
+
+## 52. Leistungsuntergrenze mit Sprung (ADR 0033)
+
+`AutoShift._power_floor_gear` wählt den Gang mit Übersetzung ≈ aktuelle × 100 W / Leistung, höchstens vier Übersetzungen pro Schritt, alle 3 s.
