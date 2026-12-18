@@ -292,3 +292,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 49. Trittlast bei der Geschwindigkeit des Gangs (ADR 0030)
 
 `calculate_load` nimmt den Fahrwiderstand bei Trittfrequenz × Übersetzung × Radumfang statt bei der virtuellen Geschwindigkeit. Bergab gibt ein schwerer Gang damit echte Last, ein leichter läuft frei.
+
+## 50. Logdatei und Automatik-Korrektur (ADR 0031)
+
+`DiagnosticTrace` schreibt mit `LogFile` jedes Ereignis zusätzlich in `logs/routeride-*.jsonl` im Datenordner; `ride_log` schreibt die sekündlichen Fahrt-Ticks nur in die Datei. `serve.py` aktiviert die Datei, Tests nicht. `AutoShift` schaltet einen Gang je Schritt, unter 100 W erst unter 70 U/min leichter und ab 85 U/min unter 100 W nach 5 s schwerer.

@@ -49,8 +49,8 @@ def test_config_holds_the_riders_values_and_rejects_disorder():
         replace(c, high_power_w=300)
 
 
-def test_steady_85_rpm_keeps_the_gear_at_any_power():
-    for power in (None, 60, 120, 200, 320):
+def test_steady_85_rpm_keeps_the_gear_from_100_w():
+    for power in (None, 100, 120, 200, 320):
         assert ride(AutoShift(), [(85, power)] * 80) == ([], 12)
 
 
@@ -60,17 +60,17 @@ def test_whole_comfort_band_and_hysteresis_zone_hold():
 
 
 def test_below_78_rpm_for_2_s_shifts_lighter_towards_85():
-    steps, gear = ride(AutoShift(), [(70, 150)] * 40, follow=True)
-    assert steps[0][0] == 2.0 and steps[0][1] < 0
-    assert len(steps) == 1
-    assert 80 <= 70 * RATIOS[11] / RATIOS[gear - 1] <= 90
+    steps, gear = ride(AutoShift(), [(70, 150)] * 60, follow=True)
+    assert steps[0] == (2.0, -1)
+    assert all(step == -1 for _, step in steps)  # one gear per shift (ADR 0031)
+    assert 78 <= 70 * RATIOS[11] / RATIOS[gear - 1] <= 92
 
 
 def test_above_92_rpm_for_2_s_shifts_heavier_towards_85():
-    steps, gear = ride(AutoShift(), [(100, 150)] * 40, follow=True)
-    assert steps[0][0] == 2.0 and steps[0][1] > 0
-    assert len(steps) == 1
-    assert 80 <= 100 * RATIOS[11] / RATIOS[gear - 1] <= 90
+    steps, gear = ride(AutoShift(), [(100, 150)] * 60, follow=True)
+    assert steps[0] == (2.0, 1)
+    assert all(step == 1 for _, step in steps)
+    assert 78 <= 100 * RATIOS[11] / RATIOS[gear - 1] <= 92
 
 
 def test_short_fluctuations_never_shift():
@@ -92,7 +92,7 @@ def test_minimum_interval_between_automatic_shifts():
 
 
 def test_power_changes_the_readiness_to_shift():
-    assert ride(AutoShift(), [(70, 80)] * 40, follow=True)[0][0][0] == 3.0  # under 100 W
+    assert ride(AutoShift(), [(65, 80)] * 40, follow=True)[0][0][0] == 3.0  # under 100 W
     assert ride(AutoShift(), [(70, 150)] * 40, follow=True)[0][0][0] == 2.0  # normal
     assert ride(AutoShift(), [(70, 200)] * 40, follow=True)[0][0][0] == 1.5  # 180-250 W
     assert ride(AutoShift(), [(70, 300)] * 40, follow=True)[0][0][0] == 3.0  # over 250 W
@@ -209,13 +209,48 @@ def test_target_gear_on_the_riders_gearbox_skips_equal_ratios():
     assert target_gear(cadence_rpm=75, gear=12, ratios=DEFAULT_RATIOS, direction=-1,
                        single_step=True) == 10
     assert target_gear(cadence_rpm=100, gear=30, ratios=DEFAULT_RATIOS, direction=1) == 30
-    up = target_gear(cadence_rpm=100, gear=10, ratios=DEFAULT_RATIOS, direction=1)
+    assert target_gear(cadence_rpm=100, gear=10, ratios=DEFAULT_RATIOS, direction=1) == 11
+    wide = replace(DEFAULT_CONFIG, max_step=5)
+    up = target_gear(cadence_rpm=100, gear=10, ratios=DEFAULT_RATIOS, direction=1, config=wide)
     assert 80 <= 100 * DEFAULT_RATIOS[9] / DEFAULT_RATIOS[up - 1] <= 90
 
 
 def test_custom_configuration_is_used():
     config = AutoShiftConfig(target_cadence_rpm=95, comfort_low_rpm=90, comfort_high_rpm=100,
                              downshift_below_rpm=88, upshift_above_rpm=102)
-    steps, gear = ride(AutoShift(config), [(85, 150)] * 12, follow=True)
-    assert steps[0][0] == 2.0 and len(steps) == 1
-    assert 90 <= 85 * RATIOS[11] / RATIOS[gear - 1] <= 100
+    steps, gear = ride(AutoShift(config), [(85, 150)] * 40, follow=True)
+    assert steps[0] == (2.0, -1)
+    assert 88 <= 85 * RATIOS[11] / RATIOS[gear - 1] <= 102
+
+
+# ADR 0031: lessons from the first real ride (18 Dec 2026, recorded history).
+
+def test_start_with_low_cadence_moves_one_gear_at_a_time_not_10_to_1():
+    # Recorded: 44 rpm at about 25 W for 4 s in gear 10 -> the gearbox jumped to gear 1.
+    steps, gear = ride(AutoShift(), [(44, 25)] * 16, gear=10, start_gear=10)
+    assert steps == [(3.0, -1)]
+    assert gear == 9
+
+
+def test_easy_pedalling_below_100_w_does_not_spiral_down_to_gear_1():
+    # 72 rpm at 60 W: a lighter gear would only lower the power further.
+    assert ride(AutoShift(), [(72, 60)] * 80) == ([], 12)
+    # Below 70 rpm it still helps the rider.
+    assert ride(AutoShift(), [(65, 60)] * 13)[0] == [(3.0, -1)]
+
+
+def test_power_below_100_w_at_target_cadence_shifts_heavier_every_5_s():
+    # Recorded: gear 1 at 91 rpm and 35 W on the flat, never shifted.
+    steps, gear = ride(AutoShift(), [(91, 35)] * 44, gear=1, start_gear=10)
+    assert steps == [(5.0, 1), (10.0, 1)]
+    assert gear == 3
+
+
+def test_power_floor_stops_once_the_cadence_drops_below_the_target():
+    shift = AutoShift()
+    assert ride(shift, [(91, 60)] * 21)[0] == [(5.0, 1)]
+    assert ride(shift, [(83, 70)] * 60, t0=5.25) == ([], 12)
+
+
+def test_power_floor_never_fires_with_unknown_power():
+    assert ride(AutoShift(), [(88, None)] * 80) == ([], 12)

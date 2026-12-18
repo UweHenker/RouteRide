@@ -2,7 +2,7 @@ import { apiFetch } from './request'
 import type { TrainerKind } from './trainers'
 export interface TrainerDiagnostics {
   format: 'routeride-trainer-diagnostics'; version: 1; created_at: string; bluetooth_enabled: boolean
-  trace?: { started_at: string; limit: number; discarded: number; events: Array<Record<string, string | number | boolean | null>> }
+  trace?: { started_at: string; limit: number; discarded: number; log_file?: string | null; log_file_error?: string | null; events: Array<Record<string, string | number | boolean | null>> }
   trainer: null | { source: TrainerKind; state: string; reason: string; connected: boolean
     sample_age_s: number | null; sample_timeout_s: number; fresh: boolean
     heart_rate_bpm?: number | null

@@ -13,7 +13,7 @@ from routeride.adapters.ftms_transport import FTMSLinkError
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
-from routeride.diagnostic_trace import trace_event
+from routeride.diagnostic_trace import error_details, ride_log, trace_event
 from routeride.domain.auto_shift import (
     DESIRED_POWER_W,
     DWELL_S,
@@ -285,6 +285,9 @@ class TrainingEngine:
                 if direction is not None
                 else self._gearbox.select(number)
             )
+            trace_event("manual_shift", source=source, direction=direction, number=number,
+                        gear_before=self._gearbox.number, gear_after=selected.number,
+                        changed=selected != self._gearbox)
             if selected != self._gearbox:
                 self._gear_revision += 1
                 self._gear_source = source
@@ -584,7 +587,8 @@ class TrainingEngine:
             return True
         try:
             await self._command(self._trainer.stop())
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="stop", **error_details(error))
             self._stop_confirmed = False
             return False
         # A session that never sent a simulation command has no physical stop to confirm.
@@ -598,7 +602,8 @@ class TrainingEngine:
     async def _disconnect(self) -> bool:
         try:
             await self._command(self._trainer.disconnect())
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="disconnect", **error_details(error))
             return False
         return True
 
@@ -657,7 +662,8 @@ class TrainingEngine:
             await self._fail(error.reason)
         except FTMSPreparationError as error:
             await self._fail(str(error))
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="prepare", **error_details(error))
             await self._fail("connection_failed")
         else:
             self._commit(transition(self._state, "ready"))
@@ -681,7 +687,8 @@ class TrainingEngine:
                         break
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="telemetry", **error_details(error))
             async with self._lock:
                 await self._fail("telemetry_lost")
         finally:
@@ -748,6 +755,7 @@ class TrainingEngine:
         else:
             target = min(self._max_grade, max(self._min_grade, target))
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
+        planned: LoadTarget | None = None
         try:
             if self._load_mode in {"mock_gear", "ftms_gear"}:
                 previous_torque_nm = self._load_torque_nm
@@ -804,6 +812,7 @@ class TrainingEngine:
                 )
                 if grade_clamped:
                     request = replace(request, limited_by=(*request.limited_by, "grade_limit"))
+                planned = request
                 await self._apply_gear_load(request)
             elif not self._telemetry_only:
                 previous = self._applied if self._applied is not None else 0.0
@@ -813,7 +822,8 @@ class TrainingEngine:
                 self._applied = applied
         except _StopRequested:
             return False
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="telemetry_tick", **error_details(error))
             await self._fail("command_failed")
             return False
         self._command_s = self._clock.now_s()
@@ -823,6 +833,20 @@ class TrainingEngine:
             candidate = replace(candidate, reason="running")
         self._commit(candidate)
         self._tick_s = now
+        values = sample.values
+        ride_log(
+            "ride_tick", elapsed_s=round(candidate.elapsed_s, 1),
+            distance_m=round(candidate.motion.distance_m, 1),
+            speed_kmh=round(candidate.motion.speed_mps * 3.6, 1),
+            cadence_rpm=values.cadence_rpm, power_w=values.power_w,
+            grade_pct=None if target is None else round(target, 2),
+            gear=self._gearbox.number, shift_mode=self._shift_mode,
+            auto_resume_s=self._auto_resume_s(now),
+            target_power_w=None if planned is None else round(planned.target_power_w, 1),
+            requested_power_w=None if planned is None or planned.requested_power_w is None
+            else round(planned.requested_power_w, 1),
+            limited_by=None if planned is None else ",".join(planned.limited_by),
+        )
         return True
 
     def _take_over_due(self, now: float, cadence_rpm: float) -> bool:
@@ -937,7 +961,8 @@ class TrainingEngine:
                     self._applied = 0.0
             except _StopRequested:
                 return self.snapshot()
-            except Exception:
+            except Exception as error:
+                trace_event("ride_error", where="action", **error_details(error))
                 await self._fail("command_failed")
                 return self.snapshot()
             self._stop_confirmed = None

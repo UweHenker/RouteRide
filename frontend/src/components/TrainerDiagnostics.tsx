@@ -43,6 +43,8 @@ export default function TrainerDiagnostics() {
       </>}
       {report.trace && <p>Der Download enthält das Ablaufprotokoll seit Programmstart mit {report.trace.events.length} Einträgen.
         {report.trace.discarded > 0 && ` Ältere Einträge verworfen: ${report.trace.discarded}.`}</p>}
+      {report.trace?.log_file && <p className="log-file">Logdatei dieser Sitzung: %LOCALAPPDATA%\RouteRide\logs\{report.trace.log_file}
+        {report.trace.log_file_error && ` – Schreiben gestoppt (${report.trace.log_file_error}).`}</p>}
       <p>Der Bericht enthält technische Werte und Bedienaktionen. Strecken, GPS, Geräteadressen und Zugangsdaten sind nicht enthalten.</p>
     </>}
   </section>
