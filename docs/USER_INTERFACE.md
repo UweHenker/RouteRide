@@ -113,3 +113,7 @@ Rechts unter der Gangwahl steht nur noch eine Statuszeile für Trainer und Zwift
 ## 30 Gänge (ADR 0027)
 
 Die Gangwahl zeigt „Gang 10 / 30“ beim Start. Die 30 Gänge entsprechen dem eigenen Rad; zwischen Gängen mit gleicher Übersetzung ändert sich der Widerstand nicht, die Automatik überspringt sie ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).
+
+## Kartenpunkt und Schriftgröße (ADR 0028)
+
+Die Live-Karte hält den Trainingspunkt im **unteren Drittel** (70 % der Höhe) statt mittig. Die Hinweise rechts stehen in 18 px ([ADR 0028](adr/0028-kartenpunkt-und-schriftgroesse.md)).

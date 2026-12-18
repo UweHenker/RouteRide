@@ -280,3 +280,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 46. 30-Gang-Schaltung (ADR 0027)
 
 `GearboxConfig` erlaubt 24 (Bestand) oder 30 Übersetzungen, nicht fallend; Standard sind die 30 Kombinationen des Nutzerrads mit Startgang 10. `AutoShift` springt über gleiche Übersetzungen. API `max_gear` ist 24 oder 30.
+
+## 47. Kartenpunkt im unteren Drittel (ADR 0028)
+
+`RouteMap.liveCenter` verschiebt den Kartenmittelpunkt um 20 % der Kartenhöhe nach oben, sodass der Live-Punkt auf 70 % der Höhe liegt; `zoomend` stellt die Lage nach dem Zoomen wieder her.

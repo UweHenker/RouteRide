@@ -217,3 +217,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Start: Trainer suchen, Zwift Click verbinden, Importdialog öffnen; längster Abschnitt, automatische Vorbereitung.
 - Trainereinstellungen im Hauptscreen auf eine Statuszeile reduziert; Modusauswahl unter Einstellungen ([ADR 0026](adr/0026-trainerstatus.md)).
 - Schaltung wie das eigene Rad: 30 Gänge (26/36/48 × 11–36), Startgang 10 ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).
+- Trainingspunkt im unteren Drittel der Live-Karte, Hinweise rechts in 18 px ([ADR 0028](adr/0028-kartenpunkt-und-schriftgroesse.md)).
