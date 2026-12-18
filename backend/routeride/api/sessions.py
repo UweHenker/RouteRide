@@ -17,12 +17,7 @@ from routeride.api.access import require_controller
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.trainers import TrainerSelectionError
-from routeride.application.training import (
-    AutoShiftActive,
-    SessionConflict,
-    SessionManager,
-    SessionSnapshot,
-)
+from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
 from routeride.diagnostic_trace import trace_event
 from routeride.domain.gearbox import GearboxConfig
 from routeride.domain.mock_inputs import MAX_MOCK_CADENCE_RPM, MAX_MOCK_POWER_W, MockInputs
@@ -92,6 +87,7 @@ class GearResponse(BaseModel):
     ]
     shift_mode: Literal["manual", "auto"]
     cadence_band: tuple[float, float]
+    auto_resume_s: float | None
 
 
 class SessionSettingsResponse(BaseModel):
@@ -410,12 +406,6 @@ async def change_gear(request: Request, session_id: str, selection: GearRequest)
         raise reject(
             404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
         ) from None
-    except AutoShiftActive:
-        raise reject(
-            409,
-            "auto_shift_active",
-            "In der Automatik wählt RouteRide den Gang; „+“/„−“ verschieben die Trittfrequenz.",
-        ) from None
     except SessionConflict:
         raise reject(
             409,
@@ -439,32 +429,6 @@ async def configure_gears(
     except SessionConflict:
         raise reject(
             409, "gear_configuration_locked", "Getriebe nur vor dem Trainingsstart konfigurieren."
-        ) from None
-
-
-class ShiftModeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    mode: Literal["manual", "auto"]
-
-
-@router.put("/{session_id}/shift-mode", response_model=SessionResponse)
-async def configure_shift_mode(
-    request: Request, session_id: str, choice: ShiftModeRequest
-) -> SessionResponse:
-    trace_event("shift_mode_action", mode=choice.mode)
-    try:
-        engine = manager(request).get(session_id)
-        await engine.configure_shift_mode(choice.mode)
-        return response(engine.snapshot())
-    except KeyError:
-        raise reject(
-            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
-        ) from None
-    except SessionConflict:
-        raise reject(
-            409,
-            "shift_mode_unavailable",
-            "Automatik braucht gangabhängige Trainerlast und ein vorbereitetes Training.",
         ) from None
 
 

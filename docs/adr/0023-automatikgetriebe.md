@@ -1,6 +1,7 @@
 # ADR 0023: Automatikgetriebe nach Trittfrequenz
 
-Status: **angenommen** (Nutzerauftrag am 18. Dezember 2026: „Automatik zuerst“). Erster Teil der
+Status: **angenommen** (Nutzerauftrag am 18. Dezember 2026: „Automatik zuerst“; geändert am selben Tag:
+„immer im Automatikmodus starten, manuell schalten übersteuert, nach 30 s zurück“). Erster Teil der
 Bereinigung auf zwei Fahrmodi (Automatik und Manuell). Ergänzt ADR 0021 (Trainerlast) und
 ADR 0022 (Zwift Click). Die offenen Fragen aus dem Issue sind mit den vorgeschlagenen Standardwerten
 umgesetzt und lassen sich nach der Probefahrt anpassen.
@@ -12,9 +13,10 @@ Gewünscht ist zusätzlich ein Automatikgetriebe: Der Fahrer tritt, RouteRide w�
 
 ## Entscheidung
 
-1. **Schaltart je Fahrt:** `manual` (Standard) oder `auto`. Umschalten ist bei bereiter, laufender
-   oder pausierter Fahrt möglich (`PUT /api/v1/sessions/{id}/shift-mode`). Die Automatik wirkt nur
-   mit gangabhängiger Last (`ftms_gear` am Trainer, `mock_gear` in der Entwicklung).
+1. **Immer Automatik:** Jede Fahrt mit gangabhängiger Last (`ftms_gear` am Trainer, `mock_gear` in
+   der Entwicklung) beginnt in der Automatik. Einen Umschalter gibt es nicht. Ohne gangabhängige
+   Last (Streckensimulation in der Entwicklung) gibt es nichts zu automatisieren; dort bleibt es
+   manuell.
 2. **Zielband der Trittfrequenz:** Standard 80–95 U/min.
 3. **Regeln** (reine Domänenlogik `AutoShift`, je Messtakt einer laufenden Fahrt):
    - Kadenz länger als **2 s über** dem Band: ein Gang schwerer.
@@ -25,12 +27,15 @@ Gewünscht ist zusätzlich ein Automatikgetriebe: Der Fahrer tritt, RouteRide w�
      Automatik auf den Startgang zurück, falls der aktuelle Gang schwerer ist. So beginnt jedes
      Anfahren leicht.
    - Ganggrenzen 1–24. Keine Schaltung in Pause, bei Fehler oder ohne frische Messwerte.
-4. **Eingriff des Fahrers:** In der Automatik verschieben „+“/„−“ (Bildschirm und Zwift Click) das
-   Zielband um 5 U/min: „+“ (schwerer) senkt das Band, „−“ (leichter) hebt es. Grenzen: untere
-   Bandgrenze 50–105 U/min, Bandbreite bleibt 15 U/min. Eine direkte Gangwahl per Nummer ist in der
-   Automatik gesperrt.
-5. **Sichtbarkeit:** Gangzustand enthält `shift_mode` und `cadence_band`; automatische Schaltvorgänge
-   tragen die Eingabequelle `auto` und stehen im Diagnoseprotokoll (`auto_shift`).
+4. **Selbst schalten übersteuert:** Jeder manuelle Schaltvorgang („+“/„−“ auf dem Bildschirm, Zwift
+   Click oder Gangnummer) schaltet sofort und wechselt auf **Manuell**. Nach **30 s ohne manuellen
+   Schaltvorgang** übernimmt die Automatik wieder; jeder weitere manuelle Schaltvorgang startet die
+   30 s neu. Die Rückkehr wird im Messtakt einer laufenden Fahrt geprüft; die Automatik beginnt dann
+   mit neuer 2-s-Wartezeit.
+5. **Sichtbarkeit:** Gangzustand enthält `shift_mode`, `cadence_band` und `auto_resume_s` (Restzeit
+   bis zur Rückkehr, sonst `null`). Die Oberfläche zeigt „Automatik · Gang …“ bzw. „Manuell · Gang …“
+   mit Countdown. Automatische Schaltvorgänge tragen die Eingabequelle `auto`; im Diagnoseprotokoll
+   stehen `auto_shift`, `manual_override` und `auto_resumed`.
 
 ## Nicht Teil dieses Schritts
 
@@ -41,7 +46,7 @@ Gewünscht ist zusätzlich ein Automatikgetriebe: Der Fahrer tritt, RouteRide w�
 ## Folgen
 
 - Neue Domänenlogik `domain/auto_shift.py` mit Tests für Pendeln, Antritt, Anstieg, Ausrollen,
-  Anhalten, Grenzen und Bandverschiebung.
+  Anhalten und Grenzen; Fahrtests für manuelles Übersteuern und Rückkehr nach 30 s.
 - Trainings-Engine ruft `AutoShift` im Messtakt vor der Lastberechnung auf; die Last folgt dem neuen
   Gang über die bestehende Rampe (20 W/s).
 - Hardwaretest durch den Nutzer: Flachstück, Anstieg bis 10 %, Abfahrt, Anhalten und Anfahren.

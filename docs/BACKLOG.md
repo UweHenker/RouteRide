@@ -199,7 +199,6 @@ Umsetzung von VS-01/VS-02 und Lastenheft F19. Grundlage: [Laborbefund](ZWIFT_CLI
 
 Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-automatikgetriebe.md).
 
-- Gangsteuerung: Umschalter „Manuell“ / „Automatik“ (nur mit gangabhängiger Last), `PUT /api/v1/sessions/{id}/shift-mode`.
+- Jede Fahrt mit Trainerlast startet in der Automatik. Selbst schalten (Bildschirm, Click) übersteuert sie; nach 30 s ohne Schalten übernimmt die Automatik wieder.
 - Zielband 80–95 U/min; 2 s über/unter dem Band → ein Gang schwerer/leichter, höchstens ein Gang je 1,5 s, kein Schalten unter 20 U/min, beim Anhalten zurück zum Startgang.
-- In der Automatik verschieben „+“/„−“ (Bildschirm und Zwift Click) das Band um 5 U/min.
 - Offen: Gerätefahrt durch den Nutzer; vorausschauendes Schalten; gespeichertes Band; gemeinsames Feld „Fahrmodus“.

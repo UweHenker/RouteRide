@@ -4,9 +4,8 @@ from dataclasses import dataclass
 from math import isfinite
 
 DEFAULT_BAND_RPM = (80.0, 95.0)
-BAND_WIDTH_RPM = 15.0
-BAND_STEP_RPM = 5.0
 BAND_LOW_LIMITS_RPM = (50.0, 105.0)
+MANUAL_HOLD_S = 30.0
 DWELL_S = 2.0
 MIN_INTERVAL_S = 1.5
 COAST_RPM = 20.0
@@ -24,15 +23,6 @@ class CadenceBand:
             BAND_LOW_LIMITS_RPM[0] <= low <= BAND_LOW_LIMITS_RPM[1] and low < high <= 150
         ):
             raise ValueError("Invalid cadence band")
-
-    def moved(self, direction: int) -> "CadenceBand":
-        """'+' (direction 1, heavier) lowers the band; '-' raises it. Clamped, width kept."""
-        if direction not in {-1, 1}:
-            raise ValueError("Band direction must be -1 or +1")
-        width = self.high_rpm - self.low_rpm
-        low = self.low_rpm - direction * BAND_STEP_RPM
-        low = min(BAND_LOW_LIMITS_RPM[1], max(BAND_LOW_LIMITS_RPM[0], low))
-        return CadenceBand(low, low + width)
 
 
 class AutoShift:

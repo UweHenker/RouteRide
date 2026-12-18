@@ -65,7 +65,7 @@ export interface GearState {
   number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
   input_source: 'ui' | 'click' | 'auto' | null; min_gear: 1; max_gear: 24
   load_strategy: LoadMode; load_effective: boolean; click_status: ClickStatus
-  shift_mode: ShiftMode; cadence_band: [number, number]
+  shift_mode: ShiftMode; cadence_band: [number, number]; auto_resume_s: number | null
 }
 export type ShiftMode = 'manual' | 'auto'
 export type ClickStatus = 'not_integrated' | 'disconnected' | 'connecting' | 'connected' | 'incompatible' | 'lost'
@@ -110,6 +110,7 @@ export function validGear(value: unknown): value is GearState {
     || !Array.isArray(v.cadence_band) || v.cadence_band.length !== 2
     || !finite(v.cadence_band[0]) || !finite(v.cadence_band[1])
     || (v.cadence_band[0] as number) < 50 || (v.cadence_band[0] as number) >= (v.cadence_band[1] as number) || (v.cadence_band[1] as number) > 150
+    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 30 && v.shift_mode === 'manual'))
     || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
   return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0
     && (i === 0 || (v.ratios as number[])[i - 1] < r))
@@ -236,12 +237,6 @@ export async function trainingGear(id: string, selection: GearSelection, signal:
 }
 export async function configureGearbox(id: string, config: GearConfiguration, signal: AbortSignal): Promise<TrainingSession> {
   const data = await request('/' + encodeURIComponent(id) + '/gearbox', signal, JSON.stringify(config), 'PUT')
-  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
-  return data
-}
-
-export async function configureShiftMode(id: string, mode: ShiftMode, signal: AbortSignal): Promise<TrainingSession> {
-  const data = await request('/' + encodeURIComponent(id) + '/shift-mode', signal, JSON.stringify({ mode }), 'PUT')
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }

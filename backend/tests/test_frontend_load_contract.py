@@ -85,10 +85,11 @@ def test_click_status_values_match_frontend() -> None:
 
 
 def test_shift_mode_contract_matches_frontend() -> None:
-    from routeride.domain.auto_shift import BAND_LOW_LIMITS_RPM, DEFAULT_BAND_RPM
+    from routeride.domain.auto_shift import BAND_LOW_LIMITS_RPM, DEFAULT_BAND_RPM, MANUAL_HOLD_S
 
     source = SESSIONS_TS.read_text(encoding="utf-8")
     assert "v.input_source === 'auto'" in source
     assert "v.shift_mode === 'manual' || v.shift_mode === 'auto'" in source
     assert f"< {int(BAND_LOW_LIMITS_RPM[0])} ||" in source
     assert DEFAULT_BAND_RPM == (80.0, 95.0)
+    assert f"v.auto_resume_s <= {int(MANUAL_HOLD_S)} && v.shift_mode === 'manual'" in source
