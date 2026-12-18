@@ -23,7 +23,8 @@ Ergänzt ADR 0031 und ADR 0032.
    Übersetzungen (`power_floor_max_step`), nach jeweils 3 s (`power_floor_dwell_s`).
    In der Simulation der aufgezeichneten Ebene (+1 %, 85 U/min) liegen nach etwa 10 s rund 100 W an
    (Gang 14, ≈ 19 km/h), statt erst nach Minuten.
-2. **Click:** Ursache noch offen. Wahrscheinliche Erklärung: Der zweite Teil (`0A`) schlief beim
+2. **Click:** Geklärt und umgesetzt in [ADR 0034](0034-click-zweiten-teil-nachverbinden.md): Ein einzelner Teil sendet meist keine Tasten.
+   Ursprüngliche Vermutung: Wahrscheinliche Erklärung: Der zweite Teil (`0A`) schlief beim
    automatischen Verbinden und wurde nie gefunden. Ob Teil `0B` ohne angemeldeten Partner keine
    Tasten sendet, klärt ein kurzer Hardwaretest mit dem Laborwerkzeug. Erst danach wird RouteRide
    geändert.

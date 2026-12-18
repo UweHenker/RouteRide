@@ -34,6 +34,7 @@ class BleakClickTransport:
         self._client_factory = client_factory
         self._devices: dict[str, Any] = {}
         self._clients: dict[str, Any] = {}
+        self._scans = 0
 
     def _load(self) -> None:
         if self._scanner is None or self._client_factory is None:
@@ -44,7 +45,9 @@ class BleakClickTransport:
 
     async def discover(self) -> tuple[ClickPart, ...]:
         self._load()
-        self._devices.clear()
+        # Connected parts keep their device; keys stay unique across scans (ADR 0034).
+        self._devices = {k: d for k, d in self._devices.items() if k in self._clients}
+        self._scans += 1
         async with asyncio.timeout(SCAN_S + 4):
             found = await self._scanner.discover(timeout=SCAN_S, return_adv=True)
         parts = []
@@ -53,7 +56,8 @@ class BleakClickTransport:
             services = {s.lower() for s in advert.service_uuids}
             if not data or ZWIFT_SERVICE not in services:
                 continue
-            key = f"part{len(parts) + 1}"
+            key = f"part{len(parts) + 1}" if self._scans == 1 \
+                else f"part{len(parts) + 1}s{self._scans}"
             self._devices[key] = device
             parts.append(ClickPart(key, data[:1].hex()))
             if len(parts) >= MAX_PARTS:

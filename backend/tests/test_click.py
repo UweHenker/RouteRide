@@ -306,3 +306,147 @@ def test_every_frame_is_written_to_the_log_file(tmp_path):
         ("23", "-", None), ("23", "12", "1"), ("23", "-", None), ("23", "8", "-1"),
         ("37", None, None)]
     assert all("08 ff" not in json.dumps(f) for f in frames)
+
+
+class WakingClick(FakeClick):
+    """Hardware test of 18 Dec 2026: at connect only part 0b is awake; 0a wakes later."""
+
+    def __init__(self, scans):
+        super().__init__(kinds=("0a", "0b"))
+        self.scans = [tuple(p for p in self.parts if p.kind in kinds) for kinds in scans]
+        self.discovers = 0
+
+    async def discover(self):
+        self.discovers += 1
+        return self.scans[min(self.discovers, len(self.scans)) - 1]
+
+
+def seeking_service(fake, shifts, trace=None, attempts=20):
+    click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
+                         ride_on_timeout_s=0.05, seek_interval_s=0.01, seek_attempts=attempts)
+
+    async def handler(direction):
+        shifts.append(direction)
+
+    click.shift_handler = handler
+    return click
+
+
+async def wait_for(condition, limit_s=2.0):
+    async with asyncio.timeout(limit_s):
+        while not condition():
+            await asyncio.sleep(0.01)
+
+
+def test_missing_part_is_found_in_background_and_shifts():
+    async def scenario():
+        fake, shifts, trace = WakingClick([("0b",), (), ("0a",)]), [], DiagnosticTrace()
+        click = seeking_service(fake, shifts, trace)
+        assert (await click.connect()).parts == 1
+        await wait_for(lambda: click.snapshot().parts == 2)
+        assert fake.discovers == 3
+        assert [w[0] for w in fake.writes] == [fake.kind("0b"), fake.kind("0a")]
+        press(fake, ("0a", IDLE), ("0b", IDLE), ("0a", PLUS), ("0b", PLUS))
+        await settle()
+        assert shifts == [1]
+        events = [e["event"] for e in trace.snapshot()["events"]]
+        assert "click_seek_started" in events and "click_part_added" in events
+        await asyncio.sleep(0.05)
+        assert fake.discovers == 3  # both parts there: no more scans
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_both_parts_at_connect_need_no_search():
+    async def scenario():
+        fake = WakingClick([("0a", "0b")])
+        click = seeking_service(fake, [])
+        assert (await click.connect()).parts == 2
+        await asyncio.sleep(0.05)
+        assert fake.discovers == 1
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_disconnect_stops_the_search():
+    async def scenario():
+        fake = WakingClick([("0b",), ()])
+        click = seeking_service(fake, [])
+        await click.connect()
+        await wait_for(lambda: fake.discovers >= 2)
+        await click.disconnect()
+        seen = fake.discovers
+        await asyncio.sleep(0.05)
+        assert fake.discovers == seen
+        assert click.snapshot().parts == 0
+
+    asyncio.run(scenario())
+
+
+def test_search_gives_up_after_its_attempts():
+    async def scenario():
+        fake, trace = WakingClick([("0b",), ()]), DiagnosticTrace()
+        click = seeking_service(fake, [], trace, attempts=3)
+        await click.connect()
+        await wait_for(lambda: any(e["event"] == "click_seek_gave_up"
+                                   for e in trace.snapshot()["events"]))
+        assert fake.discovers == 4
+        assert (click.status, click.snapshot().parts) == ("connected", 1)
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_losing_one_part_searches_for_it_again():
+    async def scenario():
+        fake = WakingClick([("0a", "0b"), (), ("0a",)])
+        click = seeking_service(fake, [])
+        await click.connect()
+        fake.lose("0a")
+        assert (click.status, click.snapshot().parts) == ("connected", 1)
+        await wait_for(lambda: click.snapshot().parts == 2)
+        assert fake.discovers == 3
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_transport_keeps_connected_part_and_gives_new_keys_on_later_scans():
+    from types import SimpleNamespace
+
+    from routeride.adapters.bleak_click import BleakClickTransport
+    from routeride.domain.click_protocol import ZWIFT_COMPANY_ID, ZWIFT_SERVICE
+
+    def advert(kind):
+        return SimpleNamespace(manufacturer_data={ZWIFT_COMPANY_ID: bytes.fromhex(kind)},
+                               service_uuids=[ZWIFT_SERVICE])
+
+    class Scanner:
+        rounds = [{"b": ("dev-b", advert("0b"))}, {"a": ("dev-a", advert("0a"))}]
+
+        @classmethod
+        async def discover(cls, timeout, return_adv):
+            return cls.rounds.pop(0)
+
+    class Client:
+        def __init__(self, device, disconnected_callback):
+            self.device = device
+
+        async def connect(self): ...
+        async def start_notify(self, *_): ...
+        async def write_gatt_char(self, *_a, **_k): ...
+        async def disconnect(self): ...
+
+    async def scenario():
+        transport = BleakClickTransport(scanner=Scanner, client_factory=Client)
+        (first,) = await transport.discover()
+        await transport.connect(first.key, print, print, print)
+        (second,) = await transport.discover()
+        assert (first.kind, second.kind) == ("0b", "0a")
+        assert first.key != second.key
+        await transport.connect(second.key, print, print, print)
+        assert {c.device for c in transport._clients.values()} == {"dev-a", "dev-b"}
+
+    asyncio.run(scenario())

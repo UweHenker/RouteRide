@@ -304,3 +304,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 52. Leistungsuntergrenze mit Sprung (ADR 0033)
 
 `AutoShift._power_floor_gear` wählt den Gang mit Übersetzung ≈ aktuelle × 100 W / Leistung, höchstens vier Übersetzungen pro Schritt, alle 3 s.
+
+## 53. Zwift Click: zweiten Teil nachverbinden (ADR 0034)
+
+`ClickService._seek` sucht bei einem verbundenen Teil alle 5 s nach dem fehlenden Teil (höchstens 100 Versuche) und meldet ihn mit `RideOn` an. Trennen und Beenden stoppen die Suche.

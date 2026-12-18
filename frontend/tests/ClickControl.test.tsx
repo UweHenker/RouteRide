@@ -70,3 +70,20 @@ test('compact view shows one status line and offers connecting only when needed'
   expect(await screen.findByRole('button', { name: 'Zwift Click verbinden' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Zwift Click trennen' })).not.toBeInTheDocument()
 })
+
+test('warns when only one Click part is connected, in both views', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => json(state('connected', { parts: 1, battery_pct: 90 }))))
+  const { unmount } = render(<ClickControl compact />)
+  expect(await screen.findByRole('status')).toHaveTextContent('Zwift Click: Verbunden · 1 Teil · Batterie 90 %')
+  expect(screen.getByText(/Nur ein Teil verbunden/)).toHaveTextContent('Drücke kurz eine Taste an jedem Teil')
+  unmount()
+  render(<ClickControl />)
+  expect(await screen.findByText(/Nur ein Teil verbunden/)).toBeInTheDocument()
+})
+
+test('no one-part warning with both parts', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => json(state('connected', { parts: 2 }))))
+  render(<ClickControl compact />)
+  await screen.findByText(/2 Teile/)
+  expect(screen.queryByText(/Nur ein Teil verbunden/)).not.toBeInTheDocument()
+})
