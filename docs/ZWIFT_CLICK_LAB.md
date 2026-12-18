@@ -101,3 +101,7 @@ Ist nur Teil `0B` verbunden, beantwortet er `RideOn`, sendet aber meist keine Ta
 ## Nachtrag: stummer Teil (vierte Fahrt)
 
 Teil `0B` hörte während der Fahrt auf zu senden, ohne als getrennt gemeldet zu werden. RouteRide erkennt das an fehlenden „+“-Meldungen und verbindet neu ([ADR 0035](adr/0035-click-stummer-teil-und-gefaelle.md)).
+
+## Nachtrag: Tastensperre des linken Teils
+
+Teil `0B` sperrt seine Tasten etwa eine Minute nach dem Verbinden, wenn die Zwift-App ihn nicht innerhalb eines Tages freigeschaltet hat. Der Neustart-Befehl `0x18` gibt eine weitere Minute ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).

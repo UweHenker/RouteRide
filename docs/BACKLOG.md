@@ -225,3 +225,5 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Leistungsuntergrenze springt Richtung 100 W; Click sendet ohne zweiten Teil keine Tasten – Hardwaretest offen ([ADR 0033](adr/0033-leistungsuntergrenze-schneller-click-befund.md)).
 - Zwift Click: fehlenden Teil im Hintergrund nachverbinden, Hinweis bei einem Teil ([ADR 0034](adr/0034-click-zweiten-teil-nachverbinden.md)).
 - Stummen Click-Teil erkennen und neu verbinden; bergab halber Hangabtrieb ([ADR 0035](adr/0035-click-stummer-teil-und-gefaelle.md)).
+- Zwift Click: linken Teil alle 40 s neu starten, sonst sperrt er „−“ nach etwa einer Minute ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).
+- Offen: Suche nach `0A` hält die Sperre bis zu 8 s und verlängert dann die Neustart-Lücke.

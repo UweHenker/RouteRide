@@ -44,6 +44,7 @@ class FakeClick:
         if self.fail_connect:
             raise OSError("unreachable")
         self.callbacks[key] = (on_frame, on_lost)
+        self.latest = {**getattr(self, "latest", {}), self.kind_of(key): key}
         self.writes.append((key, b"RideOn"))
         if self.answer:
             on_response(b"RideOn")
@@ -54,8 +55,23 @@ class FakeClick:
     async def disconnect_part(self, key):
         self.part_disconnects = getattr(self, "part_disconnects", []) + [key]
 
+    def kind_of(self, key):
+        return next((p.kind for p in self.parts if p.key == key), key.split("r")[0])
+
     def kind(self, kind):
-        return next(p.key for p in self.parts if p.kind == kind)
+        latest = getattr(self, "latest", {})
+        return latest.get(kind) or next(p.key for p in self.parts if p.kind == kind)
+
+    async def reset_part(self, key):
+        self.resets = getattr(self, "resets", []) + [key]
+        if getattr(self, "reset_error", None):
+            raise self.reset_error
+
+    async def find(self, kind, limit_s):
+        self.finds = getattr(self, "finds", 0) + 1
+        if not getattr(self, "comes_back", True):
+            return None
+        return ClickPart(f"{kind}r{self.finds}", kind)
 
     def send(self, kind, frame):
         self.callbacks[self.kind(kind)][0](frame)
@@ -493,5 +509,146 @@ def test_part_reporting_with_the_other_is_never_dropped():
         assert click.snapshot().parts == 2
         assert shifts == [1] * 5 + [-1] * 3
         await click.close()
+
+    asyncio.run(scenario())
+
+
+def refreshing_service(fake, shifts, trace=None, refresh_after_s=0.05):
+    click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
+                         ride_on_timeout_s=0.05, seek_interval_s=10,
+                         refresh_after_s=refresh_after_s,
+                         refind_s=0.05)
+
+    async def handler(direction):
+        shifts.append(direction)
+
+    click.shift_handler = handler
+    return click
+
+
+def test_locking_part_is_restarted_and_keeps_shifting_down():
+    # Lab 18 Dec 2026: 0B ("-") locks its keys ~1 min after connecting; reset 0x18 and a new
+    # connection give another minute. 0A is never restarted.
+    async def scenario():
+        fake, shifts, trace = FakeClick(), [], DiagnosticTrace()
+        click = refreshing_service(fake, shifts, trace)
+        await click.connect()
+        first = fake.kind("0b")
+        await wait_for(lambda: len(getattr(fake, "resets", [])) >= 2)
+        assert fake.resets[0] == first and fake.kind("0a") not in fake.resets
+        await wait_for(lambda: fake.kind("0b") in click._parts)
+        assert click.snapshot().parts == 2
+        press(fake, ("0b", IDLE), ("0b", MINUS))
+        await settle()
+        assert shifts == [-1]
+        events = [e["event"] for e in trace.snapshot()["events"]]
+        assert "click_part_refreshed" in events
+        await click.close()
+        done = len(fake.resets)
+        await asyncio.sleep(0.15)
+        assert len(fake.resets) == done  # close stops the restarts
+
+    asyncio.run(scenario())
+
+
+def test_restarting_part_still_counts_as_connected():
+    async def scenario():
+        fake = FakeClick()
+        click = refreshing_service(fake, [])
+        await click.connect()
+        gate = asyncio.Event()
+
+        async def slow_find(kind, limit_s):
+            await gate.wait()
+            return ClickPart(f"{kind}rX", kind)
+
+        fake.find = slow_find
+        await wait_for(lambda: getattr(fake, "resets", []))
+        assert click.snapshot().parts == 2  # no "only one part" hint during the restart
+        gate.set()
+        await wait_for(lambda: "0brX" in click._parts)
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_part_that_does_not_come_back_falls_back_to_the_search():
+    async def scenario():
+        fake, trace = FakeClick(), DiagnosticTrace()
+        fake.comes_back = False
+        click = refreshing_service(fake, [], trace)
+        await click.connect()
+        await wait_for(lambda: any(e["event"] == "click_refresh_not_found"
+                                   for e in trace.snapshot()["events"]))
+        await wait_for(lambda: click.snapshot().parts == 1)
+        assert click.status == "connected"
+        assert "click_seek_started" in [e["event"] for e in trace.snapshot()["events"]]
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_only_part_failing_to_restart_reports_lost():
+    async def scenario():
+        fake = FakeClick(kinds=("0b",))
+        fake.reset_error = OSError("gone")
+        click = refreshing_service(fake, [])
+        await click.connect()
+        await wait_for(lambda: click.status == "lost")
+        assert click.snapshot().parts == 0
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_transport_reset_writes_one_byte_and_find_returns_on_first_advert():
+    from types import SimpleNamespace
+
+    from routeride.adapters.bleak_click import BleakClickTransport
+    from routeride.domain.click_protocol import RESET, ZWIFT_COMPANY_ID, ZWIFT_SERVICE
+
+    writes = []
+
+    class Client:
+        is_connected = True
+
+        def __init__(self, device, disconnected_callback):
+            self.device = device
+
+        async def connect(self): ...
+        async def start_notify(self, *_): ...
+
+        async def write_gatt_char(self, _ch, data, response):
+            writes.append(bytes(data))
+            if data == RESET:
+                self.is_connected = False
+
+        async def disconnect(self):
+            self.is_connected = False
+
+    class Scanner:
+        def __init__(self, callback):
+            self.callback = callback
+
+        async def __aenter__(self):
+            other = SimpleNamespace(manufacturer_data={ZWIFT_COMPANY_ID: bytes.fromhex("0a")},
+                                    service_uuids=[ZWIFT_SERVICE])
+            mine = SimpleNamespace(manufacturer_data={ZWIFT_COMPANY_ID: bytes.fromhex("0b")},
+                                   service_uuids=[ZWIFT_SERVICE])
+            self.callback("dev-a", other)
+            self.callback("dev-b", mine)
+            return self
+
+        async def __aexit__(self, *_):
+            return False
+
+    async def scenario():
+        transport = BleakClickTransport(scanner=Scanner, client_factory=Client)
+        part = await transport.find("0b", 1.0)
+        assert part.kind == "0b" and transport._devices[part.key] == "dev-b"
+        await transport.connect(part.key, print, print, print)
+        await transport.reset_part(part.key)
+        assert writes == [b"RideOn", RESET]
+        assert part.key not in transport._clients
 
     asyncio.run(scenario())

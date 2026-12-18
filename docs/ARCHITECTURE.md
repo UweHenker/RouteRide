@@ -312,3 +312,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 54. Stummer Click-Teil, Gefälle (ADR 0035)
 
 `ClickService._watch_stall` trennt einen Teil, der zwei „+“-Drücke des anderen nicht meldet; die Suche aus ADR 0034 verbindet ihn neu. `LoadLimits.descent_gravity_factor` (0,5) halbiert den Hangabtrieb bergab.
+
+## 55. Click: Neustart des linken Teils (ADR 0036)
+
+`ClickService._refresh` startet Teil `0B` alle 40 s mit `RESET` (`0x18`) neu, findet ihn mit `BleakClickTransport.find` und meldet ihn mit `RideOn` an. Ohne Rückkehr greift `_seek`.

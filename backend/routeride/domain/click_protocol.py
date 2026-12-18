@@ -8,6 +8,10 @@ CH_EVENTS = "00000002-19ca-4651-86e5-fa29dcdd09d1"
 CH_COMMAND = "00000003-19ca-4651-86e5-fa29dcdd09d1"
 CH_RESPONSE = "00000004-19ca-4651-86e5-fa29dcdd09d1"
 RIDE_ON = b"RideOn"
+# ADR 0036: the left part (0B, "-") locks its keys about a minute after connecting unless the
+# Zwift app unlocked it within the last day. Reset (opcode 0x18) restarts it for another minute.
+RESET = bytes([0x18])
+LOCKING_KIND = "0b"
 
 MSG_KEYPAD = 0x23
 MSG_BATTERY = 0x19
