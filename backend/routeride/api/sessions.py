@@ -19,7 +19,7 @@ from routeride.api.profile import ProfileResponse, profile_response
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
 from routeride.diagnostic_trace import trace_event
-from routeride.domain.gearbox import GearboxConfig
+from routeride.domain.gearbox import GEAR_COUNT, LEGACY_GEAR_COUNT, GearboxConfig
 from routeride.domain.mock_inputs import MAX_MOCK_CADENCE_RPM, MAX_MOCK_POWER_W, MockInputs
 from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
 from routeride.domain.route_profile import (
@@ -79,7 +79,7 @@ class GearResponse(BaseModel):
     revision: int
     input_source: Literal["ui", "click", "auto"] | None
     min_gear: Literal[1]
-    max_gear: Literal[24]
+    max_gear: Literal[24, 30]
     load_strategy: Literal["simulation", "mock_gear", "ftms_gear"]
     load_effective: bool
     click_status: Literal[
@@ -197,15 +197,15 @@ class GearRequest(BaseModel):
             raise ValueError("Exactly one selection is required")
         if self.direction is not None and self.direction not in {-1, 1}:
             raise ValueError("Invalid direction")
-        if self.number is not None and not 1 <= self.number <= 24:
+        if self.number is not None and not 1 <= self.number <= GEAR_COUNT:
             raise ValueError("Invalid gear number")
         return self
 
 
 class GearConfigRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    ratios: tuple[StrictFloat, ...] = Field(min_length=24, max_length=24)
-    start_gear: StrictInt = Field(ge=1, le=24)
+    ratios: tuple[StrictFloat, ...] = Field(min_length=LEGACY_GEAR_COUNT, max_length=GEAR_COUNT)
+    start_gear: StrictInt = Field(ge=1, le=GEAR_COUNT)
 
     @model_validator(mode="after")
     def configuration(self) -> "GearConfigRequest":

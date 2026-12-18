@@ -14,9 +14,9 @@ def test_gear_selection_configuration_and_live_reload_contract(session_client) -
     sid = first["id"]
     url = f"/api/v1/sessions/{sid}/gear"
     profile = client.get(f"/api/v1/sessions/{sid}/profile").json()
-    assert first["gear"]["number"] == 12
+    assert first["gear"]["number"] == 10
     changed = client.post(url, json={"direction": 1}).json()
-    assert changed["gear"]["number"] == 13
+    assert changed["gear"]["number"] == 11
     assert changed["gear"]["revision"] == 1 and changed["gear"]["input_source"] == "ui"
     assert changed["gear"]["load_effective"] is False
     assert changed["distance_m"] == first["distance_m"] and changed["applied_grade_pct"] is None
@@ -53,7 +53,7 @@ def test_gear_selection_configuration_and_live_reload_contract(session_client) -
     action(client, sid, "fault")
     assert client.post(url, json={"direction": -1}).status_code == 409
     assert client.get(f"/api/v1/sessions/{sid}/profile").json() == profile
-    assert prepare(client).json()["gear"]["number"] == 12
+    assert prepare(client).json()["gear"]["number"] == 10
     assert client.post(url, json={"number": 1}).status_code == 404
 
 
@@ -64,7 +64,7 @@ def test_gear_selection_configuration_and_live_reload_contract(session_client) -
         {"direction": 0},
         {"direction": True},
         {"number": 1.5},
-        {"number": 25},
+        {"number": 31},
         {"number": 0},
         {"direction": 1, "number": 12},
         {"number": 12, "source": "click"},
@@ -115,5 +115,5 @@ def test_only_the_current_controller_can_shift_or_configure() -> None:
             ).status_code
             == 409
         )
-        assert client.post(url, json={"direction": 1}, headers=first).json()["gear"]["number"] == 13
-        assert client.get("/api/v1/sessions/current", headers=second).json()["gear"]["number"] == 13
+        assert client.post(url, json={"direction": 1}, headers=first).json()["gear"]["number"] == 11
+        assert client.get("/api/v1/sessions/current", headers=second).json()["gear"]["number"] == 11

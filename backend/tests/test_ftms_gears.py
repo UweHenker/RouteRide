@@ -163,7 +163,7 @@ def test_pause_resume_and_low_cadence_start_from_zero_without_automatic_resume()
             await engine.change_gear(direction=1)
             assert len(transport.sent_commands) == count
             shifted = await sample(engine, clock)
-            assert shifted.load.command_gear == 13
+            assert shifted.load.command_gear == 11
             paused = await engine.action("pause")
             assert paused.stop_confirmed and not paused.gear.load_effective
             assert transport.sent_commands[-1] == b"\x08\x01"
@@ -333,7 +333,7 @@ def test_gear_mode_api_roundtrip_and_controller_gate():
         started = action(client, sid, "start").json()
         assert started["state"] == "running" and started["gear"]["load_effective"]
         shifted = client.post(f"/api/v1/sessions/{sid}/gear", json={"direction": 1})
-        assert shifted.status_code == 200 and shifted.json()["gear"]["number"] == 13
+        assert shifted.status_code == 200 and shifted.json()["gear"]["number"] == 11
         assert client.put(f"/api/v1/sessions/{sid}/load-mode",
                           json={"mode": "simulation"}).status_code == 409
         paused = action(client, sid, "pause").json()

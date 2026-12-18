@@ -22,7 +22,7 @@ from routeride.domain.auto_shift import (
     TARGET_POWER_W,
     AutoShift,
 )
-from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
+from routeride.domain.gearbox import DEFAULT_GEARBOX, GEAR_COUNT, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
     FTMS_GEAR_GRADE_LIMIT_PCT,
@@ -86,7 +86,7 @@ class GearSnapshot:
     revision: int
     input_source: str | None
     min_gear: int = 1
-    max_gear: int = 24
+    max_gear: int = GEAR_COUNT
     load_strategy: str = "simulation"
     load_effective: bool = False
     click_status: str = "not_integrated"
@@ -493,6 +493,7 @@ class TrainingEngine:
                 self._gearbox.config.start_gear,
                 self._gear_revision,
                 self._gear_source,
+                max_gear=self._gearbox.config.gear_count,
                 load_strategy=self._load_mode,
                 click_status=self.click_status(),
                 shift_mode=self._shift_mode,

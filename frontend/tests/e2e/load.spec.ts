@@ -15,7 +15,7 @@ test('explicit mock gear load responds to gears, stays bounded and stops on paus
     await training.getByRole('button', { name: 'Training starten' }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).load.applied_torque_nm).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
-    await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).load.command_gear).toBe(13)
+    await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).load.command_gear).toBe(11)
     const active = await (await request.get('/api/v1/sessions/current')).json()
     expect(active.load.applied_torque_nm).toBeLessThanOrEqual(25)
     expect(active.load.target_power_w).toBeLessThanOrEqual(300)
@@ -32,7 +32,7 @@ test('explicit mock gear load responds to gears, stays bounded and stops on paus
     expect(later.distance_m).toBe(paused.distance_m)
     expect(later.state).toBe('paused')
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
-    await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 13 \/ 24$/)
+    await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 11 \/ 30$/)
     await stopTraining(page)
   } finally {
     const current = await (await request.get('/api/v1/sessions/current')).json()

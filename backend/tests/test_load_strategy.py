@@ -310,9 +310,9 @@ def test_concurrent_shifts_are_serialized_and_never_write_during_pause_or_fault(
             await engine.action("start")
             before = len(commands)
             await asyncio.gather(*(engine.change_gear(direction=1) for _ in range(30)))
-            assert engine.snapshot().gear.number == 24 and len(commands) == before
+            assert engine.snapshot().gear.number == 30 and len(commands) == before
             await pulse(clock)
-            assert engine.snapshot().load.command_gear == 24 and len(commands) == before + 1
+            assert engine.snapshot().load.command_gear == 30 and len(commands) == before + 1
             await engine.action("pause")
             for phase in ("paused", "fault"):
                 if phase == "fault":

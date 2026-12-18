@@ -109,3 +109,7 @@ Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt
 ## Trainerstatus (ADR 0026)
 
 Rechts unter der Gangwahl steht nur noch eine Statuszeile für Trainer und Zwift Click. Bedienelemente erscheinen nur bei Problemen (Trainer erneut suchen, Gerät wählen, Click verbinden). Die **Trainereinstellung** und „Zwift Click trennen“ stehen unter **Einstellungen → Trainer** ([ADR 0026](adr/0026-trainerstatus.md)). Die älteren Abschnitte zu „Trainereinstellungen auf dem Hauptscreen“ beschreiben die Modi weiterhin, die Auswahl liegt aber dort.
+
+## 30 Gänge (ADR 0027)
+
+Die Gangwahl zeigt „Gang 10 / 30“ beim Start. Die 30 Gänge entsprechen dem eigenen Rad; zwischen Gängen mit gleicher Übersetzung ändert sich der Widerstand nicht, die Automatik überspringt sie ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).

@@ -1,7 +1,7 @@
 import type { GearSelection, TrainingSession } from '../api/sessions'
 import { useAccess } from '../features/accessContext'
 
-/** Virtual gear shifting with the automatic gearbox (ADR 0023). 24 fixed gears. */
+/** Virtual gear shifting with the automatic gearbox (ADR 0023); 30 gears of the rider's bike (ADR 0027). */
 export default function GearControls({ session, busy, stale, onShift }: {
   session: TrainingSession; busy: boolean; stale: boolean
   onShift: (selection: GearSelection) => void

@@ -276,3 +276,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 45. Trainerstatus (ADR 0026)
 
 `TrainingPanel` zeigt im Hauptscreen nur den Trainerstatus und `ClickControl compact`; die Modusauswahl und der vollständige `ClickControl` liegen im Einstellungsfenster. `prepareFailed` blendet den Vorbereiten-Knopf im Schnellstart erst nach endgültig fehlgeschlagener automatischer Vorbereitung ein.
+
+## 46. 30-Gang-Schaltung (ADR 0027)
+
+`GearboxConfig` erlaubt 24 (Bestand) oder 30 Übersetzungen, nicht fallend; Standard sind die 30 Kombinationen des Nutzerrads mit Startgang 10. `AutoShift` springt über gleiche Übersetzungen. API `max_gear` ist 24 oder 30.

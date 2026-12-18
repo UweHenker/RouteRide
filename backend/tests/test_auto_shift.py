@@ -3,6 +3,7 @@
 import pytest
 
 from routeride.domain.auto_shift import AutoShift, desired_step
+from routeride.domain.gearbox import DEFAULT_RATIOS
 
 RATIOS = tuple(1.0 + 0.1 * i for i in range(24))
 
@@ -103,3 +104,14 @@ def test_non_finite_input_is_rejected():
     with pytest.raises(ValueError):
         AutoShift().update(now_s=0, cadence_rpm=80, speed_mps=5, power_w=float("inf"),
                            gear=12, start_gear=12, ratios=RATIOS)
+
+
+def test_equal_ratios_are_skipped_on_the_riders_gearbox() -> None:
+    # Gears 11 and 12 are both 1.5 (36:24, 48:32): one step changes nothing, so skip it.
+    assert DEFAULT_RATIOS[10] == DEFAULT_RATIOS[11] == 1.5
+    assert desired_step(cadence_rpm=95, power_w=100, gear=11, ratios=DEFAULT_RATIOS) == 2
+    assert desired_step(cadence_rpm=55, power_w=100, gear=12, ratios=DEFAULT_RATIOS) == -2
+    assert desired_step(cadence_rpm=80, power_w=70, gear=11, ratios=DEFAULT_RATIOS) == 2
+    assert desired_step(cadence_rpm=95, power_w=100, gear=30, ratios=DEFAULT_RATIOS) == 0
+    shift = AutoShift()
+    assert shift.match(now_s=0, cadence_rpm=95, power_w=100, gear=11, ratios=DEFAULT_RATIOS) == 2

@@ -27,26 +27,41 @@ def _scaled(power_w: float, ratios: tuple[float, ...], gear: int, other: int) ->
     return power_w * ratios[other - 1] / ratios[gear - 1]
 
 
+def _next_distinct(gear: int, direction: int, ratios: tuple[float, ...]) -> int | None:
+    """Nearest gear in the direction whose ratio differs; equal ratios change nothing."""
+    other = gear + direction
+    while 1 <= other <= len(ratios):
+        if ratios[other - 1] != ratios[gear - 1]:
+            return other
+        other += direction
+    return None
+
+
 def desired_step(
     *, cadence_rpm: float, power_w: float | None, gear: int, ratios: tuple[float, ...]
 ) -> int:
-    """-1, 0 or +1 for the current tick, before dwell and interval rules."""
-    top = len(ratios)
+    """Gear step for the current tick, before dwell and interval rules.
+
+    Usually -1, 0 or +1; gears with the same ratio as the current one are skipped, so the step
+    can be larger (ADR 0027).
+    """
     if cadence_rpm > MAX_CADENCE_RPM:
-        return 1 if gear < top else 0
+        other = _next_distinct(gear, 1, ratios)
+        return 0 if other is None else other - gear
     if cadence_rpm < MIN_CADENCE_RPM:
-        return -1 if gear > 1 else 0
+        other = _next_distinct(gear, -1, ratios)
+        return 0 if other is None else other - gear
     if power_w is None or abs(power_w - TARGET_POWER_W) <= POWER_TOLERANCE_W:
         return 0
-    step = 1 if power_w < TARGET_POWER_W else -1
-    other = gear + step
-    if not 1 <= other <= top:
+    found = _next_distinct(gear, 1 if power_w < TARGET_POWER_W else -1, ratios)
+    if found is None:
         return 0
+    other = found
     # Only shift when the neighbouring gear is closer to the target: no pendulum.
     closer = abs(_scaled(power_w, ratios, gear, other) - TARGET_POWER_W) < abs(
         power_w - TARGET_POWER_W
     )
-    return step if closer else 0
+    return other - gear if closer else 0
 
 
 class AutoShift:
@@ -86,8 +101,9 @@ class AutoShift:
         if direction == 0:
             self.reset()
             return 0
-        if direction != self._direction or self._since is None:
-            self._direction, self._since = direction, now_s
+        sign = 1 if direction > 0 else -1
+        if sign != self._direction or self._since is None:
+            self._direction, self._since = sign, now_s
         if now_s - self._since >= DWELL_S and self._ready(now_s):
             self._since = now_s
             return self._shift(now_s, direction)
@@ -118,10 +134,11 @@ class AutoShift:
         if power_w is not None and power_w > 0:
             best = min(range(1, len(ratios) + 1), key=lambda g: (
                 abs(_scaled(power_w, ratios, gear, g) - TARGET_POWER_W), abs(g - gear)))
-        if cadence_rpm > MAX_CADENCE_RPM:
-            best = max(best, min(gear + 1, len(ratios)))
-        elif cadence_rpm < MIN_CADENCE_RPM:
-            best = min(best, max(gear - 1, 1))
+        heavier, lighter = _next_distinct(gear, 1, ratios), _next_distinct(gear, -1, ratios)
+        if cadence_rpm > MAX_CADENCE_RPM and heavier is not None:
+            best = max(best, heavier)
+        elif cadence_rpm < MIN_CADENCE_RPM and lighter is not None:
+            best = min(best, lighter)
         return self._shift(now_s, best - gear) if best != gear else 0
 
     def _ready(self, now_s: float) -> bool:

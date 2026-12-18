@@ -11,7 +11,7 @@ test('tablet gear UI configures bounds, shifts, restores after reload and blocks
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     const region = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await prepareInWindow(page)
-    await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 12 / 24')
+    await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 10 / 30')
     const before = await (await request.get('/api/v1/sessions/current')).json()
     const profile = await (await request.get('/api/v1/sessions/' + before.id + '/profile')).json()
     // The gearbox is fixed in the UI; the endpoint remains a test interface.

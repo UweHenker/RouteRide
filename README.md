@@ -153,3 +153,5 @@ Geschaltet wird über „+“/„−“ auf dem Bildschirm oder mit dem **Zwift 
 Fahrkomfort: Die Automatik hält ca. 100 W bei höchstens 90 U/min ([ADR 0023](docs/adr/0023-automatikgetriebe.md)). Einstellungen enthalten nur noch Gewichte, Datensicherung und Diagnose; beim Start verbindet RouteRide Trainer und Zwift Click und öffnet den Import, eine Abschnittswahl gibt es nicht mehr ([ADR 0025](docs/adr/0025-einstellungen-und-startablauf.md)).
 
 Der Hauptscreen zeigt für Trainer und Zwift Click nur noch eine Statuszeile; die Trainereinstellung steht unter Einstellungen ([ADR 0026](docs/adr/0026-trainerstatus.md)).
+
+Die virtuelle Schaltung entspricht dem eigenen Rad: 30 Gänge (26/36/48 × 11–36), Start in Gang 10 ([ADR 0027](docs/adr/0027-schaltung-30-gaenge.md)).
