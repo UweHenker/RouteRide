@@ -61,7 +61,7 @@ def test_secure_login_and_explicit_exclusive_control() -> None:
         assert client.post("/api/v1/access/control/renew", headers=second).status_code == 409
         assert (
             client.post(
-                "/api/v1/demo/actions", json={"action": "connect"}, headers=second
+                "/api/v1/trainers/scan", json={"mode": "ble_test"}, headers=second
             ).status_code
             == 409
         )

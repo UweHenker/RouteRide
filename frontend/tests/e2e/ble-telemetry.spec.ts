@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
-import { closeSettings, openImport, openSettings, openTool, stopTraining } from './uiHelpers'
+import { closeSettings, openImport, openSettings, stopTraining } from './uiHelpers'
 
 test('Bluetooth test source drives a GPX ride, pauses, records its source and returns to Mock', async ({ page, request }) => {
   const errors: string[] = []
@@ -37,9 +37,6 @@ test('Bluetooth test source drives a GPX ride, pauses, records its source and re
     await expect(settings.getByText('150,0 W', { exact: true })).toBeVisible()
     await expect(settings.getByText('80,0 U/min', { exact: true })).toBeVisible()
     await closeSettings(page)
-    const tools = await openTool(page, 'Testwerkzeuge ohne Hardware')
-    await expect(tools.getByRole('button', { name: 'Trainingsverbindung unterbrechen' })).toBeDisabled()
-    await tools.getByRole('button', { name: 'Testwerkzeuge ohne Hardware schließen' }).click()
     expect((await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBe(paused.distance_m)
     await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).elapsed_s).toBeGreaterThan(paused.elapsed_s)

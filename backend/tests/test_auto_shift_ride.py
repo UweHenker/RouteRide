@@ -1,7 +1,7 @@
 """Automatikgetriebe in der Trainings-Engine (ADR 0023), mit Fake-FTMS-Trainer.
 
-Start immer in Automatik; ein manueller Schaltvorgang übersteuert sie, nach 30 s ohne manuelles
-Schalten übernimmt die Automatik wieder.
+Start immer in Automatik; ein manueller Schaltvorgang übersteuert sie, nach 15 s ohne manuelles
+Schalten übernimmt die Automatik wieder und wählt sofort den passenden Gang.
 """
 
 import asyncio
@@ -68,7 +68,7 @@ def test_cadence_in_band_keeps_gear():
     asyncio.run(scenario())
 
 
-def test_manual_shift_overrides_for_30_s_then_automatic_resumes():
+def test_manual_shift_overrides_for_15_s_then_automatic_resumes():
     async def scenario():
         engine, _, clock = await climb(200)
         try:
@@ -76,26 +76,41 @@ def test_manual_shift_overrides_for_30_s_then_automatic_resumes():
             await engine.change_gear(direction=1, source="click")
             gear = engine.snapshot().gear
             assert (gear.number, gear.shift_mode, gear.input_source) == (13, "manual", "click")
-            assert gear.auto_resume_s == 30.0
-            # High cadence for 20 s: the manual gear stays, no automatic shift.
-            for _ in range(20):
-                snapshot = await sample(engine, clock, cadence=110)
+            assert gear.auto_resume_s == 15.0
+            # Cadence in the band for 10 s: the manual gear stays, no automatic shift.
+            for _ in range(10):
+                snapshot = await sample(engine, clock, cadence=88)
             assert (snapshot.gear.number, snapshot.gear.shift_mode) == (13, "manual")
-            assert snapshot.gear.auto_resume_s == 10.0
-            # Another manual shift restarts the 30 s.
+            assert snapshot.gear.auto_resume_s == 5.0
+            # Another manual shift restarts the 15 s.
             await engine.change_gear(direction=-1)
-            assert engine.snapshot().gear.auto_resume_s == 30.0
-            for _ in range(29):
-                snapshot = await sample(engine, clock, cadence=110)
+            assert engine.snapshot().gear.auto_resume_s == 15.0
+            for _ in range(14):
+                snapshot = await sample(engine, clock, cadence=88)
             assert snapshot.gear.shift_mode == "manual" and snapshot.gear.number == 12
-            snapshot = await sample(engine, clock, cadence=110)
-            assert snapshot.gear.shift_mode == "auto"
+            # Take-over inside the band: automatic again, gear kept.
+            snapshot = await sample(engine, clock, cadence=88)
+            assert (snapshot.gear.shift_mode, snapshot.gear.number) == ("auto", 12)
             assert snapshot.gear.auto_resume_s is None
-            # Automatic mode starts its dwell anew after taking over.
-            for _ in range(3):
-                snapshot = await sample(engine, clock, cadence=110)
-            assert snapshot.gear.number == 13
+        finally:
+            await engine.close()
+    asyncio.run(scenario())
+
+
+def test_take_over_jumps_straight_to_the_fitting_gear():
+    async def scenario():
+        engine, _, clock = await climb(200)
+        try:
+            await sample(engine, clock, cadence=88)
+            await engine.change_gear(number=3)
+            for _ in range(14):
+                snapshot = await sample(engine, clock, cadence=120)
+            assert (snapshot.gear.number, snapshot.gear.shift_mode) == (3, "manual")
+            snapshot = await sample(engine, clock, cadence=120)
+            assert snapshot.gear.shift_mode == "auto"
             assert snapshot.gear.input_source == "auto"
+            # Several gears at once, no 2 s dwell: the fitting gear for 120 rpm in gear 3.
+            assert snapshot.gear.number - 3 >= 2
         finally:
             await engine.close()
     asyncio.run(scenario())
@@ -137,5 +152,5 @@ def test_api_mock_route_simulation_is_manual_gear_load_is_automatic():
         assert auto["gear"]["shift_mode"] == "auto"
         manual = client.post(f"{path}/gear", json={"direction": 1}).json()
         assert manual["gear"]["shift_mode"] == "manual"
-        assert 29 < manual["gear"]["auto_resume_s"] <= 30
+        assert 14 < manual["gear"]["auto_resume_s"] <= 15
         assert client.put(f"{path}/shift-mode", json={"mode": "auto"}).status_code in {404, 405}

@@ -2,6 +2,8 @@
 
 [Issue #63](https://github.com/UweHenker/RouteRide/issues/63).
 
+> Das Mock-Trainer-Fenster ist entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)). `PUT /api/v1/sessions/{id}/mock-inputs` bleibt als Testschnittstelle.
+
 Eine GPX-/FIT-Strecke einlesen und **Mock-Training vorbereiten**. Danach öffnet der
 Menüpfad **Werkzeuge → Mock-Trainer** das eigene Steuerfenster. Zahlenfelder und Regler bearbeiten
 zunächst nur den Entwurf. **Mock-Werte übernehmen** sendet beide Vorgaben gemeinsam.

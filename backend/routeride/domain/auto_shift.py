@@ -5,7 +5,7 @@ from math import isfinite
 
 DEFAULT_BAND_RPM = (80.0, 95.0)
 BAND_LOW_LIMITS_RPM = (50.0, 105.0)
-MANUAL_HOLD_S = 30.0
+MANUAL_HOLD_S = 15.0
 DWELL_S = 2.0
 MIN_INTERVAL_S = 1.5
 COAST_RPM = 20.0
@@ -72,6 +72,27 @@ class AutoShift:
             return 0
         self.reset()
         return 0
+
+    def match(
+        self, *, now_s: float, cadence_rpm: float, gear: int, ratios: tuple[float, ...]
+    ) -> int:
+        """Step to the gear whose cadence at the same road speed is nearest the band centre.
+
+        Used once when the automatic gearbox takes over again: no dwell, several gears at once.
+        Returns 0 when coasting or already inside the band.
+        """
+        if not isfinite(now_s) or not isfinite(cadence_rpm):
+            raise ValueError("Auto shift needs finite time and cadence")
+        if not 1 <= gear <= len(ratios):
+            raise ValueError("Gear outside the gearbox")
+        self.reset()
+        if cadence_rpm < COAST_RPM or self.band.low_rpm <= cadence_rpm <= self.band.high_rpm:
+            return 0
+        centre = (self.band.low_rpm + self.band.high_rpm) / 2
+        wheel = cadence_rpm * ratios[gear - 1]
+        best = min(range(1, len(ratios) + 1),
+                   key=lambda g: (abs(wheel / ratios[g - 1] - centre), abs(g - gear)))
+        return self._shift(now_s, best - gear) if best != gear else 0
 
     def _ready(self, now_s: float) -> bool:
         return self._last_shift_s is None or now_s - self._last_shift_s >= MIN_INTERVAL_S

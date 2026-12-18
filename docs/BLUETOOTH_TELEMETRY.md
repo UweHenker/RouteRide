@@ -8,7 +8,7 @@ Ohne Desktop-Bluetooth bleibt MockTrainer die Voreinstellung. Bei konfiguriertem
 3. Rechts unten auf dem Hauptscreen unter **Trainereinstellung** den **Bluetooth-Testtrainer (simuliert)** wählen. Die Suche läuft automatisch.
 4. **Training vorbereiten** klicken. Erst jetzt wird der simulierte Adapter verbunden. Im Hauptfenster bleibt die Quelle sichtbar gekennzeichnet. Nach frischen Daten ausdrücklich starten.
 5. Der Testtrainer liefert synthetisch 150 W, 80 U/min, 120 bpm und 18 km/h Trainer-Geschwindigkeit. Leistung treibt die virtuelle GPX-Fahrt; virtuelle und Trainer-Geschwindigkeit können sich unterscheiden. Unter **Einstellungen → Technische Trainingsanzeigen** stehen die Werte.
-6. Pause/Fortsetzen und Stop testen. Die virtuelle Fahrt hält bei Pause an, Messwerte werden weiter empfangen. **Werkzeuge → Testwerkzeuge ohne Hardware → Trainingsverbindung unterbrechen** prüft den Fehlerpfad des Testtrainers. Danach neue Fahrt ausdrücklich vorbereiten; keine automatische Wiederaufnahme.
+6. Pause/Fortsetzen und Stop testen. Die virtuelle Fahrt hält bei Pause an, Messwerte werden weiter empfangen. **Trainingsverbindung unterbrechen** prüft den Fehlerpfad des Testtrainers. Danach neue Fahrt ausdrücklich vorbereiten; keine automatische Wiederaufnahme.
 7. Historie und CSV zeigen `ble_test` als Quelle. Nach einem Neustart gilt wieder die Voreinstellung des Desktopstarts. Die Auswahl bleibt beim Schließen des Importdialogs bestehen.
 
 ## Später: echten Trainer verwenden
@@ -43,5 +43,4 @@ uv pip compile --python-version 3.12 --universal --no-cache --output-file backen
 
 #68 ergänzt optionale Herzfrequenz aus vorhandenen FTMS-Paketen. Keine separate Verbindung zu Pulsuhr/Brustgurt; fehlende HR bleibt unbekannt. [Dritte Spalte und Leistungsschätzung](EXTRA_METRICS.md).
 
-## Trainer prüfen (ADR 0021)
-Der Doppelklickstart kann Bluetooth explizit aktivieren. Der frühere Trainer-Ersttest (#79) ist entfallen. **Werkzeuge → Trainer prüfen** verbindet rein lesend und sendet keine Control-Point-Befehle. Der Modus `ble` nutzt direkt den lesenden `TelemetryTrainer`. Der simulierte Bluetooth-Testtrainer (`ble_test`) ist ebenfalls rein lesend und nur in der manuellen Entwicklerauswahl sichtbar.
+

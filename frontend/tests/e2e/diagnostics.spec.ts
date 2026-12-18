@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
-import { openImport, openTool, prepareInWindow, stopTraining } from './uiHelpers'
+import { openDiagnostics, openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import fs from 'node:fs/promises'
 
 test('diagnostics export a cached technical snapshot without private route data', async ({ page }) => {
@@ -9,7 +9,7 @@ test('diagnostics export a cached technical snapshot without private route data'
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-mvp.gpx'))
     await prepareInWindow(page)
-    const dialog = await openTool(page, 'Trainerdiagnose und Bericht')
+    const dialog = await openDiagnostics(page)
     const region = dialog.getByRole('region', { name: 'Trainerdiagnose', exact: true })
     await expect(region.getByText('MockTrainer', { exact: true })).toBeVisible()
     await region.getByRole('button', { name: 'Diagnose aktualisieren' }).click()
@@ -23,6 +23,6 @@ test('diagnostics export a cached technical snapshot without private route data'
       expect(JSON.stringify(data)).not.toContain(privateKey)
     }
     await dialog.getByRole('button', { name: 'Trainerdiagnose und Bericht schließen' }).click()
-    await expect(page.getByRole('button', { name: 'Werkzeuge', exact: true })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Einstellungen', exact: true })).toBeFocused()
   } finally { await stopTraining(page) }
 })

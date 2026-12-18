@@ -40,7 +40,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     await expect(training.locator('.live-profile-marker')).toBeVisible()
     await expect(training.locator('.original-profile-marker')).toBeVisible()
     await training.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
-    await expect(training.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
+    await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 13 \/ 24$/)
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     await expect(training.getByText('Pausiert', { exact: true })).toBeVisible()
@@ -56,7 +56,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     expect(restored.original).toEqual(paused.original)
     await expect(training.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
-    await expect(training.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
+    await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 13 \/ 24$/)
 
     await expect(training.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible({ timeout: 45_000 })
     const final = await (await request.get('/api/v1/sessions/current')).json()

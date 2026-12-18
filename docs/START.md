@@ -76,10 +76,6 @@ Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #
 `fixtures/fit/synthetic-course.fit` einlesen, in der Bibliothek speichern und wie GPX mit MockTrainer fahren. Nach Ziel/Stop in der Historie **FIT herunterladen** wählen. Neue Trainingsdateien enthalten virtuelle Streckenpositionen, alte Historien ohne Koordinaten werden ohne GPS exportiert. Die normale Installation aus `requirements.lock` richtet die zwei neuen Python-Pakete ein. [Umfang und unabhängige Prüfung](FIT.md).
 
 
-## Mock-Regler und Distanzanzeigen
-
-Nach **Mock-Training vorbereiten** **Werkzeuge → Mock-Trainer** öffnen. Leistung/Kadenz einstellen und **Mock-Werte übernehmen** wählen oder eine schnelle Vorgabe verwenden. Bereit/laufend/pausiert möglich; Pause bleibt Pause. In der laufenden Fahrt bedeutet **Ausrollen · 0 W** kein Pedalieren. Fenster schließen, um Karten-/Abstandstrend zu beobachten. Vorgaben überleben Browserneuladen, eine neue Session setzt sie zurück. Drei Hauptdistanzen zeigen eine, Abstand zwei Nachkommastellen. [Ausführlicher Ablauf und Grenzen](MOCK_INPUTS.md).
-
 ## Doppelklick nach der Einrichtung (#66)
 Nach einmaligem Installieren der Projekt-venv/Backend- und Frontend-Abhängigkeiten kannst du im Projektordner **RouteRide.command** (Mac) oder **RouteRide.cmd** (Windows) öffnen. Der lokale Server und Browser starten gemeinsam; das Fenster offen lassen. Änderungen an der Oberfläche werden bei Bedarf gebaut. Beenden über die Oberfläche beendet den verwalteten Server. [Details und Fehlerhilfe](DESKTOP_START.md).
 

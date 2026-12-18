@@ -35,8 +35,8 @@ export async function openHistory(page: Page) {
   await page.getByRole('button', { name: 'Trainingshistorie', exact: true }).click()
   return page.getByRole('dialog', { name: 'Trainingshistorie', exact: true })
 }
-export async function openTool(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Werkzeuge', exact: true }).click()
-  await page.getByRole('dialog', { name: 'Werkzeuge', exact: true }).getByRole('button', { name, exact: true }).click()
-  return page.getByRole('dialog', { name, exact: true })
+export async function openDiagnostics(page: Page) {
+  const settings = await openSettings(page)
+  await settings.getByRole('button', { name: 'Trainerdiagnose und Bericht', exact: true }).click()
+  return page.getByRole('dialog', { name: 'Trainerdiagnose und Bericht', exact: true })
 }

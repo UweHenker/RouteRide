@@ -8,11 +8,10 @@ export const trainerLabels: Record<TrainerKind, string> = { mock: 'MockTrainer',
   ble_simulation: 'Bluetooth · experimentelle Streckenlast (entfernt)',
   ble_gear: 'Bluetooth · virtuelle Schaltung mit Trainerlast' }
 export interface TrainerChoice { id: string; name: string; kind: 'ble' | 'ble_test' | 'ble_gear' }
-/** Search modes: ride sources plus the read-only „Trainer prüfen“ (ble_check). */
-export type ScanMode = TrainerChoice['kind'] | 'ble_check'
+export type ScanMode = TrainerChoice['kind']
 export type ScanChoice<M extends ScanMode> = Omit<TrainerChoice, 'kind'> & { kind: M }
 type TrainerInteraction = 'import_opened' | 'import_closed' | 'manual_selected' | 'quick_selected'
-  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened' | 'check_opened'
+  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened'
 
 export function recordTrainerInteraction(action: TrainerInteraction, mode?: TrainerKind) {
   void apiFetch('/api/v1/trainers/interaction', {

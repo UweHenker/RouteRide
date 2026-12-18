@@ -1,7 +1,7 @@
 # ADR 0023: Automatikgetriebe nach Trittfrequenz
 
 Status: **angenommen** (Nutzerauftrag am 18. Dezember 2026: „Automatik zuerst“; geändert am selben Tag:
-„immer im Automatikmodus starten, manuell schalten übersteuert, nach 30 s zurück“). Erster Teil der
+„immer im Automatikmodus starten, manuell schalten übersteuert, nach 30 s zurück“; danach: „bereits nach 15 s, dann direkt nach dem passenden Gang suchen“). Erster Teil der
 Bereinigung auf zwei Fahrmodi (Automatik und Manuell). Ergänzt ADR 0021 (Trainerlast) und
 ADR 0022 (Zwift Click). Die offenen Fragen aus dem Issue sind mit den vorgeschlagenen Standardwerten
 umgesetzt und lassen sich nach der Probefahrt anpassen.
@@ -28,10 +28,12 @@ Gewünscht ist zusätzlich ein Automatikgetriebe: Der Fahrer tritt, RouteRide w�
      Anfahren leicht.
    - Ganggrenzen 1–24. Keine Schaltung in Pause, bei Fehler oder ohne frische Messwerte.
 4. **Selbst schalten übersteuert:** Jeder manuelle Schaltvorgang („+“/„−“ auf dem Bildschirm, Zwift
-   Click oder Gangnummer) schaltet sofort und wechselt auf **Manuell**. Nach **30 s ohne manuellen
+   Click oder Gangnummer) schaltet sofort und wechselt auf **Manuell**. Nach **15 s ohne manuellen
    Schaltvorgang** übernimmt die Automatik wieder; jeder weitere manuelle Schaltvorgang startet die
-   30 s neu. Die Rückkehr wird im Messtakt einer laufenden Fahrt geprüft; die Automatik beginnt dann
-   mit neuer 2-s-Wartezeit.
+   15 s neu. Die Rückkehr wird im Messtakt einer laufenden Fahrt geprüft. Dabei sucht die Automatik
+   **sofort** den Gang, dessen Trittfrequenz bei gleicher Geschwindigkeit der Bandmitte (87,5 U/min)
+   am nächsten liegt, und schaltet ohne Wartezeit, notfalls über mehrere Gänge. Liegt die
+   Trittfrequenz im Band oder unter 20 U/min, bleibt der Gang; danach gelten die normalen Regeln.
 5. **Sichtbarkeit:** Gangzustand enthält `shift_mode`, `cadence_band` und `auto_resume_s` (Restzeit
    bis zur Rückkehr, sonst `null`). Die Oberfläche zeigt „Automatik · Gang …“ bzw. „Manuell · Gang …“
    mit Countdown. Automatische Schaltvorgänge tragen die Eingabequelle `auto`; im Diagnoseprotokoll

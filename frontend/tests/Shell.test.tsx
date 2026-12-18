@@ -33,28 +33,26 @@ describe('monochrome application shell', () => {
     expect(screen.getByText('Rückstand')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))
-      .toEqual(['Strecke importieren', 'Trainingshistorie', 'Einstellungen', 'Werkzeuge', 'Beenden'])
+      .toEqual(['Strecke importieren', 'Trainingshistorie', 'Einstellungen', 'Beenden'])
   })
-  it('keeps history and test tools in their own dialogs', async () => {
+  it('keeps history in its own dialog and the diagnosis under settings', async () => {
     render(<Panel />)
     await screen.findByText('Training läuft', { exact: true })
     fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
     const settings = screen.getByRole('dialog', { name: 'Einstellungen' })
-    expect(within(settings).queryByText(/Trainingshistorie|Trainerdiagnose|Testwerkzeuge/)).not.toBeInTheDocument()
-    fireEvent.click(within(settings).getByRole('button', { name: 'Einstellungen schließen' }))
+    expect(within(settings).queryByText(/Trainingshistorie|Testwerkzeuge/)).not.toBeInTheDocument()
+    fireEvent.click(within(settings).getByRole('button', { name: 'Trainerdiagnose und Bericht' }))
+    expect(screen.getByRole('dialog', { name: 'Trainerdiagnose und Bericht' })).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Trainerdiagnose und Bericht schließen' }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Trainingshistorie' }))
     const history = screen.getByRole('dialog', { name: 'Trainingshistorie' })
     expect(await within(history).findByText('Noch keine Trainingseinheiten aufgezeichnet.')).toBeVisible()
     fireEvent.click(within(history).getByRole('button', { name: 'Trainingshistorie schließen' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
-    const tools = screen.getByRole('dialog', { name: 'Werkzeuge' })
-    for (const name of ['Trainer prüfen', 'Trainerdiagnose und Bericht', 'Mock-Trainer',
-      'Fahrphysik ausprobieren', 'Testwerkzeuge ohne Hardware']) {
-      expect(within(tools).getByRole('button', { name })).toBeVisible()
+    for (const name of ['Werkzeuge', 'Trainer prüfen', 'Mock-Trainer', 'Fahrphysik ausprobieren', 'Testwerkzeuge ohne Hardware']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
-    expect(within(tools).queryByRole('button', { name: 'Trainer-Ersttest' })).not.toBeInTheDocument()
     expect(trainingAction).not.toHaveBeenCalled()
   })
   it('uses one play icon for both start and resume, beside pause, stop and save', async () => {
@@ -132,18 +130,6 @@ describe('monochrome application shell', () => {
     expect(await screen.findByLabelText(/Fahrergewicht/)).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Einstellungen speichern' })).toBeDisabled()
   })
-  it.each(['ble', 'ble_test', 'ble_simulation', 'ble_gear', 'mock'] as const)(
-    'limits the simulated disconnect for trainer source %s', async trainer_type => {
-      vi.mocked(currentSession).mockResolvedValue({ ...runningSession, trainer_type })
-      render(<Panel />)
-      await screen.findByText('Training läuft', { exact: true })
-      fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
-      fireEvent.click(screen.getByRole('button', { name: 'Testwerkzeuge ohne Hardware' }))
-      const fault = screen.getByRole('button', { name: 'Trainingsverbindung unterbrechen' })
-      if (trainer_type === 'mock') expect(fault).toBeEnabled()
-      else expect(fault).toBeDisabled()
-    },
-  )
   it('aborts a pending save when the workspace unmounts', async () => {
     vi.mocked(saveTraining).mockImplementation(() => new Promise(() => {}))
     const view = render(<Panel />)

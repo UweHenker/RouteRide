@@ -5,10 +5,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from routeride.api.gpx_upload import reject
-from routeride.application.trainer_check import TrainerCheckError
 from routeride.application.trainers import TrainerSelectionError
 from routeride.domain.training import ACTIVE_PHASES
 
@@ -17,23 +16,16 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["ble", "ble_test", "ble_gear", "ble_check"]
-
-
-class CheckRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    id: str = Field(min_length=1, max_length=64)
+    mode: Literal["ble", "ble_test", "ble_gear"]
 
 
 class TrainerInteraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal[
         "import_opened", "import_closed", "manual_selected", "quick_selected",
-        "trainer_selected", "retry_clicked", "diagnostics_opened", "check_opened",
+        "trainer_selected", "retry_clicked", "diagnostics_opened",
     ]
-    mode: Literal[
-        "mock", "ble", "ble_test", "ble_gear", "ble_check"
-    ] | None = None
+    mode: Literal["mock", "ble", "ble_test", "ble_gear"] | None = None
 
 
 @router.get("")
@@ -59,20 +51,6 @@ async def scan(request: Request, choice: ScanRequest) -> dict[str, list[dict[str
             raise reject(409, "trainer_scan_failed", str(error)) from None
 
 
-@router.post("/check")
-async def check(request: Request, choice: CheckRequest) -> dict:
-    """Werkzeuge → Trainer prüfen: read-only, about 15 s, then disconnected."""
-    sessions = request.app.state.training_sessions
-    async with sessions.selection_lock():
-        current = sessions.current
-        if current and current.snapshot().state in ACTIVE_PHASES:
-            raise reject(409, "trainer_busy", "Bitte das aktuelle Training zuerst beenden.")
-        try:
-            return await request.app.state.trainer_discovery.check(choice.id)
-        except (TrainerSelectionError, TrainerCheckError) as error:
-            raise reject(409, "trainer_check_failed", str(error)) from None
-
-
 @router.post("/interaction", status_code=204)
 async def interaction(request: Request, entry: TrainerInteraction) -> None:
     request.app.state.diagnostic_trace.record("interaction", action=entry.action, mode=entry.mode)
@@ -86,7 +64,6 @@ async def diagnostics(request: Request, download: bool = False) -> JSONResponse:
         "created_at": datetime.now(UTC).isoformat(),
         "bluetooth_enabled": request.app.state.trainer_discovery.bluetooth_enabled,
         "trainer": engine.diagnostics() if engine is not None else None,
-        "trainer_check": request.app.state.trainer_discovery.last_check,
         "trace": request.app.state.diagnostic_trace.snapshot(),
     }
     headers = {"Content-Disposition": 'attachment; filename="routeride-diagnose.json"'} \

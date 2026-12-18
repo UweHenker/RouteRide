@@ -33,12 +33,15 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
     {view !== 'configuration' && <div className="gear-buttons">
       <button aria-label="Einen Gang herunterschalten" disabled={!allowed || gear.number <= gear.min_gear}
         onClick={() => onShift({ direction: -1 })}>−</button>
-      <output aria-label="Aktueller Gang" aria-live="polite">{stale ? 'Unbekannt' : `${auto ? 'Automatik · ' : resume !== null ? 'Manuell · ' : ''}Gang ${gear.number} / ${gear.max_gear}`}</output>
+      <output aria-label="Aktueller Gang" aria-live="polite" className="gear-display">{stale ? 'Unbekannt' : <>
+        {(auto || resume !== null) && <><span className="gear-mode">{auto ? 'Automatik ·' : 'Manuell ·'}</span> </>}
+        <span className="gear-line"><span className="gear-label">Gang</span> <span className="gear-number">{gear.number}</span> <span className="gear-max">/ {gear.max_gear}</span></span>
+      </>}</output>
       <button aria-label="Einen Gang hochschalten" disabled={!allowed || gear.number >= gear.max_gear}
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>}
     {view !== 'configuration' && !stale && (auto || resume !== null) && <p className="cadence-band">{auto
-      ? `Automatik hält ${low}–${high} U/min. Selbst schalten übernimmt für 30 s.`
+      ? `Automatik hält ${low}–${high} U/min. Selbst schalten übernimmt für 15 s.`
       : `Automatik übernimmt wieder in ${Math.ceil(resume!)} s ohne Schalten.`}</p>}
     <p>Virtuelle Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 }) + ' : 1'}
       {session.trainer_type === 'ble_gear' ? ' · Gangabhängige Trainerlast' : session.trainer_type !== 'mock' && ' · RouteRide liest nur Messwerte'}</p>

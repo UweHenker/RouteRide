@@ -195,12 +195,6 @@ class BleakReadTransport:
                 await client.disconnect()
 
 
-class BleakCheckTransport(BleakReadTransport):
-    """Trainer check (ADR 0021): additionally reads the power range. Never writes."""
-
-    readable = frozenset({FEATURE, POWER_RANGE})
-
-
 class BleakGearTransport(BleakReadTransport):
     """FTMS target-power transport used exclusively by the selected gear mode."""
 

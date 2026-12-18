@@ -757,10 +757,14 @@ class TrainingEngine:
                     self._coast_hold_power_w = 0.0
                 if self._auto_resume_s(now) == 0.0:
                     self._manual_since_s = None
-                    self._auto.reset()
                     self._gear_revision += 1
                     trace_event("auto_resumed")
-                if self._shift_mode == "auto":
+                    # ADR 0023: on take-over pick the fitting gear at once, no dwell.
+                    gearbox = self._gearbox
+                    self._apply_auto_step(gearbox.number, cadence, self._auto.match(
+                        now_s=now, cadence_rpm=cadence, gear=gearbox.number,
+                        ratios=gearbox.config.ratios))
+                elif self._shift_mode == "auto":
                     self._auto_shift(now, cadence, candidate.motion.speed_mps)
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
@@ -808,9 +812,12 @@ class TrainingEngine:
             now_s=now, cadence_rpm=cadence_rpm, speed_mps=speed_mps, gear=gearbox.number,
             start_gear=gearbox.config.start_gear,
         )
+        self._apply_auto_step(gearbox.number, cadence_rpm, step)
+
+    def _apply_auto_step(self, number: int, cadence_rpm: float, step: int) -> None:
         if not step:
             return
-        self._gearbox = gearbox.select(gearbox.number + step)
+        self._gearbox = self._gearbox.select(number + step)
         self._gear_revision += 1
         self._gear_source = "auto"
         trace_event("auto_shift", gear=self._gearbox.number, step=step,

@@ -20,7 +20,6 @@ export interface MapPosition {
   latitude_deg: number
   longitude_deg: number
 }
-export interface MockInputs { power_w: number; cadence_rpm: number }
 export interface MockInputState { power_w: number | null; cadence_rpm: number | null; revision: number }
 export interface TrainingSession {
   id: string
@@ -110,7 +109,7 @@ export function validGear(value: unknown): value is GearState {
     || !Array.isArray(v.cadence_band) || v.cadence_band.length !== 2
     || !finite(v.cadence_band[0]) || !finite(v.cadence_band[1])
     || (v.cadence_band[0] as number) < 50 || (v.cadence_band[0] as number) >= (v.cadence_band[1] as number) || (v.cadence_band[1] as number) > 150
-    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 30 && v.shift_mode === 'manual'))
+    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 15 && v.shift_mode === 'manual'))
     || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
   return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0
     && (i === 0 || (v.ratios as number[])[i - 1] < r))
@@ -255,8 +254,3 @@ export async function trainingProfile(id: string, signal: AbortSignal): Promise<
   return data
 }
 
-export async function configureMockInputs(id: string, values: MockInputs, signal: AbortSignal): Promise<TrainingSession> {
-  const data = await request('/' + encodeURIComponent(id) + '/mock-inputs', signal, JSON.stringify(values), 'PUT')
-  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
-  return data
-}
