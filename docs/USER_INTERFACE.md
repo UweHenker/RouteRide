@@ -125,3 +125,7 @@ Bergab gibt ein schwerer Gang spürbar Last; wer tritt, wird schneller als beim 
 ## Logdatei (ADR 0031)
 
 Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; die Trainerdiagnose nennt den Dateinamen. Die Automatik schaltet einen Gang pro Schritt und unter 100 W ab 85 U/min nach 5 s schwerer ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
+
+## Schaltkennlinie und Start beim Lostreten (ADR 0038)
+
+Die Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U/min oder schon ab 80 U/min bei unter 100 W (78 U/min unter 60 W); leichter unter 70 U/min oder schon unter 75 U/min ab 180 W (78 U/min über 250 W). Ist die Fahrt mit dem KICKR bereit, genügt Lostreten: nach 2 s ab 40 U/min startet sie von selbst. Eine pausierte Fahrt wird nie von selbst fortgesetzt ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).

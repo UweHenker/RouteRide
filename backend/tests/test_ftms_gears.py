@@ -63,7 +63,8 @@ def test_upshift_changes_wire_power_with_the_same_road_and_sensor_input():
             # ADR 0021: the target is repeated once after the Start acknowledgement.
             assert [p[0] for p in transport.sent_commands] == [0, 5, 7, 5]
             assert transport.sent_commands[1] == b"\x05\x00\x00"
-            for _ in range(10):
+            # 9 s: inside the 10 s manual priority (ADR 0037), the chosen gear stays.
+            for _ in range(9):
                 await sample(engine, clock)
             snapshot = engine.snapshot()
             assert snapshot.gear.load_effective

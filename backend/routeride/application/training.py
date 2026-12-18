@@ -58,6 +58,10 @@ MAX_EVENTS = 200
 GRADE_LIMIT_PCT = 10.0
 GRADE_RATE_PCT_PER_S = 2.0
 EXPERIMENTAL_MIN_CADENCE_RPM = 20.0
+# ADR 0038: a prepared ride starts by itself when the rider pedals for a moment. Only from
+# READY: a paused ride is never resumed automatically.
+AUTO_START_RPM = 40.0
+AUTO_START_S = 2.0
 
 
 class SessionConflict(ValueError):
@@ -184,6 +188,7 @@ class TrainingEngine:
         device_id: str = MOCK_DEVICE.device_id,
         trainer_type: str = "mock",
         telemetry_only: bool = False,
+        auto_start: bool = False,
     ) -> None:
         validate_segment(segment)
         if prepare_timeout_s is None:
@@ -199,6 +204,8 @@ class TrainingEngine:
         self._device_id = device_id
         self._trainer_type = trainer_type
         self._telemetry_only = telemetry_only
+        self._auto_start = auto_start
+        self._pedal_since_s: float | None = None
         # ADR 0021: the virtual-gear ERG mode is the only physical load mode (SIM removed).
         self._physical_grade = trainer_type == "ble_gear"
         self._physical_gears = trainer_type == "ble_gear"
@@ -712,6 +719,10 @@ class TrainingEngine:
             return False
         self._sample_s = sample.monotonic_s
         self._values = sample.values
+        if self._state.phase == Phase.READY and self._auto_start:
+            started = await self._pedal_start(now, sample.values)
+            if started is not None:
+                return started
         if self._state.phase != Phase.RUNNING:
             self._record("telemetry")
             return True
@@ -848,6 +859,26 @@ class TrainingEngine:
             limited_by=None if planned is None else ",".join(planned.limited_by),
         )
         return True
+
+    async def _pedal_start(self, now: float, values: TelemetryValues) -> bool | None:
+        """Presses Start for the rider after AUTO_START_S of pedalling (ADR 0038).
+
+        Returns None while waiting, else whether the reader goes on.
+        """
+        cadence = values.cadence_rpm
+        if cadence is None or cadence < AUTO_START_RPM or values.power_w is None:
+            self._pedal_since_s = None
+            return None
+        if self._pedal_since_s is None:
+            self._pedal_since_s = now
+            return None
+        if now - self._pedal_since_s < AUTO_START_S or not self.snapshot().telemetry_ready:
+            return None
+        self._pedal_since_s = None
+        trace_event("training_action", action="start", source="pedalling",
+                    cadence_rpm=round(cadence))
+        await self._action_locked("start")
+        return self._state.phase in ACTIVE_PHASES
 
     def _take_over_due(self, now: float, cadence_rpm: float) -> bool:
         """Manual override ends after the hold time or after 2 s above the upshift threshold."""

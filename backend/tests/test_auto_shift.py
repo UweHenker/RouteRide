@@ -227,7 +227,9 @@ def test_target_gear_on_the_riders_gearbox_skips_equal_ratios():
 def test_custom_configuration_is_used():
     config = AutoShiftConfig(target_cadence_rpm=95, comfort_low_rpm=90, comfort_high_rpm=100,
                              downshift_below_rpm=88, upshift_above_rpm=102,
-                             fast_upshift_above_rpm=110)
+                             fast_upshift_above_rpm=110,
+                             power_floor_shift_map=((100.0, 95.0),),
+                             high_power_downshift_map=((180.0, 89.0),))
     steps, gear = ride(AutoShift(config), [(85, 150)] * 40, follow=True)
     assert steps[0] == (2.0, -1)
     assert 88 <= 85 * RATIOS[11] / RATIOS[gear - 1] <= 102
@@ -262,10 +264,46 @@ def test_power_floor_jump_stops_at_the_ratio_for_100_w():
     assert steps == [(3.0, 2)]
 
 
-def test_power_floor_stops_once_the_cadence_drops_below_the_target():
+def test_power_floor_stops_once_the_cadence_drops_below_its_shift_point():
     shift = AutoShift()
     assert ride(shift, [(91, 60)] * 13)[0] == [(3.0, 4)]
-    assert ride(shift, [(83, 70)] * 60, t0=3.25) == ([], 12)
+    assert ride(shift, [(77, 70)] * 60, t0=3.25) == ([], 12)  # 60-100 W: from 80 rpm
+
+
+# ADR 0038: shift map like a manual car gearbox (sixth ride: mostly 78-85 rpm under 100 W,
+# the rider shifted up by hand from gear 4 to 27).
+
+def test_spinning_with_little_power_shifts_heavier_earlier():
+    assert ride(AutoShift(), [(81, 80)] * 13)[0][0][0] == 3.0   # 60-100 W: from 80 rpm
+    assert ride(AutoShift(), [(79, 80)] * 40) == ([], 12)
+    assert ride(AutoShift(), [(78, 50)] * 13)[0][0][0] == 3.0   # under 60 W: from 78 rpm
+    assert ride(AutoShift(), [(77, 50)] * 40) == ([], 12)
+    assert ride(AutoShift(), [(84, 120)] * 40) == ([], 12)      # from 100 W: only above 92
+
+
+def test_turning_slowly_against_high_power_shifts_lighter_earlier():
+    assert ride(AutoShift(), [(74, 150)] * 40) == ([], 12)      # 100-180 W: below 70
+    steps, _ = ride(AutoShift(), [(74, 200)] * 13)              # 180-250 W: below 75
+    assert steps[0] == (1.5, -1)
+    assert ride(AutoShift(), [(76, 200)] * 40) == ([], 12)
+    steps, _ = ride(AutoShift(), [(77, 300)] * 13)              # over 250 W: below 78, slowly
+    assert steps[0] == (3.0, -1)
+
+
+def test_shift_map_has_no_pendulum_between_its_points():
+    # After an upshift at 80 rpm / 90 W the power rises and the cadence falls a little.
+    assert ride(AutoShift(), [(76, 110)] * 80) == ([], 12)
+    # After a downshift at 74 rpm / 200 W the power falls and the cadence rises.
+    assert ride(AutoShift(), [(82, 170)] * 80) == ([], 12)
+
+
+def test_shift_map_validation():
+    with pytest.raises(ValueError):
+        AutoShiftConfig(power_floor_shift_map=((60.0, 72.0), (100.0, 80.0)))  # too close to 70
+    with pytest.raises(ValueError):
+        AutoShiftConfig(power_floor_shift_map=((60.0, 78.0),))  # does not reach 100 W
+    with pytest.raises(ValueError):
+        AutoShiftConfig(high_power_downshift_map=((180.0, 82.0),))  # inside the comfort band
 
 
 def test_power_floor_never_fires_with_unknown_power():

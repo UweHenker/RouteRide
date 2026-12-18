@@ -54,6 +54,11 @@ class AutoShiftConfig:
     # in proportion to the ratio (it grows faster on the flat, so this never overshoots), at most
     # power_floor_max_step distinct ratios at once.
     power_floor_max_step: int = 4
+    # ADR 0038 shift map, like a manual car gearbox: the shift points depend on the load.
+    # Spinning fast with little power -> heavier: (below this power, from this cadence).
+    power_floor_shift_map: tuple[tuple[float, float], ...] = ((60.0, 78.0), (100.0, 80.0))
+    # Turning slowly against a high power -> lighter: (from this power, below this cadence).
+    high_power_downshift_map: tuple[tuple[float, float], ...] = ((180.0, 75.0), (250.0, 78.0))
     # ADR 0032 (second ride: 77 -> 112 rpm within 3 s, upshift only after 4 s): under the
     # desired power an upshift is wanted, so it waits only half the dwell; far above the
     # threshold it reacts after 1 s and moves up to two gears.
@@ -85,6 +90,17 @@ class AutoShiftConfig:
         if not self.upshift_above_rpm < self.fast_upshift_above_rpm < self.max_cadence_rpm \
                 or self.fast_dwell_s <= 0 or self.low_power_upshift_dwell_factor <= 0:
             raise ValueError("Fast upshift must lie above the upshift threshold")
+        floor_w = [w for w, _ in self.power_floor_shift_map]
+        floor_rpm = [r for _, r in self.power_floor_shift_map]
+        if not floor_w or floor_w != sorted(set(floor_w)) or floor_w[-1] != self.desired_power_w \
+                or not all(self.low_power_downshift_below_rpm + 5 <= r
+                           <= self.target_cadence_rpm for r in floor_rpm):
+            raise ValueError("Power floor map must rise to the desired power with a gap of 5 rpm")
+        high_w = [w for w, _ in self.high_power_downshift_map]
+        if high_w != sorted(set(high_w)) or not all(
+                self.desired_power_w < w and self.downshift_below_rpm <= r < self.comfort_low_rpm
+                for w, r in self.high_power_downshift_map):
+            raise ValueError("High power map must lie above the desired power and below 80 rpm")
         factors = (self.low_power_dwell_factor, self.high_power_dwell_factor,
                    self.very_high_power_dwell_factor)
         if min(factors) <= 0 or not 0 < self.desired_power_w < self.high_power_w \
@@ -243,10 +259,9 @@ class AutoShift:
         self._power_floor = False
         if cadence_rpm > c.upshift_above_rpm:
             return 1
-        if cadence_rpm < (c.low_power_downshift_below_rpm if low_power
-                          else c.downshift_below_rpm):
+        if cadence_rpm < self._downshift_below(power_w):
             return -1
-        if low_power and cadence_rpm >= c.target_cadence_rpm:
+        if low_power and cadence_rpm >= self._power_floor_from(power_w):
             self._power_floor = True
             return 1
         # Anticipation only between comfort band and threshold, never inside 80-90 rpm. A trend
@@ -262,6 +277,26 @@ class AutoShift:
                 return direction
         self._anticipated = False
         return 0
+
+    def _downshift_below(self, power_w: float | None) -> float:
+        """Shift map (ADR 0038): the harder the rider pushes, the earlier a lighter gear."""
+        c = self.config
+        if power_w is None:
+            return c.downshift_below_rpm
+        if power_w < c.desired_power_w:
+            return c.low_power_downshift_below_rpm
+        below = c.downshift_below_rpm
+        for from_w, rpm in c.high_power_downshift_map:
+            if power_w >= from_w:
+                below = rpm
+        return below
+
+    def _power_floor_from(self, power_w: float | None) -> float:
+        """Shift map (ADR 0038): the less power, the earlier a heavier gear."""
+        for below_w, rpm in self.config.power_floor_shift_map:
+            if power_w is not None and power_w < below_w:
+                return rpm
+        return self.config.max_cadence_rpm
 
     def _trend_towards(self, direction: int) -> bool:
         """Cadence moves out of the band and power the other way (heavier load or easing off)."""
@@ -283,7 +318,7 @@ class AutoShift:
         very_high = power_w is not None and power_w > c.very_high_power_w
         if cadence_rpm > c.fast_upshift_above_rpm and not very_high:
             return c.fast_dwell_s
-        beyond = cadence_rpm > c.upshift_above_rpm or cadence_rpm < c.downshift_below_rpm
+        beyond = cadence_rpm > c.upshift_above_rpm or cadence_rpm < self._downshift_below(power_w)
         if not beyond:
             dwell = c.anticipate_dwell_s
         elif self._trend_towards(self._direction):

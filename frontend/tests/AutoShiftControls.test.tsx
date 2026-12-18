@@ -14,7 +14,7 @@ test('shows Automatik by default and +/- still shift gears', () => {
   const onShift = vi.fn()
   render(<GearControls session={gearSession} busy={false} stale={false} onShift={onShift} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Automatik · Gang 12 / 24')
-  expect(screen.getByText(/Automatik hält ca\. 85 U\/min: leichter unter 70, schwerer über 92 U\/min\. Selbst schalten übernimmt für 10 s\./)).toBeInTheDocument()
+  expect(screen.getByText(/Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U\/min oder schon ab 80 U\/min bei unter 100 W; leichter unter 70 U\/min oder schon unter 75 U\/min ab 180 W\. Selbst schalten übernimmt für 10 s\./)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Einen Gang hochschalten' }))
   expect(onShift).toHaveBeenCalledWith({ direction: 1 })
 })

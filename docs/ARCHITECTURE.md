@@ -320,3 +320,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 56. Automatik: 70 U/min und 10 s (ADR 0037)
 
 `AutoShiftConfig.downshift_below_rpm` = 70, `manual_hold_s` = 10, `anticipate_downshift` = False.
+
+## 57. Schaltkennlinie und Start beim Lostreten (ADR 0038)
+
+`AutoShift._downshift_below` und `_power_floor_from` lesen die Schaltpunkte aus `high_power_downshift_map` und `power_floor_shift_map`. `TrainingEngine._pedal_start` startet eine bereite `ble_gear`-Fahrt nach 2 s Treten ab 40 U/min (`auto_start`, nur aus READY).

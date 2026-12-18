@@ -108,4 +108,5 @@ class TrainerDiscovery:
             segment, name, trainer, RealtimeClock(),
             device_id=selection.device_id, trainer_type=selection.kind,
             telemetry_only=not simulation, command_timeout_s=20, prepare_timeout_s=49,
+            auto_start=selection.kind == "ble_gear",  # ADR 0038
         )

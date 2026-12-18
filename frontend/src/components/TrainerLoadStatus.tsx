@@ -15,6 +15,7 @@ export default function TrainerLoadStatus({ session }: { session: TrainingSessio
     {load.limited_by.includes('grade_limit') && <p className="load-limit-notice">Steigung über ±10 %: Für die Last wird mit ±10 % gerechnet.</p>}
     {coasting ? <p>Ausrollen / langsames Treten unter 20 U/min: Sollwert 0 W. Die Fahrt läuft weiter. Wer innerhalb von 10 s wieder antritt, fährt mit der vorherigen Last weiter.</p>
       : session.state === 'running' && load.limited_by.includes('rate_limit') && <p>Last wird schrittweise aufgebaut.</p>}
+    {session.state === 'ready' && <p className="auto-start-hint"><strong>Einfach lostreten:</strong> Nach 2 s Treten ab 40 U/min startet die Fahrt von selbst.</p>}
     {['ready', 'paused'].includes(session.state) && <p>Start / Fortsetzen mit aktuellen Leistungs- und Kadenzwerten. Gemeldete 0 U/min sind gültig; der Start erfolgt mit 0 W.</p>}
     <p className="hint">Der Sollwert ist vom Trainer quittiert. Die tatsächlich gemessene Leistung kann davon abweichen.</p>
   </div>

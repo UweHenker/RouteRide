@@ -228,3 +228,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Zwift Click: linken Teil alle 40 s neu starten, sonst sperrt er „−“ nach etwa einer Minute ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).
 - Offen: Suche nach `0A` hält die Sperre bis zu 8 s und verlängert dann die Neustart-Lücke.
 - Automatik schaltet erst unter 70 U/min leichter; Selbst-Schalten hat 10 s Vorrang ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)).
+- Schaltkennlinie nach Last wie beim Schaltgetriebe; Start beim Lostreten ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).
