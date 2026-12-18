@@ -17,6 +17,7 @@ from routeride.diagnostic_trace import trace_event
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
+    FTMS_GEAR_GRADE_LIMIT_PCT,
     FTMS_GEAR_LOAD_LIMITS,
     MOCK_LOAD_LIMITS,
     LoadTarget,
@@ -25,7 +26,7 @@ from routeride.domain.mock_inputs import MockInputs
 from routeride.domain.original_power import estimate_original_power
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
-from routeride.domain.ride_load import plan_gear_load
+from routeride.domain.ride_load import plan_gear_load, resume_power_w
 from routeride.domain.route_profile import SegmentProfile, interpolate
 from routeride.domain.settings import SettingsSnapshot
 from routeride.domain.trainer import (
@@ -48,7 +49,6 @@ from routeride.domain.training import (
 MAX_EVENTS = 200
 GRADE_LIMIT_PCT = 10.0
 GRADE_RATE_PCT_PER_S = 2.0
-EXPERIMENTAL_GRADE_RATE_PCT_PER_S = 0.5
 EXPERIMENTAL_MIN_CADENCE_RPM = 20.0
 
 
@@ -187,7 +187,8 @@ class TrainingEngine:
         self._device_id = device_id
         self._trainer_type = trainer_type
         self._telemetry_only = telemetry_only
-        self._physical_grade = trainer_type in {"ble_simulation", "ble_gear"}
+        # ADR 0021: the virtual-gear ERG mode is the only physical load mode (SIM removed).
+        self._physical_grade = trainer_type == "ble_gear"
         self._physical_gears = trainer_type == "ble_gear"
         self._clock = clock
         self._parameters = parameters
@@ -220,6 +221,9 @@ class TrainingEngine:
         self._load_command_gear: int | None = None
         self._load_torque_nm = 0.0
         self._load_ramp_power_w = 0.0
+        # Coasting hold (ADR 0021): ramp value and start of the current coasting phase.
+        self._coast_hold_power_w = 0.0
+        self._coast_since_s: float | None = None
         self._mock_input_revision = 0
         self._diagnostic_capabilities: dict[str, bool | float] | None = None
         self._bluetooth_os_error: int | None = None
@@ -525,6 +529,8 @@ class TrainingEngine:
         self._load_command_gear = None
         self._load_torque_nm = 0.0
         self._load_ramp_power_w = 0.0
+        self._coast_hold_power_w = 0.0
+        self._coast_since_s = None
         if self._telemetry_only:
             self._stop_confirmed = None  # Virtual pause/stop, no physical acknowledgement.
             self._applied = None
@@ -535,7 +541,7 @@ class TrainingEngine:
             self._stop_confirmed = False
             return False
         # A session that never sent a simulation command has no physical stop to confirm.
-        if self._trainer_type not in {"ble_simulation", "ble_gear"} or self._applied is not None:
+        if self._trainer_type != "ble_gear" or self._applied is not None:
             self._stop_confirmed = True
         if gear_controlled or control_attempted:
             self._stop_confirmed = True
@@ -687,21 +693,43 @@ class TrainingEngine:
             return True
         target = interpolate(self._segment, candidate.motion.distance_m).grade_pct
         target *= self._settings.grade_factor
-        if not self._physical_gears:
+        grade_clamped = False
+        if self._physical_gears:
+            route_grade = target
+            target = min(FTMS_GEAR_GRADE_LIMIT_PCT, max(-FTMS_GEAR_GRADE_LIMIT_PCT, target))
+            grade_clamped = target != route_grade
+        else:
             target = min(self._max_grade, max(self._min_grade, target))
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
         try:
             if self._load_mode in {"mock_gear", "ftms_gear"}:
+                previous_torque_nm = self._load_torque_nm
+                previous_power_w = self._load_ramp_power_w
+                cadence = sample.values.cadence_rpm
+                if self._physical_gears and cadence < FTMS_GEAR_LOAD_LIMITS.low_cadence_rpm:
+                    if self._coast_since_s is None and previous_power_w > 0:
+                        self._coast_since_s = now
+                        self._coast_hold_power_w = previous_power_w
+                elif self._physical_gears and self._coast_since_s is not None:
+                    previous_power_w = resume_power_w(
+                        held_power_w=self._coast_hold_power_w,
+                        coasting_s=now - self._coast_since_s, cadence_rpm=cadence,
+                    )
+                    previous_torque_nm = previous_power_w / (cadence / 60 * 2 * pi)
+                    trace_event("coast_resume", coasting_s=round(now - self._coast_since_s, 1),
+                                resume_power_w=round(previous_power_w, 1))
+                    self._coast_since_s = None
+                    self._coast_hold_power_w = 0.0
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
                     cadence_rpm=sample.values.cadence_rpm,
                     gear_ratio=self._gearbox.ratio,
                     parameters=self._parameters,
-                    previous_torque_nm=self._load_torque_nm,
+                    previous_torque_nm=previous_torque_nm,
                     duration_s=min(self._sample_timeout_s, 5.0, interval),
                     physical=self._physical_gears,
-                    previous_power_w=self._load_ramp_power_w,
+                    previous_power_w=previous_power_w,
                     # The virtual physics already integrates inertia. Feeding its acceleration
                     # back into physical resistance cancels the grade force while slowing down.
                     acceleration_mps2=(candidate.motion.speed_mps - self._state.motion.speed_mps)
@@ -709,14 +737,12 @@ class TrainingEngine:
                     if duration > 0 and not self._physical_gears
                     else 0.0,
                 )
+                if grade_clamped:
+                    request = replace(request, limited_by=(*request.limited_by, "grade_limit"))
                 await self._apply_gear_load(request)
             elif not self._telemetry_only:
                 previous = self._applied if self._applied is not None else 0.0
-                rate = (
-                    EXPERIMENTAL_GRADE_RATE_PCT_PER_S
-                    if self._physical_grade else GRADE_RATE_PCT_PER_S
-                )
-                change = rate * interval
+                change = GRADE_RATE_PCT_PER_S * interval
                 applied = min(previous + change, max(previous - change, target))
                 await self._set_simulation(applied)
                 self._applied = applied

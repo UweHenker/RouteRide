@@ -348,6 +348,9 @@ class FTMSTrainer:
             if not self._started:
                 await self._exchange(b"\x07")
                 self._started = True
+                # ADR 0021: repeat the target once after Start, as in the lab reference
+                # sequence (00 -> 07 -> 05), in case the trainer reset it on Start.
+                await self._exchange(encode_target_power(target))
         return target
 
     async def stop(self) -> None:

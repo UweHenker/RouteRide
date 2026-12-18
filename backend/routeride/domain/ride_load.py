@@ -9,6 +9,7 @@ from dataclasses import replace
 from math import isfinite, pi
 
 from routeride.domain.load_strategy import (
+    FTMS_COAST_HOLD_S,
     FTMS_GEAR_LOAD_LIMITS,
     FTMS_GEAR_POWER_RATE_W_S,
     MOCK_LOAD_LIMITS,
@@ -57,3 +58,20 @@ def plan_gear_load(
             limited_by=tuple(dict.fromkeys((*target.limited_by, "rate_limit"))),
         )
     return target
+
+
+def resume_power_w(*, held_power_w: float, coasting_s: float, cadence_rpm: float) -> float:
+    """Power ramp start after coasting (ADR 0021).
+
+    Within FTMS_COAST_HOLD_S the ramp resumes at the held value, capped by the
+    torque limit at the new cadence so a slow restart never meets a heavy load.
+    After the hold time the build-up starts from zero.
+    """
+    values = (held_power_w, coasting_s, cadence_rpm)
+    if not all(isfinite(v) and v >= 0 for v in values):
+        raise ValueError("Invalid coasting resume input")
+    if coasting_s > FTMS_COAST_HOLD_S:
+        return 0.0
+    omega_rad_s = cadence_rpm / 60 * 2 * pi
+    return min(held_power_w, FTMS_GEAR_LOAD_LIMITS.max_torque_nm * omega_rad_s,
+               FTMS_GEAR_LOAD_LIMITS.max_power_w)

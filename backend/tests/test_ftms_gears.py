@@ -60,7 +60,8 @@ def test_upshift_changes_wire_power_with_the_same_road_and_sensor_input():
             await sample(engine, clock)
             await engine.change_gear(number=gear)
             await engine.action("start")
-            assert [p[0] for p in transport.sent_commands] == [0, 5, 7]
+            # ADR 0021: the target is repeated once after the Start acknowledgement.
+            assert [p[0] for p in transport.sent_commands] == [0, 5, 7, 5]
             assert transport.sent_commands[1] == b"\x05\x00\x00"
             for _ in range(10):
                 await sample(engine, clock)
@@ -139,7 +140,7 @@ def test_downhill_real_load_releases_to_zero_while_the_virtual_bike_rolls():
             assert state.speed_mps > 5 and state.distance_m > 0
             assert state.load.target_power_w == 0
             assert state.load.applied_torque_nm == 0
-            assert [p for p in transport.sent_commands if p[0] == 5] == [b"\x05\x00\x00"]
+            assert [p for p in transport.sent_commands if p[0] == 5] == [b"\x05\x00\x00"] * 2
             coast = await sample(engine, clock, cadence=0, power=0)
             assert coast.state == "running" and coast.reason == "coasting"
             assert coast.speed_mps > state.speed_mps and coast.distance_m > state.distance_m
@@ -171,7 +172,8 @@ def test_pause_resume_and_low_cadence_start_from_zero_without_automatic_resume()
             await sample(engine, clock)
             assert engine.snapshot().state == "paused"
             await engine.action("resume")
-            assert transport.sent_commands[-3:] == [b"\x00", b"\x05\x00\x00", b"\x07"]
+            assert transport.sent_commands[-4:] == [b"\x00", b"\x05\x00\x00", b"\x07",
+                                                    b"\x05\x00\x00"]
             coast = await sample(engine, clock, cadence=10)
             assert coast.state == "running" and coast.load.target_power_w == 0
             assert "coasting" in coast.load.limited_by
@@ -404,7 +406,7 @@ def test_zero_cadence_starts_with_zero_load_and_uphill_coasting_does_not_pause()
             assert ready.telemetry_ready
             started = await engine.action("start")
             assert started.state == "running" and started.load.target_power_w == 0
-            await sample(engine, clock)
+            held = (await sample(engine, clock)).load.target_power_w
             engine._state = replace(engine._state, motion=MotionState(5, 0))
             coast = await sample(engine, clock, cadence=0, power=150)
             assert coast.state == "running" and coast.reason == "coasting"
@@ -417,14 +419,16 @@ def test_zero_cadence_starts_with_zero_load_and_uphill_coasting_does_not_pause()
             assert len(transport.sent_commands) == count
             pedalling = await sample(engine, clock)
             assert pedalling.state == "running" and pedalling.reason == "running"
-            assert 0 < pedalling.load.target_power_w <= 20
+            # ADR 0021: within 10 s the ramp resumes at the held value, then +20 W/s.
+            assert held < pedalling.load.target_power_w <= held + 20
             assert pedalling.load.requested_power_w > 0
             SessionResponse.model_validate(pedalling)
             await engine.action("pause")
             await sample(engine, clock, cadence=0, power=0)
             assert engine.snapshot().state == "paused"
             assert (await engine.action("resume")).state == "running"
-            assert transport.sent_commands[-3:] == [b"\x00", b"\x05\x00\x00", b"\x07"]
+            assert transport.sent_commands[-4:] == [b"\x00", b"\x05\x00\x00", b"\x07",
+                                                    b"\x05\x00\x00"]
         finally:
             await engine.close()
     asyncio.run(scenario())

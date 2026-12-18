@@ -35,9 +35,9 @@ export default function GearControls({ session, busy, stale, onShift, onConfigur
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>}
     <p>Virtuelle Übersetzung: {stale ? 'Unbekannt' : gear.ratio.toLocaleString('de-DE', { maximumFractionDigits: 4 }) + ' : 1'}
-      {session.trainer_type === 'ble_gear' ? ' · Gangabhängige Trainerlast' : session.trainer_type === 'ble_simulation' ? ' · Gang und Streckenlast sind getrennt' : session.trainer_type !== 'mock' && ' · RouteRide liest nur Messwerte'}</p>
+      {session.trainer_type === 'ble_gear' ? ' · Gangabhängige Trainerlast' : session.trainer_type !== 'mock' && ' · RouteRide liest nur Messwerte'}</p>
     {view !== 'shift' && <>
-    <p className="hint">{session.trainer_type === 'ble_gear' ? 'Die Gangwahl verändert die Sollleistung beim nächsten gültigen Messtakt. Der Trainer muss den Befehl bestätigen.' : session.trainer_type === 'ble_simulation' ? 'Die Strecke gibt die Trainersteigung vor. Der virtuelle Gang wirkt noch nicht auf die Last.' : session.trainer_type !== 'mock' ? 'Nur Messwerte: Gänge verändern keinen physischen Widerstand.' : session.load.mode === 'mock_gear'
+    <p className="hint">{session.trainer_type === 'ble_gear' ? 'Die Gangwahl verändert die Sollleistung beim nächsten gültigen Messtakt. Der Trainer muss den Befehl bestätigen.' : session.trainer_type !== 'mock' ? 'Nur Messwerte: Gänge verändern keinen physischen Widerstand.' : session.load.mode === 'mock_gear'
       ? 'Die Gangwahl wirkt auf den simulierten Mock-Ausgang. Reale Hardwarewirkung ist nicht validiert.'
       : 'Die Gangwahl verändert in der Streckensimulation keine Trainerlast. Gangabhängige Mocklast kann vor Start gewählt werden.'}
       Schalten funktioniert hier ohne Click; Click ist noch nicht angebunden.</p>

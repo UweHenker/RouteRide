@@ -171,7 +171,6 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
     && !['disabled', 'not_started'].includes(session.recording_status)
   const physicalGears = session?.trainer_type === 'ble_gear'
-  const physicalGrade = session?.trainer_type === 'ble_simulation'
   const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason) : undefined
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
@@ -229,7 +228,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </div>}
       {session?.stop_confirmed === false && <div role="alert">
         <p>Stop wurde nicht bestätigt.</p>
-        {(physicalGrade || physicalGears) && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
+        {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
       </div>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       <div className="ride-layout">
@@ -312,13 +311,11 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
             }
           }}>
           <option value="ble_gear">Virtuelle Schaltung mit Trainerlast</option>
-          <option value="ble_simulation">Experimentelle Streckenlast</option>
           <option value="ble">Nur Trainerwerte lesen</option>
           <option value="manual">Mock- und Testtrainer manuell wählen</option>
         </select>
         {quickStart && <p className="hint">{scanMode === 'ble_gear'
-          ? 'Gang und Strecke steuern den Widerstand. Testgrenze 300 W und 45 Nm.'
-          : scanMode === 'ble_simulation' ? 'Die Strecke steuert die Trainersteigung bis ±3 %.'
+          ? 'Gang und Strecke steuern den Widerstand. Grenzen 300 W und 45 Nm, Steigung ±10 %.'
           : scanMode === 'ble' ? 'Dieser Modus liest Messwerte. Für streckenabhängigen Widerstand wähle Trainerlast.'
           : 'Der Bluetooth-Testtrainer ist vollständig simuliert.'}</p>}
         {!!active && <p>Aktive Fahrt · {trainerLabels[session!.trainer_type]}. Zum Wechseln zuerst Training beenden.</p>}
@@ -409,14 +406,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
       <TrainingSettings />
       {session && <>
-        <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGears ? 'Gang und Strecke bestimmen die FTMS-Sollleistung.' : physicalGrade ? 'Die Strecke steuert die Trainersteigung. Der virtuelle Gang wirkt noch nicht auf die Last.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
+        <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGears ? 'Gang und Strecke bestimmen die FTMS-Sollleistung.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
         <SessionSettings settings={session.settings} />
         <LoadControls session={session} busy={busy} stale={dataStale} onMode={v => { void command(undefined, undefined, undefined, v) }} />
         <GearControls view="configuration" key={session.id} session={session} busy={busy} stale={dataStale} onShift={() => {}} onConfigure={v => { void command(undefined, undefined, v) }} />
         <section aria-label="Technische Trainingsanzeigen"><h3>Technische Trainingsanzeigen</h3><dl className="training-metrics">
           <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div><div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>
           <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
-          <div><dt>{physicalGrade ? 'Bestätigte Trainersteigung' : 'Bestätigte Mock-Steigung'}</dt><dd>{session.trainer_type !== 'mock' && !physicalGrade ? 'Nicht aktiv (nur Messwerte)' : session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
+          <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.trainer_type !== 'mock' ? 'Nicht aktiv (nur Messwerte)' : session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
           <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s' + (!fresh ? ' (veraltet)' : '')}</dd></div>
         </dl><p>Historie: {session.recording_status === 'saved' ? 'Gespeichert' : session.recording_status === 'not_started' ? 'Beginnt beim Trainingsstart' : session.recording_status === 'error' ? 'Speicherfehler' : 'Aufzeichnung läuft'}.</p></section>
       </>}

@@ -1,6 +1,6 @@
 # ADR 0021: Echte Streckenfahrt mit virtueller Schaltung, Testfunktionen entfallen
 
-Status: **angenommen** (Nutzerfreigabe am 17. Dezember 2026). Entscheidungen des Nutzers vom 17. Dezember 2026. Löst ADR 0014, 0017, 0018, 0019 und 0020 ab und ändert ADR 0015 und 0016. RR-RIDE-1 entfernt die Testfunktionen; die SIM-Streckenlast entfällt zusammen mit den Fahrmodus-Änderungen in RR-RIDE-2.
+Status: **angenommen** (Nutzerfreigabe am 17. Dezember 2026). Entscheidungen des Nutzers vom 17. Dezember 2026. Löst ADR 0014, 0017, 0018, 0019 und 0020 ab und ändert ADR 0015 und 0016. RR-RIDE-1 entfernt die Testfunktionen; RR-RIDE-2 setzt den Fahrmodus um und entfernt die SIM-Streckenlast. Bit 5 bleibt bis zum Gerätemitschnitt mit „Trainer prüfen“ ein Fehler.
 
 ## Kontext
 
