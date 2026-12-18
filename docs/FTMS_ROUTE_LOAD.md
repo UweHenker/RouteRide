@@ -1,5 +1,7 @@
 # Experimentelle Streckenlast über Bluetooth FTMS
 
+> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-2, Dezember 2026).** Die SIM-Streckenlast ist entfernt. Echte Strecken laufen über die [virtuelle Schaltung mit Trainerlast](FTMS_GEAR_LOAD.md). Das Dokument bleibt nur als Verlauf erhalten.
+
 Rechts unten auf dem Hauptscreen **Trainereinstellungen → Trainereinstellung → Experimentelle Streckenlast** wählen. Die Suche läuft automatisch. Nach dem Streckenimport **Training vorbereiten** anklicken. Die Vorbereitung prüft FTMS-Fähigkeiten und Messwertempfang. Bei verzögerter Fähigkeitenabfrage wird ein vorübergehender Lesefehler einmal wiederholt. Ein fehlgeschlagener Leseversuch bleibt im Diagnoseprotokoll sichtbar. Eine ungültige Fähigkeitenmeldung wird ausdrücklich als solche gemeldet. Die Vorbereitung sendet keine Lastbefehle.
 
 Erst beim ausdrücklichen Start mit frischen Watt- und Kadenzwerten (auch 0 W/0 U/min gültig) fordert RouteRide die Steuerung an, startet FTMS und setzt die erste simulierte Steigung auf 0 %. Danach folgt die bestätigte Trainersteigung der Route. Sie bleibt zwischen −3 % und +3 % und ändert sich mit höchstens 0,5 Prozentpunkten pro Sekunde. Die Anzeige nennt den vom Trainer bestätigten Sollwert. Bestätigte Befehle belegen die Antwort des Trainers, keine gemessene Kraft am Pedal.

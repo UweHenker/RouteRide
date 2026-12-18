@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["ble", "ble_test", "ble_simulation", "ble_gear", "ble_check"]
+    mode: Literal["ble", "ble_test", "ble_gear", "ble_check"]
 
 
 class CheckRequest(BaseModel):
@@ -32,7 +32,7 @@ class TrainerInteraction(BaseModel):
         "trainer_selected", "retry_clicked", "diagnostics_opened", "check_opened",
     ]
     mode: Literal[
-        "mock", "ble", "ble_test", "ble_simulation", "ble_gear", "ble_check"
+        "mock", "ble", "ble_test", "ble_gear", "ble_check"
     ] | None = None
 
 

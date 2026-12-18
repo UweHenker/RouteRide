@@ -17,7 +17,6 @@ Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen B
 Rechts unter der Gangwahl steht **Trainereinstellungen** mit der Auswahl **Trainereinstellung**. Bei aktiviertem Desktop-Bluetooth und konfiguriertem KICKR ist **Virtuelle Schaltung mit Trainerlast** voreingestellt. RouteRide sucht den Trainer beim Öffnen automatisch. Die Auswahl eines anderen Bluetooth-Modus startet eine passende Suche. Der Suchstatus und gegebenenfalls mehrere Geräte erscheinen direkt darunter. Bei einem Fehler kann **Trainer erneut suchen** verwendet werden.
 
 - **Virtuelle Schaltung mit Trainerlast** koppelt Gang und Strecke an die begrenzte Sollleistung.
-- **Experimentelle Streckenlast** steuert die Steigung bis ±3 %, ohne virtuelle Gangkopplung.
 - **Nur Trainerwerte lesen** verwendet die Wattwerte für die virtuelle Fahrt.
 - **Bluetooth-Testtrainer (simuliert)** ist eine Hardware-freie Messfahrt.
 - **Mock- und Testtrainer manuell wählen** öffnet die bisherigen Testwerkzeuge direkt im Hauptscreen.
@@ -87,7 +86,7 @@ ist grau. Dünne graue Symbolkonturen und bestehende Bedienfreigaben bleiben erh
 
 ## Nachvollziehbare Trainerlast (#116)
 
-Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen und aktive Testgrenzen. SIM zeigt bestätigte Steigung und seine ±3-%-Grenze; seine Gangwahl hat keine reale Lastwirkung.
+Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen, Lastgrenzen und eine auf ±10 % gekappte Steigung (ADR 0021).
 
 ## Große Testführung (#119)
 

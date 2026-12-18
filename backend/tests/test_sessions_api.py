@@ -48,7 +48,7 @@ def action(client, session_id, name):
     return client.post(f"/api/v1/sessions/{session_id}/actions", json={"action": name})
 
 
-@pytest.mark.parametrize("source", ["mock", "ble", "ble_test", "ble_simulation", "ble_gear"])
+@pytest.mark.parametrize("source", ["mock", "ble", "ble_test", "ble_gear"])
 def test_simulated_disconnect_is_allowed_only_for_mock(source):
     def factory(profile, name):
         clock = RealtimeClock()

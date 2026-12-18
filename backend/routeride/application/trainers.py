@@ -10,7 +10,6 @@ from routeride.adapters.bleak_transport import (
     BleakCheckTransport,
     BleakGearTransport,
     BleakReadTransport,
-    BleakSimulationTransport,
 )
 from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import FTMS_SERVICE, GattTransport
@@ -38,13 +37,11 @@ class TrainerDiscovery:
     def __init__(self, *, bluetooth_enabled: bool = False,
                  transport_factory: Callable[[], GattTransport] = BleakReadTransport,
                  gear_factory: Callable[[], GattTransport] = BleakGearTransport,
-                 simulation_factory: Callable[[], GattTransport] = BleakSimulationTransport,
                  check_factory: Callable[[], GattTransport] = BleakCheckTransport,
                  check_duration_s: float = CHECK_DURATION_S,
                  ) -> None:
         self.bluetooth_enabled = bluetooth_enabled
         self._factory = transport_factory
-        self._simulation_factory = simulation_factory
         self._gear_factory = gear_factory
         self._check_factory = check_factory
         self._check_duration_s = check_duration_s
@@ -56,7 +53,7 @@ class TrainerDiscovery:
     async def scan(self, mode: str) -> list[dict[str, str]]:
         trace_event("trainer_scan", mode=mode)
         # ble_test is a synthetic read-only Bluetooth trainer for automated tests; no OS access.
-        if mode not in {"ble", "ble_test", "ble_simulation", "ble_gear", "ble_check"} or (
+        if mode not in {"ble", "ble_test", "ble_gear", "ble_check"} or (
             mode != "ble_test" and not self.bluetooth_enabled
         ):
             raise TrainerSelectionError("Bluetooth ist nicht aktiviert. MockTrainer verwenden.")
@@ -70,8 +67,6 @@ class TrainerDiscovery:
                 transport = DemoGattTransport()
             elif mode == "ble_gear":
                 transport = self._gear_factory()
-            elif mode == "ble_simulation":
-                transport = self._simulation_factory()
             elif mode == "ble_check":
                 transport = self._check_factory()
             else:
@@ -129,7 +124,7 @@ class TrainerDiscovery:
         # One selected transport per session; no global active hardware connection.
         self._selections.clear()
         trace_event("trainer_preparation", mode=selection.kind)
-        simulation = selection.kind in {"ble_simulation", "ble_gear"}
+        simulation = selection.kind == "ble_gear"
         trainer = (
             # Allow the Windows link timeout plus four bounded FTMS reads/subscriptions.
             FTMSTrainer(selection.transport, connection_timeout_s=44, defer_control=True,

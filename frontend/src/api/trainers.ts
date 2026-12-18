@@ -1,12 +1,13 @@
 import { apiFetch } from './request'
 import { validRouteId } from './library'
 
+// ble_simulation (SIM) was removed by ADR 0021; it remains only to label stored history.
 export type TrainerKind = 'mock' | 'ble' | 'ble_test' | 'ble_simulation' | 'ble_gear'
 export const trainerLabels: Record<TrainerKind, string> = { mock: 'MockTrainer',
   ble: 'Bluetooth-Trainer · nur Messwerte', ble_test: 'Bluetooth-Testtrainer (simuliert)',
-  ble_simulation: 'Bluetooth · experimentelle Streckenlast',
+  ble_simulation: 'Bluetooth · experimentelle Streckenlast (entfernt)',
   ble_gear: 'Bluetooth · virtuelle Schaltung mit Trainerlast' }
-export interface TrainerChoice { id: string; name: string; kind: 'ble' | 'ble_test' | 'ble_simulation' | 'ble_gear' }
+export interface TrainerChoice { id: string; name: string; kind: 'ble' | 'ble_test' | 'ble_gear' }
 /** Search modes: ride sources plus the read-only „Trainer prüfen“ (ble_check). */
 export type ScanMode = TrainerChoice['kind'] | 'ble_check'
 export type ScanChoice<M extends ScanMode> = Omit<TrainerChoice, 'kind'> & { kind: M }

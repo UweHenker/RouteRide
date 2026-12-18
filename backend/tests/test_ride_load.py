@@ -43,7 +43,7 @@ def test_demand_remains_visible_above_the_300w_ceiling():
 
 def test_resuming_pedals_uses_a_bounded_ramp_from_zero_after_coasting():
     result = plan(previous_torque_nm=0, previous_power_w=0, grade_pct=10, duration_s=0.1)
-    assert 0 < result.command_torque_nm <= 0.1
+    assert 0 < result.command_torque_nm <= 0.5  # 5 Nm/s for 0.1 s (ADR 0021)
     assert 0 < result.target_power_w <= 2
     assert "rate_limit" in result.limited_by
 

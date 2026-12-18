@@ -102,8 +102,20 @@ def test_truncated_instantaneous_frame_is_rejected(length: int) -> None:
     bytes.fromhex("00 80 00 00"),  # Reserved flags.
     bytes.fromhex("20 00 00 00 01"),  # Ambiguous legacy Resistance Level layout.
     bytes.fromhex("00 00 00 00 00"),  # Trailing bytes.
-    bytes.fromhex("40 00 08 07 FF FF"),  # Negative power outside current domain contract.
 ])
 def test_unsupported_or_invalid_frame_is_rejected(payload: bytes) -> None:
     with pytest.raises(FTMSProtocolError):
         decode_indoor_bike_data(payload)
+
+
+def test_negative_power_counts_as_zero_with_a_trace_warning() -> None:
+    from routeride.diagnostic_trace import DiagnosticTrace, active_trace
+    trace = DiagnosticTrace()
+    token = active_trace.set(trace)
+    try:
+        values = decode_indoor_bike_data(bytes.fromhex("40 00 08 07 FF FF"))
+    finally:
+        active_trace.reset(token)
+    assert values.power_w == 0
+    events = [e for e in trace.snapshot()["events"] if e["event"] == "negative_power_clamped"]
+    assert events and events[0]["reported_power_w"] == -1

@@ -57,4 +57,4 @@ Gangabhängige reale Trainerlast wird als ausdrücklich gewählter FTMS-Leistung
 
 ### Nutzerpräzisierung #130
 
-Normale gangabhängige FTMS-Streckenlast bis 300 W / 45 Nm mit bisherigen Rampen; die früheren getrennten Testfunktionen (20-W-Ersttest, stationärer Vergleich, Testbelege) sind mit ADR 0021 entfallen. Zum Prüfen dient das rein lesende „Trainer prüfen“.
+Normale gangabhängige FTMS-Streckenlast bis 300 W / 45 Nm, Steigung −10 bis +10 %, Lastaufbau 20 W/s und Halten der Last bis 10 s beim Ausrollen (ADR 0021); die SIM-Streckenlast ist entfernt; die früheren getrennten Testfunktionen (20-W-Ersttest, stationärer Vergleich, Testbelege) sind mit ADR 0021 entfallen. Zum Prüfen dient das rein lesende „Trainer prüfen“.

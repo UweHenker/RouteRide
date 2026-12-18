@@ -78,7 +78,8 @@ def test_stop_preempts_a_hanging_gear_target_without_counting_a_late_ack(stop_re
             assert first.stop_confirmed is (stop_result == 1)
             if stop_result != 1:
                 assert first.reason == "stop_failed"
-            assert [cmd[0] for cmd in transport.sent_commands] == [0, 5, 7, 5, 8]
+            # Start, the repeated target (ADR 0021), the hanging target, then Stop.
+            assert [cmd[0] for cmd in transport.sent_commands] == [0, 5, 7, 5, 5, 8]
             assert not transport.connected
             assert engine.snapshot().state == expected
         finally:

@@ -77,20 +77,21 @@ def test_control_point_sequence_and_bytes_for_the_programme_plateaus():
                 "00",            # Request Control
                 "05 00 00",      # 0 W before Start, so the trainer never starts with a stale load
                 "07",            # Start or Resume
+                "05 00 00",      # ADR 0021: target repeated once after the Start acknowledgement
                 "05 64 00", "05 96 00", "05 c8 00", "05 96 00",
             ]
             # Identical targets are not re-sent.
             await trainer.set_target_power(150)
-            assert len(transport.sent_commands) == 7
+            assert len(transport.sent_commands) == 8
             await trainer.stop()
             assert transport.sent_commands[-1] == bytes.fromhex("08 01")
             events = trace.snapshot()["events"]
             commands = [e for e in events if e["event"] == "ftms_command"]
             responses = [e for e in events if e["event"] == "ftms_response"]
-            assert [e["payload_hex"] for e in commands][3:7] == [
+            assert [e["payload_hex"] for e in commands][4:8] == [
                 "05 64 00", "05 96 00", "05 c8 00", "05 96 00"]
             assert [e["target_power_w"] for e in commands if e["opcode"] == 5] == [
-                0, 100, 150, 200, 150]
+                0, 0, 100, 150, 200, 150]
             assert responses[3]["response_hex"] == "80 05 01"
             assert all(e["result"] == 1 for e in responses)
         finally:

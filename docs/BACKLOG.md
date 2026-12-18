@@ -181,6 +181,6 @@ Nutzerentscheidungen: echte Strecken im Modus „Virtuelle Schaltung mit Trainer
 - Ausrollen unter 20 U/min: 0 W. Der Rampenwert wird 10 s gehalten. Wiederantritt startet bei `min(Wert, 45 Nm × ω)`, danach Neuaufbau ab 0.
 - Steigung im Gangmodus auf −10 bis +10 % begrenzt, Kappung sichtbar.
 - Nach der Quittung von Start wird der Sollwert erneut gesendet.
-- Messwerte: negative Leistung → 0 W mit Warnung. Bit 5 wird nach Gerätemitschnitt übersprungen.
+- Messwerte: negative Leistung → 0 W mit Warnung. Bit 5 wird nach Gerätemitschnitt übersprungen (offen: Mitschnitt mit „Trainer prüfen“ am KICKR).
 - Grenzen 300 W / 45 Nm unverändert. Keine automatische Wiederaufnahme.
 - Gerätefahrt durch den Nutzer: Strecke mit Anstieg bis 10 %, Gangwechsel, Ausrollen. Das Ergebnis wird mit Modell und Firmware dokumentiert.

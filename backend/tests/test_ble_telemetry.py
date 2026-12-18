@@ -6,7 +6,7 @@ import pytest
 from test_training import segment
 from test_training_engine import ManualClock, flush
 
-from routeride.adapters.bleak_transport import BleakReadTransport, BleakSimulationTransport
+from routeride.adapters.bleak_transport import BleakGearTransport, BleakReadTransport
 from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import (
     BIKE_DATA,
@@ -374,7 +374,7 @@ def test_simulation_feature_read_retries_transient_failures_without_control(perm
             raise AssertionError("Passive preparation must not write control commands")
 
     async def scenario():
-        transport = BleakSimulationTransport(scanner=FakeScanner, client_factory=DelayedFeatures)
+        transport = BleakGearTransport(scanner=FakeScanner, client_factory=DelayedFeatures)
         trainer = FTMSTrainer(transport, defer_control=True)
         device = (await transport.discover())[0]
         try:
