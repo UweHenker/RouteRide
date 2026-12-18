@@ -288,3 +288,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 48. Automatik nach Trittfrequenz (ADR 0029)
 
 `AutoShift` (Domäne) regelt auf 85 U/min mit Schaltschwellen 78/92 U/min, 2 s Verzögerung und leistungsabhängiger Bereitschaft; alle Werte in `AutoShiftConfig`. Die Engine ruft im Automatikbetrieb `update`, während des manuellen Vorrangs nur `observe` und bei der Rückkehr `take_over`. Ungültige Sensorwerte halten den Gang.
+
+## 49. Trittlast bei der Geschwindigkeit des Gangs (ADR 0030)
+
+`calculate_load` nimmt den Fahrwiderstand bei Trittfrequenz × Übersetzung × Radumfang statt bei der virtuellen Geschwindigkeit. Bergab gibt ein schwerer Gang damit echte Last, ein leichter läuft frei.

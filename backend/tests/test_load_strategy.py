@@ -325,3 +325,49 @@ def test_concurrent_shifts_are_serialized_and_never_write_during_pause_or_fault(
             await engine.close()
 
     asyncio.run(scenario())
+
+
+def test_descent_load_uses_the_speed_of_the_gear_not_the_coasting_speed() -> None:
+    """ADR 0030: on -3 % the bike coasts at about 34 km/h. A heavy gear at 85 rpm drives it at
+    about 49 km/h and must meet that air drag; a light gear spins slower and freewheels."""
+    from math import pi
+
+    from routeride.domain.gearbox import DEFAULT_RATIOS
+    from routeride.domain.load_strategy import FTMS_GEAR_LOAD_LIMITS
+    from routeride.domain.physics import forces
+
+    params = PhysicsParameters()
+    coast = 33.9 / 3.6
+
+    def load(gear):
+        return calculate_load(speed_mps=coast, grade_pct=-3, cadence_rpm=85,
+                              gear_ratio=DEFAULT_RATIOS[gear - 1], parameters=params,
+                              previous_torque_nm=0, duration_s=0, limits=FTMS_GEAR_LOAD_LIMITS)
+
+    heavy, light = load(30), load(10)
+    pedal = 85 / 60 * 2 * pi * 0.35 * DEFAULT_RATIOS[29]
+    road = forces(pedal, 0, -3, params)
+    expected = (road.gravity_n + road.rolling_n + road.aerodynamic_n) * pedal / params.efficiency
+    assert heavy.requested_power_w == pytest.approx(expected)
+    assert heavy.requested_power_w > 300  # about 330 W: the rider really has to push
+    assert light.requested_power_w == 0 and "downhill" in light.limited_by
+    # Before ADR 0030 the load was taken at the coasting speed: almost nothing in any gear.
+    at_coast = forces(coast, 0, -3, params)
+    assert at_coast.gravity_n + at_coast.rolling_n + at_coast.aerodynamic_n < 1
+
+
+def test_at_pedal_speed_equal_to_bike_speed_the_load_is_unchanged() -> None:
+    """In steady riding the bike moves at the gear speed: flat and climbs feel as before."""
+    from math import pi
+
+    from routeride.domain.physics import forces
+
+    params = PhysicsParameters()
+    for grade in (0, 5, 9):
+        pedal = 85 / 60 * 2 * pi * 0.35 * 1.5
+        result = target(speed_mps=pedal, grade_pct=grade, cadence_rpm=85, gear_ratio=1.5,
+                        parameters=params, duration_s=0)
+        road = forces(pedal, 0, grade, params)
+        assert result.raw_torque_nm == pytest.approx(
+            (road.gravity_n + road.rolling_n + road.aerodynamic_n) * 0.35 * 1.5
+            / params.efficiency)

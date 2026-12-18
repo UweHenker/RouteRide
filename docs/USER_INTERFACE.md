@@ -117,3 +117,7 @@ Die Gangwahl zeigt „Gang 10 / 30“ beim Start. Die 30 Gänge entsprechen dem 
 ## Kartenpunkt und Schriftgröße (ADR 0028)
 
 Die Live-Karte hält den Trainingspunkt im **unteren Drittel** (70 % der Höhe) statt mittig. Die Hinweise rechts stehen in 18 px ([ADR 0028](adr/0028-kartenpunkt-und-schriftgroesse.md)).
+
+## Bergab (ADR 0030)
+
+Bergab gibt ein schwerer Gang spürbar Last; wer tritt, wird schneller als beim Ausrollen. Leichte Gänge laufen frei. Gang 30 reicht bei 85 U/min für etwa 49 km/h ([ADR 0030](adr/0030-last-bei-gang-geschwindigkeit.md)).

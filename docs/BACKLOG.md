@@ -219,3 +219,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Schaltung wie das eigene Rad: 30 Gänge (26/36/48 × 11–36), Startgang 10 ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).
 - Trainingspunkt im unteren Drittel der Live-Karte, Hinweise rechts in 18 px ([ADR 0028](adr/0028-kartenpunkt-und-schriftgroesse.md)).
 - Automatik nach Trittfrequenz: Ziel 85 U/min, Schwellen 78/92 U/min, Leistung als Zusatzgröße, vorausschauend bei gegenläufigem Trend ([ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
+- Bergab: Trittlast bei der Geschwindigkeit des Gangs, schwere Gänge geben Last und Tempo ([ADR 0030](adr/0030-last-bei-gang-geschwindigkeit.md)).
