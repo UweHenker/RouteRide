@@ -48,7 +48,6 @@ async def exit_application(
             if engine is not None and engine.snapshot().recording_status == "error":
                 raise HistoryUnavailable("History recording is incomplete")
         await manager.close()
-        await app.state.demo_session.close()
     except SessionConflict:
         raise reject(
             409,

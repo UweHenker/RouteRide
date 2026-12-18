@@ -31,8 +31,8 @@ test('two authenticated browsers share live state and can pause or stop without 
     await openImport(a)
     await expect(b.getByRole('button', { name: 'Steuerung übernehmen' })).toBeDisabled()
     const status = await (await second.request.get(origin + '/api/v1/access')).json()
-    expect((await second.request.post(origin + '/api/v1/demo/actions', {
-      headers: { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }, data: { action: 'connect' },
+    expect((await second.request.post(origin + '/api/v1/trainers/scan', {
+      headers: { Origin: origin, 'X-RouteRide-CSRF': status.csrf_token }, data: { mode: 'ble_test' },
     })).status()).toBe(409)
     await a.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     const trainingA = a.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
@@ -47,7 +47,7 @@ test('two authenticated browsers share live state and can pause or stop without 
     await expect(b.getByRole('dialog').getByLabel('Lastmodus dieser Einheit')).toBeDisabled()
     await closeSettings(b)
     await trainingA.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
-    await expect(trainingB.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
+    await expect(trainingB.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 13 \/ 24$/)
     await expect(trainingB.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
     const current = await (await second.request.get(origin + '/api/v1/sessions/current')).json()
     expect((await second.request.post(origin + '/api/v1/sessions/' + current.id + '/gear', {

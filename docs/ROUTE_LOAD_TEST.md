@@ -52,7 +52,7 @@ Die Testdatei ist künstlich: etwa 400 m, fünf Abschnitte von je 80 m: Ebene �
 
 ## Bericht und Abbruch
 
-- [ ] Unter **Werkzeuge → Trainerdiagnose und Bericht** nach dem Versuch aktualisieren und JSON herunterladen. Der Bericht enthält Modus, Gang, Streckensteigung und Lastmodell samt Begrenzungen sowie quittierte Sollwerte. Anschließend die Fahrt speichern und bei Bedarf CSV aus der **Trainingshistorie** exportieren.
+- [ ] Unter **Einstellungen → Trainerdiagnose und Bericht** nach dem Versuch aktualisieren und JSON herunterladen. Der Bericht enthält Modus, Gang, Streckensteigung und Lastmodell samt Begrenzungen sowie quittierte Sollwerte. Anschließend die Fahrt speichern und bei Bedarf CSV aus der **Trainingshistorie** exportieren.
 - [ ] Version, KICKR-Modell/Firmware, gewählten Modus, Gang/Kadenz und beobachtetes Verhalten notieren. Besonders notieren, ob eine Grenzmeldung aktiv war.
 
 Bei unerwartet hoher Last, Schmerzen, Funkfehler oder nicht quittiertem Stop nicht weiter testen, Treten beenden und den Trainer bei Bedarf ausschalten. Das Refactoring wurde mit Fake-FTMS geprüft. Die reale Abnahme am KICKR ist damit noch nicht erbracht.

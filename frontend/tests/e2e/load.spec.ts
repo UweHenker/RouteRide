@@ -43,7 +43,7 @@ test('explicit mock gear load responds to gears, stays bounded and stops on paus
     expect(later.state).toBe('paused')
     await closeSettings(page)
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
-    await expect(training.getByLabel('Aktueller Gang')).toHaveText('Gang 13 / 24')
+    await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 13 \/ 24$/)
     await stopTraining(page)
   } finally {
     const current = await (await request.get('/api/v1/sessions/current')).json()

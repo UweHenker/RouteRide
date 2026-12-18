@@ -82,3 +82,29 @@ def test_invalid_band_is_rejected(low, high):
 def test_non_finite_input_is_rejected():
     with pytest.raises(ValueError):
         AutoShift().update(now_s=0, cadence_rpm=float("nan"), speed_mps=5, gear=12, start_gear=12)
+
+
+RATIOS = tuple(1.0 + 0.1 * i for i in range(24))
+
+
+def test_match_finds_the_gear_nearest_the_band_centre():
+    auto = AutoShift()
+    # Gear 1 (ratio 1.0) at 120 rpm: same wheel speed at 87.5 rpm needs ratio ~1.37 -> gear 5.
+    assert auto.match(now_s=0, cadence_rpm=120, gear=1, ratios=RATIOS) == 4
+    # Gear 10 (ratio 1.9) at 60 rpm: needs ratio ~1.30 -> gear 4.
+    assert auto.match(now_s=0, cadence_rpm=60, gear=10, ratios=RATIOS) == -6
+
+
+def test_match_keeps_gear_in_band_and_when_coasting():
+    auto = AutoShift()
+    assert auto.match(now_s=0, cadence_rpm=88, gear=7, ratios=RATIOS) == 0
+    assert auto.match(now_s=0, cadence_rpm=10, gear=7, ratios=RATIOS) == 0
+
+
+def test_match_is_limited_by_the_gearbox():
+    auto = AutoShift()
+    assert auto.match(now_s=0, cadence_rpm=150, gear=24, ratios=RATIOS) == 0
+    assert auto.match(now_s=0, cadence_rpm=25, gear=1, ratios=RATIOS) == 0
+    with pytest.raises(ValueError):
+        auto.match(now_s=0, cadence_rpm=float("nan"), gear=1, ratios=RATIOS)
+

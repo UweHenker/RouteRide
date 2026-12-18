@@ -40,7 +40,7 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .ride-controls .gear-shift { margin:8px 0; }
 .ride-controls .training-caption { gap:8px; }
 .phone-shell .gear-shift p,.ride-controls .gear-shift p { font-size:14px; }
-.phone-shell .gear-buttons button { min-width:64px; min-height:52px; touch-action:manipulation; }
+.phone-shell .gear-buttons button { min-width:72px; min-height:64px; touch-action:manipulation; }
 @media (min-width:1200px) and (min-height:850px) {
   .app-header { padding:10px 0; margin-bottom:12px; }
   .training-heading { margin-bottom:10px; }
@@ -85,8 +85,13 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .gear-shift { margin: 12px 0; }
 .gear-buttons { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .cadence-band { text-align: center; margin: 4px 0; }
-.gear-buttons output { min-width: 120px; text-align: center; font-variant-numeric: tabular-nums; }
-.gear-buttons button { min-width: 48px; font-size: 22px; padding: 4px 12px; }
+.gear-buttons output { min-width: 160px; text-align: center; font-variant-numeric: tabular-nums; }
+.gear-display { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.gear-mode { font-size: 14px; font-weight: 600; color: #555; letter-spacing: .02em; }
+.gear-line { display: flex; align-items: baseline; gap: 6px; }
+.gear-label, .gear-max { font-size: 18px; color: #555; }
+.gear-number { font-size: 56px; font-weight: 700; color: #111; }
+.gear-buttons button { min-width: 64px; min-height: 56px; font-size: 30px; padding: 4px 16px; }
 .connection-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; color: #555; font-size: 12px; border-top: 1px solid #ddd; margin-top: 12px; }
 .connection-summary button { font-size: 12px; padding: 4px 10px; border-color: transparent; }
 .app-dialog { color: #111; background: #fff; width: min(1000px,94vw); max-height: 90vh; border: 1px solid #aaa; border-radius: 14px; padding: 22px; overflow: auto; }

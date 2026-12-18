@@ -24,7 +24,7 @@ npm ci
 npm run dev
 ```
 
-[RouteRide öffnen](http://127.0.0.1:5173) bzw. mit Cmd+R aktualisieren. Unter **Werkzeuge → Fahrphysik ausprobieren** Leistung, Steigung und andere Werte einstellen und **„Fahrt berechnen“** drücken. Jede Berechnung beginnt neu mit der gewählten Ausgangsgeschwindigkeit und Distanz 0; es gibt keinen automatisch laufenden Timer oder gespeicherten Trainingszustand.
+Die frühere Oberfläche **Fahrphysik ausprobieren** und `POST /api/v1/physics/preview` sind entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)); die Fahrphysik wirkt nur noch in der Fahrt.
 
 Beispiele bei **200 W**, **18 km/h** Ausgangsgeschwindigkeit, **85 kg** Gesamtmasse, **0 m/s Wind** und **10 s**:
 

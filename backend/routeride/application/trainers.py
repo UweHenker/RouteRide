@@ -6,16 +6,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from uuid import uuid4
 
-from routeride.adapters.bleak_transport import (
-    BleakCheckTransport,
-    BleakGearTransport,
-    BleakReadTransport,
-)
+from routeride.adapters.bleak_transport import BleakGearTransport, BleakReadTransport
 from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import FTMS_SERVICE, GattTransport
 from routeride.adapters.telemetry_trainer import DemoGattTransport, TelemetryTrainer
 from routeride.application.clock import RealtimeClock
-from routeride.application.trainer_check import CHECK_DURATION_S, check_trainer
 from routeride.application.training import TrainingEngine
 from routeride.diagnostic_trace import bluetooth_failure_details, trace_event
 from routeride.domain.route_profile import SegmentProfile
@@ -37,15 +32,10 @@ class TrainerDiscovery:
     def __init__(self, *, bluetooth_enabled: bool = False,
                  transport_factory: Callable[[], GattTransport] = BleakReadTransport,
                  gear_factory: Callable[[], GattTransport] = BleakGearTransport,
-                 check_factory: Callable[[], GattTransport] = BleakCheckTransport,
-                 check_duration_s: float = CHECK_DURATION_S,
                  ) -> None:
         self.bluetooth_enabled = bluetooth_enabled
         self._factory = transport_factory
         self._gear_factory = gear_factory
-        self._check_factory = check_factory
-        self._check_duration_s = check_duration_s
-        self.last_check: dict | None = None
         self._selections: dict[str, Selection] = {}
         self._names: dict[str, str] = {}
         self._lock = asyncio.Lock()
@@ -53,7 +43,7 @@ class TrainerDiscovery:
     async def scan(self, mode: str) -> list[dict[str, str]]:
         trace_event("trainer_scan", mode=mode)
         # ble_test is a synthetic read-only Bluetooth trainer for automated tests; no OS access.
-        if mode not in {"ble", "ble_test", "ble_gear", "ble_check"} or (
+        if mode not in {"ble", "ble_test", "ble_gear"} or (
             mode != "ble_test" and not self.bluetooth_enabled
         ):
             raise TrainerSelectionError("Bluetooth ist nicht aktiviert. MockTrainer verwenden.")
@@ -67,8 +57,6 @@ class TrainerDiscovery:
                 transport = DemoGattTransport()
             elif mode == "ble_gear":
                 transport = self._gear_factory()
-            elif mode == "ble_check":
-                transport = self._check_factory()
             else:
                 transport = self._factory()
             try:
@@ -104,23 +92,8 @@ class TrainerDiscovery:
             )
         return selection
 
-    async def check(self, token: str) -> dict:
-        """Read-only trainer check. Accepts only check or simulated read-only selections."""
-        selection = self._take(token)
-        self._selections.clear()
-        if selection.kind not in {"ble_check", "ble_test"}:
-            raise TrainerSelectionError("Für „Trainer prüfen“ bitte dort erneut suchen.")
-        name = self._names.pop(token, "Trainer")
-        result = await check_trainer(selection.transport, selection.device_id, name,
-                                     duration_s=self._check_duration_s)
-        # The diagnostics report keeps no device name or address.
-        self.last_check = {key: value for key, value in result.items() if key != "name"}
-        return result
-
     def engine(self, token: str, segment: SegmentProfile, name: str) -> TrainingEngine:
         selection = self._take(token)
-        if selection.kind == "ble_check":
-            raise TrainerSelectionError("Diese Auswahl dient nur „Trainer prüfen“.")
         # One selected transport per session; no global active hardware connection.
         self._selections.clear()
         trace_event("trainer_preparation", mode=selection.kind)

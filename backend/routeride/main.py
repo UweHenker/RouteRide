@@ -15,19 +15,16 @@ from routeride.api.application import router as application_router
 from routeride.api.backups import router as backups_router
 from routeride.api.click import router as click_router
 from routeride.api.data_mutations import DataMutationGuard
-from routeride.api.demo import router as demo_router
 from routeride.api.diagnostic_trace import DiagnosticTraceMiddleware
 from routeride.api.health import router
 from routeride.api.history import router as history_router
 from routeride.api.live import router as live_router
-from routeride.api.physics import router as physics_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
 from routeride.api.trainers import router as trainers_router
 from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.click import ClickService
-from routeride.application.demo import DemoSession
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
 from routeride.application.settings import SettingsService
@@ -55,8 +52,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.route_library = RouteLibrary(repository)
     app.state.backups = BackupRepository(repository)
     app.state.settings = SettingsService(SQLiteSettingsRepository(repository))
-    demo = DemoSession()
-    app.state.demo_session = demo
     training = app.state.training_override or SessionManager()
     history = HistoryService(SQLiteHistoryRepository(repository))
     await history.start()
@@ -80,10 +75,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             await click.close()
             await training.close()
         finally:
-            try:
-                await history.close()
-            finally:
-                await demo.close()
+            await history.close()
 
 
 def create_app(
@@ -204,9 +196,7 @@ def create_app(
     app.include_router(settings_router)
     app.include_router(access_router)
     app.include_router(application_router)
-    app.include_router(demo_router)
     app.include_router(routes_router)
-    app.include_router(physics_router)
     app.include_router(trainers_router)
     app.include_router(click_router)
     app.include_router(sessions_router)

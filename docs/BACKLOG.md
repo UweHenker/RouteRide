@@ -199,6 +199,12 @@ Umsetzung von VS-01/VS-02 und Lastenheft F19. Grundlage: [Laborbefund](ZWIFT_CLI
 
 Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-automatikgetriebe.md).
 
-- Jede Fahrt mit Trainerlast startet in der Automatik. Selbst schalten (Bildschirm, Click) übersteuert sie; nach 30 s ohne Schalten übernimmt die Automatik wieder.
+- Jede Fahrt mit Trainerlast startet in der Automatik. Selbst schalten (Bildschirm, Click) übersteuert sie; nach 15 s ohne Schalten übernimmt die Automatik wieder und springt sofort auf den passenden Gang.
 - Zielband 80–95 U/min; 2 s über/unter dem Band → ein Gang schwerer/leichter, höchstens ein Gang je 1,5 s, kein Schalten unter 20 U/min, beim Anhalten zurück zum Startgang.
 - Offen: Gerätefahrt durch den Nutzer; vorausschauendes Schalten; gespeichertes Band; gemeinsames Feld „Fahrmodus“.
+
+## In Arbeit: Aufräumen (18. Dezember 2026)
+
+- Werkzeuge entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)): Menüpunkt, Trainer prüfen, Mock-Trainer-Fenster, Fahrphysik ausprobieren, Testwerkzeuge samt Backend-Endpunkten. Trainerdiagnose unter Einstellungen.
+- Automatik übernimmt nach 15 s und wählt sofort den passenden Gang (ADR 0023).
+- Ganganzeige groß: Gangnummer 56 px, größere „+“/„−“-Tasten.

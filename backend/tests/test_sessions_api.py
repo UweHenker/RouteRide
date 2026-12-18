@@ -108,7 +108,6 @@ def test_session_lifecycle_has_no_pause_progress_and_read_requests_do_not_tick(s
     assert action(client, sid, "resume").json()["state"] == "running"
     client.portal.call(pulse, clocks[-1])
     assert action(client, sid, "stop").json()["state"] == "finished"
-    assert client.get("/api/v1/demo").json()["state"] == "disconnected"
     replacement = prepare(client)
     assert replacement.status_code == 201
     assert replacement.json()["id"] != sid
