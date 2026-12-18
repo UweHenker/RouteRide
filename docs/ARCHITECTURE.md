@@ -260,3 +260,7 @@ Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die 
 ## 41. Zwift Click (ADR 0022)
 
 `domain/click_protocol.py` dekodiert Tastenmeldungen (`0x23`, aktiv-niedrige Bits, „+“ = 12, „−“ = 8) und bildet mit `ShiftDetector` aus beiden Click-Teilen einen gemeinsamen Zustand; nur steigende Flanken schalten, der erste Zustand nach dem Verbinden ist Ausgangslage. `adapters/bleak_click.py` sucht Geräte mit Zwift-Kennung `0x094A` und Dienst `FC82` und sendet je Teil einmal `RideOn`. `application/click.py` (`ClickService`) verbindet nur auf ausdrückliche Anfrage (`POST /api/v1/click/connect`), meldet `click_status` und ruft für jeden Schritt `TrainingEngine.change_gear(direction, source="click")` auf, denselben Weg wie die Bildschirmtasten. Verbindungsverlust führt zu `lost`, ohne automatisches Wiederverbinden. Tests: `tests/test_click.py` mit Fake-Transport aus dem Mitschnitt; Laborwerkzeug `scripts/click_lab`.
+
+## 42. Automatikgetriebe (ADR 0023)
+
+`domain/auto_shift.py` (`AutoShift`, `CadenceBand`) entscheidet je Messtakt einer laufenden Fahrt über −1/0/+1 Gang (Haltezeit 2 s, Mindestabstand 1,5 s, kein Schalten unter 20 U/min, Rückkehr zum Startgang beim Anhalten). `TrainingEngine` ruft die Automatik in `_receive` vor `plan_gear_load` auf, nur mit `mock_gear`/`ftms_gear`; Gangwechsel tragen `input_source="auto"` und das Ereignis `auto_shift`. In der Automatik leitet `change_gear(direction)` auf die Bandverschiebung um; Gangnummern sind gesperrt (`AutoShiftActive`, 409 `auto_shift_active`).

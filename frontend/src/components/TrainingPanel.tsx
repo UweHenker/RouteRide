@@ -287,7 +287,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       </div>
       {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Trainingsbilanz</button>}
       {session && <GearControls view="shift" session={session} busy={busy || exiting} stale={dataStale}
-        onShift={v => { void command(undefined, v) }} onConfigure={() => {}} />}
+        onShift={v => { void command(undefined, v) }} onConfigure={() => {}}
+        onShiftMode={m => { void command(undefined, undefined, undefined, undefined, undefined, m) }} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       <section className="dashboard-trainer" aria-label="Trainereinstellungen">
         <h3>Trainereinstellungen</h3>
