@@ -1,4 +1,6 @@
 # ADR 0014: Getrennter begrenzter Trainer-Ersttest
+
+Status: **abgelöst durch [ADR 0021](0021-echte-streckenfahrt.md)** (RR-RIDE-1, Dezember 2026). Die Funktion ist entfernt; der folgende Text ist historisch.
 Status: umgesetzt zur Softwareprüfung; Hardwareabnahme offen. Nutzerfreigabe #79.
 
 Die bisherige read-only Bluetooth-Session bleibt Standard. Vor realer Strecken-/Cog-Freigabe

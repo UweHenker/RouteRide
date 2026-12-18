@@ -6,7 +6,7 @@ Dieser ausdrücklich gewählte Modus koppelt die 24 virtuellen Gänge an FTMS-Le
 
 Gangwahl bleibt rechts im Windows-Dashboard und in der iPhone-Fernsteuerung. Beide bedienen denselben Sessionzustand mit Controllerrechten. Zwift Click ist separat und wird hierfür nicht benötigt. Gang und Übersetzung werden sofort angezeigt; der nächste gültige Messwert übernimmt den Gang für den Lastbefehl. Die bestätigte Sollleistung sowie der zuletzt verwendete Gang stehen im Dashboard, weitere Modellwerte in den Einstellungen.
 
-Die erste Ausbaustufe ist auf 300 W, geschätzte 45 Nm, 1 Nm/s und höchstens 20 W/s nach oben begrenzt. Gerätegrenzen/Raster können weiter begrenzen. Große Gänge können deshalb denselben begrenzten Sollwert erreichen. Die Anzeige zeigt Sollwerte, keine gemessene Kraft. Keine parallelen Steigungs- und Leistungsbefehle. Der separate Modus **Experimentelle Streckenlast** arbeitet weiterhin ohne Gangkopplung, die übliche Bluetooth-Messfahrt bleibt lesend.
+Seit [ADR 0021](adr/0021-echte-streckenfahrt.md) ist dies der einzige Modus für echte Streckenfahrten. Grenzen: 300 W, geschätzte 45 Nm, Drehmomentrampe 5 Nm/s und Leistungsrampe höchstens 20 W/s nach oben (0 → 200 W in etwa 10 s). Die Streckensteigung geht mit −10 bis +10 % in die Last ein; eine Kappung wird angezeigt. Nach der Start-Quittung wird der Sollwert einmal erneut gesendet. Gerätegrenzen/Raster können weiter begrenzen. Große Gänge können deshalb denselben begrenzten Sollwert erreichen. Die Anzeige zeigt Sollwerte, keine gemessene Kraft. Die frühere **Experimentelle Streckenlast** (SIM, ±3 %) ist entfernt, die übliche Bluetooth-Messfahrt bleibt lesend.
 
 ## Prüfung am KICKR
 
@@ -33,4 +33,4 @@ Unter Windows verwendet der Bluetooth-Verbindungsaufbau die vollständige GATT-D
 
 ## Refactoring #116
 
-Lastplanung und quittierter Ausgang sind getrennt. Das Dashboard zeigt Modellbedarf, bestätigten Sollwert, tatsächliche Messleistung und aktive Testgrenzen. Unter 20 U/min ist der reale Sollwert null, ohne die laufende Fahrt zu pausieren. Nur fehlende/veraltete Daten oder explizite Aktionen führen zum Anhalten. [Testanleitung mit kurzer GPX-Strecke](ROUTE_LOAD_TEST.md) · [ADR 0016](adr/0016-route-load-controller.md).
+Lastplanung und quittierter Ausgang sind getrennt. Das Dashboard zeigt Modellbedarf, bestätigten Sollwert, tatsächliche Messleistung und aktive Testgrenzen. Unter 20 U/min ist der reale Sollwert null, ohne die laufende Fahrt zu pausieren. Der zuletzt erreichte Rampenwert wird 10 s gehalten: Wer in dieser Zeit wieder antritt, startet bei diesem Wert, höchstens bei 45 Nm × Trittfrequenz; danach wieder mit 20 W/s. Nach längerem Ausrollen beginnt der Aufbau bei 0 W. Negative gemeldete Leistung zählt als 0 W und wird in der Diagnose vermerkt. Nur fehlende/veraltete Daten oder explizite Aktionen führen zum Anhalten. [ADR 0016](adr/0016-route-load-controller.md).

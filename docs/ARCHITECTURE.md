@@ -231,7 +231,7 @@ Optionaler Puls im bestehenden TelemetryValues-/Engine-/REST-/Live-/History-/CSV
 ## 37. Abgeleitete Trainingsbilanz (#73)
 Reine Streaming-Auswertung in domain/training_analysis.py verwendet volle Historienseiten statt Diagrammvorschau. HistoryService führt die begrenzten Repositoryseiten im I/O-Worker aus, terminaler last_sequence-Snapshot bleibt fest. Lesende Analysis-API ergänzt bestehende Historie; keine Recorder-/Schema-/Physikänderung. UI zeigt die Bilanz im eigenen Menüfenster nach Ende und in den Historiendetails, HR-Verlauf auf bestehender Vorschau mit Unterbrechungen. Zeitgewichte, rechte Intervallwerte, Nullwerte/fehlende Daten und Abdeckung sind definiert in [TRAINING_ANALYSIS.md](TRAINING_ANALYSIS.md).
 
-## 38. Geführter Trainer-Ersttest (#79)
+## 38. Geführter Trainer-Ersttest (#79) – entfernt mit ADR 0021
 CommissioningTrainer erweitert den passiven Telemetriepfad um gelesene Power-Range-/Control-Point-Fähigkeiten und einen eng begrenzten, explizit bewaffneten Testkanal. TrainingEngine bleibt alleiniger Besitzer/Schreiber mit Session-/Test-ID, serialisierten Aktionen und serverseitigem Watchdog. Kein normaler Trainingsstart während Test; Abschluss stoppt/trennt und verlangt neue Vorbereitung. Eigenes React-Dialogfenster pollt lesend und bestätigt einmalige Testaktion. Desktopwrapper aktivieren Bluetooth erst nach Auswahl. Keine Migration, zusätzlichen Sensoren oder dynamische reale Cog-Laststrategie. [ADR 0014](adr/0014-first-trainer-ride.md), [Bedienung](FIRST_TRAINER_RIDE.md).
 
 
@@ -242,7 +242,7 @@ Explizite Quelle ble_gear nutzt das reine Lastmodell mit festem FTMS_GEAR_LOAD_L
 
 `domain/ride_load.py` kapselt reine Planung und Rampen der gangabhängigen Last. Die Engine schreibt und bestätigt weiterhin allein, Ausrollen ist getrennt von fehlender Kadenz. Details und Grenzen: [ADR 0016](adr/0016-route-load-controller.md).
 
-## Geführter Test und lokale Belege (#119)
+## Geführter Test und lokale Belege (#119) – entfernt mit ADR 0021
 
 App-eigener lesender TestGuideRecorder, automatische Dateien unter Downloads, gemeinsame Startfreigabe und explizite Assistentenaktionen. Details: [ADR 0017](adr/0017-guided-test-evidence.md). Kein zweiter BLE-Verbraucher oder Lastschreiber.
 
@@ -250,6 +250,9 @@ App-eigener lesender TestGuideRecorder, automatische Dateien unter Downloads, ge
 
 Recorder bindet explizit neu vorbereitete Engines über I/O-freie Checkpoints und bewahrt ersetzte Versuche bis zur nächsten Sicherung. Fehlversuche bleiben für den Retry offen; Session-ID je CSV-Zeile und separate Zustands-/Segmentdateien verhindern Vermischung. Geprüfte Segmentgleichheit zur kanonischen Testvorlage und Session-ID verknüpfen die lesende UI-Positionsführung. Gelesene Wegpunktmeldungen sind eigene Belege, keine Testergebnis- oder Traineraktionen. Ergänzung zu ADR 0017; kein Schema-/Adapter-/Lastpfadwechsel.
 
-## Fester Leistungsvergleich #130
+## Fester Leistungsvergleich #130 – entfernt mit ADR 0021
 
 Bestehende TrainingEngine/FTMSTrainer mit separatem endlichen Testplan, Wallclock-Watchdog und TestGuideRecorder. Stationär auf einer vorbereiteten ble_gear-Session, keine parallele Fahrt oder Getriebesteuerung. Ergänzende normale 300-W-/45-Nm-Grenzen sind von den Testgrenzen getrennt. [ADR 0018](adr/0018-fixed-power-comparison.md), [Bedienung](FIXED_POWER_TEST.md).
+
+## 40. Echte Streckenfahrt (ADR 0021)
+Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die Testprogramme und ihre Bleak-Transporte sind entfernt. Bluetooth-Quellen ohne Laststeuerung (`ble`, simuliert `ble_test`) laufen über den lesenden `TelemetryTrainer`. Last wird nur noch im normalen Fahrbetrieb über `FTMSTrainer` gesendet. **Trainer prüfen** nutzt einen getrennten lesenden Ablauf ohne Control-Point-Schreibzugriff. [ADR 0021](adr/0021-echte-streckenfahrt.md).

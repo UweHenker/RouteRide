@@ -50,10 +50,11 @@ describe('monochrome application shell', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Werkzeuge' }))
     const tools = screen.getByRole('dialog', { name: 'Werkzeuge' })
-    for (const name of ['Trainer-Ersttest', 'Trainerdiagnose und Bericht', 'Mock-Trainer',
+    for (const name of ['Trainer prüfen', 'Trainerdiagnose und Bericht', 'Mock-Trainer',
       'Fahrphysik ausprobieren', 'Testwerkzeuge ohne Hardware']) {
       expect(within(tools).getByRole('button', { name })).toBeVisible()
     }
+    expect(within(tools).queryByRole('button', { name: 'Trainer-Ersttest' })).not.toBeInTheDocument()
     expect(trainingAction).not.toHaveBeenCalled()
   })
   it('uses one play icon for both start and resume, beside pause, stop and save', async () => {

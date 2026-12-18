@@ -1,4 +1,3 @@
-import GuidedTrainerTest from './GuidedTrainerTest'
 import { startPermission } from '../features/startPermission'
 import TrainerLoadStatus from './TrainerLoadStatus'
 import MediaIcon from './MediaIcon'
@@ -6,7 +5,6 @@ import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
 import MockTrainerControls from './MockTrainerControls'
 import TrainerDiagnostics from './TrainerDiagnostics'
-import TrainerFirstRide from './TrainerFirstRide'
 import TrainerSelection from './TrainerSelection'
 import { preferredTrainer, recordTrainerInteraction, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -23,6 +21,7 @@ import SessionSettings from './SessionSettings'
 import TrainingSettings from './TrainingSettings'
 import LoadControls from './LoadControls'
 import WindowDialog from './WindowDialog'
+import TrainerCheck from './TrainerCheck'
 import TrainingHistory from './TrainingHistory'
 import PhysicsPreview from './PhysicsPreview'
 import MockDemo from './MockDemo'
@@ -31,8 +30,6 @@ export type { TrainingCandidate } from '../features/useTrainingController'
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
   running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 const messages: Record<string, string> = {
-  trainer_test_finished: 'Trainer-Ersttest beendet. Für die nächste Fahrt neu vorbereiten.',
-  trainer_test_failed: 'Trainer-Ersttest abgebrochen. Stopmeldung prüfen und neu vorbereiten.',
   completed: 'Streckenziel erreicht.',
   stopped: 'Training wurde beendet.',
   ready: 'Trainer verbunden. Kurz in die Pedale treten, bis ein aktueller Leistungswert erscheint.',
@@ -54,8 +51,8 @@ const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits:
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
-export default function TrainingPanel({ candidate, feed, importContent, onTestRoute }: {
-  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode; onTestRoute?: () => Promise<void>
+export default function TrainingPanel({ candidate, feed, importContent }: {
+  candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
 }) {
   const [trainerId, setTrainerId] = useState<string | null | undefined>(null)
   const [usedTrainerId, setUsedTrainerId] = useState<string | null>(null)
@@ -75,9 +72,9 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
   const { session, canControl, busy, stopping, dataStale, sampleAge, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
+  const [checkBusy, setCheckBusy] = useState(false)
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'tools' | 'mock' | 'analysis' |
-    'firstRide' | 'diagnostics' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
-  const [firstRideBusy, setFirstRideBusy] = useState(false)
+    'diagnostics' | 'check' | 'physics' | 'testTools' | 'stop' | 'exit' | null>(null)
   const [stopSessionId, setStopSessionId] = useState<string | null>(null)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -174,7 +171,6 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
   const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
     && !['disabled', 'not_started'].includes(session.recording_status)
   const physicalGears = session?.trainer_type === 'ble_gear'
-  const physicalGrade = session?.trainer_type === 'ble_simulation'
   const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason) : undefined
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
@@ -232,7 +228,7 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
       </div>}
       {session?.stop_confirmed === false && <div role="alert">
         <p>Stop wurde nicht bestätigt.</p>
-        {(physicalGrade || physicalGears) && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
+        {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
       </div>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
       <div className="ride-layout">
@@ -242,9 +238,8 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
       </div>
       <div className="ride-controls">
-      <div hidden={window === 'firstRide'}><GuidedTrainerTest session={session} permission={start} canControl={canControl} busy={busy}
-        canPrepare={canPrepare} sampleAge={sampleAge} dataStale={dataStale} onPrepare={prepareSelected} onRoute={onTestRoute}
-        onAction={action => { void command(action) }} onGear={number => { void command(undefined, { number }) }} /></div>
+      <p className={'start-permission ' + (start.enabled ? 'start-ready' : '')} aria-live="polite">
+        <strong>{start.title}</strong> {start.instruction}</p>
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
@@ -316,14 +311,11 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
             }
           }}>
           <option value="ble_gear">Virtuelle Schaltung mit Trainerlast</option>
-          <option value="ble_simulation">Experimentelle Streckenlast</option>
           <option value="ble">Nur Trainerwerte lesen</option>
-          <option value="ble_test">Bluetooth-Testtrainer (simuliert)</option>
           <option value="manual">Mock- und Testtrainer manuell wählen</option>
         </select>
         {quickStart && <p className="hint">{scanMode === 'ble_gear'
-          ? 'Gang und Strecke steuern den Widerstand. Testgrenze 300 W und 45 Nm.'
-          : scanMode === 'ble_simulation' ? 'Die Strecke steuert die Trainersteigung bis ±3 %.'
+          ? 'Gang und Strecke steuern den Widerstand. Grenzen 300 W und 45 Nm, Steigung ±10 %.'
           : scanMode === 'ble' ? 'Dieser Modus liest Messwerte. Für streckenabhängigen Widerstand wähle Trainerlast.'
           : 'Der Bluetooth-Testtrainer ist vollständig simuliert.'}</p>}
         {!!active && <p>Aktive Fahrt · {trainerLabels[session!.trainer_type]}. Zum Wechseln zuerst Training beenden.</p>}
@@ -370,7 +362,7 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
     </WindowDialog>}
     {window === 'tools' && <WindowDialog title="Werkzeuge" onClose={() => setWindow(null)}>
       <div className="actions">
-        <button onClick={() => setWindow('firstRide')} disabled={busy || exiting}>Trainer-Ersttest</button>
+        <button onClick={() => { recordTrainerInteraction('check_opened'); setWindow('check') }} disabled={busy || exiting || !!active}>Trainer prüfen</button>
         <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
         <button onClick={() => setWindow('mock')} disabled={busy || exiting || session?.trainer_type !== 'mock' || !session.mock_inputs}>
           Mock-Trainer
@@ -382,6 +374,9 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
     </WindowDialog>}
     {window === 'diagnostics' && <WindowDialog title="Trainerdiagnose und Bericht" onClose={() => setWindow(null)}>
       <TrainerDiagnostics />
+    </WindowDialog>}
+    {window === 'check' && <WindowDialog title="Trainer prüfen" onClose={() => setWindow(null)} busy={checkBusy}>
+      <TrainerCheck disabled={!canControl || !!active} onBusy={setCheckBusy} />
     </WindowDialog>}
     {window === 'physics' && <WindowDialog title="Fahrphysik ausprobieren" onClose={() => setWindow(null)}>
       <fieldset className="control-fieldset" disabled={!canControl || exiting} aria-label="Fahrphysik">
@@ -404,10 +399,6 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
     {window === 'analysis' && hasAnalysis && <WindowDialog title="Trainingsbilanz" onClose={() => setWindow(null)}>
       <TrainingAnalysis key={session.id} sessionId={session.id} />
     </WindowDialog>}
-    {window === 'firstRide' && <WindowDialog title="Trainer-Ersttest" onClose={() => setWindow(null)} busy={firstRideBusy}>
-      <TrainerFirstRide key={session?.id ?? 'none'} sessionId={session?.id ?? null} canControl={canControl}
-        onImport={() => setWindow('import')} onBusy={setFirstRideBusy} />
-    </WindowDialog>}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
       <fieldset className="control-fieldset" disabled={maintenance}>
       <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}
@@ -415,14 +406,14 @@ export default function TrainingPanel({ candidate, feed, importContent, onTestRo
         onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
       <TrainingSettings />
       {session && <>
-        <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGears ? 'Gang und Strecke bestimmen die FTMS-Sollleistung.' : physicalGrade ? 'Die Strecke steuert die Trainersteigung. Der virtuelle Gang wirkt noch nicht auf die Last.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
+        <p>Quelle: {trainerLabels[session.trainer_type]}. {physicalGears ? 'Gang und Strecke bestimmen die FTMS-Sollleistung.' : session.trainer_type !== 'mock' && 'Nur Messwerte. Gänge ändern den Widerstand nicht.'}</p>
         <SessionSettings settings={session.settings} />
         <LoadControls session={session} busy={busy} stale={dataStale} onMode={v => { void command(undefined, undefined, undefined, v) }} />
         <GearControls view="configuration" key={session.id} session={session} busy={busy} stale={dataStale} onShift={() => {}} onConfigure={v => { void command(undefined, undefined, v) }} />
         <section aria-label="Technische Trainingsanzeigen"><h3>Technische Trainingsanzeigen</h3><dl className="training-metrics">
           <div><dt>Leistung</dt><dd>{metric(session.power_w, 'W', true)}</dd></div><div><dt>Trittfrequenz</dt><dd>{metric(session.cadence_rpm, 'U/min', true)}</dd></div>
           <div><dt>Trainer-Geschwindigkeit</dt><dd>{metric(session.trainer_speed_mps === null ? null : session.trainer_speed_mps * 3.6, 'km/h', true)}</dd></div>
-          <div><dt>{physicalGrade ? 'Bestätigte Trainersteigung' : 'Bestätigte Mock-Steigung'}</dt><dd>{session.trainer_type !== 'mock' && !physicalGrade ? 'Nicht aktiv (nur Messwerte)' : session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
+          <div><dt>Bestätigte Mock-Steigung</dt><dd>{session.trainer_type !== 'mock' ? 'Nicht aktiv (nur Messwerte)' : session.load.mode === 'simulation' ? metric(session.applied_grade_pct, '%') : 'Nicht aktiv (Mocklast)'}</dd></div>
           <div><dt>Messwertalter</dt><dd>{sampleAge === null ? 'Unbekannt' : format(sampleAge) + ' s' + (!fresh ? ' (veraltet)' : '')}</dd></div>
         </dl><p>Historie: {session.recording_status === 'saved' ? 'Gespeichert' : session.recording_status === 'not_started' ? 'Beginnt beim Trainingsstart' : session.recording_status === 'error' ? 'Speicherfehler' : 'Aufzeichnung läuft'}.</p></section>
       </>}

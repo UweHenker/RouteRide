@@ -6,13 +6,10 @@ from test_ftms_gears import PowerTransport
 from test_training import segment
 from test_training_engine import ManualClock, pulse
 
-from routeride.adapters.commissioning_trainer import (
-    CommissioningTrainer,
-    DemoCommissioningTransport,
-)
 from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import FakeGattTransport
 from routeride.adapters.mock_trainer import MockTrainer
+from routeride.adapters.telemetry_trainer import DemoGattTransport, TelemetryTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.training import SessionManager, TrainingEngine
 from routeride.main import create_app
@@ -51,7 +48,7 @@ def action(client, session_id, name):
     return client.post(f"/api/v1/sessions/{session_id}/actions", json={"action": name})
 
 
-@pytest.mark.parametrize("source", ["mock", "ble", "ble_test", "ble_simulation", "ble_gear"])
+@pytest.mark.parametrize("source", ["mock", "ble", "ble_test", "ble_gear"])
 def test_simulated_disconnect_is_allowed_only_for_mock(source):
     def factory(profile, name):
         clock = RealtimeClock()
@@ -60,7 +57,7 @@ def test_simulated_disconnect_is_allowed_only_for_mock(source):
         if source == "mock":
             return TrainingEngine(profile, name, MockTrainer(clock=clock), clock)
         if telemetry_only:
-            trainer = CommissioningTrainer(DemoCommissioningTransport())
+            trainer = TelemetryTrainer(DemoGattTransport())
         else:
             power = source == "ble_gear"
             transport = PowerTransport() if power else FakeGattTransport()

@@ -4,7 +4,7 @@ import { useAccess } from '../features/accessContext'
 
 export default function TrainerSelection({ value, disabled, onChange, onBusy, usedSelection, retryMode }: {
   value: string | null | undefined; disabled: boolean; onChange: (id: string | null | undefined) => void
-  onBusy: (busy: boolean) => void; usedSelection?: string | null; retryMode?: 'ble_gear' | 'ble_simulation'
+  onBusy: (busy: boolean) => void; usedSelection?: string | null; retryMode?: 'ble_gear'
 }) {
   const { canControl } = useAccess()
   const [devices, setDevices] = useState<TrainerChoice[]>([])
@@ -39,22 +39,16 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
       }}>
       {value === undefined && <option value="choose" disabled>Trainer auswählen</option>}
       <option value="">MockTrainer (Standard)</option>
-      {selectable.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_simulation' ? ' · Streckenlast' : d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
+      {selectable.map(d => <option key={d.id} value={d.id}>{d.name}{d.kind === 'ble_gear' ? ' · Schaltung mit Trainerlast' : ''}</option>)}
     </select>
     <div className="actions">
       <button onClick={() => { void scan('ble_test') }}>Bluetooth-Testtrainer suchen</button>
       <button onClick={() => { void scan('ble') }}>Bluetooth-Geräte suchen</button>
     </div>
-    <details open={retryMode === 'ble_simulation' || undefined}>
-      <summary>Experimentelle Streckenlast</summary>
-      <p className="hint">Dieser Modus steuert den Trainer beim Fahrtstart. Die Steigung ist auf ±3 % begrenzt.
-        Beginne mit leichter Last und tritt gleichmäßig. Wähle diesen Modus nur, wenn du den Test am Gerät begleiten kannst.</p>
-      <button onClick={() => { void scan('ble_simulation') }}>Trainer mit Streckenlast suchen</button>
-    </details>
     <details open={retryMode === 'ble_gear' || undefined}>
       <summary>Virtuelle Schaltung mit Trainerlast</summary>
-      <p className="hint">Gang, Kadenz und Strecke steuern die FTMS-Sollleistung. Für den ersten Gerätetest
-        auf 300 W und geschätzte 45 Nm begrenzt. Bei niedriger Kadenz wird pausiert.
+      <p className="hint">Gang, Kadenz und Strecke steuern die FTMS-Sollleistung. Begrenzt auf 300 W und geschätzte 45 Nm,
+        Steigung −10 bis +10 %. Bei niedriger Kadenz wird pausiert.
         Benötigt FTMS-Leistungssteuerung und einen gemeldeten Leistungsbereich ab 0 W.</p>
       <button onClick={() => { void scan('ble_gear') }}>Trainer für virtuelle Schaltung suchen</button>
     </details>

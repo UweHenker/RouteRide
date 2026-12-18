@@ -17,7 +17,6 @@ from routeride.adapters.ftms_codec import (
 )
 from routeride.adapters.ftms_trainer import FTMSCommandRejected, FTMSTrainer
 from routeride.diagnostic_trace import DiagnosticTrace, active_trace
-from routeride.domain import fixed_power_test as programme
 from routeride.domain.trainer import TrainerError
 
 
@@ -44,12 +43,12 @@ def test_target_power_rejects_non_integer_or_out_of_range(bad):
         encode_target_power(bad)
 
 
-def test_every_programme_target_round_trips_exactly():
-    for step in programme.STEPS:
-        payload = encode_target_power(step.target_w)
+def test_every_ride_target_round_trips_exactly():
+    for target_w in range(0, 301, 5):
+        payload = encode_target_power(target_w)
         assert len(payload) == 3 and payload[0] == 0x05
-        assert payload[1] | payload[2] << 8 == step.target_w
-        assert decode_target_power(payload) == step.target_w
+        assert payload[1] | payload[2] << 8 == target_w
+        assert decode_target_power(payload) == target_w
 
 
 @pytest.mark.parametrize("payload", ["05 64", "07 64 00", "05 64 00 00"])
@@ -78,20 +77,21 @@ def test_control_point_sequence_and_bytes_for_the_programme_plateaus():
                 "00",            # Request Control
                 "05 00 00",      # 0 W before Start, so the trainer never starts with a stale load
                 "07",            # Start or Resume
+                "05 00 00",      # ADR 0021: target repeated once after the Start acknowledgement
                 "05 64 00", "05 96 00", "05 c8 00", "05 96 00",
             ]
             # Identical targets are not re-sent.
             await trainer.set_target_power(150)
-            assert len(transport.sent_commands) == 7
+            assert len(transport.sent_commands) == 8
             await trainer.stop()
             assert transport.sent_commands[-1] == bytes.fromhex("08 01")
             events = trace.snapshot()["events"]
             commands = [e for e in events if e["event"] == "ftms_command"]
             responses = [e for e in events if e["event"] == "ftms_response"]
-            assert [e["payload_hex"] for e in commands][3:7] == [
+            assert [e["payload_hex"] for e in commands][4:8] == [
                 "05 64 00", "05 96 00", "05 c8 00", "05 96 00"]
             assert [e["target_power_w"] for e in commands if e["opcode"] == 5] == [
-                0, 100, 150, 200, 150]
+                0, 0, 100, 150, 200, 150]
             assert responses[3]["response_hex"] == "80 05 01"
             assert all(e["result"] == 1 for e in responses)
         finally:

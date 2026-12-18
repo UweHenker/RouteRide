@@ -32,18 +32,10 @@
                       Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
           </File>
         </Component>
-        <Component Id="PowerTestLauncher">
-          <File Id="PowerTest" Source="$(var.Payload)\KICKR-Leistungstest.cmd" KeyPath="yes">
-            <Shortcut Id="PowerTestStart" Directory="ProgramMenuFolder"
-                      Name="RouteRide KICKR-Leistungstest" Advertise="yes"
-                      WorkingDirectory="INSTALLFOLDER" />
-          </File>
-        </Component>
       </Directory>
     </StandardDirectory>
     <Feature Id="RouteRide" Title="RouteRide" Level="1">
       <ComponentRef Id="DesktopLauncher" />
-      <ComponentRef Id="PowerTestLauncher" />
       <ComponentRef Id="InstallLocation" />
       <ComponentGroupRef Id="ApplicationFiles" />
     </Feature>
@@ -52,7 +44,6 @@
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.Payload)\**">
         <Exclude Files="$(var.Payload)\RouteRide.cmd" />
-        <Exclude Files="$(var.Payload)\KICKR-Leistungstest.cmd" />
       </Files>
     </ComponentGroup>
   </Fragment>

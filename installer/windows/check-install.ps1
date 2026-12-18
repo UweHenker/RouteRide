@@ -43,19 +43,12 @@ try {
         throw 'Windows Installer did not use the requested installation directory.'
     }
     & "$installed\runtime\python.exe" -B -c "import bleak, winrt.windows.devices.bluetooth"
-    if (-not (Test-Path "$installed\Wahoo-Bluetooth-Test.cmd")) {
-        throw 'Wahoo Bluetooth test launcher is missing.'
+    foreach ($removed in 'Wahoo-Bluetooth-Test.cmd', 'KICKR-Leistungstest.cmd') {
+        if (Test-Path "$installed\$removed") { throw "Removed test launcher is still installed: $removed" }
     }
-    & "$installed\runtime\python.exe" -X utf8 -B -m routeride.wahoo_probe --help
-    if (-not (Test-Path "$installed\KICKR-Leistungstest.cmd")) {
-        throw 'KICKR power test launcher is missing.'
-    }
-    & "$installed\runtime\python.exe" -X utf8 -B -m routeride.kickr_power_test --help
-    $powerTestShortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RouteRide KICKR-Leistungstest.lnk'
-    if (-not (Test-Path $powerTestShortcut)) { throw 'Power test start menu shortcut is missing.' }
     $buildVersion = (Get-Content "$installed\runtime\packages\routeride\BUILD_VERSION" -Raw).Trim()
     if ($Msi -notmatch [regex]::Escape("RouteRide-$buildVersion-win-x64.msi")) {
-        throw 'The standalone tool version does not match the MSI filename.'
+        throw 'The build version does not match the MSI filename.'
     }
     $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RouteRide.lnk'
     if (-not (Test-Path $shortcut)) { throw 'Start menu shortcut is missing.' }
@@ -71,7 +64,7 @@ try {
     Invoke-Msi '/fomus' 'repair'
     if (-not (Test-Path "$installed\frontend\dist\index.html")) { throw 'MSI repair failed.' }
     Invoke-Msi '/x' 'uninstall'
-    if ((Test-Path "$installed\runtime\python.exe") -or (Test-Path $shortcut) -or (Test-Path $powerTestShortcut) -or (Get-ItemPropertyValue $installKey -Name InstallFolder -ErrorAction SilentlyContinue) -or
+    if ((Test-Path "$installed\runtime\python.exe") -or (Test-Path $shortcut) -or (Get-ItemPropertyValue $installKey -Name InstallFolder -ErrorAction SilentlyContinue) -or
         -not (Test-Path "$testData\routes.sqlite3")) { throw 'Unexpected uninstall state.' }
 } finally {
     Remove-Item $testData -Recurse -Force

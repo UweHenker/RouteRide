@@ -29,10 +29,14 @@ können den rein lesenden Bericht ebenfalls öffnen.
 
 Der JSON-Download unter **Werkzeuge → Trainerdiagnose und Bericht** enthält ein chronologisches Ablaufprotokoll seit RouteRide-Start. Es erfasst Streckenimport, Bedienaktionen im Trainerdialog, Suchmodus, Suche und Ergebnis, GATT-Verbindung und FTMS-Abfragen, Start/Pause/Stop sowie Statuswechsel. Die Datei enthält technische Fehlercodes, jedoch keine Streckennamen, GPS-Daten, Bluetooth-Adressen oder Zugangsdaten. Die letzten 1.024 Ereignisse bleiben im Speicher. Bei einem Fehler den Bericht vor dem Neustart herunterladen.
 
-## Unabhängiger Bluetooth-Test
+## Trainer prüfen
 
-Windows x64: **Wahoo-Bluetooth-Test.cmd** aus dem RouteRide-Ordner öffnen oder das eigenständige Test-ZIP vollständig entpacken und dieselbe Datei starten. RouteRide und andere Trainer-Apps vorher schließen. Den KICKR einschalten und für die Messwertprüfung die Pedale leicht bewegen. Der Test sucht standardmäßig **KICKR CORE 809F**. Für einen abweichenden Namen kann `Wahoo-Bluetooth-Test.cmd --name "Gerätename"` aus der Eingabeaufforderung gestartet werden.
+**Werkzeuge → Trainer prüfen** ersetzt den früheren eigenständigen Wahoo-Bluetooth-Test und den KICKR-Leistungstest ([ADR 0021](adr/0021-echte-streckenfahrt.md)). Voraussetzung: RouteRide mit Bluetooth gestartet, keine aktive Fahrt, andere Trainer-Apps geschlossen.
 
-Der Test verbindet sich über Bleak zunächst gezielt mit FTMS. Falls Verbindungsaufbau oder Auslesen des FTMS-Profils scheitern, prüft er danach separat die vollständige Geräte-Dienstauflösung. Er liest Fähigkeiten und Leistungsbereich und wartet auf ein Messwertpaket. Es werden keine Trainersteuerung oder Lastbefehle ausgelöst. Der Bericht liegt unter `%LOCALAPPDATA%\RouteRide\Diagnose`. Der Starter zeigt den Ordner nach dem Test an.
+1. **Trainer suchen** sucht ausdrücklich nach FTMS-Trainern (Suchmodus `ble_check`).
+2. Trainer wählen und **Prüfen (etwa 15 s)** klicken. Dabei leicht treten.
+3. RouteRide verbindet lesend, liest Fähigkeiten (Feature) und Leistungsbereich (Supported Power Range), hört etwa 15 Sekunden auf Indoor Bike Data und trennt danach.
 
-Der [eigenständige KICKR-Leistungstest](KICKR_POWER_TEST.md) baut auf diesem Test auf und steuert nach ausdrücklicher Freigabe vier feste Leistungsstufen an.
+Angezeigt werden: Leistungsbereich, steuerbare Ziele und Messgrößen mit den rohen Feature-Bits, Anzahl lesbarer Pakete, alle gesehenen Flags und je Paket Zeit, Flags, Leistung, Kadenz, Tempo und Rohbytes. Pakete, die RouteRide nicht auswerten kann (zum Beispiel mit Bit 5 Widerstandsstufe), werden mit Hinweis gezeigt statt die Prüfung abzubrechen. So lässt sich klären, welche Flags ein Gerät tatsächlich sendet.
+
+Die Prüfung schreibt **nie** auf den Control Point: Der verwendete Transport (`BleakCheckTransport`) verweigert jeden Schreibzugriff, und `tests/test_trainer_check.py` belegt, dass kein Befehl gesendet wird. Eine Auswahl gilt nur für eine Prüfung und kann keine Fahrt vorbereiten. Das letzte Ergebnis steht ohne Gerätename und Adresse im Diagnosebericht (`trainer_check`).

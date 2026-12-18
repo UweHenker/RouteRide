@@ -164,3 +164,23 @@ Explizit freigegebene stationäre 50/100/50-W-Prüfung mit großen Anweisungen u
 ## #139: Eigenständiger KICKR-Leistungstest
 
 Konsolenprogramm mit Trainerauswahl, Leistungsbereichsprüfung, ausdrücklicher Startfreigabe und vier 15-s-Stufen (100/150/200/150 W) ab FTMS-Bestätigung. Stop jederzeit, Diagnose als JSON/CSV/ZIP, Startmenüeintrag und eigenes ZIP. [Anleitung](KICKR_POWER_TEST.md), [ADR 0020](adr/0020-standalone-stage-power-test.md). Software- und Fakeprüfungen; die Messwertprüfung am KICKR bleibt offen.
+
+## In Arbeit: Echte Streckenfahrt (17. Dezember 2026, ADR 0021 angenommen)
+
+Nutzerentscheidungen: echte Strecken im Modus „Virtuelle Schaltung mit Trainerlast“ (Zwift Cog), Steigung −10 bis +10 %, alle Testfunktionen entfernen, „Trainer prüfen“ lesend behalten. Grundlage: [Laborbefund](KICKR_FTMS_PYTHON_LAB.md) und [Review](reviews/2026-12-17-ftms-abgleich.md). Details: [ADR 0021](adr/0021-echte-streckenfahrt.md). ADR am 17. Dezember 2026 freigegeben.
+
+**RR-RIDE-1: Testfunktionen entfernen, „Trainer prüfen“**
+- 20-W-Ersttest, geführter Test, fester Vergleich/Leistungsstufen sowie eigenständiger Leistungs- und Bluetooth-Test sind aus Backend, Frontend, Installer, CI und Doku entfernt. Die SIM-Streckenlast entfällt in RR-RIDE-2.
+- Werkzeuge → Trainer prüfen: suchen, lesend verbinden, Fähigkeiten, Leistungsbereich und 15 s Live-Werte mit Rohflags anzeigen, trennen. Ein Test belegt, dass dabei nie auf den Control Point geschrieben wird.
+- Mock-Demo, Diagnosebericht, lesender Modus `ble`, Historie und Laborwerkzeug funktionieren unverändert.
+- Alle Software-Prüfungen sind grün, ein MSI ohne die entfernten Programme ist gebaut.
+
+**RR-RIDE-2: Fahrmodus für echte Strecken**
+- SIM-Streckenlast (`ble_simulation`) entfernt; gespeicherte Historie bleibt lesbar.
+- Lastaufbau mit 5 Nm/s und 20 W/s: 0 → 200 W in etwa 10 s (Fake-Transport-Test).
+- Ausrollen unter 20 U/min: 0 W. Der Rampenwert wird 10 s gehalten. Wiederantritt startet bei `min(Wert, 45 Nm × ω)`, danach Neuaufbau ab 0.
+- Steigung im Gangmodus auf −10 bis +10 % begrenzt, Kappung sichtbar.
+- Nach der Quittung von Start wird der Sollwert erneut gesendet.
+- Messwerte: negative Leistung → 0 W mit Warnung. Bit 5 wird nach Gerätemitschnitt übersprungen (offen: Mitschnitt mit „Trainer prüfen“ am KICKR).
+- Grenzen 300 W / 45 Nm unverändert. Keine automatische Wiederaufnahme.
+- Gerätefahrt durch den Nutzer: Strecke mit Anstieg bis 10 %, Gangwechsel, Ausrollen. Das Ergebnis wird mit Modell und Firmware dokumentiert.

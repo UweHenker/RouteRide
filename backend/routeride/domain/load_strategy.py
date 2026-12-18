@@ -34,8 +34,12 @@ class LoadLimits:
 
 
 MOCK_LOAD_LIMITS = LoadLimits()
-FTMS_GEAR_LOAD_LIMITS = LoadLimits(max_torque_nm=45, max_power_w=300, torque_rate_nm_s=1)
+# ADR 0021: 5 Nm/s lets the 20 W/s power ramp govern the build-up (0 -> 200 W in about 10 s).
+FTMS_GEAR_LOAD_LIMITS = LoadLimits(max_torque_nm=45, max_power_w=300, torque_rate_nm_s=5)
 FTMS_GEAR_POWER_RATE_W_S = 20.0
+# ADR 0021: route grade entering the physical gear load, and the coasting hold time.
+FTMS_GEAR_GRADE_LIMIT_PCT = 10.0
+FTMS_COAST_HOLD_S = 10.0
 
 
 @dataclass(frozen=True)

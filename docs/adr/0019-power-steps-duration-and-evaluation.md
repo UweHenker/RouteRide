@@ -1,5 +1,7 @@
 # ADR 0019: Leistungsstufentest mit realistischen Haltezeiten und Auswertung je Stufe
 
+Status: **abgelöst durch [ADR 0021](0021-echte-streckenfahrt.md)** (RR-RIDE-1, Dezember 2026). Die Funktion ist entfernt; der folgende Text ist historisch.
+
 Ergänzt ADR 0018. Nutzerauftrag vom 17. Dezember 2026: Testlauf 100 W, 150 W, kurz 200 W, am Ende wieder 150 W, mit Führung durch das Programm und abgesicherter Watt-Übertragung.
 
 ## Kontext

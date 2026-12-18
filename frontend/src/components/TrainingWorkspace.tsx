@@ -1,5 +1,3 @@
-import { guideRoute } from '../api/testGuide'
-import { importGPX } from '../api/routes'
 import { useCallback, useState } from 'react'
 import type { RouteDetail } from '../api/library'
 import RouteLibrary from './RouteLibrary'
@@ -16,15 +14,7 @@ export default function TrainingWorkspace() {
     setCandidate({ routeId: detail.route.id, profile: detail.profile, name: detail.route.name })
   }, [])
   const active = !!feed.session && ['connecting', 'ready', 'running', 'paused'].includes(feed.session.state)
-  async function loadTestRoute() {
-    if (active) throw new Error('Zuerst die aktuelle Fahrt beenden.')
-    const controller = new AbortController()
-    const file = await guideRoute(controller.signal)
-    const imported = await importGPX(file, controller.signal)
-    setSelectedId(null)
-    setCandidate({ file, profile: imported.profile, name: imported.name })
-  }
-  return <TrainingPanel candidate={candidate} feed={feed} onTestRoute={loadTestRoute} importContent={<>
+  return <TrainingPanel candidate={candidate} feed={feed} importContent={<>
     <GPXImport trainingActive={active} autoImport onSelectionChange={() => { setCandidate(null); setSelectedId(null) }}
       onSaved={() => setRevision(v => v + 1)}
       onImported={(file, result) => { setSelectedId(null); setCandidate({ file, profile: result.profile, name: result.name }) }} />

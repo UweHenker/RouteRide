@@ -21,7 +21,6 @@ export default function LoadControls({ session, busy, stale, onMode }: {
     </dl>
     <p>Letzter Lastbefehl für {stale || load.command_gear === null ? 'keinen Gang' : 'Gang ' + load.command_gear}.</p>
   </section>
-  if (session.trainer_type === 'ble_simulation') return <section><h3>Laststrategie</h3><p>Experimentelle FTMS-Streckenlast, begrenzt auf ±3 %. Der virtuelle Gang ändert die Last nicht.</p></section>
   if (session.trainer_type !== 'mock') return <section><h3>Laststrategie</h3><p>Nur Messwerte: keine Widerstandssteuerung, keine gangabhängige Last.</p></section>
   return <section aria-labelledby="load-title" className="load-controls">
     <h3 id="load-title">Laststrategie</h3>

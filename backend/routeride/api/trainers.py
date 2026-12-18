@@ -2,17 +2,14 @@
 
 from datetime import UTC, datetime
 from typing import Literal
-from uuid import UUID
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field
 
-from routeride.api.access import require_controller
 from routeride.api.gpx_upload import reject
+from routeride.application.trainer_check import TrainerCheckError
 from routeride.application.trainers import TrainerSelectionError
-from routeride.application.training import SessionConflict
-from routeride.diagnostic_trace import trace_event
 from routeride.domain.training import ACTIVE_PHASES
 
 router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
@@ -20,68 +17,23 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["ble", "ble_test", "ble_simulation", "ble_gear"]
+    mode: Literal["ble", "ble_test", "ble_gear", "ble_check"]
+
+
+class CheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=64)
 
 
 class TrainerInteraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal[
         "import_opened", "import_closed", "manual_selected", "quick_selected",
-        "trainer_selected", "retry_clicked", "diagnostics_opened",
+        "trainer_selected", "retry_clicked", "diagnostics_opened", "check_opened",
     ]
-    mode: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear"] | None = None
-
-
-class TestRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    action: Literal["start", "stop", "start_power_steps"]
-    confirmed: Literal[True]
-    test_id: UUID | None = None
-    version: str = Field(default="Entwicklung", pattern=r"^(Entwicklung|\d+\.\d+\.\d+)$")
-
-    @field_validator("confirmed", mode="before")
-    @classmethod
-    def explicit_confirmation(cls, value: object) -> object:
-        if value is not True:
-            raise ValueError("Explizite Bestätigung erforderlich.")
-        return value
-
-
-@router.get("/test/{session_id}")
-async def test_status(request: Request, session_id: str) -> dict[str, object]:
-    try:
-        return request.app.state.training_sessions.get(session_id).commissioning_status()
-    except KeyError:
-        raise reject(404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten.") from None
-
-
-@router.post("/test/{session_id}")
-async def test_action(request: Request, session_id: str, choice: TestRequest) -> dict[str, object]:
-    trace_event("first_ride_action", action=choice.action)
-    sessions = request.app.state.training_sessions
-    test_id = str(choice.test_id) if choice.test_id else None
-    try:
-        if choice.action == "stop":
-            async with require_controller(request, serialize=False):
-                return await sessions.get(session_id).commissioning_action("stop", test_id)
-        async with require_controller(request), sessions.selection_lock():
-            engine = sessions.get(session_id)
-            if choice.action == "start_power_steps":
-                ready = engine.commissioning_status()["can_start_power_steps"]
-                if test_id is not None or not ready:
-                    raise SessionConflict(
-                        "Virtuelle Schaltung vorbereiten; frisch mit 70–110 U/min treten."
-                    )
-                saved = await request.app.state.test_guide.start(choice.version)
-                if saved["error"]:
-                    raise SessionConflict("Testaufzeichnung nicht verfügbar. Speicher prüfen.")
-            return await engine.commissioning_action(choice.action, test_id)
-    except KeyError:
-        raise reject(
-            404, "session_not_found", "Training wurde ersetzt. Neu vorbereiten."
-        ) from None
-    except SessionConflict as error:
-        raise reject(409, "test_unavailable", str(error)) from None
+    mode: Literal[
+        "mock", "ble", "ble_test", "ble_gear", "ble_check"
+    ] | None = None
 
 
 @router.get("")
@@ -107,6 +59,20 @@ async def scan(request: Request, choice: ScanRequest) -> dict[str, list[dict[str
             raise reject(409, "trainer_scan_failed", str(error)) from None
 
 
+@router.post("/check")
+async def check(request: Request, choice: CheckRequest) -> dict:
+    """Werkzeuge → Trainer prüfen: read-only, about 15 s, then disconnected."""
+    sessions = request.app.state.training_sessions
+    async with sessions.selection_lock():
+        current = sessions.current
+        if current and current.snapshot().state in ACTIVE_PHASES:
+            raise reject(409, "trainer_busy", "Bitte das aktuelle Training zuerst beenden.")
+        try:
+            return await request.app.state.trainer_discovery.check(choice.id)
+        except (TrainerSelectionError, TrainerCheckError) as error:
+            raise reject(409, "trainer_check_failed", str(error)) from None
+
+
 @router.post("/interaction", status_code=204)
 async def interaction(request: Request, entry: TrainerInteraction) -> None:
     request.app.state.diagnostic_trace.record("interaction", action=entry.action, mode=entry.mode)
@@ -120,6 +86,7 @@ async def diagnostics(request: Request, download: bool = False) -> JSONResponse:
         "created_at": datetime.now(UTC).isoformat(),
         "bluetooth_enabled": request.app.state.trainer_discovery.bluetooth_enabled,
         "trainer": engine.diagnostics() if engine is not None else None,
+        "trainer_check": request.app.state.trainer_discovery.last_check,
         "trace": request.app.state.diagnostic_trace.snapshot(),
     }
     headers = {"Content-Disposition": 'attachment; filename="routeride-diagnose.json"'} \

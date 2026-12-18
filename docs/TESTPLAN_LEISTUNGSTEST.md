@@ -1,5 +1,7 @@
 # Testplan: Leistungsstufentest 100 → 150 → 200 → 150 W
 
+> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-1, Dezember 2026).** Die hier beschriebene Funktion ist aus RouteRide entfernt. Das Dokument bleibt nur als Verlauf erhalten.
+
 **Ziel:** Prüfen, dass RouteRide die Watt-Sollwerte korrekt an den Wahoo KICKR CORE 2 überträgt (FTMS „Set Target Power“, ERG) und dass der Trainer die Last tatsächlich einregelt.
 **Gerät:** Wahoo KICKR CORE 2 über Bluetooth (FTMS), Windows 11 mit installierter RouteRide-MSI.
 **Dauer:** etwa 10 Minuten Fahrt, mit Vorbereitung und Auswertung etwa 25 Minuten.

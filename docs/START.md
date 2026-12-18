@@ -89,7 +89,7 @@ Main enthält #65 Diagnose, #66 Doppelklick-Start, #67 Sicherung/Wiederherstellu
 Nach einer beendeten gestarteten Fahrt ist **Trainingsbilanz** direkt im Dashboard verfügbar. Später **Trainingshistorie → Details zu …** öffnen: gleiche Bilanz und Herzfrequenzverlauf. [Definition und Datenqualität](TRAINING_ANALYSIS.md). Die vorherigen Änderungen #65–#68 sind in main enthalten. Diese Erweiterung bleibt bis zur Freigabe auf dem Feature-Branch.
 
 ## Trainerlieferung vorbereiten (#79)
-Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter **Werkzeuge → Trainer-Ersttest** wird eine noch nicht gestartete Bluetooth-Session geprüft; Testlast nur nach ausdrücklicher Bestätigung. [Vollständiger Ablauf und Grenzen](FIRST_TRAINER_RIDE.md). Aktueller Featurebranch: feat/rr-first-trainer-ride. Keine echte Hardwareprüfung durch diese Implementierung.
+Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter **Werkzeuge → Trainer prüfen** lässt sich die Verbindung rein lesend prüfen (ADR 0021).
 
 ## Node.js 26 auf Windows (#81)
 Node 22 bleibt die Baseline; zusätzlich ist Node 26 ab 26.8.1 freigegeben.

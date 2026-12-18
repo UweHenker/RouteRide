@@ -1,14 +1,11 @@
 import asyncio
-import time
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 
-from routeride.adapters.commissioning_trainer import DemoCommissioningTransport
-from routeride.adapters.ftms_transport import FakeGattTransport
+from routeride.adapters.telemetry_trainer import DemoGattTransport
 from routeride.application.trainers import TrainerDiscovery
 from routeride.main import create_app
 
@@ -116,7 +113,7 @@ def test_two_scans_and_preparation_are_serialized():
 
 
 def test_bluetooth_gear_changes_and_ride_do_not_write_to_trainer():
-    transport = DemoCommissioningTransport()
+    transport = DemoGattTransport()
     discovery = TrainerDiscovery(bluetooth_enabled=True, transport_factory=lambda: transport)
     with TestClient(create_app(trainer_discovery=discovery)) as client:
         devices = client.post("/api/v1/trainers/scan", json={"mode": "ble"}).json()["devices"]
@@ -140,68 +137,9 @@ def test_bluetooth_gear_changes_and_ride_do_not_write_to_trainer():
 
 
 
-@pytest.mark.parametrize("direction", [1, -1])
-def test_experimental_route_grade_is_signed_and_stops(direction):
-    transport = FakeGattTransport()
-    discovery = TrainerDiscovery(
-        bluetooth_enabled=True, simulation_factory=lambda: transport
-    )
-
-    async def pedalling():
-        transport.emit_data(bytes.fromhex("44 02 08 07 a0 00 96 00 78"))
-
-    async def coasting():
-        # Distinct sensor ticks even on Windows clocks with coarse monotonic resolution.
-        await asyncio.sleep(0.02)
-        transport.emit_data(bytes.fromhex("44 02 08 07 00 00 00 00 78"))
-
-    gpx = f"""<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
-      <trk><trkseg><trkpt lat="50" lon="11"><ele>100</ele></trkpt>
-      <trkpt lat="50.001" lon="11"><ele>{100 + 8 * direction}</ele></trkpt></trkseg></trk></gpx>"""
+def test_sim_route_load_mode_is_removed():
+    """ADR 0021: real rides use the virtual-gear ERG mode only; SIM is no scan mode anymore."""
+    discovery = TrainerDiscovery(bluetooth_enabled=True)
     with TestClient(create_app(trainer_discovery=discovery)) as client:
-        devices = client.post(
-            "/api/v1/trainers/scan", json={"mode": "ble_simulation"}
-        ).json()["devices"]
-        response = client.post(
-            "/api/v1/sessions",
-            params={"track_index": 0, "segment_index": 0, "trainer_id": devices[0]["id"]},
-            content=gpx,
-            headers={"content-type": "application/gpx+xml"},
-        )
-        assert response.status_code == 201
-        state = response.json()
-        assert state["trainer_type"] == "ble_simulation" and state["state"] == "ready"
-        assert transport.sent_commands == []
-        sid = state["id"]
-        assert action(client, sid, "start").status_code == 409
-        client.portal.call(pedalling)
-        for _ in range(50):
-            if client.get("/api/v1/sessions/current").json()["telemetry_ready"]:
-                break
-        assert action(client, sid, "start").json()["state"] == "running"
-        assert [p[0] for p in transport.sent_commands] == [0x00, 0x07, 0x11]
-        assert transport.sent_commands[-1][3:5] == b"\x00\x00"
-        time.sleep(0.1)
-        client.portal.call(pedalling)
-        for _ in range(50):
-            applied = client.get("/api/v1/sessions/current").json()["applied_grade_pct"]
-            if applied:
-                break
-        assert 0 < direction * applied <= 3
-        grade = int.from_bytes(transport.sent_commands[-1][3:5], "little", signed=True)
-        assert 0 < direction * grade <= 300
-
-        client.portal.call(coasting)
-        for _ in range(50):
-            stopped = client.get("/api/v1/sessions/current").json()
-            if stopped["reason"] == "coasting":
-                break
-        assert stopped["state"] == "running" and stopped["reason"] == "coasting", stopped
-        assert stopped["cadence_rpm"] == 0 and stopped["telemetry_ready"]
-        assert transport.sent_commands[-1][0] == 0x11
-        paused = action(client, sid, "pause").json()
-        assert paused["state"] == "paused" and paused["stop_confirmed"] is True
-        assert transport.sent_commands[-1] == b"\x08\x01"
-        assert action(client, sid, "resume").status_code == 200
-        assert action(client, sid, "stop").json()["state"] == "finished"
-        assert not transport.connected
+        reply = client.post("/api/v1/trainers/scan", json={"mode": "ble_simulation"})
+        assert reply.status_code == 422

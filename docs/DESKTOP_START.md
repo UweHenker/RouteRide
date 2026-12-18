@@ -37,7 +37,7 @@ Datenordner; er prüft echte Serverbereitschaft, Oberflächenauslieferung und
 kontrolliertes Serverende. Keine Hardwarezugriffe.
 
 ## Trainerquelle wählen (#79)
-Die Doppelklickwrapper starten mit --choose-trainer. Im Terminal 1 oder Enter für Mock/Testtrainer, 2 für Bluetooth. Die Auswahl gilt nur für diesen Start und verbindet noch kein Gerät. Ohne interaktive Auswahl weiterhin python scripts/start.py; zusätzlich --bluetooth erlaubt explizite Suche. Fehlendes optionales Bleak wird gemeldet, nicht installiert. [Ersttest](FIRST_TRAINER_RIDE.md).
+Die Doppelklickwrapper starten mit --choose-trainer. Im Terminal 1 oder Enter für Mock/Testtrainer, 2 für Bluetooth. Die Auswahl gilt nur für diesen Start und verbindet noch kein Gerät. Ohne interaktive Auswahl weiterhin python scripts/start.py; zusätzlich --bluetooth erlaubt explizite Suche. Fehlendes optionales Bleak wird gemeldet, nicht installiert.
 
 ## Node.js 26 (#81)
 Eine vorhandene Node-26-Installation muss nicht durch Node 22 ersetzt werden.

@@ -4,6 +4,7 @@ import struct
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
+from routeride.diagnostic_trace import trace_event
 from routeride.domain.trainer import SimulationParameters, TelemetryValues, TrainerError
 
 
@@ -117,7 +118,9 @@ def decode_indoor_bike_data(payload: bytes) -> TelemetryValues:
     if offset != len(payload):
         raise FTMSProtocolError("Unexpected trailing Indoor Bike Data")
     if power is not None and power < 0:
-        raise FTMSProtocolError("Negative power is outside the current domain contract")
+        # ADR 0021: some trainers report small negative values while coasting.
+        trace_event("negative_power_clamped", reported_power_w=power)
+        power = 0
     return TelemetryValues(
         power_w=power, speed_mps=speed, cadence_rpm=cadence, heart_rate_bpm=heart_rate
     )

@@ -1,5 +1,7 @@
 # RouteRide: Test der überarbeiteten Trainersteuerung (#116)
 
+> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-1, Dezember 2026).** Die hier beschriebene Funktion ist aus RouteRide entfernt. Das Dokument bleibt nur als Verlauf erhalten.
+
 ## Was geändert wurde
 
 Die virtuelle Schaltung berechnet die Straßenlast aus Steigung, Gesamtgewicht, Roll-/Luftwiderstand, virtueller Geschwindigkeit, Übersetzung und Kadenz. Eine eigene reine Lastplanung trennt diesen Bedarf von den Rampen und den quittierten Bluetooth-Befehlen. Es wird kein virtueller Beschleunigungswiderstand erneut auf die reale Bremse zurückgeführt.

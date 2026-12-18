@@ -17,7 +17,7 @@ describe('trainer load status', () => {
     render(<TrainerLoadStatus session={physical} />)
     expect(screen.getByRole('status', { name: 'Trainerlast' })).toHaveTextContent('Streckenmodell: ≈ 251 W')
     expect(screen.getByText(/Bestätigter Sollwert: 83 W/)).toHaveTextContent('Gemessene Leistung: 150 W')
-    expect(screen.getByText(/Testgrenze erreicht/)).toHaveTextContent('nur teilweise nachgebildet')
+    expect(screen.getByText(/Lastgrenze erreicht/)).toHaveTextContent('nur teilweise nachgebildet')
   })
   it('explains coasting without reporting a pause or active restart', () => {
     render(<TrainerLoadStatus session={{ ...physical, reason: 'coasting', cadence_rpm: 0,
@@ -29,10 +29,14 @@ describe('trainer load status', () => {
     render(<TrainerLoadStatus session={{ ...physical, state: 'ready' }} />)
     expect(screen.getByText(/Start \/ Fortsetzen/)).toHaveTextContent('0 U/min sind gültig')
   })
-  it('shows SIM boundaries and keeps virtual gears out of the physical simulation', () => {
-    render(<TrainerLoadStatus session={{ ...readySession, trainer_type: 'ble_simulation', grade_pct: 7.6 }} />)
-    expect(screen.getByText(/Streckenlast \(SIM\)/)).toHaveTextContent('Gangwahl verändert diesen Modus nicht')
-    expect(screen.getByText(/Streckensteigung über der Testgrenze/)).toBeVisible()
+  it('shows when the route grade is clamped to ten percent', () => {
+    render(<TrainerLoadStatus session={{ ...physical, grade_pct: 14,
+      load: { ...physical.load, limited_by: ['grade_limit'] } }} />)
+    expect(screen.getByText(/Steigung über ±10 %/)).toHaveTextContent('mit ±10 % gerechnet')
+  })
+  it('shows nothing for a stored session of the removed SIM mode', () => {
+    render(<TrainerLoadStatus session={{ ...readySession, trainer_type: 'ble_simulation' }} />)
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
   it('does not imply physical control for a read only or mock source', () => {
     render(<TrainerLoadStatus session={readySession} />)
