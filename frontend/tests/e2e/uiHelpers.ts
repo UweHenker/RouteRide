@@ -21,6 +21,14 @@ export async function closeSettings(page: Page) {
   await page.getByRole('button', { name: 'Einstellungen schließen', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
+/** The trainer mode lives in the settings since ADR 0026; the main screen only shows the status. */
+export async function selectTrainerMode(page: Page, mode: 'ble_gear' | 'ble' | 'manual') {
+  const importDialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
+  if (await importDialog.isVisible()) await page.getByRole('button', { name: 'Strecke importieren schließen', exact: true }).click()
+  const settings = await openSettings(page)
+  await settings.getByLabel('Trainereinstellung', { exact: true }).selectOption(mode)
+  await closeSettings(page)
+}
 export async function prepareInWindow(page: Page) {
   // Closing the import dialog unmounts GPXImport and aborts a running upload, so wait until the
   // selected file or library route has become the training candidate before leaving the dialog.

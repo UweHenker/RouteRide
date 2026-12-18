@@ -105,3 +105,7 @@ Der feste Leistungsvergleich (#130) ist mit ADR 0021 entfallen.
 ## Bereinigte Hauptansicht (ADR 0025)
 
 Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt ist, zeigt der Tooltip der Start-Taste. Die Lastinfo („Streckenmodell …“) steht klein rechts unten.
+
+## Trainerstatus (ADR 0026)
+
+Rechts unter der Gangwahl steht nur noch eine Statuszeile für Trainer und Zwift Click. Bedienelemente erscheinen nur bei Problemen (Trainer erneut suchen, Gerät wählen, Click verbinden). Die **Trainereinstellung** und „Zwift Click trennen“ stehen unter **Einstellungen → Trainer** ([ADR 0026](adr/0026-trainerstatus.md)). Die älteren Abschnitte zu „Trainereinstellungen auf dem Hauptscreen“ beschreiben die Modi weiterhin, die Auswahl liegt aber dort.

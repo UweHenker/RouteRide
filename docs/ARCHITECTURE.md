@@ -272,3 +272,7 @@ Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die 
 ## 44. Einstellungen und Startablauf (ADR 0025)
 
 Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Diagnose; Crr und Steigungsfaktor werden unverändert gespeichert. `load-mode` und `gearbox` bleiben reine Testschnittstellen. `useTrainingController` wählt den längsten fahrbaren Abschnitt; `ClickControl autoConnect` verbindet den Click einmal beim Start; der Importdialog öffnet im Schnellstart ohne vorhandene Fahrt automatisch.
+
+## 45. Trainerstatus (ADR 0026)
+
+`TrainingPanel` zeigt im Hauptscreen nur den Trainerstatus und `ClickControl compact`; die Modusauswahl und der vollständige `ClickControl` liegen im Einstellungsfenster. `prepareFailed` blendet den Vorbereiten-Knopf im Schnellstart erst nach endgültig fehlgeschlagener automatischer Vorbereitung ein.

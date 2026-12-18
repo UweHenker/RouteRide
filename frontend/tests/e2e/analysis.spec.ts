@@ -15,6 +15,8 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     await page.getByLabel('Trainer für die nächste Fahrt').selectOption({ label: 'Bluetooth-Testtrainer (simuliert)' })
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-training.gpx'))
+    // Leaving the dialog aborts a running import, so wait until the route has been read.
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'In Bibliothek speichern' })).toBeVisible()
     await page.getByRole('button', { name: 'Zurück zum Training' }).click()
     await page.getByRole('button', { name: 'Training vorbereiten', exact: true }).click()
     await expect(dialog).toHaveCount(0)

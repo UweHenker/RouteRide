@@ -57,3 +57,16 @@ test('does not connect automatically without autoConnect or when already connect
   await screen.findByText(/Verbunden · 2 Teile/)
   expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/connect')).toHaveLength(0)
 })
+
+test('compact view shows one status line and offers connecting only when needed', async () => {
+  vi.stubGlobal('fetch', vi.fn((url: string) => json(state(url ? 'connected' : 'lost', { parts: 2, battery_pct: 100 }))))
+  const { unmount } = render(<ClickControl compact />)
+  expect(await screen.findByRole('status')).toHaveTextContent('Zwift Click: Verbunden · 2 Teile · Batterie 100 %')
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(screen.queryByText(/schaltet einen Gang schwerer/)).not.toBeInTheDocument()
+  unmount()
+  vi.stubGlobal('fetch', vi.fn((url: string) => json(state(url ? 'disconnected' : 'lost'))))
+  render(<ClickControl compact />)
+  expect(await screen.findByRole('button', { name: 'Zwift Click verbinden' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Zwift Click trennen' })).not.toBeInTheDocument()
+})

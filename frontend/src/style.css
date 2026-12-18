@@ -185,14 +185,18 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
   z-index: 1002;
 }
 
+/* Trainer status (ADR 0026): one quiet line; buttons only when something needs attention. */
 .dashboard-trainer {
-  margin-top: 20px;
-  padding: 14px;
-  border: 1px solid #ccc;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid #ddd;
   border-radius: 12px;
   background: #fff;
+  font-size: .9rem;
 }
-.dashboard-trainer h3 { margin: 0 0 12px; }
+.dashboard-trainer p { margin: 4px 0; }
+.dashboard-trainer .click-compact h4 { display: none; }
+.trainer-mode-settings select { width: 100%; }
 .dashboard-trainer select { width: 100%; }
 .dashboard-trainer .trainer-selection { margin-top: 12px; }
 .dashboard-trainer .training-prepare { margin-bottom: 0; }

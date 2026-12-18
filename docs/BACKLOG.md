@@ -215,3 +215,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Hinweisbox über den Messwerten entfernt; Lastinfo rechts unten.
 - Einstellungen auf Gewichte, Datensicherung und Diagnose reduziert.
 - Start: Trainer suchen, Zwift Click verbinden, Importdialog öffnen; längster Abschnitt, automatische Vorbereitung.
+- Trainereinstellungen im Hauptscreen auf eine Statuszeile reduziert; Modusauswahl unter Einstellungen ([ADR 0026](adr/0026-trainerstatus.md)).
