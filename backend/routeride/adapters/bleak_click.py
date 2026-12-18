@@ -100,6 +100,12 @@ class BleakClickTransport:
                 await client.disconnect()
             raise
 
+    async def disconnect_part(self, key: str) -> None:
+        """Closes one part, e.g. one that stopped sending (ADR 0035)."""
+        client = self._clients.pop(key, None)
+        if client is not None:
+            await client.disconnect()
+
     async def disconnect(self) -> None:
         clients = list(self._clients.values())
         self._clients.clear()

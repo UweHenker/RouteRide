@@ -51,6 +51,9 @@ class FakeClick:
     async def disconnect(self):
         self.disconnects += 1
 
+    async def disconnect_part(self, key):
+        self.part_disconnects = getattr(self, "part_disconnects", []) + [key]
+
     def kind(self, kind):
         return next(p.key for p in self.parts if p.kind == kind)
 
@@ -448,5 +451,47 @@ def test_transport_keeps_connected_part_and_gives_new_keys_on_later_scans():
         assert first.key != second.key
         await transport.connect(second.key, print, print, print)
         assert {c.device for c in transport._clients.values()} == {"dev-a", "dev-b"}
+
+    asyncio.run(scenario())
+
+
+def test_silent_part_is_dropped_and_searched_again():
+    # Fourth ride: 0b (the only part reporting "-") went silent after the start while 0a kept
+    # reporting "+"; Windows never reported a lost connection.
+    async def scenario():
+        fake, shifts, trace = WakingClick([("0a", "0b"), (), ("0b",)]), [], DiagnosticTrace()
+        click = seeking_service(fake, shifts, trace)
+        await click.connect()
+        press(fake, ("0a", IDLE), ("0b", IDLE), ("0a", PLUS), ("0b", PLUS), ("0a", IDLE),
+              ("0b", IDLE))
+        press(fake, ("0a", PLUS), ("0a", IDLE))  # 0b silent once: still trusted
+        assert click.snapshot().parts == 2
+        press(fake, ("0a", PLUS), ("0a", IDLE))  # silent twice: stalled
+        await settle()
+        assert click.snapshot().parts == 1
+        assert fake.part_disconnects == [fake.kind("0b")]
+        events = [e["event"] for e in trace.snapshot()["events"]]
+        assert "click_part_stalled" in events
+        await wait_for(lambda: click.snapshot().parts == 2)
+        assert shifts == [1, 1, 1]
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_part_reporting_with_the_other_is_never_dropped():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = service_with(fake, shifts)
+        await click.connect()
+        press(fake, ("0a", IDLE), ("0b", IDLE))
+        for _ in range(5):
+            press(fake, ("0a", PLUS), ("0b", PLUS), ("0a", IDLE), ("0b", IDLE))
+        press(fake, ("0b", MINUS), ("0b", IDLE), ("0b", MINUS), ("0b", IDLE),
+              ("0b", MINUS), ("0b", IDLE))  # "-" only from 0b: 0a stays
+        await settle()
+        assert click.snapshot().parts == 2
+        assert shifts == [1] * 5 + [-1] * 3
+        await click.close()
 
     asyncio.run(scenario())

@@ -347,9 +347,11 @@ def test_descent_load_uses_the_speed_of_the_gear_not_the_coasting_speed() -> Non
     heavy, light = load(30), load(10)
     pedal = 85 / 60 * 2 * pi * 0.35 * DEFAULT_RATIOS[29]
     road = forces(pedal, 0, -3, params)
-    expected = (road.gravity_n + road.rolling_n + road.aerodynamic_n) * pedal / params.efficiency
+    # ADR 0035: only half of the downhill pull lightens the load.
+    expected = (0.5 * road.gravity_n + road.rolling_n + road.aerodynamic_n) * pedal \
+        / params.efficiency
     assert heavy.requested_power_w == pytest.approx(expected)
-    assert heavy.requested_power_w > 300  # about 330 W: the rider really has to push
+    assert heavy.requested_power_w > 300  # about 500 W: the rider really has to push
     assert light.requested_power_w == 0 and "downhill" in light.limited_by
     # Before ADR 0030 the load was taken at the coasting speed: almost nothing in any gear.
     at_coast = forces(coast, 0, -3, params)
@@ -371,3 +373,23 @@ def test_at_pedal_speed_equal_to_bike_speed_the_load_is_unchanged() -> None:
         assert result.raw_torque_nm == pytest.approx(
             (road.gravity_n + road.rolling_n + road.aerodynamic_n) * 0.35 * 1.5
             / params.efficiency)
+
+
+def test_descent_keeps_load_in_middle_gears() -> None:
+    """ADR 0035 (fourth ride: "bergab immer noch zu leicht"): with full gravity every gear below
+    26 had no load from -2 %; with half the downhill pull gear 20 at 85 rpm still needs ~40 W."""
+    from routeride.domain.gearbox import DEFAULT_RATIOS
+    from routeride.domain.load_strategy import FTMS_GEAR_LOAD_LIMITS, LoadLimits
+
+    def load(gear, grade, limits=FTMS_GEAR_LOAD_LIMITS):
+        return calculate_load(speed_mps=8, grade_pct=grade, cadence_rpm=85,
+                              gear_ratio=DEFAULT_RATIOS[gear - 1], parameters=PhysicsParameters(),
+                              previous_torque_nm=0, duration_s=0, limits=limits).requested_power_w
+
+    assert load(20, -2) == pytest.approx(39, abs=2)
+    assert load(26, -4) == pytest.approx(51, abs=2)
+    full = LoadLimits(max_torque_nm=45, descent_gravity_factor=1.0)
+    assert load(20, -2, full) == 0
+    assert load(20, 2) == load(20, 2, full)  # climbs unchanged
+    with pytest.raises(ValueError):
+        LoadLimits(descent_gravity_factor=0)

@@ -15,6 +15,7 @@ from typing import Literal, Protocol
 from routeride.adapters.bleak_click import BleakClickTransport, ClickPart
 from routeride.diagnostic_trace import DiagnosticTrace, TraceValue, bluetooth_failure_details
 from routeride.domain.click_protocol import (
+    BIT_SHIFT_UP,
     RIDE_ON,
     ClickProtocolError,
     ShiftDetector,
@@ -29,6 +30,9 @@ RIDE_ON_TIMEOUT_S = 5.0
 FULL_PARTS = 2
 SEEK_INTERVAL_S = 5.0
 SEEK_ATTEMPTS = 100  # with an 8 s scan about 20 minutes
+# ADR 0035: both parts report every "+" press. A part that stays silent for this many presses
+# reported by the other part has stopped sending although Windows still reports it connected.
+STALL_PRESSES = 2
 
 
 class ClickTransport(Protocol):
@@ -43,6 +47,8 @@ class ClickTransport(Protocol):
     ) -> None: ...
 
     async def disconnect(self) -> None: ...
+
+    async def disconnect_part(self, key: str) -> None: ...
 
 
 class ClickUnavailable(RuntimeError):
@@ -81,6 +87,7 @@ class ClickService:
         self._seek_attempts = seek_attempts
         self._seek_task: asyncio.Task[None] | None = None
         self._kinds: dict[str, str] = {}
+        self._missed: dict[str, int] = {}
         self._transport: ClickTransport | None = None
         self._status: ClickStatus = "disconnected" if bluetooth_enabled else "not_integrated"
         self._parts: set[str] = set()
@@ -247,6 +254,7 @@ class ClickService:
         transport, self._transport = self._transport, None
         self._parts.clear()
         self._kinds.clear()
+        self._missed.clear()
         self._answered.clear()
         self._detector = ShiftDetector()
         self._battery = None
@@ -270,6 +278,7 @@ class ClickService:
             return
         self._parts.discard(key)
         self._kinds.pop(key, None)  # may be found and connected again (ADR 0034)
+        self._missed.pop(key, None)
         self._detector.forget(key)
         self._record("click_part_lost", remaining=len(self._parts))
         if not self._parts and self._status == "connected":
@@ -297,7 +306,9 @@ class ClickService:
         if bits is None:
             self._log("click_frame", part=key, msg_type=msg_type, length=len(data), keys=None)
             return
+        before = self._detector.pressed()
         directions = self._detector.update(key, bits)
+        self._watch_stall(key, pressed_now=BIT_SHIFT_UP in self._detector.pressed() - before)
         self._log("click_frame", part=key, msg_type=msg_type, length=len(data),
                   keys=",".join(str(b) for b in sorted(bits)) or "-",
                   shifts=",".join(str(d) for d in directions) or None)
@@ -305,6 +316,40 @@ class ClickService:
             task = asyncio.get_running_loop().create_task(self._shift(direction))
             self._pending.add(task)
             task.add_done_callback(self._pending.discard)
+
+    def _watch_stall(self, key: str, *, pressed_now: bool) -> None:
+        """A part silent while the other reports "+" presses has stalled (ADR 0035).
+
+        Both parts report "+"; "-" comes from part 0B only, so it never counts against 0A.
+        """
+        self._missed[key] = 0
+        if not pressed_now:
+            return
+        for other in list(self._parts):
+            if other == key:
+                continue
+            self._missed[other] = self._missed.get(other, 0) + 1
+            if self._missed[other] >= STALL_PRESSES:
+                self._drop_stalled(other)
+
+    def _drop_stalled(self, key: str) -> None:
+        generation = self._generation
+        self._record("click_part_stalled", kind=self._kinds.get(key, "?"),
+                     missed=self._missed.get(key, 0))
+        self._on_lost(generation, key)
+        transport = self._transport
+        if transport is None:
+            return
+
+        async def close_part() -> None:
+            try:
+                await transport.disconnect_part(key)
+            except Exception as error:
+                self._record("click_disconnect_failed", **bluetooth_failure_details(error))
+
+        task = asyncio.get_running_loop().create_task(close_part())
+        self._pending.add(task)
+        task.add_done_callback(self._pending.discard)
 
     async def _shift(self, direction: int) -> None:
         async with self._shift_lock:

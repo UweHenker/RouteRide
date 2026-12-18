@@ -224,3 +224,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Schnelleres Hochschalten über 100 U/min; Click-Signale im Log; Ursache für fehlende Click-Schaltungen offen ([ADR 0032](adr/0032-schnelleres-hochschalten-click-protokoll.md)).
 - Leistungsuntergrenze springt Richtung 100 W; Click sendet ohne zweiten Teil keine Tasten – Hardwaretest offen ([ADR 0033](adr/0033-leistungsuntergrenze-schneller-click-befund.md)).
 - Zwift Click: fehlenden Teil im Hintergrund nachverbinden, Hinweis bei einem Teil ([ADR 0034](adr/0034-click-zweiten-teil-nachverbinden.md)).
+- Stummen Click-Teil erkennen und neu verbinden; bergab halber Hangabtrieb ([ADR 0035](adr/0035-click-stummer-teil-und-gefaelle.md)).
