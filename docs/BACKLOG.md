@@ -221,3 +221,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Automatik nach Trittfrequenz: Ziel 85 U/min, Schwellen 78/92 U/min, Leistung als Zusatzgröße, vorausschauend bei gegenläufigem Trend ([ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
 - Bergab: Trittlast bei der Geschwindigkeit des Gangs, schwere Gänge geben Last und Tempo ([ADR 0030](adr/0030-last-bei-gang-geschwindigkeit.md)).
 - Logdatei je Programmstart; Automatik: ein Gang pro Schritt, Leistungsuntergrenze 100 W ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
+- Schnelleres Hochschalten über 100 U/min; Click-Signale im Log; Ursache für fehlende Click-Schaltungen offen ([ADR 0032](adr/0032-schnelleres-hochschalten-click-protokoll.md)).

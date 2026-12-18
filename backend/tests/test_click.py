@@ -278,3 +278,31 @@ def test_api_without_bluetooth_reports_message():
         response = client.post("/api/v1/click/connect")
         assert response.status_code == 409
         assert response.json()["detail"]["code"] == "click_bluetooth_disabled"
+
+
+def test_every_frame_is_written_to_the_log_file(tmp_path):
+    """ADR 0032: second ride, only part 0b connected and no shift arrived. The log file now
+    shows every frame (type, length, pressed keys, resulting shift), never the payload."""
+    import json
+
+    from routeride.diagnostic_trace import DiagnosticTrace, LogFile
+
+    log = LogFile(tmp_path)
+
+    async def scenario():
+        fake, shifts = FakeClick(kinds=("0b",)), []
+        click = service_with(fake, shifts, trace=DiagnosticTrace(log))
+        await click.connect()
+        press(fake, ("0b", IDLE), ("0b", PLUS), ("0b", IDLE), ("0b", MINUS), ("0b", BATTERY),
+              ("0b", bytes.fromhex("37 08 00")))
+        await settle()
+        await click.close()
+        return shifts
+
+    assert asyncio.run(scenario()) == [1, -1]
+    frames = [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+    frames = [f for f in frames if f["event"].startswith("click_frame")]
+    assert [(f["msg_type"], f.get("keys"), f.get("shifts")) for f in frames] == [
+        ("23", "-", None), ("23", "12", "1"), ("23", "-", None), ("23", "8", "-1"),
+        ("37", None, None)]
+    assert all("08 ff" not in json.dumps(f) for f in frames)

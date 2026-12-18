@@ -85,7 +85,7 @@ def test_short_fluctuations_never_shift():
 
 
 def test_minimum_interval_between_automatic_shifts():
-    steps, _ = ride(AutoShift(), [(110, 150)] * 40)
+    steps, _ = ride(AutoShift(), [(96, 150)] * 40)
     times = [t for t, _ in steps]
     assert times[0] == 2.0
     assert all(b - a >= 2.0 for a, b in zip(times, times[1:], strict=False))
@@ -217,7 +217,8 @@ def test_target_gear_on_the_riders_gearbox_skips_equal_ratios():
 
 def test_custom_configuration_is_used():
     config = AutoShiftConfig(target_cadence_rpm=95, comfort_low_rpm=90, comfort_high_rpm=100,
-                             downshift_below_rpm=88, upshift_above_rpm=102)
+                             downshift_below_rpm=88, upshift_above_rpm=102,
+                             fast_upshift_above_rpm=110)
     steps, gear = ride(AutoShift(config), [(85, 150)] * 40, follow=True)
     assert steps[0] == (2.0, -1)
     assert 88 <= 85 * RATIOS[11] / RATIOS[gear - 1] <= 102
@@ -254,3 +255,32 @@ def test_power_floor_stops_once_the_cadence_drops_below_the_target():
 
 def test_power_floor_never_fires_with_unknown_power():
     assert ride(AutoShift(), [(88, None)] * 80) == ([], 12)
+
+
+# ADR 0032: second real ride, cadence 77 -> 112 rpm within 3 s at about 85 W.
+
+def test_low_power_makes_upshifting_quicker_not_slower():
+    steps, _ = ride(AutoShift(), [(95, 80)] * 8)
+    assert steps[0] == (1.0, 1)
+    steps, _ = ride(AutoShift(), [(75, 80)] * 20)  # going lighter stays reluctant
+    assert steps == []
+
+
+def test_far_above_100_rpm_shifts_after_1_s_and_up_to_two_gears():
+    steps, gear = ride(AutoShift(), [(112, 150)] * 12)
+    assert steps[0] == (1.0, 2)
+    assert all(b - a >= 1.5 for (a, _), (b, _) in zip(steps, steps[1:], strict=False))
+
+
+def test_recorded_spin_up_is_answered_within_about_a_second():
+    # 20:27:03-20:27:08: 81, 89, 101, 109, 112, 114 rpm at about 80 W in gear 1.
+    cadences = [81, 89, 101, 109, 112, 114, 115, 117]
+    ticks = [(c, 80) for c in cadences for _ in range(4)]
+    steps, gear = ride(AutoShift(), ticks, gear=1, start_gear=10)
+    assert steps[0][0] <= 3.25  # before: 5 s after crossing 92 rpm
+    assert gear >= 4
+
+
+def test_fast_upshift_stays_cautious_above_250_w():
+    steps, _ = ride(AutoShift(), [(112, 300)] * 13)
+    assert steps == [(3.0, 1)]

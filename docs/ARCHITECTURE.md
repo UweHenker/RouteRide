@@ -296,3 +296,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 50. Logdatei und Automatik-Korrektur (ADR 0031)
 
 `DiagnosticTrace` schreibt mit `LogFile` jedes Ereignis zusätzlich in `logs/routeride-*.jsonl` im Datenordner; `ride_log` schreibt die sekündlichen Fahrt-Ticks nur in die Datei. `serve.py` aktiviert die Datei, Tests nicht. `AutoShift` schaltet einen Gang je Schritt, unter 100 W erst unter 70 U/min leichter und ab 85 U/min unter 100 W nach 5 s schwerer.
+
+## 51. Schnelleres Hochschalten, Click-Signale im Log (ADR 0032)
+
+`AutoShift` wartet unter 100 W vor dem Hochschalten nur 1 s und schaltet über 100 U/min nach 1 s bis zu zwei Gänge. `ClickService` schreibt jedes empfangene Signal mit Typ, Länge und gedrückten Tasten in die Logdatei.

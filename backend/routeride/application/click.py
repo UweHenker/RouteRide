@@ -95,6 +95,11 @@ class ClickService:
         if self._trace is not None:
             self._trace.record(event, **details)
 
+    def _log(self, event: str, **details: TraceValue) -> None:
+        """Every Click frame goes to the log file only (ADR 0032); no addresses, no payload."""
+        if self._trace is not None:
+            self._trace.log_only(event, **details)
+
     async def connect(self) -> ClickSnapshot:
         if not self._enabled:
             raise ClickUnavailable("bluetooth_disabled")
@@ -195,8 +200,12 @@ class ClickService:
             self._status = "lost"
 
     def _on_frame(self, generation: int, key: str, data: bytes) -> None:
+        msg_type = f"{data[0]:02x}" if data else None
         if generation != self._generation or key not in self._answered \
                 or key not in self._parts:
+            self._log("click_frame_dropped", part=key, msg_type=msg_type, length=len(data),
+                      reason="old_connection" if generation != self._generation
+                      else "part_not_ready")
             return
         try:
             battery = decode_battery(data)
@@ -208,8 +217,13 @@ class ClickService:
             self._record("click_frame_invalid", reason=str(error), length=len(data))
             return
         if bits is None:
+            self._log("click_frame", part=key, msg_type=msg_type, length=len(data), keys=None)
             return
-        for direction in self._detector.update(key, bits):
+        directions = self._detector.update(key, bits)
+        self._log("click_frame", part=key, msg_type=msg_type, length=len(data),
+                  keys=",".join(str(b) for b in sorted(bits)) or "-",
+                  shifts=",".join(str(d) for d in directions) or None)
+        for direction in directions:
             task = asyncio.get_running_loop().create_task(self._shift(direction))
             self._pending.add(task)
             task.add_done_callback(self._pending.discard)

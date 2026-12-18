@@ -8,7 +8,7 @@ of cadence and power lets it act a little earlier. All parameters live in AutoSh
 """
 
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from math import isfinite
 
 
@@ -46,6 +46,13 @@ class AutoShiftConfig:
     # At or above the target cadence but below the desired power for this time: one gear heavier
     # (otherwise the gearbox stays in gear 1 at 91 rpm and 35 W on the flat).
     power_floor_dwell_s: float = 5.0
+    # ADR 0032 (second ride: 77 -> 112 rpm within 3 s, upshift only after 4 s): under the
+    # desired power an upshift is wanted, so it waits only half the dwell; far above the
+    # threshold it reacts after 1 s and moves up to two gears.
+    low_power_upshift_dwell_factor: float = 0.5
+    fast_upshift_above_rpm: float = 100.0
+    fast_dwell_s: float = 1.0
+    fast_max_step: int = 2
     # Plausibility: values outside hold the gear (safe state).
     max_cadence_rpm: float = 200.0
     max_power_w: float = 2500.0
@@ -62,8 +69,12 @@ class AutoShiftConfig:
                  self.trend_window_s, self.trend_min_span_s, self.power_floor_dwell_s)
         if min(times) <= 0 or self.trend_min_span_s > self.trend_window_s:
             raise ValueError("Times must be positive")
-        if type(self.max_step) is not int or self.max_step < 1:
+        if type(self.max_step) is not int or self.max_step < 1 \
+                or type(self.fast_max_step) is not int or self.fast_max_step < 1:
             raise ValueError("max_step must be a positive integer")
+        if not self.upshift_above_rpm < self.fast_upshift_above_rpm < self.max_cadence_rpm \
+                or self.fast_dwell_s <= 0 or self.low_power_upshift_dwell_factor <= 0:
+            raise ValueError("Fast upshift must lie above the upshift threshold")
         factors = (self.low_power_dwell_factor, self.high_power_dwell_factor,
                    self.very_high_power_dwell_factor)
         if min(factors) <= 0 or not 0 < self.desired_power_w < self.high_power_w \
@@ -259,6 +270,9 @@ class AutoShift:
         c = self.config
         if self._power_floor:
             return c.power_floor_dwell_s
+        very_high = power_w is not None and power_w > c.very_high_power_w
+        if cadence_rpm > c.fast_upshift_above_rpm and not very_high:
+            return c.fast_dwell_s
         beyond = cadence_rpm > c.upshift_above_rpm or cadence_rpm < c.downshift_below_rpm
         if not beyond:
             dwell = c.anticipate_dwell_s
@@ -273,7 +287,10 @@ class AutoShift:
         if power_w >= c.high_power_w:
             return dwell * c.high_power_dwell_factor
         if power_w < c.desired_power_w:
-            return dwell * c.low_power_dwell_factor
+            # Low power: reluctant to go lighter, but glad to go heavier.
+            factor = c.low_power_dwell_factor if self._direction < 0 \
+                else c.low_power_upshift_dwell_factor
+            return dwell * factor
         return dwell
 
     def _decide(self, now_s: float, cadence_rpm: float, power_w: float | None, gear: int,
@@ -284,8 +301,11 @@ class AutoShift:
         if now_s - self._since < self._dwell(cadence_rpm, power_w) or not self._ready(now_s):
             return 0
         single = self._power_floor or (power_w is not None and power_w > c.very_high_power_w)
+        step_config = c
+        if self._direction > 0 and cadence_rpm > c.fast_upshift_above_rpm and not single:
+            step_config = replace(c, max_step=c.fast_max_step)
         goal = target_gear(cadence_rpm=cadence_rpm, gear=gear, ratios=ratios,
-                           direction=self._direction, single_step=single, config=c)
+                           direction=self._direction, single_step=single, config=step_config)
         if goal == gear:
             return 0
         # The cadence answers the new gear: measure demand and trend afresh.
