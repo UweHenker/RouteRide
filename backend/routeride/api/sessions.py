@@ -87,6 +87,7 @@ class GearResponse(BaseModel):
     ]
     shift_mode: Literal["manual", "auto"]
     cadence_band: tuple[float, float]
+    target_power_w: float
     auto_resume_s: float | None
 
 

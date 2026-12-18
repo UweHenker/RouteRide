@@ -1,10 +1,16 @@
-"""Automatic virtual gear selection by cadence (ADR 0023). Pure logic, no trainer access."""
+"""Automatic virtual gear selection by power (ADR 0023). Pure logic, no trainer access.
 
-from dataclasses import dataclass
+The automatic gearbox aims at about TARGET_POWER_W of model power (the road load of the current
+gear at the current cadence, which scales with the gear ratio). Cadence limits take precedence:
+above MAX_CADENCE_RPM it shifts heavier, below MIN_CADENCE_RPM lighter.
+"""
+
 from math import isfinite
 
-DEFAULT_BAND_RPM = (80.0, 95.0)
-BAND_LOW_LIMITS_RPM = (50.0, 105.0)
+TARGET_POWER_W = 100.0
+POWER_TOLERANCE_W = 10.0
+MAX_CADENCE_RPM = 90.0
+MIN_CADENCE_RPM = 60.0
 MANUAL_HOLD_S = 15.0
 DWELL_S = 2.0
 MIN_INTERVAL_S = 1.5
@@ -12,31 +18,48 @@ COAST_RPM = 20.0
 STOPPED_MPS = 0.5
 
 
-@dataclass(frozen=True)
-class CadenceBand:
-    low_rpm: float = DEFAULT_BAND_RPM[0]
-    high_rpm: float = DEFAULT_BAND_RPM[1]
+def _finite(*values: float) -> bool:
+    return all(isfinite(v) for v in values)
 
-    def __post_init__(self) -> None:
-        low, high = self.low_rpm, self.high_rpm
-        if not (isfinite(low) and isfinite(high)) or not (
-            BAND_LOW_LIMITS_RPM[0] <= low <= BAND_LOW_LIMITS_RPM[1] and low < high <= 150
-        ):
-            raise ValueError("Invalid cadence band")
+
+def _scaled(power_w: float, ratios: tuple[float, ...], gear: int, other: int) -> float:
+    """Model power in another gear at the same cadence and road speed."""
+    return power_w * ratios[other - 1] / ratios[gear - 1]
+
+
+def desired_step(
+    *, cadence_rpm: float, power_w: float | None, gear: int, ratios: tuple[float, ...]
+) -> int:
+    """-1, 0 or +1 for the current tick, before dwell and interval rules."""
+    top = len(ratios)
+    if cadence_rpm > MAX_CADENCE_RPM:
+        return 1 if gear < top else 0
+    if cadence_rpm < MIN_CADENCE_RPM:
+        return -1 if gear > 1 else 0
+    if power_w is None or abs(power_w - TARGET_POWER_W) <= POWER_TOLERANCE_W:
+        return 0
+    step = 1 if power_w < TARGET_POWER_W else -1
+    other = gear + step
+    if not 1 <= other <= top:
+        return 0
+    # Only shift when the neighbouring gear is closer to the target: no pendulum.
+    closer = abs(_scaled(power_w, ratios, gear, other) - TARGET_POWER_W) < abs(
+        power_w - TARGET_POWER_W
+    )
+    return step if closer else 0
 
 
 class AutoShift:
-    """Returns -1, 0 or +1 per telemetry tick. Feed only ticks of a running ride."""
+    """Returns a gear step per telemetry tick. Feed only ticks of a running ride."""
 
-    def __init__(self, band: CadenceBand | None = None) -> None:
-        self.band = band or CadenceBand()
-        self._above_since: float | None = None
-        self._below_since: float | None = None
+    def __init__(self) -> None:
+        self._direction = 0
+        self._since: float | None = None
         self._last_shift_s: float | None = None
 
     def reset(self) -> None:
-        self._above_since = None
-        self._below_since = None
+        self._direction = 0
+        self._since = None
 
     def update(
         self,
@@ -44,54 +67,61 @@ class AutoShift:
         now_s: float,
         cadence_rpm: float,
         speed_mps: float,
+        power_w: float | None,
         gear: int,
         start_gear: int,
-        min_gear: int = 1,
-        max_gear: int = 24,
+        ratios: tuple[float, ...],
     ) -> int:
-        if not isfinite(now_s) or not isfinite(cadence_rpm):
-            raise ValueError("Auto shift needs finite time and cadence")
+        if not _finite(now_s, cadence_rpm, speed_mps) or (
+            power_w is not None and not isfinite(power_w)
+        ):
+            raise ValueError("Auto shift needs finite inputs")
         if cadence_rpm < COAST_RPM:
             self.reset()
             if speed_mps < STOPPED_MPS and gear > start_gear:
                 return self._shift(now_s, start_gear - gear)
             return 0
-        if cadence_rpm > self.band.high_rpm:
-            self._below_since = None
-            self._above_since = now_s if self._above_since is None else self._above_since
-            if now_s - self._above_since >= DWELL_S and gear < max_gear and self._ready(now_s):
-                self._above_since = now_s
-                return self._shift(now_s, 1)
+        direction = desired_step(cadence_rpm=cadence_rpm, power_w=power_w, gear=gear,
+                                 ratios=ratios)
+        if direction == 0:
+            self.reset()
             return 0
-        if cadence_rpm < self.band.low_rpm:
-            self._above_since = None
-            self._below_since = now_s if self._below_since is None else self._below_since
-            if now_s - self._below_since >= DWELL_S and gear > min_gear and self._ready(now_s):
-                self._below_since = now_s
-                return self._shift(now_s, -1)
-            return 0
-        self.reset()
+        if direction != self._direction or self._since is None:
+            self._direction, self._since = direction, now_s
+        if now_s - self._since >= DWELL_S and self._ready(now_s):
+            self._since = now_s
+            return self._shift(now_s, direction)
         return 0
 
     def match(
-        self, *, now_s: float, cadence_rpm: float, gear: int, ratios: tuple[float, ...]
+        self,
+        *,
+        now_s: float,
+        cadence_rpm: float,
+        power_w: float | None,
+        gear: int,
+        ratios: tuple[float, ...],
     ) -> int:
-        """Step to the gear whose cadence at the same road speed is nearest the band centre.
+        """Step straight to the fitting gear when the automatic gearbox takes over.
 
-        Used once when the automatic gearbox takes over again: no dwell, several gears at once.
-        Returns 0 when coasting or already inside the band.
+        No dwell, several gears at once. Cadence above the limit shifts at least one heavier,
+        below the limit at least one lighter. Returns 0 when coasting or nothing fits better.
         """
-        if not isfinite(now_s) or not isfinite(cadence_rpm):
-            raise ValueError("Auto shift needs finite time and cadence")
+        if not _finite(now_s, cadence_rpm) or (power_w is not None and not isfinite(power_w)):
+            raise ValueError("Auto shift needs finite inputs")
         if not 1 <= gear <= len(ratios):
             raise ValueError("Gear outside the gearbox")
         self.reset()
-        if cadence_rpm < COAST_RPM or self.band.low_rpm <= cadence_rpm <= self.band.high_rpm:
+        if cadence_rpm < COAST_RPM:
             return 0
-        centre = (self.band.low_rpm + self.band.high_rpm) / 2
-        wheel = cadence_rpm * ratios[gear - 1]
-        best = min(range(1, len(ratios) + 1),
-                   key=lambda g: (abs(wheel / ratios[g - 1] - centre), abs(g - gear)))
+        best = gear
+        if power_w is not None and power_w > 0:
+            best = min(range(1, len(ratios) + 1), key=lambda g: (
+                abs(_scaled(power_w, ratios, gear, g) - TARGET_POWER_W), abs(g - gear)))
+        if cadence_rpm > MAX_CADENCE_RPM:
+            best = max(best, min(gear + 1, len(ratios)))
+        elif cadence_rpm < MIN_CADENCE_RPM:
+            best = min(best, max(gear - 1, 1))
         return self._shift(now_s, best - gear) if best != gear else 0
 
     def _ready(self, now_s: float) -> bool:

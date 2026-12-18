@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear, configureGearbox, configureLoadMode,
-  type TrainingAction, type LoadMode, type GearSelection, type GearConfiguration, type TrainingSession } from '../api/sessions'
+import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear,
+  type TrainingAction, type GearSelection, type TrainingSession } from '../api/sessions'
 import type useLiveSession from './useLiveSession'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 import { useAccess } from './accessContext'
@@ -10,11 +10,10 @@ export type TrainingCandidate = { profile: RouteProfileData; name?: string } & (
   { file: File; routeId?: never } | { routeId: string; file?: never }
 )
 
-export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null, firstTrainable = false) {
+export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null) {
   const { canControl } = useAccess()
   const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
   const [now, setNow] = useState(() => performance.now())
-  const [selected, setSelected] = useState('')
   const [busy, setBusy] = useState(false)
   const [stopping, setStopping] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -46,7 +45,9 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
       && segment.points.every((p, i) => p.elevation_m !== null && p.grade_pct !== null
         && Math.abs(p.grade_pct) <= 100 && (i === 0 || !p.break_before)),
   })) ?? []
-  const chosen = (firstTrainable ? undefined : options.find(o => o.key === selected)) ?? options.find(o => o.trainable)
+  // No segment choice in the UI: the longest trainable segment is ridden.
+  const chosen = options.filter(o => o.trainable)
+    .reduce<typeof options[number] | undefined>((best, o) => !best || o.segment.distance_m > best.segment.distance_m ? o : best, undefined)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
   async function stop() {
@@ -67,10 +68,10 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     }
   }
 
-  async function command(action?: TrainingAction, gear?: GearSelection, configuration?: GearConfiguration, mode?: LoadMode) {
+  async function command(action?: TrainingAction, gear?: GearSelection) {
     if (action === 'stop') return stop()
     if ((!canControl && action !== 'pause') || commanding.current || stopRequest.current) return
-    const preparing = !action && !gear && !configuration && !mode
+    const preparing = !action && !gear
     if (preparing && (!candidate || !chosen?.trainable)) return
     if (!preparing && !session) return
     commanding.current = true; pauseFeed()
@@ -80,9 +81,7 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     setBusy(true); setError(null)
     try {
       let state: TrainingSession
-      if (mode && session) state = await configureLoadMode(session.id, mode, controller.signal)
-      else if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
-      else if (configuration && session) state = await configureGearbox(session.id, configuration, controller.signal)
+      if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
       else if (action && session) state = await trainingAction(session.id, action, controller.signal)
       else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
@@ -103,6 +102,5 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     }
   }
 
-  return { session, canControl, busy: busy || stopping, stopping, dataStale, sampleAge, fresh, options, chosen, active, selected,
-    setSelected, error, command }
+  return { session, canControl, busy: busy || stopping, stopping, dataStale, sampleAge, fresh, options, chosen, active, error, command }
 }

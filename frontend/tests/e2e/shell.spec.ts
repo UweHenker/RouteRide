@@ -57,7 +57,8 @@ test('Full HD places a square map above the profile and controls on the right', 
     const bar = (await training.locator('.training-actions').boundingBox())!
     const gears = (await training.locator('.gear-shift').boundingBox())!
     expect(metrics.x).toBeGreaterThan(mapCard.x + mapCard.width)
-    expect(metrics.y).toBeGreaterThan(mapCard.y)
+    // ADR 0025: without the hint box the values start level with the map.
+    expect(metrics.y).toBeGreaterThanOrEqual(mapCard.y)
     expect(bar.y).toBeGreaterThanOrEqual(metrics.y + metrics.height)
     expect(gears.y).toBeGreaterThanOrEqual(bar.y + bar.height)
     const statusBar = (await page.getByLabel('Programmversion').boundingBox())!
@@ -68,7 +69,7 @@ test('Full HD places a square map above the profile and controls on the right', 
     const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()
     const dialog = await openSettings(page)
     await expect(dialog.getByLabel(/Fahrergewicht/)).toBeVisible()
-    await expect(dialog.getByLabel('Lastmodus dieser Einheit')).toBeDisabled()
+    await expect(dialog.getByLabel('Lastmodus dieser Einheit')).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Einstellungen', exact: true })).toBeFocused()

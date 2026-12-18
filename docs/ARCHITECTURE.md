@@ -263,8 +263,12 @@ Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die 
 
 ## 42. Automatikgetriebe (ADR 0023)
 
-`domain/auto_shift.py` (`AutoShift`, `CadenceBand`) entscheidet je Messtakt einer laufenden Fahrt über −1/0/+1 Gang (Haltezeit 2 s, Mindestabstand 1,5 s, kein Schalten unter 20 U/min, Rückkehr zum Startgang beim Anhalten). `TrainingEngine` ruft die Automatik in `_receive` vor `plan_gear_load` auf, nur mit `mock_gear`/`ftms_gear`; Gangwechsel tragen `input_source="auto"` und das Ereignis `auto_shift`. Fahrten mit gangabhängiger Last starten in der Automatik; jeder `change_gear`-Aufruf (UI, Click) schaltet direkt und setzt `_manual_since_s`, nach `MANUAL_HOLD_S` = 15 s ohne manuelles Schalten übernimmt die Automatik im nächsten Messtakt wieder und springt mit `AutoShift.match` direkt auf den Gang, dessen Trittfrequenz bei gleicher Geschwindigkeit der Bandmitte am nächsten liegt (`auto_resume_s` im Snapshot).
+`domain/auto_shift.py` (`AutoShift`, Ziel 100 W bei 60–90 U/min nach Modellleistung) entscheidet je Messtakt einer laufenden Fahrt über −1/0/+1 Gang (Haltezeit 2 s, Mindestabstand 1,5 s, kein Schalten unter 20 U/min, Rückkehr zum Startgang beim Anhalten). `TrainingEngine` ruft die Automatik in `_receive` vor `plan_gear_load` auf, nur mit `mock_gear`/`ftms_gear`; Gangwechsel tragen `input_source="auto"` und das Ereignis `auto_shift`. Fahrten mit gangabhängiger Last starten in der Automatik; jeder `change_gear`-Aufruf (UI, Click) schaltet direkt und setzt `_manual_since_s`, nach `MANUAL_HOLD_S` = 15 s ohne manuelles Schalten übernimmt die Automatik im nächsten Messtakt wieder und springt mit `AutoShift.match` direkt auf den Gang, dessen Trittfrequenz bei gleicher Geschwindigkeit der Bandmitte am nächsten liegt (`auto_resume_s` im Snapshot).
 
 ## 43. Werkzeuge entfernt (ADR 0024)
 
 `/api/v1/demo` (DemoSession), `/api/v1/physics/preview`, `/api/v1/trainers/check` mit `trainer_check.py`, Suchmodus `ble_check` und `BleakCheckTransport` sind entfernt, ebenso die Oberflächen Trainer prüfen, Mock-Trainer, Fahrphysik ausprobieren und Testwerkzeuge. Abschnitte oben zu Demo, Physikvorschau und Trainer prüfen sind historisch. Der MockTrainer, `PUT /sessions/{id}/mock-inputs` und der Testtrainer `ble_test` bleiben als Testschnittstellen für automatische Tests.
+
+## 44. Einstellungen und Startablauf (ADR 0025)
+
+Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Diagnose; Crr und Steigungsfaktor werden unverändert gespeichert. `load-mode` und `gearbox` bleiben reine Testschnittstellen. `useTrainingController` wählt den längsten fahrbaren Abschnitt; `ClickControl autoConnect` verbindet den Click einmal beim Start; der Importdialog öffnet im Schnellstart ohne vorhandene Fahrt automatisch.

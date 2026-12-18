@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectClick, disconnectClick, getClick, type ClickState } from '../api/click'
 import { useAccess } from '../features/accessContext'
 
@@ -12,35 +12,47 @@ const labels: Record<ClickState['status'], string> = {
   lost: 'Verbindung verloren',
 }
 
-/** Zwift Click as a second gear input (ADR 0022). The UI buttons keep working without it. */
-export default function ClickControl() {
+/** Zwift Click as a second gear input (ADR 0022). The UI buttons keep working without it.
+ * With autoConnect the Click is searched and connected once when RouteRide starts. */
+export default function ClickControl({ autoConnect = false }: { autoConnect?: boolean }) {
   const { canControl } = useAccess()
+  const tried = useRef(false)
   const [state, setState] = useState<ClickState | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
-      setState(await getClick(signal))
+      const next = await getClick(signal)
+      setState(next)
+      return next
     } catch (e) {
       if (!signal?.aborted) setError(e instanceof Error ? e.message : 'Zwift-Click-Zustand nicht erreichbar.')
+      return null
     }
   }, [])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    const first = window.setTimeout(() => { void refresh(controller.signal) }, 0)
-    const timer = window.setInterval(() => { void refresh(controller.signal) }, POLL_MS)
-    return () => { controller.abort(); window.clearTimeout(first); window.clearInterval(timer) }
-  }, [refresh])
-
-  async function run(action: () => Promise<ClickState>) {
+  const run = useCallback(async (action: () => Promise<ClickState>) => {
     setBusy(true); setError(null)
     try { setState(await action()) } catch (e) {
       setError(e instanceof Error ? e.message : 'Aktion fehlgeschlagen.')
       await refresh()
     } finally { setBusy(false) }
-  }
+  }, [refresh])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const first = window.setTimeout(() => {
+      void refresh(controller.signal).then(current => {
+        if (autoConnect && canControl && !tried.current && current?.status === 'disconnected' && !controller.signal.aborted) {
+          tried.current = true
+          void run(connectClick)
+        }
+      })
+    }, 0)
+    const timer = window.setInterval(() => { void refresh(controller.signal) }, POLL_MS)
+    return () => { controller.abort(); window.clearTimeout(first); window.clearInterval(timer) }
+  }, [refresh, autoConnect, canControl, run])
 
   if (!state || state.status === 'not_integrated') return null
   const connected = state.status === 'connected'

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear, configureGearbox, configureLoadMode } from '../src/api/sessions'
+import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
@@ -10,7 +10,7 @@ import { pausedSession, readySession, runningSession } from './trainingFixture'
 vi.mock('../src/api/sessions', () => ({
   currentSession: vi.fn(), prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingAction: vi.fn(),
   trainingProfile: vi.fn(),
-  trainingGear: vi.fn(), configureGearbox: vi.fn(), configureLoadMode: vi.fn(),
+  trainingGear: vi.fn(),
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
@@ -30,9 +30,6 @@ beforeEach(() => {
 async function openImport() {
   fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren' }))
   fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Training' }))
-}
-async function openSettings() {
-  fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
 }
 async function prepare() {
   await openImport()
@@ -158,19 +155,6 @@ describe('training controls', () => {
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
     expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(12)
   })
-  it('changes load mode through the shared training command guard', async () => {
-    vi.mocked(currentSession).mockResolvedValue(readySession)
-    vi.mocked(configureLoadMode).mockResolvedValue({ ...readySession,
-      gear: { ...readySession.gear, load_strategy: 'mock_gear' },
-      load: { ...readySession.load, mode: 'mock_gear' } })
-    render(<Panel candidate={null} />)
-    await screen.findByText('Bereit', { exact: true })
-    await openSettings()
-    fireEvent.change(await screen.findByLabelText('Lastmodus dieser Einheit'), { target: { value: 'mock_gear' } })
-    await waitFor(() => expect(screen.getByLabelText('Lastmodus dieser Einheit')).toHaveValue('mock_gear'))
-    expect(configureLoadMode).toHaveBeenCalledWith(readySession.id, 'mock_gear', expect.any(AbortSignal))
-  })
-
   it('serializes a gear command through the same feed guard as training actions', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
     vi.mocked(trainingGear).mockResolvedValue({ ...readySession, gear: { ...readySession.gear, number: 13 } })
@@ -178,7 +162,6 @@ describe('training controls', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Einen Gang hochschalten' }))
     await waitFor(() => expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Gang 13 / 24'))
     expect(trainingGear).toHaveBeenCalledWith(readySession.id, { direction: 1 }, expect.any(AbortSignal))
-    expect(configureGearbox).not.toHaveBeenCalled()
   })
 
   it('prepares a library route without retaining the original browser file', async () => {
@@ -278,17 +261,15 @@ describe('training controls', () => {
     expect(signal.aborted).toBe(true)
   })
 
-  it('shows zero power, unknown cadence and a distinct trainer speed', async () => {
+  it('shows zero power and unknown cadence', async () => {
     vi.mocked(currentSession).mockResolvedValue({ ...runningSession, power_w: 0, cadence_rpm: null })
     const { container } = render(<Panel candidate={null} />)
     await screen.findByText('Training läuft', { exact: true })
-    await openSettings()
     const value = (label: string) => [...container.querySelectorAll('dl > div')]
       .find(el => el.querySelector('dt')?.textContent === label)?.querySelector('dd')?.textContent
     expect(value('Leistung')).toBe('0,0 W')
     expect(value('Trittfrequenz')).toBe('Unbekannt')
     expect(value('Geschwindigkeit')).toBe('14,4 km/h')
-    expect(value('Trainer-Geschwindigkeit')).toBe('18,0 km/h')
   })
 
   it('marks a lost stream stale, hides values and keeps pause/stop available without resuming', async () => {
@@ -324,10 +305,9 @@ describe('training controls', () => {
       render(<Panel candidate={null} />)
       await act(async () => { await Promise.resolve() })
       expect(screen.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-      await openSettings()
       await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
       expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
-      expect(screen.getByText(/6,0 s \(veraltet\)/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Training starten' })).toHaveAttribute('title', expect.stringMatching(/Messwerte fehlen oder sind zu alt/))
     } finally { vi.useRealTimers() }
   })
 })

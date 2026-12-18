@@ -64,7 +64,7 @@ export interface GearState {
   number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
   input_source: 'ui' | 'click' | 'auto' | null; min_gear: 1; max_gear: 24
   load_strategy: LoadMode; load_effective: boolean; click_status: ClickStatus
-  shift_mode: ShiftMode; cadence_band: [number, number]; auto_resume_s: number | null
+  shift_mode: ShiftMode; cadence_band: [number, number]; target_power_w: number; auto_resume_s: number | null
 }
 export type ShiftMode = 'manual' | 'auto'
 export type ClickStatus = 'not_integrated' | 'disconnected' | 'connecting' | 'connected' | 'incompatible' | 'lost'
@@ -93,7 +93,6 @@ function validLoad(value: unknown): value is LoadState {
     && (v.mode !== 'simulation' || (v.raw_torque_nm === null && v.applied_torque_nm === null && v.target_power_w === null && v.command_gear === null))
 }
 export type GearSelection = { direction: -1 | 1; number?: never } | { number: number; direction?: never }
-export interface GearConfiguration { ratios: number[]; start_gear: number }
 
 export function validGear(value: unknown): value is GearState {
   if (typeof value !== 'object' || value === null) return false
@@ -109,6 +108,7 @@ export function validGear(value: unknown): value is GearState {
     || !Array.isArray(v.cadence_band) || v.cadence_band.length !== 2
     || !finite(v.cadence_band[0]) || !finite(v.cadence_band[1])
     || (v.cadence_band[0] as number) < 50 || (v.cadence_band[0] as number) >= (v.cadence_band[1] as number) || (v.cadence_band[1] as number) > 150
+    || !(finite(v.target_power_w) && v.target_power_w > 0 && v.target_power_w <= 300)
     || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 15 && v.shift_mode === 'manual'))
     || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
   return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0
@@ -231,17 +231,6 @@ export async function trainingAction(
 
 export async function trainingGear(id: string, selection: GearSelection, signal: AbortSignal): Promise<TrainingSession> {
   const data = await request('/' + encodeURIComponent(id) + '/gear', signal, JSON.stringify(selection))
-  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
-  return data
-}
-export async function configureGearbox(id: string, config: GearConfiguration, signal: AbortSignal): Promise<TrainingSession> {
-  const data = await request('/' + encodeURIComponent(id) + '/gearbox', signal, JSON.stringify(config), 'PUT')
-  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
-  return data
-}
-
-export async function configureLoadMode(id: string, mode: LoadMode, signal: AbortSignal): Promise<TrainingSession> {
-  const data = await request('/' + encodeURIComponent(id) + '/load-mode', signal, JSON.stringify({ mode }), 'PUT')
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }
