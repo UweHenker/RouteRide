@@ -9,8 +9,6 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from routeride.api.access import router as access_router
-from routeride.api.access_guard import AccessGuard
 from routeride.api.application import router as application_router
 from routeride.api.backups import router as backups_router
 from routeride.api.click import router as click_router
@@ -19,11 +17,11 @@ from routeride.api.diagnostic_trace import DiagnosticTraceMiddleware
 from routeride.api.health import router
 from routeride.api.history import router as history_router
 from routeride.api.live import router as live_router
+from routeride.api.local_guard import LocalOnlyGuard
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
 from routeride.api.trainers import router as trainers_router
-from routeride.application.access import AccessConfig, AccessManager
 from routeride.application.click import ClickService
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
@@ -82,7 +80,6 @@ def create_app(
     training_manager: SessionManager | None = None,
     *,
     library_path: Path | None = None,
-    access_config: AccessConfig | None = None,
     frontend_path: Path | None = None,
     shutdown_callback: Callable[[], None] | None = None,
     trainer_discovery: TrainerDiscovery | None = None,
@@ -97,7 +94,6 @@ def create_app(
     )
     app.state.training_override = training_manager
     app.state.library_path = library_path
-    app.state.access = AccessManager(access_config or AccessConfig())
     # ADR 0031: the desktop app writes a local log file per start (serve.py passes log_dir).
     app.state.diagnostic_trace = DiagnosticTrace(LogFile(log_dir) if log_dir else None)
     if log_dir:
@@ -108,7 +104,7 @@ def create_app(
     )
     app.add_middleware(DataMutationGuard, lock=asyncio.Lock())
     app.add_middleware(DiagnosticTraceMiddleware, trace=app.state.diagnostic_trace)
-    app.add_middleware(AccessGuard, access=app.state.access)
+    app.add_middleware(LocalOnlyGuard)
 
     @app.exception_handler(RouteNotFound)
     async def route_missing(_request: Request, _error: RouteNotFound) -> JSONResponse:
@@ -198,7 +194,6 @@ def create_app(
     app.include_router(backups_router)
     app.include_router(history_router)
     app.include_router(settings_router)
-    app.include_router(access_router)
     app.include_router(application_router)
     app.include_router(routes_router)
     app.include_router(trainers_router)

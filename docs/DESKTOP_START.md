@@ -27,9 +27,8 @@ lesbar. Kann kein Browser geöffnet werden, die angezeigte Adresse manuell öffn
 
 Der Datenordner entspricht dem normalen lokalen Serverstart. Ein bewusst gesetztes
 `ROUTERIDE_DATA_DIR` bleibt erhalten; bestehende Daten werden nicht verschoben oder
-zurückgesetzt. LAN und reale Bluetooth-Suche werden nicht automatisch aktiviert.
-Für diese Modi weiterhin die ausdrücklich gewählten Optionen in [LAN.md](LAN.md)
-und [BLUETOOTH_TELEMETRY.md](BLUETOOTH_TELEMETRY.md) verwenden.
+zurückgesetzt. Reale Bluetooth-Suche wird nicht automatisch aktiviert; dafür die ausdrücklich gewählten Optionen in
+[BLUETOOTH_TELEMETRY.md](BLUETOOTH_TELEMETRY.md) verwenden. Einen LAN-Modus gibt es nicht mehr ([ADR 0041](adr/0041-nur-lokale-bedienung.md)).
 
 Technische Prüfung ohne Browser: mit Projekt-Python `scripts/check_desktop_start.py`
 ausführen. Der Smoke-Test verwendet einen freien Port und einen temporären

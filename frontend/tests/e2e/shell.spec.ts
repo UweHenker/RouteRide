@@ -9,9 +9,11 @@ test('Full HD places a square map above the profile and controls on the right', 
   await page.setViewportSize({ width: 1920, height: 1080 })
   try {
     await page.goto('/')
-    for (const icon of await page.locator('.training-actions button:disabled .media-icon').all()) {
-      await expect(icon).toHaveCSS('color', 'rgb(153, 153, 153)')
-    }
+    // One snapshot: buttons may become enabled while the first session state arrives.
+    await expect(page.locator('.training-actions button').first()).toBeVisible()
+    const disabledColors = await page.locator('.training-actions button:disabled .media-icon')
+      .evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color))
+    for (const color of disabledColors) expect(color).toBe('rgb(153, 153, 153)')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     await prepareInWindow(page)
@@ -49,11 +51,13 @@ test('Full HD places a square map above the profile and controls on the right', 
     const profileCard = (await panels.nth(1).boundingBox())!
     const square = (await training.locator('.route-map-canvas').boundingBox())!
     expect(Math.abs(square.width - square.height)).toBeLessThanOrEqual(1)
-    expect(Math.abs(mapCard.width - profileCard.width)).toBeLessThanOrEqual(1)
     expect(mapCard.x).toBe(profileCard.x)
     expect(profileCard.y).toBeGreaterThan(mapCard.y + mapCard.height)
     expect(profileCard.height).toBeLessThan(mapCard.height / 2)
     const metrics = (await training.locator('.main-metrics').boundingBox())!
+    // #163: the ride profile spans the full width, below map and controls, flush with the controls.
+    expect(profileCard.width).toBeGreaterThan(mapCard.width + metrics.width / 2)
+    expect(Math.abs(profileCard.x + profileCard.width - (metrics.x + metrics.width))).toBeLessThanOrEqual(24)
     const bar = (await training.locator('.training-actions').boundingBox())!
     const gears = (await training.locator('.gear-shift').boundingBox())!
     expect(metrics.x).toBeGreaterThan(mapCard.x + mapCard.width)

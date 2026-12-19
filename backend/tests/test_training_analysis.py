@@ -2,7 +2,6 @@ import asyncio
 
 import pytest
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_history import flush
 from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
@@ -187,14 +186,6 @@ def test_analysis_uses_bounded_raw_pages_not_reduced_preview():
     assert result.power.average == pytest.approx(100.4)
     assert result.work_kj == 100.4 and result.power.measured_s == 1000
     assert [p[0] for p in repo.pages] == [0, 500, 1000, 1001]
-
-
-def test_analysis_lan_readers_are_authenticated_and_read_only():
-    with TestClient(lan_app(), base_url=ORIGIN) as c:
-        path = "/api/v1/history/11111111-1111-4111-8111-111111111111/analysis"
-        assert c.get(path).status_code == 401
-        headers, _ = login(c)
-        assert c.get(path, headers=headers).status_code == 404  # Reader allowed, ID absent.
 
 
 def test_reduced_pulse_preview_preserves_missing_and_cross_page_sequence_gaps():

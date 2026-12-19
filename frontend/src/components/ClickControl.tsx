@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectClick, disconnectClick, getClick, type ClickState } from '../api/click'
-import { useAccess } from '../features/accessContext'
 
 const POLL_MS = 3000
 const labels: Record<ClickState['status'], string> = {
@@ -12,10 +11,9 @@ const labels: Record<ClickState['status'], string> = {
   lost: 'Verbindung verloren',
 }
 
-/** Zwift Click as a second gear input (ADR 0022). The UI buttons keep working without it.
+/** Zwift Click as the only manual gear input (ADR 0022, ADR 0041); without it only the automatic shifts.
  * With autoConnect the Click is searched and connected once when RouteRide starts. */
 export default function ClickControl({ autoConnect = false, compact = false }: { autoConnect?: boolean; compact?: boolean }) {
-  const { canControl } = useAccess()
   const tried = useRef(false)
   const [state, setState] = useState<ClickState | null>(null)
   // Error of an explicit action (connect/disconnect): stays until the next action.
@@ -48,7 +46,7 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
     const controller = new AbortController()
     const first = window.setTimeout(() => {
       void refresh(controller.signal).then(current => {
-        if (autoConnect && canControl && !tried.current && current?.status === 'disconnected' && !controller.signal.aborted) {
+        if (autoConnect && !tried.current && current?.status === 'disconnected' && !controller.signal.aborted) {
           tried.current = true
           void run(connectClick)
         }
@@ -56,7 +54,7 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
     }, 0)
     const timer = window.setInterval(() => { void refresh(controller.signal) }, POLL_MS)
     return () => { controller.abort(); window.clearTimeout(first); window.clearInterval(timer) }
-  }, [refresh, autoConnect, canControl, run])
+  }, [refresh, autoConnect, run])
 
   if (!state || state.status === 'not_integrated') return null
   const message = error ?? pollError
@@ -71,7 +69,7 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
   if (compact) return <section className="click-control click-compact" aria-label="Zwift Click">
     <p role="status">Zwift Click: {labels[state.status]}{parts}{battery}</p>
     {onePartHint}
-    {!connected && <button disabled={!canControl || busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
+    {!connected && <button disabled={busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
       {state.status === 'lost' ? 'Zwift Click erneut verbinden' : 'Zwift Click verbinden'}</button>}
     {message && <p role="alert" className="error">{message}</p>}
   </section>
@@ -80,12 +78,12 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
     <p role="status">{labels[state.status]}{parts}{battery}</p>
     {onePartHint}
     {connected
-      ? <button disabled={!canControl || busy} onClick={() => { void run(disconnectClick) }}>Zwift Click trennen</button>
-      : <button disabled={!canControl || busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
+      ? <button disabled={busy} onClick={() => { void run(disconnectClick) }}>Zwift Click trennen</button>
+      : <button disabled={busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
         {state.status === 'lost' ? 'Zwift Click erneut verbinden' : 'Zwift Click verbinden'}</button>}
     <p className="hint">{connected
-      ? '„+“ schaltet einen Gang schwerer, „−“ einen leichter. Die Tasten auf dem Bildschirm bleiben nutzbar.'
-      : 'Vor dem Verbinden eine Taste am Click drücken. Die Suche dauert etwa 8 Sekunden. Ohne Click schaltest du über die Tasten auf dem Bildschirm.'}</p>
+      ? '„+“ schaltet einen Gang schwerer, „−“ einen leichter. Nach 10 s übernimmt wieder die Automatik.'
+      : 'Vor dem Verbinden eine Taste am Click drücken. Die Suche dauert etwa 8 Sekunden. Ohne Click schaltet nur die Automatik.'}</p>
     {message && <p role="alert" className="error">{message}</p>}
   </section>
 }

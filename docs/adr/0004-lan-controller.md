@@ -1,6 +1,6 @@
 # ADR 0004 – Explizites HTTPS-LAN und ein Steuerbrowser
 
-Status: Umsetzung von RR-12 (#13) zur Abnahme; keine Hardwarefreigabe.
+Status: **abgelöst** durch [ADR 0041](0041-nur-lokale-bedienung.md) am 19. Dezember 2026 (#172). Ursprünglich: Umsetzung von RR-12 (#13) zur Abnahme; keine Hardwarefreigabe.
 
 ## Kontext
 
@@ -20,4 +20,4 @@ Mit #106 dürfen alle angemeldeten Browser die laufende Fahrt pausieren und die 
 
 Der Nutzer richtet ein für seine Adresse vertrauenswürdiges lokales HTTPS-Zertifikat ein; der Server öffnet keine Firewall und keinen Router. Es gibt keine Cloud-Anmeldung. Geschlossene/unerreichbare Browser starten oder pausieren nichts automatisch: Die bereits etablierte Backend-Lebensdauer bleibt erhalten; Übernahme und Resume sind getrennte explizite Aktionen. Der lokale Entwicklungsmodus behält seine einfache Bedienung, der Mehrbrowser-Controller gilt im authentisierten LAN-Modus. Sitzungs-/Steuerungszustände sind keine Trainingshistorie und werden nicht in SQLite geschrieben.
 
-Browsertests verwenden eigenes Loopback-HTTPS, temporäre Zertifikate/Datenbanken und synthetische Zugangsdaten. Physische Tablet-/Netzwerk-/Zertifikatsabnahme ist separat beim Nutzer durchzuführen. [Vertrag, Start und Prüfung](../LAN.md).
+Browsertests verwenden eigenes Loopback-HTTPS, temporäre Zertifikate/Datenbanken und synthetische Zugangsdaten. Physische Tablet-/Netzwerk-/Zertifikatsabnahme ist separat beim Nutzer durchzuführen. Vertrag, Start und Prüfung standen in `docs/LAN.md` (mit ADR 0041 entfernt).

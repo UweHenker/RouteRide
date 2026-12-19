@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_route_library import GPX, metadata, seed_v1
 from test_sessions_api import prepare
 from test_training_engine import pulse, setup
@@ -169,17 +168,6 @@ def test_two_concurrent_saves_do_not_overwrite_each_other(tmp_path: Path) -> Non
         results = list(pool.map(save, [90, 100]))
     assert sum(value is not None for value in results) == 1
     assert repository.get() == next(value for value in results if value is not None)
-
-
-def test_readers_cannot_update_and_session_settings_remain_readable() -> None:
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        controller, _ = login(client)
-        reader, _ = login(client)
-        client.post("/api/v1/access/control", headers=controller)
-        assert update(client, {"rider_mass_kg": 95}, headers=reader).status_code == 409
-        saved = update(client, {"rider_mass_kg": 95}, headers=controller)
-        assert saved.status_code == 200
-        assert client.get("/api/v1/settings", headers=reader).json() == saved.json()
 
 
 def test_database_failure_uses_safe_settings_error(tmp_path: Path) -> None:

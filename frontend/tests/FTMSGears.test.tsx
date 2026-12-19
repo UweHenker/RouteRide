@@ -31,12 +31,10 @@ describe('physical gear mode', () => {
     }))
     expect(await scanTrainers('ble_gear', new AbortController().signal)).toEqual([device])
   })
-  it('retains user shifting and displays the actual command target', () => {
-    const shift = vi.fn()
-    render(<><GearControls session={state} busy={false} stale={false} onShift={shift} />
+  it('shows the gear and the actual command target', () => {
+    render(<><GearControls session={state} stale={false} />
       <TrainerLoadStatus session={state} /></>)
-    fireEvent.click(screen.getByRole('button', { name: 'Einen Gang hochschalten' }))
-    expect(shift).toHaveBeenCalledWith({ direction: 1 })
+    expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Gang')
     expect(screen.getByRole('status', { name: 'Trainerlast' })).toHaveTextContent('Bestätigter Sollwert: 40 W')
     expect(screen.queryByLabelText('Lastmodus dieser Einheit')).not.toBeInTheDocument()
   })

@@ -12,7 +12,7 @@ Findet RouteRide den KICKR beim Start nicht, öffnet sich die Trainersuche. Sche
 
 Der Ordnerdialog gilt für die normale interaktive Installation. Bei einer stillen Installation lässt sich der Zielordner über `INSTALLFOLDER` angeben. Ohne diese Angabe wird der vorgeschlagene Ordner verwendet. Die Reparatur derselben Version verwendet den vorhandenen Installationsordner.
 
-Im Trainingsfenster stehen links Karte und Höhenprofil und rechts Messwerte, Fahrtsteuerung und virtuelle Gangwahl. Die [iPhone-Fernsteuerung](PHONE_REMOTE.md) zeigt denselben Gang und kann ihn bei übernommener Steuerung ändern.
+Im Trainingsfenster stehen links Karte und Höhenprofil und rechts Messwerte, Fahrtsteuerung und virtuelle Gangwahl.
 
 Für die Kopplung der Gangwahl an reale FTMS-Leistungsbefehle siehe [Virtuelle Schaltung mit Trainerlast](FTMS_GEAR_LOAD.md). Der erste Geräteversuch ist auf höchstens 100 W begrenzt; seine physische Abnahme bleibt offen.
 
@@ -20,15 +20,7 @@ Der Schnellstart bleibt eine Messfahrt. Für echte Streckenfahrten mit Trainerla
 
 Der lokale Start verwendet http://127.0.0.1:8000. Strecken und Trainings liegen weiterhin im gewohnten RouteRide-Datenordner. Die Einstellung ROUTERIDE_DATA_DIR wird weiter verwendet. Vor einem Update RouteRide beenden und [Trainingsdaten sichern](DATA_BACKUP.md). Die MSI-Builds sind derzeit unsigniert.
 
-Für den ausdrücklich gewünschten [HTTPS-LAN-Zugriff](LAN.md) kann die vollständige Installation ebenfalls genutzt werden. Das Serverzertifikat muss zur privaten IP passen. Für den Trainings-PC mit der Adresse 192.168.10.60 nach Einrichtung von Zertifikat und Windows-Firewall in PowerShell ausführen.
-
-```powershell
-$app = Get-ItemPropertyValue 'HKLM:\Software\RouteRide' -Name InstallFolder
-$tls = Join-Path $env:LOCALAPPDATA 'RouteRide\tls'
-& "$app\runtime\python.exe" -X utf8 -m routeride.serve --frontend "$app\frontend\dist" --lan --host 192.168.10.60 --certfile "$tls\routeride.pem" --keyfile "$tls\routeride-key.pem" --bluetooth --preferred-trainer "KICKR CORE 809F"
-```
-
-RouteRide fragt den Zugangscode beim Start ab.
+Ein Zugriff aus dem Hausnetz (LAN, iPhone) ist nicht mehr möglich ([ADR 0041](adr/0041-nur-lokale-bedienung.md)).
 
 ## Windows-Build
 

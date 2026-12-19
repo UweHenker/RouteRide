@@ -1,5 +1,4 @@
 import RouteProfile from './RouteProfile'
-import { useAccess } from '../features/accessContext'
 import { useEffect, useRef, useState } from 'react'
 import { importGPX, MAX_GPX_BYTES, type ImportResult } from '../api/routes'
 import { saveRoute } from '../api/library'
@@ -11,7 +10,6 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
   autoImport?: boolean
   onSaved?: () => void
 } = {}) {
-  const { canControl } = useAccess()
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -24,7 +22,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
   useEffect(() => () => { active.current?.abort(); savingRequest.current?.abort() }, [])
 
   async function save() {
-    if (!canControl || !file || !result || savingRequest.current) return
+    if (!file || !result || savingRequest.current) return
     const controller = new AbortController()
     savingRequest.current = controller
     setSaving(true); setError(null)
@@ -43,7 +41,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
   }
 
   async function submit(file: File | null) {
-    if (!canControl || !file || active.current) return
+    if (!file || active.current) return
     setError(null)
     setResult(null)
     setSaved(null)
@@ -79,7 +77,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
       <p>Wähle GPX 1.1 oder eine FIT-Aktivität/-Strecke mit GPS-Punkten. Maximal 20 MiB.</p>
       <form onSubmit={event => { event.preventDefault(); void submit(file) }}>
         <label htmlFor="gpx-file">GPX-/FIT-Datei auswählen</label>
-        <input id="gpx-file" type="file" accept=".gpx,.fit,application/gpx+xml,application/vnd.ant.fit" disabled={!canControl || busy || saving}
+        <input id="gpx-file" type="file" accept=".gpx,.fit,application/gpx+xml,application/vnd.ant.fit" disabled={busy || saving}
           onChange={event => {
             const selected = event.target.files?.[0] ?? null
             setFile(selected)
@@ -90,7 +88,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
             setSaved(null)
           }} />
         {autoImport ? (busy && <span role="status">Wird eingelesen …</span>) :
-          <button type="submit" disabled={!canControl || !file || busy || saving}>{busy ? 'Wird eingelesen …' : 'Datei einlesen'}</button>}
+          <button type="submit" disabled={!file || busy || saving}>{busy ? 'Wird eingelesen …' : 'Datei einlesen'}</button>}
       </form>
       {error && <p role="alert" className="error">{error}</p>}
       {result && <div className="import-result" role="status">
@@ -111,7 +109,7 @@ export default function GPXImport({ onImported, onSelectionChange, onSaved, trai
             das Höhenprofil findest Du im Trainingsbereich.</p>
           <RouteProfile profile={result.profile} />
         </details>
-        <button disabled={!canControl || saving || saved !== null} onClick={() => { void save() }}>
+        <button disabled={saving || saved !== null} onClick={() => { void save() }}>
           {saving ? 'Wird gespeichert …' : 'In Bibliothek speichern'}</button>
         {saved && <p>{saved}</p>}
         <p className="hint">Erst „In Bibliothek speichern“ legt die Strecke dauerhaft auf diesem Rechner ab.

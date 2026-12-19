@@ -17,7 +17,7 @@ Der [Entwicklungsplan #1](https://github.com/UweHenker/RouteRide/issues/1) führ
 | RR-09 | P0 | Live-Dashboard ([#10](https://github.com/UweHenker/RouteRide/issues/10)) | Versionierter Live-Zustand, Session-Höhenprofil mit laufender Position, Leistung/Kadenz/Geschwindigkeiten und Datenalter; Start/Pause/Fortsetzen/Stop; Unbekannt-/Verbindungsfehler und Reload geprüft | 04,06 |
 | RR-10 | P0 | [Streckenbibliothek](ROUTE_LIBRARY.md) ([#11](https://github.com/UweHenker/RouteRide/issues/11)) | Explizit speichern, paginiert auswählen, Original-GPX nach Neustart erhalten; Mock-Vorbereitung per ID; bestätigtes Löschen mit Schutz aktiver Strecken; Migrationserhalt/Rollback getestet | 03,04,06 |
 | RR-11 | P0 | Live-Kartenintegration ([#12](https://github.com/UweHenker/RouteRide/issues/12), Umsetzung #37) | Gemeinsame Sessionkarte/-profil mit laufendem Marker; Zoom/Opt-in bleiben bei Live-Frames erhalten; Offline/Attribution und Reload geprüft | 09,RR-MAP |
-| RR-12 | P0 | [Tablet/LAN](LAN.md) ([#13](https://github.com/UweHenker/RouteRide/issues/13)) | Explizites HTTPS, Anmeldung, ein Steuerbrowser mit Lease; Leser/Origin/CSRF/Ablauf geprüft | 09 |
+| RR-12 | P0 | [Tablet/LAN](adr/0041-nur-lokale-bedienung.md) ([#13](https://github.com/UweHenker/RouteRide/issues/13)) | Explizites HTTPS, Anmeldung, ein Steuerbrowser mit Lease; Leser/Origin/CSRF/Ablauf geprüft | 09 |
 | RR-CONFIG | P0 | [Fahrer-/Trainingseinstellungen](TRAINING_SETTINGS.md) ([#45](https://github.com/UweHenker/RouteRide/issues/45)) | Lokale Speicherung, validierte Werte, feste Sessionsnapshots, Controller-/Migrationsprüfung | 05,06,10 |
 | RR-UI | P0 | [Monochrome Oberfläche / Einstellungen](USER_INTERFACE.md) ([#49](https://github.com/UweHenker/RouteRide/issues/49)) | Full HD, Menü/Dialoge, acht Werte, bestätigtes Speichern/Beenden, Controller und Browserprüfung | 09,11,12,RR-CONFIG,14 |
 | RR-13 | P0 | MVP-Abnahme | E2E-GPX-Fahrt mit Mock; reale Cog-Fahrt mit UI-Gangwahl und validierter Laststrategie; Click separat bewerten; Fehlerfälle und Installationsanleitung dokumentiert | 06,08–12,VS-03–05 |
@@ -60,7 +60,7 @@ Nach #37 folgt RR-10: persistente lokale GPX-Bibliothek, gespeicherte ID als Tra
 ## Beauftragte Dreieriteration nach RR-10
 RR-12 (#13), danach VS-03 (#22) und VS-05 (#24) auf gestapelten Feature-Branches. Das vervollständigt die nächsten hardwarefreien P0-Bausteine. RR-13/MVP sowie VS-04 bleiben durch Hardwarevalidierung RR-08 blockiert; diese werden nicht als abgenommen erklärt. Getriebe und UI-Gangwahl erzeugen noch keine gangabhängige reale Last.
 
-Die Dreieriteration liefert gemeinsame Auslieferung/HTTPS-Controller, 24-Gang-Modell und UI-Auswahl. [Aktueller Start für Mac/Windows](START.md), [Getriebe](GEARBOX.md), [LAN](LAN.md), [Gangwahl](GEAR_UI.md). PR-Reihenfolge #42 → #43 → UI-Gangwahl-PR; kein Merge ohne Freigabe. Nächste technische Abhängigkeit für Cog-Last bleibt RR-08/VS-04 mit gesonderter Hardwarefreigabe; MVP-Abnahme RR-13 ist deshalb weiterhin offen.
+Die Dreieriteration liefert gemeinsame Auslieferung/HTTPS-Controller, 24-Gang-Modell und UI-Auswahl. [Aktueller Start für Mac/Windows](START.md), [Getriebe](GEARBOX.md), [LAN](adr/0041-nur-lokale-bedienung.md), [Gangwahl](GEAR_UI.md). PR-Reihenfolge #42 → #43 → UI-Gangwahl-PR; kein Merge ohne Freigabe. Nächste technische Abhängigkeit für Cog-Last bleibt RR-08/VS-04 mit gesonderter Hardwarefreigabe; MVP-Abnahme RR-13 ist deshalb weiterhin offen.
 
 ## Persönliche Einstellungen und Laststrategie
 #45 schließt Lastenheft F11, danach folgt der hardwarefreie Mock-Teil von VS-04 (#23). Reale Trainer-/Cog-Freigabe RR-08/VS-04 Phase B und MVP-Abnahme bleiben offen. [Konfiguration und Start](TRAINING_SETTINGS.md).
@@ -127,7 +127,7 @@ Typprüfung/Lint/Vitest/Build/Playwright/Desktop und Versionsfehlerfälle.
 ## iPhone-Fernsteuerung (#85)
 Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
 Bestehendes HTTPS-LAN und explizite Controllerübergabe; keine zweite Trainingsengine,
-keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](PHONE_REMOTE.md).
+keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](adr/0041-nur-lokale-bedienung.md).
 
 ## Windows-MSI: Ordnerwahl (#96)
 
@@ -135,7 +135,7 @@ Bei interaktiver Neuinstallation und jedem Versionsupgrade den Programmordner be
 
 ## Kompaktes Dashboard und Gangwahl auf PC/iPhone (#98)
 
-Karte links quadratisch bei gleicher Spaltenbreite, flaches Höhenprofil darunter. Rechts Messwerte, Fahrtsteuerung und Gangwahl. Die iPhone-Web-App verwendet dieselbe virtuelle Gangwahl und Steuerberechtigung. Der Bluetooth-Messmodus bleibt lesend. Die reale gangabhängige Last bleibt #9 und #23 Phase B zugeordnet. [Trainingsoberfläche](USER_INTERFACE.md) · [iPhone-Web-App](PHONE_REMOTE.md).
+Karte links quadratisch bei gleicher Spaltenbreite, flaches Höhenprofil darunter. Rechts Messwerte, Fahrtsteuerung und Gangwahl. Die iPhone-Web-App verwendet dieselbe virtuelle Gangwahl und Steuerberechtigung. Der Bluetooth-Messmodus bleibt lesend. Die reale gangabhängige Last bleibt #9 und #23 Phase B zugeordnet. [Trainingsoberfläche](USER_INTERFACE.md) · [iPhone-Web-App](adr/0041-nur-lokale-bedienung.md).
 
 ## Experimentelle FTMS-Streckenlast (#100)
 
@@ -233,3 +233,5 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Automatik schaut 40 m auf das GPX-Profil voraus und schaltet vor Anstiegen früher leichter (#165); früher schwerer bei steigender Trittfrequenz und fallender Leistung (#166) ([ADR 0040](adr/0040-schaltvorausschau-und-frueher-hochschalten.md)).
 - Livekarte in Fahrtrichtung mit Nordpfeil-Umschalter (#167, [ADR 0039](adr/0039-karte-in-fahrtrichtung.md)).
 - Meldung „Ungültiger Zwift-Click-Zustand“: Der neu gestartete linke Teil zählte bis zur RideOn-Antwort doppelt (3 Teile). Jetzt höchstens 2 Teile im API-Schema; die Meldung verschwindet mit dem nächsten gültigen Zustand (#169).
+- iPhone-/App-Fernsteuerung, LAN-Modus, Anmeldung und Steuerberechtigung entfernt; Backend-Statuszeile ersetzt durch einen Dialog bei Ausfall (#172, [ADR 0041](adr/0041-nur-lokale-bedienung.md)).
+- Gangtasten auf dem Bildschirm entfernt; Automatik-Countdown in der Gangzeile. Ohne Zwift Click schaltet nur die Automatik (#173, [ADR 0041](adr/0041-nur-lokale-bedienung.md)).

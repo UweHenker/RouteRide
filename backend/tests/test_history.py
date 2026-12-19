@@ -8,7 +8,6 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
 from test_training_engine import pulse, setup
@@ -177,19 +176,6 @@ def test_shutdown_saves_partial_ride_without_restoring_a_session(session_client)
     detail = client.get(f"/api/v1/history/{sid}").json()
     assert detail["session"]["status"] == "interrupted"
     assert detail["session"]["reason"] == "shutdown"
-
-
-def test_only_authenticated_lan_readers_can_read_details_and_csv(session_client):
-    client, clocks, app = session_client
-    sid = finish(client, clocks, app)
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        assert client.get("/api/v1/history").status_code == 401
-        assert client.get(f"/api/v1/history/{sid}/csv").status_code == 401
-        reader, _ = login(client)
-        assert client.get("/api/v1/history", headers=reader).status_code == 200
-        assert client.get(f"/api/v1/history/{sid}", headers=reader).status_code == 200
-        assert client.get(f"/api/v1/history/{sid}/csv", headers=reader).status_code == 200
-        assert client.get(f"/api/v1/history/{uuid4()}/csv", headers=reader).status_code == 404
 
 
 def test_history_storage_failure_has_safe_error_response(session_client):

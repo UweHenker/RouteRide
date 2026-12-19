@@ -1,7 +1,6 @@
 import json
 
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app
 from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
 from test_training_engine import pulse
@@ -48,11 +47,6 @@ def test_mock_diagnosis_next_tick_zero_age_and_fault(session_client):
     text = json.dumps(failed)
     for secret in ["route_name", "latitude", "longitude", "device_id", sid, "events"]:
         assert secret not in text
-
-
-def test_lan_requires_authentication(tmp_path):
-    with TestClient(lan_app(), base_url=ORIGIN) as c:
-        assert c.get("/api/v1/trainers/diagnostics").status_code == 401
 
 
 def test_report_reconstructs_training_actions_without_request_ids(session_client):

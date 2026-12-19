@@ -12,6 +12,7 @@ import useTrainingController, { type TrainingCandidate } from '../features/useTr
 import useComparisonTrend, { trendAppearance } from '../features/useComparisonTrend'
 import { trainerPreparationMessage } from '../features/trainerPreparation'
 import { exitApplication, saveTraining } from '../api/application'
+import { APPLICATION_EXITED_EVENT } from '../features/backendWatch'
 import TrainingProfile from './TrainingProfile'
 import { programVersion } from '../features/programVersion'
 import RouteMap from './RouteMap'
@@ -67,7 +68,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const retried = useRef<TrainingCandidate | null>(null)
   const quickStart = (preferred !== null || explicitMode) && !manual
   const c = useTrainingController(candidate, feed, (quickStart ? search?.id : trainerId) ?? null)
-  const { session, canControl, busy, stopping, dataStale, fresh, options, chosen, active, command } = c
+  const { session, busy, stopping, dataStale, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
   const trendStyle = trendAppearance[trend]
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'analysis' |
@@ -85,25 +86,24 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   useEffect(() => { currentId.current = session?.id }, [session?.id])
   useEffect(() => () => { saveRequest.current?.abort(); exitRequest.current?.abort() }, [])
   useEffect(() => {
-    if (!canControl) return
     const controller = new AbortController()
     void preferredTrainer(controller.signal).then(name => {
       if (!controller.signal.aborted) setPreferred(name)
     }).catch(() => { /* The manual workflow stays available if settings are unreachable. */ })
     return () => controller.abort()
-  }, [canControl])
+  }, [])
 
-  const canSearch = quickStart && canControl && !active && session !== undefined && !dataStale
+  const canSearch = quickStart && !active && session !== undefined && !dataStale
   // Issue: open the route import right after start, while trainer and Click are searched.
   const importOpened = useRef(false)
   useEffect(() => {
-    if (!quickStart || !canControl || session === undefined || active || candidate || importOpened.current) return
+    if (!quickStart || session === undefined || active || candidate || importOpened.current) return
     const open = setTimeout(() => {
       importOpened.current = true
       recordTrainerInteraction('import_opened'); setWindow(current => current ?? 'import')
     }, 0)
     return () => clearTimeout(open)
-  }, [quickStart, canControl, session, active, candidate])
+  }, [quickStart, session, active, candidate])
   useEffect(() => {
     if (!canSearch) return
     const controller = new AbortController()
@@ -154,7 +154,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   }, [busy, candidate, canSearch, chosen?.trainable, command, search, window])
 
   async function save() {
-    if (!session || !canControl || saveRequest.current) return
+    if (!session || saveRequest.current) return
     const id = session.id, controller = new AbortController()
     saveRequest.current = controller; setSaving(true); setNotice(null); setFailure(null)
     try {
@@ -164,12 +164,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     finally { if (!controller.signal.aborted) setSaving(false); if (saveRequest.current === controller) saveRequest.current = null }
   }
   async function quit() {
-    if (!canControl || busy || exitRequest.current || session === undefined || dataStale) return
+    if (busy || exitRequest.current || session === undefined || dataStale) return
     const controller = new AbortController()
     exitRequest.current = controller; setExiting(true); setFailure(null); feed.pauseFeed()
     try {
       const stoppedServer = await exitApplication(session?.id ?? null, controller.signal)
-      if (!controller.signal.aborted) { setEnded(stoppedServer); setWindow(null) }
+      if (!controller.signal.aborted) {
+        globalThis.dispatchEvent(new Event(APPLICATION_EXITED_EVENT)); setEnded(stoppedServer); setWindow(null)
+      }
     } catch (e) {
       if (!controller.signal.aborted) { setFailure(e instanceof Error ? e.message : 'Beenden fehlgeschlagen.'); feed.resumeFeed() }
     } finally { if (!controller.signal.aborted) setExiting(false); if (exitRequest.current === controller) exitRequest.current = null }
@@ -188,8 +190,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v, 1)
   const savedNotice = notice && session && notice.id === session.id ? notice.text : null
-  const start = startPermission({ session, canControl, busy, exiting, dataStale, fresh: !!fresh })
-  const canPrepare = canControl && !trainerBusy && !busy && !active && !dataStale && session !== undefined
+  const start = startPermission({ session, busy, exiting, dataStale, fresh: !!fresh })
+  const canPrepare = !trainerBusy && !busy && !active && !dataStale && session !== undefined
     && (quickStart ? !!search?.id : trainerId !== undefined) && !!chosen?.trainable
   function prepareSelected() {
     if (!canPrepare) return
@@ -247,21 +249,20 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           <MediaIcon kind="stop" />
         </button>
         <button aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
-          disabled={!canControl || saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
+          disabled={saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
           onClick={() => { void save() }}>
           <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
         </button>
       </div>
       {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Trainingsbilanz</button>}
-      {session && <GearControls session={session} busy={busy || exiting} stale={dataStale}
-        onShift={v => { void command(undefined, v) }} />}
+      {session && <GearControls session={session} stale={dataStale} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       <section className="dashboard-trainer" aria-label="Trainerstatus">
         {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
           <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' bereit.' : (preferred ?? 'Trainer') + ' wird gesucht …')}</p>
           {search && !search.id && <button disabled={busy} onClick={() => { retried.current = null; searchAgain() }}>Trainer erneut suchen</button>}
           {search && !search.id && search.devices.length > 0 && <label>Gefundene Bluetooth-Trainer
-            <select value="" disabled={busy || !canControl} onChange={event => {
+            <select value="" disabled={busy} onChange={event => {
               const id = event.target.value
               if (id) { recordTrainerInteraction('trainer_selected', scanMode); setSearch({ ...search, id, error: undefined }) }
             }}>
@@ -294,7 +295,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           disabled={exiting}>Strecke importieren</button>
         <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
-        <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
+        <button onClick={() => setWindow('exit')} disabled={busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
     </header>
     <section aria-labelledby="training-title" className="training-panel">
@@ -306,7 +307,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {!window && preparationFailure && <div role="alert">
         <p>{preparationFailure}</p>
         <div className="actions">
-          {candidate && <button disabled={!canControl || busy || dataStale} onClick={() => {
+          {candidate && <button disabled={busy || dataStale} onClick={() => {
             recordTrainerInteraction('retry_clicked', session?.trainer_type)
             retried.current = null
             searchAgain()
@@ -343,14 +344,14 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
       <fieldset className="control-fieldset" disabled={maintenance}>
       <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}
-        disabled={!canControl || busy || exiting || dataStale || session === undefined || !!active}
+        disabled={busy || exiting || dataStale || session === undefined || !!active}
         onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
       <TrainingSettings />
       <section className="trainer-mode-settings" aria-label="Trainer">
         <h3>Trainer</h3>
         <label htmlFor="trainer-mode">Trainereinstellung</label>
         <select id="trainer-mode" value={active && session ? (session.trainer_type === 'mock' ? 'manual' : session.trainer_type) : quickStart ? scanMode : 'manual'}
-          disabled={!canControl || busy || trainerBusy || !!active || dataStale}
+          disabled={busy || trainerBusy || !!active || dataStale}
           onChange={event => {
             const mode = event.target.value
             setTrainerId(null)
@@ -385,7 +386,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {failure && <p role="alert">{failure}</p>}
       {c.error && <p role="alert">{c.error}</p>}
       <div className="actions"><button disabled={exiting || (window === 'exit' ? busy : stopping)} onClick={() => setWindow(null)}>Abbrechen</button>
-        <button disabled={exiting || (window === 'exit' ? !canControl || busy : stopping || stopSessionId !== session?.id)} onClick={() => {
+        <button disabled={exiting || (window === 'exit' ? busy : stopping || stopSessionId !== session?.id)} onClick={() => {
           if (window === 'exit') void quit()
           else void command('stop').then(s => { if (s && s.state === 'finished') setWindow(null) })
         }}>{window === 'exit' ? 'Anwendung beenden' : 'Training endgültig beenden'}</button></div>
