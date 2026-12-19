@@ -18,6 +18,9 @@ FIXTURE = Path(__file__).resolve().parents[2] / "fixtures/gpx/synthetic-track.gp
 HEADERS = {"content-type": "application/gpx+xml"}
 
 
+# Real-time wait for the next mock sample with a manual clock (see session_client).
+MANUAL_CLOCK_TELEMETRY_WAIT_S = 60.0
+
 @pytest.fixture
 def session_client():
     clocks = []
@@ -25,7 +28,10 @@ def session_client():
     def factory(segment, name):
         clock = ManualClock()
         clocks.append(clock)
-        return TrainingEngine(segment, name, MockTrainer(clock=clock), clock)
+        # The manual clock only moves on pulse(); a slow CI runner must not count as a lost
+        # link between two pulses (Windows CI on 19 Dec 2026). Staleness stays at 5 s.
+        return TrainingEngine(segment, name, MockTrainer(clock=clock), clock,
+                              telemetry_wait_s=MANUAL_CLOCK_TELEMETRY_WAIT_S)
 
     app = create_app(SessionManager(factory))
     with TestClient(app) as client:

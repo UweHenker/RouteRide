@@ -177,6 +177,33 @@ def test_stale_stream_times_out_even_before_start():
     asyncio.run(scenario())
 
 
+def test_real_time_wait_can_be_separated_from_the_manual_clock():
+    """A slow CI runner (Windows, 19 Dec 2026) must not turn a manual-clock test into a lost link.
+
+    With telemetry_wait_s the real-time wait for the next sample is longer than sample_timeout_s;
+    staleness is still judged on the engine clock.
+    """
+    async def scenario():
+        engine, _, clock = setup(sample_timeout_s=0.01, telemetry_wait_s=5.0)
+        try:
+            await engine.prepare()
+            await pulse(clock, 0.005)
+            await asyncio.sleep(0.04)  # longer than sample_timeout_s in real time
+            assert engine.snapshot().state == Phase.READY
+            clock.now += 1  # the engine clock ages the last sample
+            assert not engine.snapshot().telemetry_ready
+        finally:
+            await engine.close()
+
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("wait_s", [0.0, -1.0, float("nan"), float("inf")])
+def test_telemetry_wait_must_be_finite_and_positive(wait_s):
+    with pytest.raises(ValueError):
+        setup(telemetry_wait_s=wait_s)
+
+
 class RejectingTrainer(MockTrainer):
     reject = False
     reject_stop = False
