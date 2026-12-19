@@ -189,6 +189,7 @@ class TrainingEngine:
         sample_timeout_s: float = 5.0,
         command_timeout_s: float = 3.0,
         prepare_timeout_s: float | None = None,
+        telemetry_wait_s: float | None = None,
         gearbox_config: GearboxConfig = DEFAULT_GEARBOX,
         device_id: str = MOCK_DEVICE.device_id,
         trainer_type: str = "mock",
@@ -198,8 +199,14 @@ class TrainingEngine:
         validate_segment(segment)
         if prepare_timeout_s is None:
             prepare_timeout_s = command_timeout_s
+        # Real-time wait for the next telemetry sample; without it a lost link becomes a fault.
+        # It equals sample_timeout_s unless a test drives a manual clock, where the engine clock
+        # and real time differ and a slow runner must not turn into a lost link.
+        if telemetry_wait_s is None:
+            telemetry_wait_s = sample_timeout_s
         if not all(
-            isfinite(v) and v > 0 for v in (sample_timeout_s, command_timeout_s, prepare_timeout_s)
+            isfinite(v) and v > 0
+            for v in (sample_timeout_s, command_timeout_s, prepare_timeout_s, telemetry_wait_s)
         ):
             raise ValueError("Timeouts must be finite and positive")
         self.id = str(uuid4())
@@ -219,6 +226,7 @@ class TrainingEngine:
         self._sample_timeout_s = sample_timeout_s
         self._command_timeout_s = command_timeout_s
         self._prepare_timeout_s = prepare_timeout_s
+        self._telemetry_wait_s = telemetry_wait_s
         self._state = TrainingState()
         self._power_average = RideAverage()
         self._lock = asyncio.Lock()
@@ -698,7 +706,7 @@ class TrainingEngine:
         stream = self._trainer.telemetry()
         try:
             while True:
-                sample = await asyncio.wait_for(anext(stream), timeout=self._sample_timeout_s)
+                sample = await asyncio.wait_for(anext(stream), timeout=self._telemetry_wait_s)
                 async with self._lock:
                     if not await self._receive(sample):
                         break
