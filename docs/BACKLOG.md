@@ -232,3 +232,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Version unter „RouteRide“ (#162), Höhenprofil über die volle Breite (#163), fehlgeschlagene Kartenkacheln werden erneut geladen (#164).
 - Automatik schaut 40 m auf das GPX-Profil voraus und schaltet vor Anstiegen früher leichter (#165); früher schwerer bei steigender Trittfrequenz und fallender Leistung (#166) ([ADR 0040](adr/0040-schaltvorausschau-und-frueher-hochschalten.md)).
 - Livekarte in Fahrtrichtung mit Nordpfeil-Umschalter (#167, [ADR 0039](adr/0039-karte-in-fahrtrichtung.md)).
+- Meldung „Ungültiger Zwift-Click-Zustand“: Der neu gestartete linke Teil zählte bis zur RideOn-Antwort doppelt (3 Teile). Jetzt höchstens 2 Teile im API-Schema; die Meldung verschwindet mit dem nächsten gültigen Zustand (#169).
