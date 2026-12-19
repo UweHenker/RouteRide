@@ -20,14 +20,17 @@ from routeride.domain.gearbox import DEFAULT_RATIOS
 RATIOS = tuple(1.0 + 0.1 * i for i in range(24))
 
 
-def ride(shift, ticks, *, gear=12, start_gear=12, speed=8.0, step_s=0.25, t0=0.0, follow=False):
+def ride(shift, ticks, *, gear=12, start_gear=12, speed=8.0, step_s=0.25, t0=0.0, follow=False,
+         grade=0.0):
     """ticks: (cadence in gear 12, power). With follow the cadence answers the gear like on the
-    road at constant speed (cadence ~ 1/ratio). Returns (steps, gear)."""
+    road at constant speed (cadence ~ 1/ratio). grade: grade change ahead on the route in
+    percentage points (ADR 0040). Returns (steps, gear)."""
     steps, t = [], t0
     for cadence12, power in ticks:
         cadence = cadence12 * RATIOS[11] / RATIOS[gear - 1] if follow else cadence12
         step = shift.update(now_s=t, cadence_rpm=cadence, speed_mps=speed, power_w=power,
-                            gear=gear, start_gear=start_gear, ratios=RATIOS)
+                            gear=gear, start_gear=start_gear, ratios=RATIOS,
+                            grade_change_ahead_pct=grade)
         if step:
             gear += step
             steps.append((round(t, 2), step))
@@ -227,7 +230,8 @@ def test_target_gear_on_the_riders_gearbox_skips_equal_ratios():
 def test_custom_configuration_is_used():
     config = AutoShiftConfig(target_cadence_rpm=95, comfort_low_rpm=90, comfort_high_rpm=100,
                              downshift_below_rpm=88, upshift_above_rpm=102,
-                             fast_upshift_above_rpm=110,
+                             fast_upshift_above_rpm=110, anticipate_upshift_above_rpm=98,
+                             climb_downshift_below_rpm=90,
                              power_floor_shift_map=((100.0, 95.0),),
                              high_power_downshift_map=((180.0, 89.0),))
     steps, gear = ride(AutoShift(config), [(85, 150)] * 40, follow=True)
@@ -337,3 +341,88 @@ def test_recorded_spin_up_is_answered_within_about_a_second():
 def test_fast_upshift_stays_cautious_above_250_w():
     steps, _ = ride(AutoShift(), [(112, 300)] * 13)
     assert steps == [(3.0, 1)]
+
+
+# ADR 0040 (#166): heavier sooner when the cadence rises quickly while the power falls.
+ADR_0029_TREND = replace(DEFAULT_CONFIG, trend_window_s=3.0, trend_min_span_s=1.5,
+                         trend_cadence_rpm_s=3.0, trend_power_w_s=8.0,
+                         anticipate_upshift_above_rpm=90.0, anticipate_upshift_dwell_s=1.0)
+
+
+def test_upshift_trend_values():
+    c = DEFAULT_CONFIG
+    assert (c.trend_window_s, c.trend_min_span_s, c.trend_cadence_rpm_s, c.trend_power_w_s) == (
+        2, 1, 2, 5)
+    assert (c.anticipate_upshift_above_rpm, c.anticipate_upshift_dwell_s) == (88, 0.5)
+    with pytest.raises(ValueError):
+        replace(c, anticipate_upshift_above_rpm=84)  # below the target cadence
+    with pytest.raises(ValueError):
+        replace(c, anticipate_upshift_above_rpm=91)  # beyond the comfort band
+
+
+def test_quickly_rising_cadence_with_falling_power_shifts_heavier_sooner_than_before():
+    # Over the top of a hill: +2.4 rpm/s, -6 W/s, then holding 91 rpm at 120 W.
+    rise = [(82 + 0.6 * i, 150 - 1.5 * i) for i in range(16)] + [(91, 126)] * 20
+    now, gear = ride(AutoShift(), rise, follow=True)
+    # 88 rpm is passed at 2.75 s; half a second later at 89.8 rpm one gear heavier, which brings
+    # the cadence back into the comfort band.
+    assert now == [(3.25, 1)] and gear == 13
+    # Before ADR 0040 this trend (2.4 rpm/s, -6 W/s) was too weak and 91 rpm below the threshold.
+    assert ride(AutoShift(ADR_0029_TREND), rise, follow=True) == ([], 12)
+
+
+def test_rising_cadence_without_falling_power_stays_in_gear_up_to_92():
+    rise = [(82 + 0.6 * i, 150) for i in range(16)] + [(91, 150)] * 20
+    assert ride(AutoShift(), rise) == ([], 12)
+    assert ride(AutoShift(), [(89, 150)] * 40) == ([], 12)
+
+
+def test_a_crest_ahead_confirms_the_upshift_trend_without_falling_power():
+    rise = [(82 + 0.6 * i, 150) for i in range(16)] + [(91, 150)] * 20
+    steps, _ = ride(AutoShift(), rise, grade=-3.0)
+    assert steps and steps[0][1] == 1
+
+
+def test_no_early_upshift_with_a_climb_ahead():
+    rise = [(82 + 0.6 * i, 150 - 1.5 * i) for i in range(16)] + [(91, 126)] * 20
+    assert ride(AutoShift(), rise, grade=3.0) == ([], 12)
+
+
+# ADR 0040 (#165): look-ahead on the route for lighter gears before a climb.
+def test_climb_ahead_values():
+    c = DEFAULT_CONFIG
+    assert (c.grade_change_ahead_pct, c.climb_downshift_below_rpm, c.strong_grade_change_pct,
+            c.climb_max_step) == (2, 80, 4, 2)
+    assert c.downshift_below_rpm == 70  # unchanged without a climb ahead
+    with pytest.raises(ValueError):
+        replace(c, climb_downshift_below_rpm=82)
+    with pytest.raises(ValueError):
+        replace(c, grade_change_ahead_pct=5.0)  # above the strong change
+
+
+def test_a_climb_ahead_shifts_lighter_below_80_at_once():
+    assert ride(AutoShift(), [(78, 150)] * 40) == ([], 12)  # flat road: 70 rpm rule
+    assert ride(AutoShift(), [(78, 150)] * 4, grade=3.0) == ([(0.0, -1)], 11)
+    assert ride(AutoShift(), [(78, 150)] * 4, grade=1.9) == ([], 12)  # below the threshold
+
+
+def test_a_steep_climb_ahead_shifts_two_gears():
+    assert ride(AutoShift(), [(78, 150)] * 4, grade=4.5) == ([(0.0, -2)], 10)
+
+
+def test_climb_ahead_keeps_80_rpm_and_more_and_the_minimum_interval():
+    assert ride(AutoShift(), [(82, 150)] * 40, grade=3.0) == ([], 12)
+    steps, _ = ride(AutoShift(), [(78, 150)] * 8, grade=3.0)
+    assert steps == [(0.0, -1), (1.5, -1)]
+
+
+def test_a_climb_ahead_suppresses_the_power_floor_upshift():
+    assert ride(AutoShift(), [(85, 60)] * 40)[0]  # flat: heavier towards 100 W
+    assert ride(AutoShift(), [(85, 60)] * 40, grade=3.0) == ([], 12)
+
+
+def test_climb_ahead_works_on_take_over_and_ignores_invalid_look_ahead():
+    shift = AutoShift()
+    assert shift.take_over(now_s=0.0, cadence_rpm=78, power_w=150, gear=12, ratios=RATIOS,
+                           grade_change_ahead_pct=3.0) == -1
+    assert ride(AutoShift(), [(78, 150)] * 40, grade=float("nan")) == ([], 12)

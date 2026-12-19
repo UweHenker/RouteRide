@@ -22,6 +22,50 @@ describe('session elevation profile', () => {
     rerender(<TrainingProfile session={runningSession} stale />)
     expect(container.querySelector('.live-profile-marker')).toBeNull()
   })
+  it('puts map and controls side by side and the elevation profile below both at full width (#163)', async () => {
+    const { container } = render(<TrainingProfile session={runningSession} stale={false}
+      aside={<div className="ride-controls">Steuerung</div>} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    const layout = container.querySelector('.ride-layout')!
+    expect(layout.querySelector('.route-map')).not.toBeNull()
+    expect(layout.querySelector('.ride-controls')).toHaveTextContent('Steuerung')
+    const elevation = container.querySelector('.ride-elevation')!
+    expect(layout.contains(elevation)).toBe(false)
+    expect(elevation.querySelector('.elevation-chart')).not.toBeNull()
+  })
+  it('keeps the controls mounted when a ride is prepared and ends (e.g. the Zwift Click connection)', async () => {
+    const aside = <button>Steuerung</button>
+    const { rerender } = render(<TrainingProfile session={null} stale={false} aside={aside}
+      fallback={<p>Strecke wählen</p>} />)
+    const control = screen.getByRole('button', { name: 'Steuerung' })
+    expect(screen.getByText('Strecke wählen')).toBeInTheDocument()
+    expect(trainingProfile).not.toHaveBeenCalled()
+    rerender(<TrainingProfile session={runningSession} stale={false} aside={aside} fallback={<p>Strecke wählen</p>} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    expect(screen.getByRole('button', { name: 'Steuerung' })).toBe(control)
+    expect(screen.queryByText('Strecke wählen')).not.toBeInTheDocument()
+    rerender(<TrainingProfile session={null} stale={false} aside={aside} fallback={<p>Strecke wählen</p>} />)
+    expect(screen.getByRole('button', { name: 'Steuerung' })).toBe(control)
+    expect(document.querySelector('.ride-elevation')).toBeNull()
+  })
+  it('keeps the controls visible while the profile loads or fails', async () => {
+    vi.mocked(trainingProfile).mockRejectedValueOnce(new Error('offline'))
+    render(<TrainingProfile session={runningSession} stale={false} aside={<p>Steuerung</p>} />)
+    expect(screen.getByText('Steuerung')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Trainingsprofil konnte nicht geladen')
+    expect(screen.getByText('Steuerung')).toBeInTheDocument()
+  })
+  it('widens the chart instead of enlarging text when the profile is wide (#163)', async () => {
+    let callback: ResizeObserverCallback | undefined
+    vi.stubGlobal('ResizeObserver', class { constructor(cb: ResizeObserverCallback) { callback = cb } observe() {} disconnect() {} })
+    const { container } = render(<TrainingProfile session={runningSession} stale={false} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    const chart = container.querySelector('.elevation-chart svg')!
+    act(() => callback?.([{ target: chart, contentRect: { width: 1800, height: 200 } } as unknown as ResizeObserverEntry], {} as ResizeObserver))
+    expect(chart.getAttribute('viewBox')).toBe('0 0 1800 200')
+    expect(container.querySelector('.profile-axis')?.getAttribute('d')).toContain('H1755')
+    vi.unstubAllGlobals()
+  })
   it('reports a failed profile and supports explicit retry', async () => {
     vi.mocked(trainingProfile).mockRejectedValueOnce(new Error('offline'))
     render(<TrainingProfile session={runningSession} stale={false} />)

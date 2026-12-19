@@ -27,6 +27,17 @@ beforeEach(() => {
   vi.mocked(trainingAction).mockReset().mockResolvedValue(runningSession)
 })
 
+describe('program version (#162)', () => {
+  it('shows the build version directly below RouteRide in the header', async () => {
+    render(<Panel candidate={null} />)
+    const brand = screen.getByRole('heading', { level: 1, name: 'RouteRide' }).parentElement!
+    expect(brand).toHaveClass('app-brand')
+    expect(brand.querySelector('.app-version')).toHaveTextContent(/^Version \S+/)
+    expect(brand.querySelector('.app-version')).toHaveTextContent('Version Entwicklung')
+    await waitFor(() => expect(currentSession).toHaveBeenCalled())
+  })
+})
+
 async function openImport() {
   fireEvent.click(screen.getByRole('button', { name: 'Strecke importieren' }))
   fireEvent.click(screen.getByRole('button', { name: 'Zurück zum Training' }))

@@ -33,11 +33,23 @@ class AutoShiftConfig:
     very_high_power_w: float = 250.0
     very_high_power_dwell_factor: float = 1.5  # above 250 W: avoid shifts, one gear at a time
     # Anticipation: cadence falling while power rises (or the reverse) lets the gearbox act early.
-    trend_window_s: float = 3.0
-    trend_min_span_s: float = 1.5
-    trend_cadence_rpm_s: float = 3.0
-    trend_power_w_s: float = 8.0
+    # ADR 0040 (#166): the trend is recognised sooner (2 s window, 1 s of data, 2 rpm/s, 5 W/s).
+    trend_window_s: float = 2.0
+    trend_min_span_s: float = 1.0
+    trend_cadence_rpm_s: float = 2.0
+    trend_power_w_s: float = 5.0
     anticipate_dwell_s: float = 1.0
+    # ADR 0040 (#166): with that trend shift heavier from 88 rpm after 0.5 s.
+    anticipate_upshift_above_rpm: float = 88.0
+    anticipate_upshift_dwell_s: float = 0.5
+    # ADR 0040 (#165): look-ahead on the route. A climb ahead (mean grade over the next 40 m at
+    # least 2 points steeper, ramp of at least 50 m; domain/grade_ahead.py) shifts one gear lighter
+    # below 80 rpm without dwell, two gears from 4 points; a crest ahead confirms an upshift trend
+    # sooner.
+    grade_change_ahead_pct: float = 2.0
+    climb_downshift_below_rpm: float = 80.0
+    strong_grade_change_pct: float = 4.0
+    climb_max_step: int = 2
     # ADR 0037: no early lighter shift above downshift_below_rpm; only upshifts are anticipated.
     anticipate_downshift: bool = False
     # ADR 0031 (first real ride): the rider's cadence does not follow the gear like on the road,
@@ -79,11 +91,19 @@ class AutoShiftConfig:
         ):
             raise ValueError("Cadence thresholds must be ordered")
         times = (self.dwell_s, self.min_interval_s, self.manual_hold_s, self.anticipate_dwell_s,
-                 self.trend_window_s, self.trend_min_span_s, self.power_floor_dwell_s)
+                 self.trend_window_s, self.trend_min_span_s, self.power_floor_dwell_s,
+                 self.anticipate_upshift_dwell_s)
         if min(times) <= 0 or self.trend_min_span_s > self.trend_window_s:
             raise ValueError("Times must be positive")
         if type(self.power_floor_max_step) is not int or self.power_floor_max_step < 1:
             raise ValueError("power_floor_max_step must be a positive integer")
+        if not (self.target_cadence_rpm < self.anticipate_upshift_above_rpm
+                <= self.comfort_high_rpm):
+            raise ValueError("Anticipated upshift must start between target and comfort limit")
+        if not (self.downshift_below_rpm <= self.climb_downshift_below_rpm <= self.comfort_low_rpm
+                and 0 < self.grade_change_ahead_pct <= self.strong_grade_change_pct
+                and type(self.climb_max_step) is int and self.climb_max_step >= 1):
+            raise ValueError("Climb look-ahead must lie between the shift thresholds")
         if type(self.max_step) is not int or self.max_step < 1 \
                 or type(self.fast_max_step) is not int or self.fast_max_step < 1:
             raise ValueError("max_step must be a positive integer")
@@ -177,30 +197,40 @@ class AutoShift:
         self._history: deque[tuple[float, float, float | None]] = deque()
         self._anticipated = False
         self._power_floor = False
+        self._climb = False
+        self._grade_change_pct = 0.0
 
     def reset(self) -> None:
         self._direction = 0
         self._since = None
         self._anticipated = False
         self._power_floor = False
+        self._climb = False
         self._history.clear()
 
-    def observe(self, *, now_s: float, cadence_rpm: float | None, power_w: float | None) -> bool:
-        """Track demand and trend without shifting. False for implausible input (timers reset)."""
+    def observe(self, *, now_s: float, cadence_rpm: float | None, power_w: float | None,
+                grade_change_ahead_pct: float = 0.0) -> bool:
+        """Track demand and trend without shifting. False for implausible input (timers reset).
+
+        grade_change_ahead_pct: signed grade change ahead on the route (domain/grade_ahead.py);
+        0 without look-ahead.
+        """
         c = self.config
         if not isfinite(now_s) or not plausible(cadence_rpm, power_w, c):
             self.reset()
             return False
         assert cadence_rpm is not None
+        self._grade_change_pct = grade_change_ahead_pct if isfinite(grade_change_ahead_pct) else 0.0
         self._history.append((now_s, cadence_rpm, power_w))
         while self._history and now_s - self._history[0][0] > c.trend_window_s:
             self._history.popleft()
-        floor = self._power_floor
+        floor, climb = self._power_floor, self._climb
         direction = 0 if cadence_rpm < c.coast_rpm else self._demand(cadence_rpm, power_w)
         if direction == 0:
             self._direction, self._since, self._anticipated = 0, None, False
-            self._power_floor = False
-        elif direction != self._direction or self._since is None or floor != self._power_floor:
+            self._power_floor = self._climb = False
+        elif direction != self._direction or self._since is None or floor != self._power_floor \
+                or climb != self._climb:
             self._direction, self._since = direction, now_s
         return True
 
@@ -214,11 +244,13 @@ class AutoShift:
         gear: int,
         start_gear: int,
         ratios: tuple[float, ...],
+        grade_change_ahead_pct: float = 0.0,
     ) -> int:
         """Gear step for this tick in automatic mode; 0 holds the gear."""
         c = self.config
         if not isfinite(speed_mps) or not self.observe(
-                now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w):
+                now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w,
+                grade_change_ahead_pct=grade_change_ahead_pct):
             self.reset()
             return 0
         assert cadence_rpm is not None
@@ -236,6 +268,7 @@ class AutoShift:
         power_w: float | None,
         gear: int,
         ratios: tuple[float, ...],
+        grade_change_ahead_pct: float = 0.0,
     ) -> int:
         """Decide at once when automatic mode returns after a manual override.
 
@@ -245,7 +278,8 @@ class AutoShift:
         """
         if not 1 <= gear <= len(ratios):
             raise ValueError("Gear outside the gearbox")
-        if not self.observe(now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w):
+        if not self.observe(now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w,
+                            grade_change_ahead_pct=grade_change_ahead_pct):
             return 0
         assert cadence_rpm is not None
         if cadence_rpm < self.config.coast_rpm:
@@ -257,19 +291,27 @@ class AutoShift:
         c = self.config
         low_power = power_w is not None and power_w < c.desired_power_w
         self._power_floor = False
+        self._climb = False
         if cadence_rpm > c.upshift_above_rpm:
             return 1
         if cadence_rpm < self._downshift_below(power_w):
             return -1
-        if low_power and cadence_rpm >= self._power_floor_from(power_w):
+        climb_ahead = self._grade_change_pct >= c.grade_change_ahead_pct
+        if climb_ahead and cadence_rpm < c.climb_downshift_below_rpm:
+            # ADR 0040: a climb ahead; the lighter gear is felt by the time the road rises.
+            self._climb = True
+            return -1
+        # Before a climb a heavier gear would only have to come off again.
+        if low_power and not climb_ahead and cadence_rpm >= self._power_floor_from(power_w):
             self._power_floor = True
             return 1
-        # Anticipation only between comfort band and threshold, never inside 80-90 rpm. A trend
-        # starts it; it lasts while the cadence stays on that side of the comfort band. Without
-        # a trend, coming back from beyond a threshold into this zone ends the demand.
+        # Anticipation only outside the comfort band (below 80, from 88 rpm upwards with ADR 0040).
+        # A trend starts it; it lasts while the cadence stays on that side. Without a trend,
+        # coming back from beyond a threshold into this zone ends the demand.
         for direction, outside in ((-1, cadence_rpm < c.comfort_low_rpm),
-                                   (1, cadence_rpm > c.comfort_high_rpm)):
-            if not outside or (direction < 0 and not c.anticipate_downshift):
+                                   (1, cadence_rpm > c.anticipate_upshift_above_rpm)):
+            if not outside or (direction < 0 and not c.anticipate_downshift) \
+                    or (direction > 0 and climb_ahead):
                 continue
             kept = self._anticipated and self._direction == direction
             if kept or self._trend_towards(direction):
@@ -308,17 +350,26 @@ class AutoShift:
             return False
         cadence_slope, power_slope = (c1 - c0) / span, (p1 - p0) / span
         c = self.config
+        # ADR 0040: a crest ahead stands in for the falling power of an upshift trend.
+        crest = direction > 0 and self._grade_change_pct <= -c.grade_change_ahead_pct
         return (direction * cadence_slope >= c.trend_cadence_rpm_s
-                and -direction * power_slope >= c.trend_power_w_s)
+                and (crest or -direction * power_slope >= c.trend_power_w_s))
 
     def _dwell(self, cadence_rpm: float, power_w: float | None) -> float:
         c = self.config
+        if self._climb:
+            # ADR 0040: the look-ahead already gave the time; only min_interval_s applies.
+            return 0.0
         if self._power_floor:
             return c.power_floor_dwell_s
         very_high = power_w is not None and power_w > c.very_high_power_w
         if cadence_rpm > c.fast_upshift_above_rpm and not very_high:
             return c.fast_dwell_s
         beyond = cadence_rpm > c.upshift_above_rpm or cadence_rpm < self._downshift_below(power_w)
+        if not beyond and self._direction > 0:
+            # ADR 0040: an anticipated upshift waits 0.5 s; only very high power slows it down.
+            factor = c.very_high_power_dwell_factor if very_high else 1.0
+            return c.anticipate_upshift_dwell_s * factor
         if not beyond:
             dwell = c.anticipate_dwell_s
         elif self._trend_towards(self._direction):
@@ -345,6 +396,19 @@ class AutoShift:
             return 0
         if now_s - self._since < self._dwell(cadence_rpm, power_w) or not self._ready(now_s):
             return 0
+        if self._climb:
+            steps = c.climb_max_step if self._grade_change_pct >= c.strong_grade_change_pct else 1
+            goal = gear
+            for _ in range(steps):
+                lighter = _distinct(goal, -1, ratios)
+                if lighter is None:
+                    break
+                goal = lighter
+            if goal == gear:
+                return 0
+            self._since = now_s
+            self._history.clear()
+            return self._shift(now_s, goal - gear)
         if self._power_floor and power_w is not None:
             goal = self._power_floor_gear(power_w, gear, ratios)
             if goal == gear:

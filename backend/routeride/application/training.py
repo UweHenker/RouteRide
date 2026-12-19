@@ -22,6 +22,7 @@ from routeride.domain.auto_shift import (
     AutoShift,
 )
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GEAR_COUNT, GearboxConfig, GearboxState
+from routeride.domain.grade_ahead import grade_change_ahead
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
     FTMS_GEAR_GRADE_LIMIT_PCT,
@@ -788,6 +789,10 @@ class TrainingEngine:
                     self._coast_hold_power_w = 0.0
                 if self._auto_available:
                     power = self._model_power(candidate.motion.speed_mps, target, cadence)
+                    # ADR 0040: grade change on the next 40 m of the route for the gearbox.
+                    ahead = grade_change_ahead(
+                        self._segment, candidate.motion.distance_m,
+                        change_pct=self._auto.config.grade_change_ahead_pct)
                     if self._take_over_due(now, cadence):
                         self._manual_since_s = None
                         self._manual_fast_since_s = None
@@ -798,12 +803,14 @@ class TrainingEngine:
                         gearbox = self._gearbox
                         self._apply_auto_step(gearbox.number, cadence, self._auto.take_over(
                             now_s=now, cadence_rpm=cadence, power_w=power,
-                            gear=gearbox.number, ratios=gearbox.config.ratios))
+                            gear=gearbox.number, ratios=gearbox.config.ratios,
+                            grade_change_ahead_pct=ahead), ahead)
                     elif self._shift_mode == "auto":
-                        self._auto_shift(now, cadence, candidate.motion.speed_mps, power)
+                        self._auto_shift(now, cadence, candidate.motion.speed_mps, power, ahead)
                     else:
                         # Manual override: never shift, only keep the cadence timers running.
-                        self._auto.observe(now_s=now, cadence_rpm=cadence, power_w=power)
+                        self._auto.observe(now_s=now, cadence_rpm=cadence, power_w=power,
+                                           grade_change_ahead_pct=ahead)
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
@@ -903,23 +910,25 @@ class TrainingEngine:
         return load.requested_power_w or 0.0
 
     def _auto_shift(self, now: float, cadence_rpm: float, speed_mps: float,
-                    power_w: float) -> None:
+                    power_w: float, grade_change_ahead_pct: float = 0.0) -> None:
         gearbox = self._gearbox
         step = self._auto.update(
             now_s=now, cadence_rpm=cadence_rpm, speed_mps=speed_mps, power_w=power_w,
             gear=gearbox.number, start_gear=gearbox.config.start_gear,
-            ratios=gearbox.config.ratios,
+            ratios=gearbox.config.ratios, grade_change_ahead_pct=grade_change_ahead_pct,
         )
-        self._apply_auto_step(gearbox.number, cadence_rpm, step)
+        self._apply_auto_step(gearbox.number, cadence_rpm, step, grade_change_ahead_pct)
 
-    def _apply_auto_step(self, number: int, cadence_rpm: float, step: int) -> None:
+    def _apply_auto_step(self, number: int, cadence_rpm: float, step: int,
+                         grade_change_ahead_pct: float = 0.0) -> None:
         if not step:
             return
         self._gearbox = self._gearbox.select(number + step)
         self._gear_revision += 1
         self._gear_source = "auto"
         trace_event("auto_shift", gear=self._gearbox.number, step=step,
-                    cadence_rpm=round(cadence_rpm, 1))
+                    cadence_rpm=round(cadence_rpm, 1),
+                    grade_change_ahead_pct=round(grade_change_ahead_pct, 1))
 
     async def history_checkpoint(self) -> int:
         async with self._lock:

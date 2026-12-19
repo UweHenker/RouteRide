@@ -61,3 +61,8 @@ Eigenständiger Windows-Leistungstest ohne RouteRide-Sitzung, GPX oder virtuelle
 ## Nutzerentscheidung Echte Streckenfahrt (17. Dezember 2026, ADR 0021 angenommen)
 
 Entscheidungen des Nutzers: (1) Echte Strecken werden im Modus „Virtuelle Schaltung mit Trainerlast“ (FTMS-Sollleistung) gefahren, weil der KICKR mit Zwift Cog betrieben wird. (2) Die Streckensteigung geht mit −10 % bis +10 % in die Lastberechnung ein. (3) Alle Test- und Abnahmefunktionen entfallen, eine lesende Funktion „Trainer prüfen“ bleibt. Technische Ausgestaltung, entfallende Dateien und Prüfungen stehen in ADR 0021 und BACKLOG (RR-RIDE-1/2). Der Nutzer hat ADR 0021 am 17. Dezember 2026 freigegeben. Umsetzung in getrennten Feature-PRs, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #162–#167 (19. Dezember 2026)
+
+Nach der Probefahrt vom 19. Dezember 2026: Version unter „RouteRide“ (#162), Höhenprofil der Fahrt über die volle Breite (#163), fehlgeschlagene Kartenkacheln erneut laden (#164), Automatik mit 40-m-Vorausschau auf das GPX-Profil, Schwelle +2 Prozentpunkte, Rampen unter 50 m ignoriert, 70 U/min bleiben ohne Anstieg voraus (#165), früher hochschalten bei steigender Trittfrequenz und fallender Leistung (#166), Livekarte in Fahrtrichtung mit Nordpfeil-Umschalter (#167). ADR 0039/0040. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

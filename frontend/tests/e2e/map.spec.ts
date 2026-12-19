@@ -1,4 +1,4 @@
-import { openImport } from './uiHelpers'
+import { openImport, TILE_NOTICE_MS } from './uiHelpers'
 import { expect, test, type Page } from './fixtures'
 import path from 'node:path'
 
@@ -60,12 +60,14 @@ test('map and profile share a point, preserve segments and load street tiles aut
 })
 
 test('failed street tiles leave the offline geometry and elevation profile available', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   await page.goto('/')
   await openImport(page)
   await importMap(page)
   const map = page.getByRole('region', { name: 'Streckenkarte', exact: true })
-  await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar')
+  // #164: the notice appears only after the tile retries (2 + 5 + 15 s).
+  await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar', { timeout: TILE_NOTICE_MS })
   await expect(map.locator('.route-map-line')).toHaveCount(2)
   await expect(page.getByRole('img', { name: /Höhenprofil der importierten Strecke/ })).toBeVisible()
   await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toHaveCount(0)

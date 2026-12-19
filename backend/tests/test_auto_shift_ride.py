@@ -199,3 +199,43 @@ def test_api_mock_route_simulation_is_manual_gear_load_is_automatic():
         manual = client.post(f"{path}/gear", json={"direction": 1}).json()
         assert manual["gear"]["shift_mode"] == "manual"
         assert 9 < manual["gear"]["auto_resume_s"] <= 10
+
+
+# ADR 0040 (#165): the engine gives the gearbox the grade change on the next 40 m of the route.
+def _ramp_engine(flat_m: float):
+    """Flat for flat_m, then 300 m at 6 %; ble_gear with a fake FTMS link."""
+    from test_ftms_gears import PowerTransport
+    from test_grade_ahead import segment as profile_segment
+    from test_training_engine import ManualClock
+
+    from routeride.adapters.ftms_trainer import FTMSTrainer
+    from routeride.application.training import TrainingEngine
+
+    async def build():
+        transport = PowerTransport()
+        clock = ManualClock()
+        trainer = FTMSTrainer(transport, power_mode=True, defer_control=True,
+                              command_timeout_s=0.05)
+        engine = TrainingEngine(profile_segment((flat_m, 0.0), (300, 6.0)), "Rampe", trainer,
+                                clock, device_id="fake:ftms", trainer_type="ble_gear")
+        await engine.prepare()
+        await sample(engine, clock)
+        await engine.action("start")
+        return engine, clock
+    return build()
+
+
+def test_a_climb_ahead_shifts_lighter_below_80_rpm_before_the_road_rises():
+    async def scenario(flat_m):
+        engine, clock = await _ramp_engine(flat_m)
+        try:
+            snapshot = await sample(engine, clock, cadence=78)
+            return snapshot.gear.number, snapshot.gear.input_source, snapshot.grade_pct
+        finally:
+            await engine.close()
+    # 20 m before a 6 % climb: one gear lighter at once, still on the flat.
+    gear, source, grade = asyncio.run(scenario(20))
+    assert (gear, source) == (9, "auto")
+    assert grade == 0
+    # The climb is 200 m away: 78 rpm stays inside the hysteresis (ADR 0037, below 70 rpm).
+    assert asyncio.run(scenario(200))[0] == 10

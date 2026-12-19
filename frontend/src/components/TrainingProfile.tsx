@@ -1,38 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { trainingProfile, type TrainingSession } from '../api/sessions'
 import type { RouteProfileData } from '../api/routes'
 import ElevationProfile from './ElevationProfile'
 import RouteMap from './RouteMap'
 import { comparisonAppearance, comparisonState } from '../features/comparisonAppearance'
 
-export default function TrainingProfile({ session, stale }: { session: TrainingSession; stale: boolean }) {
+// During a ride the map sits next to `aside` (metrics and controls); the elevation profile spans the full
+// application width below both (#163). Without a session `fallback` takes the map's place. The layout is
+// the same in both cases, so `aside` stays mounted when a ride is prepared or ends (it holds e.g. the
+// Zwift Click connection).
+export default function TrainingProfile({ session, stale, aside, fallback }: {
+  session: TrainingSession | null; stale: boolean; aside?: ReactNode; fallback?: ReactNode
+}) {
   const [loaded, setLoaded] = useState<{ id: string; profile: RouteProfileData } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const id = session.id
+  const id = session?.id ?? null
   useEffect(() => {
+    if (id === null) return
     const controller = new AbortController()
     void trainingProfile(id, controller.signal).then(profile => {
       if (!controller.signal.aborted) setLoaded({ id, profile })
     }).catch(() => { if (!controller.signal.aborted) setFailed(id) })
     return () => controller.abort()
   }, [id, attempt])
-  const profile = loaded?.id === id ? loaded.profile : null
-  const reference = !stale && session.original.status === 'available' ? session.original : null
-  const state = comparisonState(session, stale)
+  const profile = session && loaded?.id === id ? loaded.profile : null
+  const reference = session && !stale && session.original.status === 'available' ? session.original : null
+  const state = session ? comparisonState(session, stale) : 'unavailable'
   const appearance = comparisonAppearance[state]
   const comparison = reference && reference.distance_m !== null ? {
     distance_m: reference.distance_m, elevation_m: reference.elevation_m } : undefined
+  const status = !session ? fallback : profile ? null : failed === id ? <p role="alert" className="error">Trainingsprofil konnte nicht geladen werden.
+      {' '}<button className="secondary" onClick={() => { setFailed(null); setAttempt(v => v + 1) }}>
+        Profil erneut laden</button></p> : <p>Trainingsprofil wird geladen …</p>
   return <div className="training-profile">
-
-    {profile ? <>
-      <div className="route-visuals">
+    <div className="ride-layout">
+    <div className="ride-route">
+    {profile && session ? <div className="route-visuals">
       <RouteMap profile={profile} live comparisonState={state} position={stale ? undefined : session}
+        distance_m={stale ? undefined : session.distance_m}
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
+      </div> : status}
+    </div>
+    {aside}
+    </div>
+    {profile && session && <>
+      <div className="route-visuals ride-elevation">
       <div className="elevation-view">
       <h4>Höhenprofil</h4>
-      <ElevationProfile profile={profile} compact live position={stale ? undefined : {
+      <ElevationProfile profile={profile} compact wide live position={stale ? undefined : {
         distance_m: session.distance_m, elevation_m: session.elevation_m }} comparison={comparison} comparisonState={state} />
       </div>
       </div>
@@ -45,8 +62,6 @@ export default function TrainingProfile({ session, stale }: { session: TrainingS
           ? 'Originalfahrt nicht vergleichbar: GPX-Zeitstempel fehlen.'
           : 'Originalfahrt nicht vergleichbar: GPX-Zeitstempel sind nicht streng aufsteigend.'}
         {' '}Es wird kein Vergleichspunkt erfunden.</p>}
-    </> : failed === id ? <p role="alert" className="error">Trainingsprofil konnte nicht geladen werden.
-      {' '}<button className="secondary" onClick={() => { setFailed(null); setAttempt(v => v + 1) }}>
-        Profil erneut laden</button></p> : <p>Trainingsprofil wird geladen …</p>}
+    </>}
   </div>
 }

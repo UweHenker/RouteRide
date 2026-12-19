@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import RouteMap, { LIVE_POINT_OFFSET } from '../src/components/RouteMap'
+import RouteMap, { LIVE_POINT_OFFSET, TILE_RETRY_DELAYS_MS } from '../src/components/RouteMap'
 import { profile } from './profileFixture'
 import * as L from 'leaflet'
+import { routeBearing } from '../src/features/mapBearing'
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(640)
@@ -16,6 +17,12 @@ function expectLivePoint(map: L.Map, lat: number, lng: number) {
   expect(point.x).toBeCloseTo(size.x / 2, 0)
   expect(point.y).toBeCloseTo(size.y * (0.5 + LIVE_POINT_OFFSET), 0)
   expect(point.y / size.y).toBeGreaterThan(2 / 3)
+}
+
+// Rotation in degrees from an inline `rotate(...)` style (jsdom shortens the number).
+function rotation(element: Element | null) {
+  const match = /^rotate\((-?[\d.]+)deg\)$/.exec((element as HTMLElement | null)?.style.transform ?? '')
+  return match ? Number(match[1]) : Number.NaN
 }
 
 describe('route map', () => {
@@ -138,14 +145,96 @@ describe('route map', () => {
     expect(container.querySelectorAll('img.leaflet-tile').length).toBeGreaterThan(0)
     expect(container.querySelector('.leaflet-control-scale-line')).toHaveTextContent('500 m')
   })
-  it('keeps route and profile available when automatically loaded tiles fail', async () => {
-    const { container } = render(<RouteMap profile={profile} selected={0} />)
-    const tile = container.querySelector('img.leaflet-tile')
-    expect(tile).not.toBeNull()
-    fireEvent.error(tile!)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Streckenlinie und Höhenprofil bleiben verfügbar')
-    expect(container.querySelectorAll('.route-map-line')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Online-Karte ausblenden' })).not.toBeInTheDocument()
+  it('retries a failed tile and reports only a tile that keeps failing; the report clears once it loads (#164)', () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = render(<RouteMap profile={profile} selected={0} />)
+      const tile = container.querySelector('img.leaflet-tile') as HTMLImageElement
+      expect(tile).not.toBeNull()
+      const url = tile.src
+      for (const delay of TILE_RETRY_DELAYS_MS) {
+        fireEvent.error(tile)
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        tile.removeAttribute('src')
+        act(() => { vi.advanceTimersByTime(delay) })
+        expect(tile.src).toBe(url) // the same tile is requested again
+      }
+      fireEvent.error(tile)
+      expect(screen.getByRole('alert')).toHaveTextContent('Streckenlinie und Höhenprofil bleiben verfügbar')
+      expect(container.querySelectorAll('.route-map-line')).toHaveLength(1)
+      fireEvent.load(tile)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally { vi.useRealTimers() }
+  })
+  it('never reports a tile that loads on a retry', () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = render(<RouteMap profile={profile} selected={0} />)
+      const tile = container.querySelector('img.leaflet-tile') as HTMLImageElement
+      fireEvent.error(tile)
+      act(() => { vi.advanceTimersByTime(TILE_RETRY_DELAYS_MS[0]) })
+      fireEvent.load(tile)
+      act(() => { vi.advanceTimersByTime(60_000) })
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally { vi.useRealTimers() }
+  })
+  it('turns only the map pane around the live point into the direction of travel; controls stay upright (#167)', () => {
+    const { container, rerender } = render(<RouteMap profile={profile} live
+      position={{ latitude_deg: 52.52, longitude_deg: 13.4 }} distance_m={0} />)
+    const rotor = container.querySelector('.route-map-rotor') as HTMLElement
+    expect(rotor).not.toBeNull()
+    expect(rotor.querySelector('.leaflet-map-pane')).not.toBeNull()
+    expect(rotor.querySelector('.leaflet-control-zoom')).toBeNull()
+    expect(rotor.querySelector('.leaflet-control-scale')).toBeNull()
+    expect(rotor.style.transformOrigin).toBe(`50% ${(0.5 + LIVE_POINT_OFFSET) * 100}%`)
+    // The fixture heads north-east: the map turns left by that bearing, at once on the first frame.
+    const bearing = routeBearing(profile, 0)!
+    expect(bearing).toBeGreaterThan(20)
+    expect(bearing).toBeLessThan(45)
+    expect(rotation(rotor)).toBeCloseTo(-bearing, 3)
+    expect(rotor.style.transition).toBe('none')
+    expect(rotation(container.querySelector('.route-map-north-arrow'))).toBeCloseTo(-bearing, 3)
+    // Without a fresh position the last direction stays.
+    rerender(<RouteMap profile={profile} live distance_m={0} />)
+    expect(rotation(rotor)).toBeCloseTo(-bearing, 3)
+  })
+  it('switches between heading-up and north-up with the north arrow (#167)', () => {
+    const { container } = render(<RouteMap profile={profile} live
+      position={{ latitude_deg: 52.52, longitude_deg: 13.4 }} distance_m={0} />)
+    const rotor = container.querySelector('.route-map-rotor') as HTMLElement
+    const toggle = screen.getByRole('button', { name: /Fahrtrichtung oben\. Auf Norden oben umschalten/ })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(toggle)
+    expect(rotation(rotor)).toBe(0)
+    expect(rotor.style.transition).toBe('')
+    const back = screen.getByRole('button', { name: /Norden oben\. Auf Fahrtrichtung oben umschalten/ })
+    expect(back).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(back)
+    expect(rotation(rotor)).toBeCloseTo(-routeBearing(profile, 0)!, 3)
+  })
+  it('loads tiles for the whole turned view, but keeps the preview and polar maps north-up (#167)', () => {
+    const preview = render(<RouteMap profile={profile} selected={0} />)
+    const previewTiles = preview.container.querySelectorAll('img.leaflet-tile').length
+    expect(preview.container.querySelector('.route-map-rotor')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Norden oben/ })).not.toBeInTheDocument()
+    preview.unmount()
+    const live = render(<RouteMap profile={profile} live position={{ latitude_deg: 52.52, longitude_deg: 13.4 }} distance_m={0} />)
+    expect(live.container.querySelectorAll('img.leaflet-tile').length).toBeGreaterThan(previewTiles)
+    live.unmount()
+    const polar = structuredClone(profile)
+    polar.segments[0].points[0].latitude_deg = 89
+    polar.segments[0].points[1].latitude_deg = 89.001
+    const polarMap = render(<RouteMap profile={polar} live position={{ latitude_deg: 89, longitude_deg: 13.4 }} distance_m={0} />)
+    expect(polarMap.container.querySelector('.route-map-rotor')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Norden oben/ })).not.toBeInTheDocument()
+  })
+  it('removes the turning layer when the map is rebuilt', () => {
+    const { container, rerender } = render(<RouteMap profile={profile} live distance_m={0} />)
+    const changed = structuredClone(profile)
+    changed.segments[0].points[1].latitude_deg += 0.001
+    rerender(<RouteMap profile={changed} live distance_m={0} />)
+    expect(container.querySelectorAll('.route-map-rotor')).toHaveLength(1)
+    expect(container.querySelectorAll('.leaflet-map-pane')).toHaveLength(1)
   })
   it('does not request unsuitable Mercator tiles at the poles and cleans up for remount', () => {
     const polar = structuredClone(profile)

@@ -13,6 +13,7 @@ import useComparisonTrend, { trendAppearance } from '../features/useComparisonTr
 import { trainerPreparationMessage } from '../features/trainerPreparation'
 import { exitApplication, saveTraining } from '../api/application'
 import TrainingProfile from './TrainingProfile'
+import { programVersion } from '../features/programVersion'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
 import ClickControl from './ClickControl'
@@ -205,45 +206,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     })
   }
 
-  return <>
-    <header className="app-header"><h1>RouteRide</h1>
-      <nav aria-label="Hauptmenü">
-        <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
-          disabled={exiting}>Strecke importieren</button>
-        <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
-        <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
-        <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
-      </nav>
-    </header>
-    <section aria-labelledby="training-title" className="training-panel">
-      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'Streckentraining mit Bluetooth-Telemetrie' : 'Streckentraining mit MockTrainer'}</h2>
-      <div className="training-heading"><strong>{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
-        <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
-      {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
-      {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
-      {!window && preparationFailure && <div role="alert">
-        <p>{preparationFailure}</p>
-        <div className="actions">
-          {candidate && <button disabled={!canControl || busy || dataStale} onClick={() => {
-            recordTrainerInteraction('retry_clicked', session?.trainer_type)
-            retried.current = null
-            searchAgain()
-            document.getElementById('trainer-mode')?.focus()
-          }}>Trainer erneut auswählen</button>}
-          <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
-        </div>
-      </div>}
-      {session?.stop_confirmed === false && <div role="alert">
-        <p>Stop wurde nicht bestätigt.</p>
-        {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
-      </div>}
-      {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
-      <div className="ride-layout">
-      <div className="ride-route">
-      {session ? <TrainingProfile session={session} stale={dataStale} /> : candidate ?
-        <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} compact /></div></div> :
-        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
-      </div>
+  // Messwerte, Steuerung und Trainerstatus: neben der Karte; das Höhenprofil liegt in der Fahrt darunter über die volle Breite (#163).
+  const controls = <>
       <div className="ride-controls">
       <dl className="training-metrics main-metrics">
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
@@ -320,7 +284,45 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <div className="load-corner"><TrainerLoadStatus session={session ?? null} /></div>
 
       </div>
-      </div>
+  </>
+
+  return <>
+    <header className="app-header"><div className="app-brand"><h1>RouteRide</h1>
+      <p className="app-version">Version {programVersion}</p></div>
+      <nav aria-label="Hauptmenü">
+        <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
+          disabled={exiting}>Strecke importieren</button>
+        <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
+        <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
+        <button onClick={() => setWindow('exit')} disabled={!canControl || busy || exiting || dataStale || session === undefined}>Beenden</button>
+      </nav>
+    </header>
+    <section aria-labelledby="training-title" className="training-panel">
+      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'Streckentraining mit Bluetooth-Telemetrie' : 'Streckentraining mit MockTrainer'}</h2>
+      <div className="training-heading"><strong>{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
+        <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
+      {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
+      {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
+      {!window && preparationFailure && <div role="alert">
+        <p>{preparationFailure}</p>
+        <div className="actions">
+          {candidate && <button disabled={!canControl || busy || dataStale} onClick={() => {
+            recordTrainerInteraction('retry_clicked', session?.trainer_type)
+            retried.current = null
+            searchAgain()
+            document.getElementById('trainer-mode')?.focus()
+          }}>Trainer erneut auswählen</button>}
+          <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
+        </div>
+      </div>}
+      {session?.stop_confirmed === false && <div role="alert">
+        <p>Stop wurde nicht bestätigt.</p>
+        {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
+      </div>}
+      {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
+      <TrainingProfile session={session ?? null} stale={dataStale} aside={controls} fallback={candidate ?
+        <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} compact /></div></div> :
+        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>} />
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"
       onClose={() => { recordTrainerInteraction('import_closed'); setWindow(null) }} busy={busy}>
