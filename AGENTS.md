@@ -78,3 +78,7 @@ iPhone-/App-Fernsteuerung vollständig entfernen: kein LAN-Modus, keine Anmeldun
 
 Nach zwei Abbrüchen, bei denen der Bluetooth-Adapter alle Verbindungen verlor: Funklast des Zwift Click senken. Nach dem Neustart direkt neu verbinden, Suche nur als Rückfall; Hintergrundsuche drosseln; jeden Scan protokollieren. 40-s-Neustart, Grenzen und Engine als einziger Schreiber unverändert, keine automatische Wiederaufnahme. ADR 0043. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
+## Aktueller Nutzerauftrag #180 (19. Dezember 2026)
+
+Vorausschau erkennt gleichmäßig steiler werdende Anstiege: Steigung am Ende statt Mittel, Vorausschau 8 s Fahrt (40–150 m), Schwelle 2 Prozentpunkte und 50-m-Rampe bleiben. Unter 55 U/min bei mindestens 100 W bis zu drei Gänge zurück; beim Ausrollen am Berg leichten Gang vorwählen (nur Gangwahl, kein Start, keine Wiederaufnahme). Vorausschau im Log. Grenzen und Engine als einziger Schreiber unverändert. ADR 0044. Ein Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

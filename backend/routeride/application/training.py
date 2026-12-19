@@ -22,7 +22,7 @@ from routeride.domain.auto_shift import (
     AutoShift,
 )
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GEAR_COUNT, GearboxConfig, GearboxState
-from routeride.domain.grade_ahead import grade_change_ahead
+from routeride.domain.grade_ahead import grade_change_ahead, lookahead_for_speed
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
     FTMS_GEAR_GRADE_LIMIT_PCT,
@@ -777,6 +777,7 @@ class TrainingEngine:
             target = min(self._max_grade, max(self._min_grade, target))
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
         planned: LoadTarget | None = None
+        ahead: float | None = None
         try:
             if self._load_mode in {"mock_gear", "ftms_gear"}:
                 previous_torque_nm = self._load_torque_nm
@@ -798,9 +799,10 @@ class TrainingEngine:
                     self._coast_hold_power_w = 0.0
                 if self._auto_available:
                     power = self._model_power(candidate.motion.speed_mps, target, cadence)
-                    # ADR 0040: grade change on the next 40 m of the route for the gearbox.
+                    # ADR 0040/0044: grade change 8 s (40-150 m) ahead on the route.
                     ahead = grade_change_ahead(
                         self._segment, candidate.motion.distance_m,
+                        lookahead_m=lookahead_for_speed(candidate.motion.speed_mps),
                         change_pct=self._auto.config.grade_change_ahead_pct)
                     if self._take_over_due(now, cadence):
                         self._manual_since_s = None
@@ -815,7 +817,8 @@ class TrainingEngine:
                             gear=gearbox.number, ratios=gearbox.config.ratios,
                             grade_change_ahead_pct=ahead), ahead)
                     elif self._shift_mode == "auto":
-                        self._auto_shift(now, cadence, candidate.motion.speed_mps, power, ahead)
+                        self._auto_shift(now, cadence, candidate.motion.speed_mps, power, ahead,
+                                         grade_pct=target)
                     else:
                         # Manual override: never shift, only keep the cadence timers running.
                         self._auto.observe(now_s=now, cadence_rpm=cadence, power_w=power,
@@ -869,6 +872,7 @@ class TrainingEngine:
             grade_pct=None if target is None else round(target, 2),
             gear=self._gearbox.number, shift_mode=self._shift_mode,
             auto_resume_s=self._auto_resume_s(now),
+            grade_change_ahead_pct=None if ahead is None else round(ahead, 1),
             target_power_w=None if planned is None else round(planned.target_power_w, 1),
             requested_power_w=None if planned is None or planned.requested_power_w is None
             else round(planned.requested_power_w, 1),
@@ -919,12 +923,15 @@ class TrainingEngine:
         return load.requested_power_w or 0.0
 
     def _auto_shift(self, now: float, cadence_rpm: float, speed_mps: float,
-                    power_w: float, grade_change_ahead_pct: float = 0.0) -> None:
+                    power_w: float, grade_change_ahead_pct: float = 0.0,
+                    grade_pct: float | None = None) -> None:
         gearbox = self._gearbox
+        limits = FTMS_GEAR_LOAD_LIMITS if self._physical_gears else MOCK_LOAD_LIMITS
         step = self._auto.update(
             now_s=now, cadence_rpm=cadence_rpm, speed_mps=speed_mps, power_w=power_w,
             gear=gearbox.number, start_gear=gearbox.config.start_gear,
             ratios=gearbox.config.ratios, grade_change_ahead_pct=grade_change_ahead_pct,
+            grade_pct=grade_pct, wheel_radius_m=limits.wheel_radius_m,
         )
         self._apply_auto_step(gearbox.number, cadence_rpm, step, grade_change_ahead_pct)
 

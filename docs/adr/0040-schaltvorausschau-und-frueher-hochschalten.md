@@ -1,6 +1,6 @@
 # ADR 0040: Vorausschau auf das GPX-Profil, früher hochschalten
 
-Status: **angenommen**. Der Nutzer schrieb am 19. Dezember 2026 nach einer Probefahrt: „Versuche eher runter zu Schalten. Vielleicht kannst du auf dem GPX vorrausschauen und so die Schaltverzögerung versuchen auszugleichen.“ und „Versuche etwas eher hochzuschalten, wenn die Trittfrequenz rasch steigt und die Leistung abnimmt.“ Er hat dazu entschieden: Vorausschau **40 m Strecke**, Schwelle **+2 Prozentpunkte**. Die übrigen Vorschläge aus #165/#166 hat er angenommen. Ändert ADR 0029/0032 (Trend) und ergänzt ADR 0037 (70 U/min bleiben ohne Anstieg voraus) sowie ADR 0038.
+Status: **angenommen**; Vorausschau geändert durch [ADR 0044](0044-vorausschau-anstieg.md). Der Nutzer schrieb am 19. Dezember 2026 nach einer Probefahrt: „Versuche eher runter zu Schalten. Vielleicht kannst du auf dem GPX vorrausschauen und so die Schaltverzögerung versuchen auszugleichen.“ und „Versuche etwas eher hochzuschalten, wenn die Trittfrequenz rasch steigt und die Leistung abnimmt.“ Er hat dazu entschieden: Vorausschau **40 m Strecke**, Schwelle **+2 Prozentpunkte**. Die übrigen Vorschläge aus #165/#166 hat er angenommen. Ändert ADR 0029/0032 (Trend) und ergänzt ADR 0037 (70 U/min bleiben ohne Anstieg voraus) sowie ADR 0038.
 
 ## Kontext
 

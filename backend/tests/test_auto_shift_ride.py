@@ -233,9 +233,28 @@ def test_a_climb_ahead_shifts_lighter_below_80_rpm_before_the_road_rises():
             return snapshot.gear.number, snapshot.gear.input_source, snapshot.grade_pct
         finally:
             await engine.close()
-    # 20 m before a 6 % climb: one gear lighter at once, still on the flat.
+    # 20 m before a 6 % climb: lighter at once, still on the flat. ADR 0044: the grade at the end
+    # of the look-ahead counts (+6 points), so two gears instead of one.
     gear, source, grade = asyncio.run(scenario(20))
-    assert (gear, source) == (9, "auto")
+    assert (gear, source) == (8, "auto")
     assert grade == 0
     # The climb is 200 m away: 78 rpm stays inside the hysteresis (ADR 0037, below 70 rpm).
     assert asyncio.run(scenario(200))[0] == 10
+
+
+def test_coasting_on_a_climb_preselects_a_light_gear_adr_0044():
+    async def scenario():
+        engine, _, clock = await climb(200)  # about 9 %
+        try:
+            for _ in range(6):
+                await sample(engine, clock, cadence=85)
+            before = engine.snapshot().gear.number
+            for _ in range(4):
+                snapshot = await sample(engine, clock, cadence=5)
+            return before, snapshot
+        finally:
+            await engine.close()
+
+    before, snapshot = asyncio.run(scenario())
+    assert snapshot.gear.number < before and snapshot.gear.input_source == "auto"
+    assert snapshot.state.value == "running"  # a gear choice only, nothing started or paused
