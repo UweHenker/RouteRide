@@ -1,4 +1,7 @@
-"""Optional OS boundary for the Zwift Click (ADR 0022). Only write: RideOn once per part."""
+"""Optional OS boundary for the Zwift Click (ADR 0022).
+
+Writes only RideOn once per connection and the one-byte reset for the locking part (ADR 0036).
+"""
 
 import asyncio
 from collections.abc import Callable
@@ -10,6 +13,7 @@ from routeride.domain.click_protocol import (
     CH_COMMAND,
     CH_EVENTS,
     CH_RESPONSE,
+    RESET,
     RIDE_ON,
     ZWIFT_COMPANY_ID,
     ZWIFT_SERVICE,
@@ -18,6 +22,7 @@ from routeride.domain.click_protocol import (
 SCAN_S = 8
 CONNECT_TIMEOUT_S = 20
 MAX_PARTS = 2
+RESET_DISCONNECT_S = 5.0
 
 
 @dataclass(frozen=True)
@@ -34,6 +39,7 @@ class BleakClickTransport:
         self._client_factory = client_factory
         self._devices: dict[str, Any] = {}
         self._clients: dict[str, Any] = {}
+        self._scans = 0
 
     def _load(self) -> None:
         if self._scanner is None or self._client_factory is None:
@@ -44,7 +50,9 @@ class BleakClickTransport:
 
     async def discover(self) -> tuple[ClickPart, ...]:
         self._load()
-        self._devices.clear()
+        # Connected parts keep their device; keys stay unique across scans (ADR 0034).
+        self._devices = {k: d for k, d in self._devices.items() if k in self._clients}
+        self._scans += 1
         async with asyncio.timeout(SCAN_S + 4):
             found = await self._scanner.discover(timeout=SCAN_S, return_adv=True)
         parts = []
@@ -53,7 +61,8 @@ class BleakClickTransport:
             services = {s.lower() for s in advert.service_uuids}
             if not data or ZWIFT_SERVICE not in services:
                 continue
-            key = f"part{len(parts) + 1}"
+            key = f"part{len(parts) + 1}" if self._scans == 1 \
+                else f"part{len(parts) + 1}s{self._scans}"
             self._devices[key] = device
             parts.append(ClickPart(key, data[:1].hex()))
             if len(parts) >= MAX_PARTS:
@@ -95,6 +104,50 @@ class BleakClickTransport:
             with suppress(Exception):
                 await client.disconnect()
             raise
+
+    async def find(self, kind: str, limit_s: float) -> ClickPart | None:
+        """Scans until a part of this kind advertises (it does so right after a reset)."""
+        self._load()
+        loop = asyncio.get_running_loop()
+        found: asyncio.Future[Any] = loop.create_future()
+
+        def on_advert(device: Any, advert: Any) -> None:
+            data = advert.manufacturer_data.get(ZWIFT_COMPANY_ID)
+            services = {s.lower() for s in advert.service_uuids}
+            if data and data[:1].hex() == kind and ZWIFT_SERVICE in services \
+                    and not found.done():
+                found.set_result(device)
+
+        self._scans += 1
+        async with self._scanner(on_advert):
+            try:
+                device = await asyncio.wait_for(found, limit_s)
+            except TimeoutError:
+                return None
+        key = f"{kind}r{self._scans}"
+        self._devices[key] = device
+        return ClickPart(key, kind)
+
+    async def reset_part(self, key: str) -> None:
+        """Restarts one part with the reset byte; the part drops the connection itself."""
+        client = self._clients.pop(key, None)
+        if client is None:
+            return
+        try:
+            await client.write_gatt_char(CH_COMMAND, RESET, response=False)
+            for _ in range(int(RESET_DISCONNECT_S / 0.1)):
+                if not client.is_connected:
+                    return
+                await asyncio.sleep(0.1)
+        finally:
+            if client.is_connected:
+                await client.disconnect()
+
+    async def disconnect_part(self, key: str) -> None:
+        """Closes one part, e.g. one that stopped sending (ADR 0035)."""
+        client = self._clients.pop(key, None)
+        if client is not None:
+            await client.disconnect()
 
     async def disconnect(self) -> None:
         clients = list(self._clients.values())

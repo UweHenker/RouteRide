@@ -33,9 +33,9 @@ export function validHistory(value: unknown): value is HistorySession {
   return validRouteId(v.id) && (v.route_id === null || validRouteId(v.route_id))
     && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(String(v.trainer_type))
     && integer(v.track_index) && integer(v.segment_index) && positive(v.length_m)
-    && validSettings(v.settings) && !!g && Array.isArray(g.ratios) && g.ratios.length === 24
-    && g.ratios.every((r, i, all) => positive(r) && r > 0 && (i === 0 || r > all[i - 1]))
-    && integer(g.start_gear) && g.start_gear >= 1 && g.start_gear <= 24
+    && validSettings(v.settings) && !!g && Array.isArray(g.ratios) && (g.ratios.length === 24 || g.ratios.length === 30)
+    && g.ratios.every((r, i, all) => positive(r) && r > 0 && (i === 0 || r >= all[i - 1]))
+    && integer(g.start_gear) && g.start_gear >= 1 && g.start_gear <= g.ratios.length
     && ['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.load_mode)) && statuses.includes(String(v.status))
     && typeof v.reason === 'string' && v.reason.length <= 100 && date(v.started_at) && date(v.updated_at)
     && (v.ended_at === null || date(v.ended_at)) && (v.status !== 'active' || v.ended_at === null)
@@ -53,7 +53,7 @@ function validSample(value: unknown): value is HistorySample {
       .every(k => v[k] === null || positive(v[k]))
     && ['grade_pct', 'elevation_m', 'applied_grade_pct'].every(k => v[k] === null || finite(v[k]))
     && (v.heart_rate_bpm === undefined || v.heart_rate_bpm === null || (integer(v.heart_rate_bpm) && v.heart_rate_bpm >= 1 && v.heart_rate_bpm <= 254))
-    && integer(v.gear) && v.gear >= 1 && v.gear <= 24 && positive(v.gear_ratio) && v.gear_ratio > 0
+    && integer(v.gear) && v.gear >= 1 && v.gear <= 30 && positive(v.gear_ratio) && v.gear_ratio > 0
 }
 async function request(path: string, signal: AbortSignal): Promise<unknown> {
   const response = await apiFetch('/api/v1/history' + path, { signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) })

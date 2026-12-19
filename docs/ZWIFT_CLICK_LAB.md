@@ -93,3 +93,15 @@ python scripts/click_lab/click_lab.py keys 40     # sendet einmal RideOn, zeigt 
 
 Benötigt `bleak` (wie `backend/requirements-bluetooth.lock`). Tests ohne Hardware:
 `python -m pytest scripts/click_lab`.
+
+## Nachtrag: ein Teil allein (18. Dezember 2026, abends)
+
+Ist nur Teil `0B` verbunden, beantwortet er `RideOn`, sendet aber meist keine Tastenmeldungen. Mit beiden Teilen kamen alle Tastendrücke an. RouteRide verbindet deshalb den fehlenden Teil im Hintergrund nach ([ADR 0034](adr/0034-click-zweiten-teil-nachverbinden.md)).
+
+## Nachtrag: stummer Teil (vierte Fahrt)
+
+Teil `0B` hörte während der Fahrt auf zu senden, ohne als getrennt gemeldet zu werden. RouteRide erkennt das an fehlenden „+“-Meldungen und verbindet neu ([ADR 0035](adr/0035-click-stummer-teil-und-gefaelle.md)).
+
+## Nachtrag: Tastensperre des linken Teils
+
+Teil `0B` sperrt seine Tasten etwa eine Minute nach dem Verbinden, wenn die Zwift-App ihn nicht innerhalb eines Tages freigeschaltet hat. Der Neustart-Befehl `0x18` gibt eine weitere Minute ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).

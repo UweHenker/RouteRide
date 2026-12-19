@@ -1,7 +1,7 @@
 import type { GearSelection, TrainingSession } from '../api/sessions'
 import { useAccess } from '../features/accessContext'
 
-/** Virtual gear shifting with the automatic gearbox (ADR 0023). 24 fixed gears. */
+/** Virtual gear shifting with the automatic gearbox (ADR 0023); 30 gears of the rider's bike (ADR 0027). */
 export default function GearControls({ session, busy, stale, onShift }: {
   session: TrainingSession; busy: boolean; stale: boolean
   onShift: (selection: GearSelection) => void
@@ -25,7 +25,7 @@ export default function GearControls({ session, busy, stale, onShift }: {
         onClick={() => onShift({ direction: 1 })}>+</button>
     </div>
     {!stale && auto && <p className="cadence-band">
-      Automatik hält ca. {gear.target_power_w} W bei {low}–{high} U/min. Selbst schalten übernimmt für 15 s.</p>}
+      Automatik schaltet nach Trittfrequenz und Last: schwerer über {high} U/min oder schon ab 80 U/min bei unter 100 W; leichter unter {low} U/min oder schon unter 75 U/min ab 180 W. Selbst schalten übernimmt für 10 s.</p>}
     {!stale && !auto && resume !== null && <p className="auto-countdown">
       Automatik in <strong>{Math.ceil(resume)} s</strong>
       <span>früher bei über {high} U/min</span></p>}

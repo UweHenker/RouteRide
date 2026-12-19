@@ -62,7 +62,7 @@ def test_complete_gpx_ride_exports_and_survives_application_restart(tmp_path):
         assert action(client, sid, "start").json()["state"] == "running"
         client.portal.call(pulse, clock)
         shifted = client.post(f"/api/v1/sessions/{sid}/gear", json={"direction": 1})
-        assert shifted.json()["gear"]["number"] == 13
+        assert shifted.json()["gear"]["number"] == 11
         client.portal.call(pulse, clock)
         paused = action(client, sid, "pause").json()
         assert paused["load"]["applied_torque_nm"] == 0
@@ -97,7 +97,7 @@ def test_complete_gpx_ride_exports_and_survives_application_restart(tmp_path):
         assert len(rows) == detail["session"]["last_sequence"]
         assert [int(row["sequence"]) for row in rows] == list(range(1, len(rows) + 1))
         assert any(row["state"] == "paused" for row in rows)
-        assert any(row["gear"] == "13" for row in rows)
+        assert any(row["gear"] == "11" for row in rows)
         assert float(rows[-1]["distance_m"]) == final["length_m"]
         assert rows[-1]["state"] == "finished"
 

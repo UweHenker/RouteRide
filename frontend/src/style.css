@@ -185,14 +185,18 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
   z-index: 1002;
 }
 
+/* Trainer status (ADR 0026): one quiet line; buttons only when something needs attention. */
 .dashboard-trainer {
-  margin-top: 20px;
-  padding: 14px;
-  border: 1px solid #ccc;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid #ddd;
   border-radius: 12px;
   background: #fff;
+  font-size: .9rem;
 }
-.dashboard-trainer h3 { margin: 0 0 12px; }
+.dashboard-trainer p { margin: 4px 0; }
+.dashboard-trainer .click-compact h4 { display: none; }
+.trainer-mode-settings select { width: 100%; }
 .dashboard-trainer select { width: 100%; }
 .dashboard-trainer .trainer-selection { margin-top: 12px; }
 .dashboard-trainer .training-prepare { margin-bottom: 0; }
@@ -230,3 +234,10 @@ main.phone-shell { display:block; width:100%; max-width:540px; height:auto; min-
 .fixed-power-results { border-collapse: collapse; margin: 8px 0; }
 .fixed-power-results th, .fixed-power-results td { border: 1px solid #999; padding: 4px 10px; text-align: right; }
 .fixed-power-results caption { text-align: left; font-weight: 600; }
+
+/* ADR 0028: notes in the right column readable from the bike (about 18 px, dark grey). */
+.ride-controls .training-caption { font-size: 18px; color: #333; }
+.ride-controls .gear-shift p, .ride-controls .cadence-band { font-size: 18px; color: #333; }
+.ride-controls .dashboard-trainer { font-size: 18px; color: #222; }
+.ride-controls .load-corner .trainer-load-status { max-width: 640px; font-size: 18px; color: #333; }
+.ride-controls .load-corner .trainer-load-status .hint { font-size: 17px; color: #444; }

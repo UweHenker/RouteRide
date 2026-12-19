@@ -40,3 +40,10 @@ test('rejects malformed diagnostics', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...base, trainer: {} }))))
   await expect(getDiagnostics(new AbortController().signal)).rejects.toThrow('Ungültiger')
 })
+test('names the local log file of this session (ADR 0031)', async () => {
+  const trace = { started_at: '2026-12-18T20:00:00Z', limit: 1024, discarded: 0, events: [],
+    log_file: 'routeride-20261218-200000-000000.jsonl', log_file_error: null }
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...base, trace }))))
+  render(<TrainerDiagnostics />)
+  expect(await screen.findByText(/Logdatei dieser Sitzung: .*RouteRide\\logs\\routeride-20261218-200000-000000\.jsonl/)).toBeInTheDocument()
+})

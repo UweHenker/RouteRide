@@ -13,6 +13,9 @@ class LoadLimits:
     torque_rate_nm_s: float = 5.0
     wheel_radius_m: float = 0.35
     low_cadence_rpm: float = 20.0
+    # ADR 0035: on a descent only this share of the downhill pull lightens the load (like a 50 %
+    # trainer difficulty). Full gravity left every gear below 26 without load from -2 %.
+    descent_gravity_factor: float = 0.5
 
     def __post_init__(self) -> None:
         bounds = {
@@ -21,6 +24,7 @@ class LoadLimits:
             "torque_rate_nm_s": (0, 5),
             "wheel_radius_m": (0.1, 1),
             "low_cadence_rpm": (1, 60),
+            "descent_gravity_factor": (0, 1),
         }
         for name, (low, high) in bounds.items():
             v = getattr(self, name)
@@ -109,9 +113,17 @@ def calculate_load(
         or not 0 <= duration_s <= 5
     ):
         raise ValueError("Load input outside model range")
-    road = forces(speed_mps, 0, grade_pct, parameters)
+    # ADR 0030: the crank drives the bike at the speed the gear gives at this cadence (pedal
+    # speed), so the road load is taken at that speed. On a descent a heavy gear then meets the
+    # air drag of the faster speed instead of the near-zero net force at the coasting speed;
+    # a light gear that spins slower than the bike freewheels (no load), like on the road.
+    pedal_speed_mps = cadence_rpm / 60 * 2 * pi * limits.wheel_radius_m * gear_ratio
+    road = forces(pedal_speed_mps, 0, grade_pct, parameters)
+    gravity_n = road.gravity_n
+    if gravity_n < 0:
+        gravity_n *= limits.descent_gravity_factor
     resistance = (
-        road.gravity_n
+        gravity_n
         + road.rolling_n
         + road.aerodynamic_n
         + parameters.effective_mass_kg * acceleration_mps2

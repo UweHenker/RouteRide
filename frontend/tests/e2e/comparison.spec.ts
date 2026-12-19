@@ -5,11 +5,13 @@ import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 import type { TrainingSession } from '../../src/api/sessions'
 
+// Distance of the live marker from its follow position: centred horizontally, at 70 % of the
+// height, i.e. in the lower third (ADR 0028).
 async function centerError(map: Locator) {
   const canvas = (await map.locator('.route-map-canvas').boundingBox())!
   const marker = (await map.locator('.route-map-live').boundingBox())!
   return Math.hypot(marker.x + marker.width / 2 - canvas.x - canvas.width / 2,
-    marker.y + marker.height / 2 - canvas.y - canvas.height / 2)
+    marker.y + marker.height / 2 - canvas.y - canvas.height * 0.7)
 }
 async function routeScale(map: Locator) {
   const start = (await map.locator('.route-map-start').boundingBox())!

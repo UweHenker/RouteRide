@@ -29,6 +29,13 @@ describe('trainer load status', () => {
     render(<TrainerLoadStatus session={{ ...physical, state: 'ready' }} />)
     expect(screen.getByText(/Start \/ Fortsetzen/)).toHaveTextContent('0 U/min sind gültig')
   })
+  it('tells the rider that pedalling starts a prepared ride, but not a paused one (ADR 0038)', () => {
+    const { unmount } = render(<TrainerLoadStatus session={{ ...physical, state: 'ready' }} />)
+    expect(screen.getByText(/Einfach lostreten/).closest('p')).toHaveTextContent('startet die Fahrt von selbst')
+    unmount()
+    render(<TrainerLoadStatus session={{ ...physical, state: 'paused' }} />)
+    expect(screen.queryByText(/Einfach lostreten/)).not.toBeInTheDocument()
+  })
   it('shows when the route grade is clamped to ten percent', () => {
     render(<TrainerLoadStatus session={{ ...physical, grade_pct: 14,
       load: { ...physical.load, limited_by: ['grade_limit'] } }} />)

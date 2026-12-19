@@ -13,16 +13,15 @@ from routeride.adapters.ftms_transport import FTMSLinkError
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
-from routeride.diagnostic_trace import trace_event
+from routeride.diagnostic_trace import error_details, ride_log, trace_event
 from routeride.domain.auto_shift import (
+    DESIRED_POWER_W,
     DWELL_S,
     MANUAL_HOLD_S,
-    MAX_CADENCE_RPM,
-    MIN_CADENCE_RPM,
-    TARGET_POWER_W,
+    SHIFT_BAND_RPM,
     AutoShift,
 )
-from routeride.domain.gearbox import DEFAULT_GEARBOX, GearboxConfig, GearboxState
+from routeride.domain.gearbox import DEFAULT_GEARBOX, GEAR_COUNT, GearboxConfig, GearboxState
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
     FTMS_GEAR_GRADE_LIMIT_PCT,
@@ -59,6 +58,10 @@ MAX_EVENTS = 200
 GRADE_LIMIT_PCT = 10.0
 GRADE_RATE_PCT_PER_S = 2.0
 EXPERIMENTAL_MIN_CADENCE_RPM = 20.0
+# ADR 0038: a prepared ride starts by itself when the rider pedals for a moment. Only from
+# READY: a paused ride is never resumed automatically.
+AUTO_START_RPM = 40.0
+AUTO_START_S = 2.0
 
 
 class SessionConflict(ValueError):
@@ -86,13 +89,13 @@ class GearSnapshot:
     revision: int
     input_source: str | None
     min_gear: int = 1
-    max_gear: int = 24
+    max_gear: int = GEAR_COUNT
     load_strategy: str = "simulation"
     load_effective: bool = False
     click_status: str = "not_integrated"
     shift_mode: str = "manual"
-    cadence_band: tuple[float, float] = (MIN_CADENCE_RPM, MAX_CADENCE_RPM)
-    target_power_w: float = TARGET_POWER_W
+    cadence_band: tuple[float, float] = SHIFT_BAND_RPM
+    target_power_w: float = DESIRED_POWER_W
     auto_resume_s: float | None = None
 
 
@@ -185,6 +188,7 @@ class TrainingEngine:
         device_id: str = MOCK_DEVICE.device_id,
         trainer_type: str = "mock",
         telemetry_only: bool = False,
+        auto_start: bool = False,
     ) -> None:
         validate_segment(segment)
         if prepare_timeout_s is None:
@@ -200,6 +204,8 @@ class TrainingEngine:
         self._device_id = device_id
         self._trainer_type = trainer_type
         self._telemetry_only = telemetry_only
+        self._auto_start = auto_start
+        self._pedal_since_s: float | None = None
         # ADR 0021: the virtual-gear ERG mode is the only physical load mode (SIM removed).
         self._physical_grade = trainer_type == "ble_gear"
         self._physical_gears = trainer_type == "ble_gear"
@@ -274,7 +280,7 @@ class TrainingEngine:
             if source not in {"ui", "click"}:
                 raise ValueError("Unknown gear input source")
             if self._auto_available:
-                # ADR 0023: a manual shift overrides the automatic gearbox for 30 s.
+                # ADR 0023/0037: a manual shift overrides the automatic gearbox for 10 s.
                 if self._manual_since_s is None:
                     self._gear_revision += 1
                     trace_event("manual_override", source=source)
@@ -286,6 +292,9 @@ class TrainingEngine:
                 if direction is not None
                 else self._gearbox.select(number)
             )
+            trace_event("manual_shift", source=source, direction=direction, number=number,
+                        gear_before=self._gearbox.number, gear_after=selected.number,
+                        changed=selected != self._gearbox)
             if selected != self._gearbox:
                 self._gear_revision += 1
                 self._gear_source = source
@@ -493,11 +502,12 @@ class TrainingEngine:
                 self._gearbox.config.start_gear,
                 self._gear_revision,
                 self._gear_source,
+                max_gear=self._gearbox.config.gear_count,
                 load_strategy=self._load_mode,
                 click_status=self.click_status(),
                 shift_mode=self._shift_mode,
-                cadence_band=(MIN_CADENCE_RPM, MAX_CADENCE_RPM),
-                target_power_w=TARGET_POWER_W,
+                cadence_band=SHIFT_BAND_RPM,
+                target_power_w=DESIRED_POWER_W,
                 auto_resume_s=self._auto_resume_s(self._clock.now_s()),
                 load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
                 and self._confirmed_load is not None,
@@ -584,7 +594,8 @@ class TrainingEngine:
             return True
         try:
             await self._command(self._trainer.stop())
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="stop", **error_details(error))
             self._stop_confirmed = False
             return False
         # A session that never sent a simulation command has no physical stop to confirm.
@@ -598,7 +609,8 @@ class TrainingEngine:
     async def _disconnect(self) -> bool:
         try:
             await self._command(self._trainer.disconnect())
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="disconnect", **error_details(error))
             return False
         return True
 
@@ -657,7 +669,8 @@ class TrainingEngine:
             await self._fail(error.reason)
         except FTMSPreparationError as error:
             await self._fail(str(error))
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="prepare", **error_details(error))
             await self._fail("connection_failed")
         else:
             self._commit(transition(self._state, "ready"))
@@ -681,7 +694,8 @@ class TrainingEngine:
                         break
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="telemetry", **error_details(error))
             async with self._lock:
                 await self._fail("telemetry_lost")
         finally:
@@ -705,6 +719,10 @@ class TrainingEngine:
             return False
         self._sample_s = sample.monotonic_s
         self._values = sample.values
+        if self._state.phase == Phase.READY and self._auto_start:
+            started = await self._pedal_start(now, sample.values)
+            if started is not None:
+                return started
         if self._state.phase != Phase.RUNNING:
             self._record("telemetry")
             return True
@@ -748,6 +766,7 @@ class TrainingEngine:
         else:
             target = min(self._max_grade, max(self._min_grade, target))
         interval = max(0.0, now - self._command_s) if self._command_s is not None else 0.0
+        planned: LoadTarget | None = None
         try:
             if self._load_mode in {"mock_gear", "ftms_gear"}:
                 previous_torque_nm = self._load_torque_nm
@@ -774,13 +793,17 @@ class TrainingEngine:
                         self._manual_fast_since_s = None
                         self._gear_revision += 1
                         trace_event("auto_resumed")
-                        # ADR 0023: on take-over pick the fitting gear at once, no dwell.
+                        # ADR 0029: decide at once on the current values, with the usual
+                        # hysteresis and dwell (the timers ran during the override).
                         gearbox = self._gearbox
-                        self._apply_auto_step(gearbox.number, cadence, self._auto.match(
+                        self._apply_auto_step(gearbox.number, cadence, self._auto.take_over(
                             now_s=now, cadence_rpm=cadence, power_w=power,
                             gear=gearbox.number, ratios=gearbox.config.ratios))
                     elif self._shift_mode == "auto":
                         self._auto_shift(now, cadence, candidate.motion.speed_mps, power)
+                    else:
+                        # Manual override: never shift, only keep the cadence timers running.
+                        self._auto.observe(now_s=now, cadence_rpm=cadence, power_w=power)
                 request = plan_gear_load(
                     speed_mps=candidate.motion.speed_mps,
                     grade_pct=target,
@@ -800,6 +823,7 @@ class TrainingEngine:
                 )
                 if grade_clamped:
                     request = replace(request, limited_by=(*request.limited_by, "grade_limit"))
+                planned = request
                 await self._apply_gear_load(request)
             elif not self._telemetry_only:
                 previous = self._applied if self._applied is not None else 0.0
@@ -809,7 +833,8 @@ class TrainingEngine:
                 self._applied = applied
         except _StopRequested:
             return False
-        except Exception:
+        except Exception as error:
+            trace_event("ride_error", where="telemetry_tick", **error_details(error))
             await self._fail("command_failed")
             return False
         self._command_s = self._clock.now_s()
@@ -819,13 +844,47 @@ class TrainingEngine:
             candidate = replace(candidate, reason="running")
         self._commit(candidate)
         self._tick_s = now
+        values = sample.values
+        ride_log(
+            "ride_tick", elapsed_s=round(candidate.elapsed_s, 1),
+            distance_m=round(candidate.motion.distance_m, 1),
+            speed_kmh=round(candidate.motion.speed_mps * 3.6, 1),
+            cadence_rpm=values.cadence_rpm, power_w=values.power_w,
+            grade_pct=None if target is None else round(target, 2),
+            gear=self._gearbox.number, shift_mode=self._shift_mode,
+            auto_resume_s=self._auto_resume_s(now),
+            target_power_w=None if planned is None else round(planned.target_power_w, 1),
+            requested_power_w=None if planned is None or planned.requested_power_w is None
+            else round(planned.requested_power_w, 1),
+            limited_by=None if planned is None else ",".join(planned.limited_by),
+        )
         return True
 
+    async def _pedal_start(self, now: float, values: TelemetryValues) -> bool | None:
+        """Presses Start for the rider after AUTO_START_S of pedalling (ADR 0038).
+
+        Returns None while waiting, else whether the reader goes on.
+        """
+        cadence = values.cadence_rpm
+        if cadence is None or cadence < AUTO_START_RPM or values.power_w is None:
+            self._pedal_since_s = None
+            return None
+        if self._pedal_since_s is None:
+            self._pedal_since_s = now
+            return None
+        if now - self._pedal_since_s < AUTO_START_S or not self.snapshot().telemetry_ready:
+            return None
+        self._pedal_since_s = None
+        trace_event("training_action", action="start", source="pedalling",
+                    cadence_rpm=round(cadence))
+        await self._action_locked("start")
+        return self._state.phase in ACTIVE_PHASES
+
     def _take_over_due(self, now: float, cadence_rpm: float) -> bool:
-        """Manual override ends after the hold time or after 2 s above the cadence limit."""
+        """Manual override ends after the hold time or after 2 s above the upshift threshold."""
         if self._manual_since_s is None:
             return False
-        if cadence_rpm > MAX_CADENCE_RPM:
+        if cadence_rpm > SHIFT_BAND_RPM[1]:
             if self._manual_fast_since_s is None:
                 self._manual_fast_since_s = now
         else:
@@ -933,7 +992,8 @@ class TrainingEngine:
                     self._applied = 0.0
             except _StopRequested:
                 return self.snapshot()
-            except Exception:
+            except Exception as error:
+                trace_event("ride_error", where="action", **error_details(error))
                 await self._fail("command_failed")
                 return self.snapshot()
             self._stop_confirmed = None

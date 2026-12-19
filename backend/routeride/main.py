@@ -30,7 +30,7 @@ from routeride.application.library import RouteLibrary
 from routeride.application.settings import SettingsService
 from routeride.application.trainers import TrainerDiscovery
 from routeride.application.training import SessionManager
-from routeride.diagnostic_trace import DiagnosticTrace
+from routeride.diagnostic_trace import DiagnosticTrace, LogFile, set_app_trace
 from routeride.domain.history import HistoryNotFound, HistoryUnavailable
 from routeride.domain.library import LibraryUnavailable, RouteCorrupt, RouteInUse, RouteNotFound
 from routeride.domain.settings import SettingsUnavailable
@@ -88,6 +88,7 @@ def create_app(
     trainer_discovery: TrainerDiscovery | None = None,
     bluetooth_enabled: bool = False,
     click_service: ClickService | None = None,
+    log_dir: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="0.1.0", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
@@ -97,7 +98,10 @@ def create_app(
     app.state.training_override = training_manager
     app.state.library_path = library_path
     app.state.access = AccessManager(access_config or AccessConfig())
-    app.state.diagnostic_trace = DiagnosticTrace()
+    # ADR 0031: the desktop app writes a local log file per start (serve.py passes log_dir).
+    app.state.diagnostic_trace = DiagnosticTrace(LogFile(log_dir) if log_dir else None)
+    if log_dir:
+        set_app_trace(app.state.diagnostic_trace)
     app.state.click = click_service or ClickService(
         bluetooth_enabled=app.state.trainer_discovery.bluetooth_enabled,
         trace=app.state.diagnostic_trace,

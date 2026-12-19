@@ -11,3 +11,7 @@ Das Getriebemodell selbst erzeugt **keine Lastkommandos** und verändert weder S
 Tests prüfen unveränderliche Zustände, eigene Konfiguration, ungültige Werte, Start-/Grenzgänge, gleichzeitige Eingaben unter Engine-Lock, verbotene Zustände und ausdrücklich ausbleibende Shift-Lastkommandos. Ausführen im Backend: `python -m pytest -q tests/test_gearbox.py`; vollständige Prüfung über die bestehenden CI-Befehle im README. Ergebnisse und Pull Request stehen in [Issue #22](https://github.com/UweHenker/RouteRide/issues/22).
 
 Quellen: [Architektur §11](ARCHITECTURE.md), [Lastenheft F18/Q09–11](LASTENHEFT.md), [Backlog](BACKLOG.md), [Issue #22](https://github.com/UweHenker/RouteRide/issues/22).
+
+## Seit ADR 0027
+
+Standard sind die **30 Gänge des eigenen Rads** (26/36/48 × 11–36), Startgang 10. Übersetzungen dürfen gleich bleiben (am Rad 11/12, 14/15, 18/19), aber nie fallen; 24-Gang-Konfigurationen älterer Fahrten bleiben gültig ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).

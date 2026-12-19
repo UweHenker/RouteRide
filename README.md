@@ -151,3 +151,7 @@ Echte Strecken werden im Modus **Virtuelle Schaltung mit Trainerlast** gefahren 
 Geschaltet wird über „+“/„−“ auf dem Bildschirm oder mit dem **Zwift Click** (Trainereinstellungen → „Zwift Click verbinden“, ohne Zwift-App). Hintergrund: [ADR 0022](docs/adr/0022-zwift-click-gangwechsel.md), [Click-Befund](docs/ZWIFT_CLICK_LAB.md). Jede Fahrt startet in der **Automatik**: RouteRide wählt den Gang nach Leistung (ca. 100 W) und Trittfrequenz (höchstens 90 U/min). Selbst schalten übersteuert sie; nach 15 s ohne Schalten übernimmt sie wieder und wählt sofort den passenden Gang ([ADR 0023](docs/adr/0023-automatikgetriebe.md)).
 
 Fahrkomfort: Die Automatik hält ca. 100 W bei höchstens 90 U/min ([ADR 0023](docs/adr/0023-automatikgetriebe.md)). Einstellungen enthalten nur noch Gewichte, Datensicherung und Diagnose; beim Start verbindet RouteRide Trainer und Zwift Click und öffnet den Import, eine Abschnittswahl gibt es nicht mehr ([ADR 0025](docs/adr/0025-einstellungen-und-startablauf.md)).
+
+Der Hauptscreen zeigt für Trainer und Zwift Click nur noch eine Statuszeile; die Trainereinstellung steht unter Einstellungen ([ADR 0026](docs/adr/0026-trainerstatus.md)).
+
+Die virtuelle Schaltung entspricht dem eigenen Rad: 30 Gänge (26/36/48 × 11–36), Start in Gang 10 ([ADR 0027](docs/adr/0027-schaltung-30-gaenge.md)).

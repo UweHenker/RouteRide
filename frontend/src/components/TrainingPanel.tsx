@@ -61,6 +61,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   } | null>(null)
   const [searchRevision, setSearchRevision] = useState(0)
   const attempted = useRef<TrainingCandidate | null>(null)
+  // The prepare button only appears in the quick start after an automatic preparation failed.
+  const [prepareFailed, setPrepareFailed] = useState<TrainingCandidate | null>(null)
   const retried = useRef<TrainingCandidate | null>(null)
   const quickStart = (preferred !== null || explicitMode) && !manual
   const c = useTrainingController(candidate, feed, (quickStart ? search?.id : trainerId) ?? null)
@@ -144,6 +146,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       } else if (retried.current !== candidate && (!state || state.reason === 'connection_failed' || state.reason.startsWith('ftms_link_') || state.reason === 'ftms_feature_read_failed')) {
         retried.current = candidate
         searchAgain()
+      } else {
+        setPrepareFailed(candidate)
       }
     })
   }, [busy, candidate, canSearch, chosen?.trainable, command, search, window])
@@ -288,8 +292,60 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {session && <GearControls session={session} busy={busy || exiting} stale={dataStale}
         onShift={v => { void command(undefined, v) }} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
-      <section className="dashboard-trainer" aria-label="Trainereinstellungen">
-        <h3>Trainereinstellungen</h3>
+      <section className="dashboard-trainer" aria-label="Trainerstatus">
+        {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
+          <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' bereit.' : (preferred ?? 'Trainer') + ' wird gesucht …')}</p>
+          {search && !search.id && <button disabled={busy} onClick={() => { retried.current = null; searchAgain() }}>Trainer erneut suchen</button>}
+          {search && !search.id && search.devices.length > 0 && <label>Gefundene Bluetooth-Trainer
+            <select value="" disabled={busy || !canControl} onChange={event => {
+              const id = event.target.value
+              if (id) { recordTrainerInteraction('trainer_selected', scanMode); setSearch({ ...search, id, error: undefined }) }
+            }}>
+              <option value="">Trainer auswählen</option>
+              {search.devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
+            </select>
+          </label>}
+        </section>}
+        {quickStart && <ClickControl autoConnect compact />}
+      {!quickStart && <TrainerSelection value={trainerId} disabled={busy || !!active}
+        onChange={setTrainerId} onBusy={setTrainerBusy} usedSelection={usedTrainerId}  />}
+      {candidate && !chosen && <p role="alert">Kein fahrbarer Abschnitt mit vollständigen Höhen gefunden.</p>}
+      {busy && <p role="status">Trainerverbindung und Fähigkeiten werden vorbereitet …</p>}
+      {candidate && !active && <section className="training-prepare" aria-label="Training vorbereiten">
+        {chosen && <p>Strecke: {kilometres(chosen.segment.distance_m)}{options.length > 1 ? ' · längster fahrbarer Abschnitt' : ''}</p>}
+        {quickStart && chosen && prepareFailed !== candidate && <p role="status">{busy ? 'Training wird vorbereitet …' : 'Wird automatisch vorbereitet, sobald der Trainer bereit ist.'}</p>}
+        {(!quickStart || prepareFailed === candidate) && <button disabled={!canPrepare} onClick={prepareSelected}>{!quickStart && trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>}
+      </section>}
+      </section>
+      <div className="load-corner"><TrainerLoadStatus session={session ?? null} /></div>
+
+      </div>
+      </div>
+    </section>
+    {window === 'import' && <WindowDialog title="Strecke importieren"
+      onClose={() => { recordTrainerInteraction('import_closed'); setWindow(null) }} busy={busy}>
+      {busy && <p role="status">Die Fahrt wird vorbereitet. Bei Bluetooth wird zuerst der Fitnessgeräte-Dienst geprüft.</p>}
+      {importContent}
+      {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}
+      <button onClick={() => setWindow(null)} disabled={busy}>Zurück zum Training</button>
+    </WindowDialog>}
+    {window === 'history' && <WindowDialog title="Trainingshistorie" onClose={() => setWindow(null)}>
+      <TrainingHistory revision={session ? `${session.id}:${session.state}` : ''} />
+    </WindowDialog>}
+    {window === 'diagnostics' && <WindowDialog title="Trainerdiagnose und Bericht" onClose={() => setWindow(null)}>
+      <TrainerDiagnostics />
+    </WindowDialog>}
+    {window === 'analysis' && hasAnalysis && <WindowDialog title="Trainingsbilanz" onClose={() => setWindow(null)}>
+      <TrainingAnalysis key={session.id} sessionId={session.id} />
+    </WindowDialog>}
+    {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
+      <fieldset className="control-fieldset" disabled={maintenance}>
+      <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}
+        disabled={!canControl || busy || exiting || dataStale || session === undefined || !!active}
+        onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
+      <TrainingSettings />
+      <section className="trainer-mode-settings" aria-label="Trainer">
+        <h3>Trainer</h3>
         <label htmlFor="trainer-mode">Trainereinstellung</label>
         <select id="trainer-mode" value={active && session ? (session.trainer_type === 'mock' ? 'manual' : session.trainer_type) : quickStart ? scanMode : 'manual'}
           disabled={!canControl || busy || trainerBusy || !!active || dataStale}
@@ -314,64 +370,10 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           <option value="ble">Nur Trainerwerte lesen</option>
           <option value="manual">Mock- und Testtrainer manuell wählen</option>
         </select>
-        {quickStart && <p className="hint">{scanMode === 'ble_gear'
-          ? 'Gang und Strecke steuern den Widerstand. Grenzen 300 W und 45 Nm, Steigung ±10 %.'
-          : scanMode === 'ble' ? 'Dieser Modus liest Messwerte. Für streckenabhängigen Widerstand wähle Trainerlast.'
-          : 'Der Bluetooth-Testtrainer ist vollständig simuliert.'}</p>}
-        {!!active && <p>Aktive Fahrt · {trainerLabels[session!.trainer_type]}. Zum Wechseln zuerst Training beenden.</p>}
-        {quickStart && <ClickControl autoConnect />}
-      {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
-        <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' gefunden.' : (preferred ?? 'Trainer') + ' wird gesucht …')}</p>
-        <button disabled={busy || !search} onClick={() => { retried.current = null; searchAgain() }}>Trainer erneut suchen</button>
-        {search && !search.id && search.devices.length > 0 && <label>Gefundene Bluetooth-Trainer
-          <select value="" disabled={busy || !canControl} onChange={event => {
-            const id = event.target.value
-            if (id) { recordTrainerInteraction('trainer_selected', scanMode); setSearch({ ...search, id, error: undefined }) }
-          }}>
-            <option value="">Trainer auswählen</option>
-            {search.devices.map(device => <option key={device.id} value={device.id}>{device.name}</option>)}
-          </select>
-        </label>}
-      </section>}
-      {!quickStart && <TrainerSelection value={trainerId} disabled={busy || !!active}
-        onChange={setTrainerId} onBusy={setTrainerBusy} usedSelection={usedTrainerId}  />}
-      {candidate && !chosen && <p role="alert">Kein fahrbarer Abschnitt mit vollständigen Höhen gefunden.</p>}
-      {busy && <p role="status">Trainerverbindung und Fähigkeiten werden vorbereitet …</p>}
-      {candidate && <section className="training-prepare"><h3>Training vorbereiten</h3>
-        {chosen && <p>Strecke: {kilometres(chosen.segment.distance_m)}{options.length > 1 ? ' · längster fahrbarer Abschnitt' : ''}</p>}
-        {quickStart && !active && chosen && <p role="status">{busy ? 'Training wird vorbereitet …' : 'Wird automatisch vorbereitet, sobald der Trainer gefunden ist.'}</p>}
-        <button disabled={!canPrepare} onClick={prepareSelected}>{!quickStart && trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>
-      </section>}
-        {!candidate && <p>Strecke über „Strecke importieren“ auswählen.</p>}
+        {!!active && session && <p>Aktive Fahrt · {trainerLabels[session.trainer_type]}. Zum Wechseln zuerst Training beenden.</p>}
+        <p className="hint">Standard ist „Virtuelle Schaltung mit Trainerlast“. Die übrigen Modi dienen Entwicklung und Tests.</p>
+        {quickStart && <ClickControl />}
       </section>
-      <div className="load-corner"><TrainerLoadStatus session={session ?? null} /></div>
-
-      </div>
-      </div>
-    </section>
-    {window === 'import' && <WindowDialog title="Strecke importieren"
-      onClose={() => { recordTrainerInteraction('import_closed'); setWindow(null) }} busy={busy}>
-      {busy && <p role="status">Die Fahrt wird vorbereitet. Bei Bluetooth wird zuerst der Fitnessgeräte-Dienst geprüft.</p>}
-      {importContent}
-      {!candidate && <p>Bitte eine Datei einlesen oder eine Bibliotheksstrecke auswählen.</p>}
-      <p>Trainer und Betriebsart wählst du rechts unten im Hauptfenster.</p>
-      <button onClick={() => setWindow(null)} disabled={busy}>Zurück zum Training</button>
-    </WindowDialog>}
-    {window === 'history' && <WindowDialog title="Trainingshistorie" onClose={() => setWindow(null)}>
-      <TrainingHistory revision={session ? `${session.id}:${session.state}` : ''} />
-    </WindowDialog>}
-    {window === 'diagnostics' && <WindowDialog title="Trainerdiagnose und Bericht" onClose={() => setWindow(null)}>
-      <TrainerDiagnostics />
-    </WindowDialog>}
-    {window === 'analysis' && hasAnalysis && <WindowDialog title="Trainingsbilanz" onClose={() => setWindow(null)}>
-      <TrainingAnalysis key={session.id} sessionId={session.id} />
-    </WindowDialog>}
-    {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
-      <fieldset className="control-fieldset" disabled={maintenance}>
-      <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}
-        disabled={!canControl || busy || exiting || dataStale || session === undefined || !!active}
-        onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
-      <TrainingSettings />
       <p><button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button></p>
       {c.error && <p role="alert">{c.error}</p>}
       </fieldset>

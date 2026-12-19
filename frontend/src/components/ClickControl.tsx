@@ -14,7 +14,7 @@ const labels: Record<ClickState['status'], string> = {
 
 /** Zwift Click as a second gear input (ADR 0022). The UI buttons keep working without it.
  * With autoConnect the Click is searched and connected once when RouteRide starts. */
-export default function ClickControl({ autoConnect = false }: { autoConnect?: boolean }) {
+export default function ClickControl({ autoConnect = false, compact = false }: { autoConnect?: boolean; compact?: boolean }) {
   const { canControl } = useAccess()
   const tried = useRef(false)
   const [state, setState] = useState<ClickState | null>(null)
@@ -56,11 +56,24 @@ export default function ClickControl({ autoConnect = false }: { autoConnect?: bo
 
   if (!state || state.status === 'not_integrated') return null
   const connected = state.status === 'connected'
+  const parts = connected ? ` · ${state.parts === 1 ? '1 Teil' : `${state.parts} Teile`}` : ''
+  const battery = connected && state.battery_pct !== null ? ` · Batterie ${state.battery_pct} %` : ''
+  // ADR 0034: a lone part often sends no keys; RouteRide keeps looking for the other one.
+  const onePart = connected && state.parts === 1
+  const onePartHint = onePart && <p className="hint click-one-part">
+    Nur ein Teil verbunden: Die Tasten kommen dann oft nicht an. Drücke kurz eine Taste an jedem Teil, RouteRide verbindet den zweiten Teil automatisch.</p>
+  // Compact: one status line on the main screen; a button only when the Click needs connecting.
+  if (compact) return <section className="click-control click-compact" aria-label="Zwift Click">
+    <p role="status">Zwift Click: {labels[state.status]}{parts}{battery}</p>
+    {onePartHint}
+    {!connected && <button disabled={!canControl || busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
+      {state.status === 'lost' ? 'Zwift Click erneut verbinden' : 'Zwift Click verbinden'}</button>}
+    {error && <p role="alert" className="error">{error}</p>}
+  </section>
   return <section className="click-control" aria-label="Zwift Click">
     <h4>Zwift Click</h4>
-    <p role="status">{labels[state.status]}
-      {connected && ` · ${state.parts === 1 ? '1 Teil' : `${state.parts} Teile`}`}
-      {connected && state.battery_pct !== null && ` · Batterie ${state.battery_pct} %`}</p>
+    <p role="status">{labels[state.status]}{parts}{battery}</p>
+    {onePartHint}
     {connected
       ? <button disabled={!canControl || busy} onClick={() => { void run(disconnectClick) }}>Zwift Click trennen</button>
       : <button disabled={!canControl || busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>

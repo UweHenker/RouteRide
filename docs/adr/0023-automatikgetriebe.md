@@ -1,6 +1,6 @@
 # ADR 0023: Automatikgetriebe nach Leistung und Trittfrequenz
 
-Status: **angenommen** (Nutzerauftrag am 18. Dezember 2026: „Automatik zuerst“; geändert am selben Tag:
+Status: **Schaltstrategie ersetzt durch [ADR 0029](0029-automatik-nach-trittfrequenz.md)**; die Bedienlogik Automatik/Manuell gilt weiter. Ursprünglicher Status: **angenommen** (Nutzerauftrag am 18. Dezember 2026: „Automatik zuerst“; geändert am selben Tag:
 „immer im Automatikmodus starten, manuell schalten übersteuert, nach 30 s zurück“; danach: „bereits nach 15 s, dann direkt nach dem passenden Gang suchen“; danach: „Orientiere dich immer an
 ca. 100 W … Die Drehzahl soll 90 U/min nicht überschreiten“ und „bereits vor Erreichen der 15 s
 bei Überschreiten von 90 U/min hochschalten“). Erster Teil der

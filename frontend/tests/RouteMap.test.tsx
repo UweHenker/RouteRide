@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import RouteMap from '../src/components/RouteMap'
+import RouteMap, { LIVE_POINT_OFFSET } from '../src/components/RouteMap'
 import { profile } from './profileFixture'
 import * as L from 'leaflet'
 
@@ -9,6 +9,14 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(340)
 })
 afterEach(() => { vi.restoreAllMocks() })
+// The live point sits horizontally centred in the lower third (ADR 0028).
+function expectLivePoint(map: L.Map, lat: number, lng: number) {
+  const point = map.latLngToContainerPoint([lat, lng])
+  const size = map.getSize()
+  expect(point.x).toBeCloseTo(size.x / 2, 0)
+  expect(point.y).toBeCloseTo(size.y * (0.5 + LIVE_POINT_OFFSET), 0)
+  expect(point.y / size.y).toBeGreaterThan(2 / 3)
+}
 
 describe('route map', () => {
   it.each([0, -33.9, 52.52, 66, 80, 85])('starts at 500 m at latitude %s, independent of route length', latitude => {
@@ -50,31 +58,33 @@ describe('route map', () => {
     width.mockReturnValue(640)
     fireEvent(window, new Event('resize'))
     expect(container.querySelector('.leaflet-control-scale-line')).toHaveTextContent('500 m')
-    expect(map.getCenter().lat).toBeCloseTo(52.52, 4)
-    expect(map.getCenter().lng).toBeCloseTo(13.4, 4)
+    if (live) expectLivePoint(map, 52.52, 13.4)
+    else {
+      expect(map.getCenter().lat).toBeCloseTo(52.52, 4)
+      expect(map.getCenter().lng).toBeCloseTo(13.4, 4)
+    }
   })
-  it('keeps the live training centered at the chosen zoom on updates and resize without a centering button', () => {
+  it('keeps the live training in the lower third at the chosen zoom on updates, zoom and resize without a centering button', () => {
     const view = vi.spyOn(L.Map.prototype, 'setView')
     const fit = vi.spyOn(L.Map.prototype, 'fitBounds')
     const first = { latitude_deg: 52.52, longitude_deg: 13.4 }
     const { container, rerender } = render(<RouteMap profile={profile} live position={first} />)
     const map = view.mock.contexts.at(-1)! as L.Map
     const element = container.querySelector('.leaflet-container')
-    expect(map.getCenter().lat).toBeCloseTo(first.latitude_deg, 4)
-    expect(map.getCenter().lng).toBeCloseTo(first.longitude_deg, 4)
+    expectLivePoint(map, first.latitude_deg, first.longitude_deg)
     map.setZoom(map.getZoom() + 1)
+    expectLivePoint(map, first.latitude_deg, first.longitude_deg)
     const zoom = map.getZoom()
     const next = { latitude_deg: 52.521, longitude_deg: 13.401 }
     rerender(<RouteMap profile={profile} live position={next}
       comparison={{ latitude_deg: 52.53, longitude_deg: 13.42 }} comparisonState="behind" />)
     fireEvent.focus(container.querySelector('.route-map-original')!)
-    expect(map.getCenter().lat).toBeCloseTo(next.latitude_deg, 4)
-    expect(map.getCenter().lng).toBeCloseTo(next.longitude_deg, 4)
+    expectLivePoint(map, next.latitude_deg, next.longitude_deg)
     expect(map.getZoom()).toBe(zoom)
     fireEvent(window, new Event('resize'))
     expect(screen.queryByRole('button', { name: 'Training zentrieren' })).not.toBeInTheDocument()
     expect(map.getZoom()).toBe(zoom)
-    expect(map.getCenter().lat).toBeCloseTo(next.latitude_deg, 4)
+    expectLivePoint(map, next.latitude_deg, next.longitude_deg)
     expect(container.querySelector('.leaflet-container')).toBe(element)
     expect(fit).not.toHaveBeenCalled()
     expect(map.dragging.enabled()).toBe(false)
@@ -95,8 +105,8 @@ describe('route map', () => {
     const pan = vi.spyOn(L.Map.prototype, 'setView')
     render(<RouteMap profile={data} live position={{ latitude_deg: polar ? 89 : 52, longitude_deg: -179.995 }} />)
     const map = pan.mock.contexts.at(-1)! as L.Map
-    expect(map.getCenter().lng).toBeCloseTo(180.005, 3)
-    expect(map.getCenter().lat).toBeCloseTo(polar ? 89 : 52, 3)
+    expect(map.getCenter().lng).toBeCloseTo(180.005, 2)
+    expectLivePoint(map, polar ? 89 : 52, 180.005)
   })
   it('shows geometry and automatically loads OSM at a 500-m starting scale', () => {
     const { container } = render(<RouteMap profile={profile} selected={0} />)

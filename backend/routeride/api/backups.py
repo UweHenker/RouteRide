@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict
 from routeride.adapters.route_import import parse_route
 from routeride.api.gpx_upload import reject
 from routeride.api.history import HistorySample, HistorySummary
-from routeride.domain.gearbox import GearboxConfig
+from routeride.domain.gearbox import GEAR_COUNT, GearboxConfig
 from routeride.domain.library import LibraryUnavailable
 from routeride.domain.settings import SettingsSnapshot
 from routeride.domain.trainer import TelemetryValues
@@ -127,7 +127,7 @@ def validate_records(db: sqlite3.Connection) -> None:
                 or sample["sequence"] != count
                 or not previous_time <= point.elapsed_s <= item.elapsed_s
                 or not previous_distance <= point.distance_m <= item.distance_m + 0.001
-                or not 1 <= point.gear <= 24
+                or not 1 <= point.gear <= GEAR_COUNT
                 or point.gear_ratio <= 0
             ):
                 raise BackupInvalid("Messwertfolge ist unvollständig oder unplausibel.")

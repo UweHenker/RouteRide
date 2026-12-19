@@ -20,8 +20,21 @@ describe('training API contract', () => {
     { ...readySession.gear, ratios: Array(24).fill(1) }, { ...readySession.gear, revision: -1 },
     { ...readySession.gear, load_effective: true }, { ...readySession.gear, input_source: 'keyboard' },
     { ...readySession.gear, click_status: 'paired' },
+    { ...readySession.gear, max_gear: 30 }, { ...readySession.gear, max_gear: 25 },
   ])('rejects malformed gear snapshots', async gear => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...readySession, gear })))
+    await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')
+  })
+
+  it('accepts the 30-gear bike with shared ratios and start gear 10 (ADR 0027)', async () => {
+    const pairs = [[26, 36], [26, 32], [26, 28], [36, 36], [26, 24], [36, 32], [26, 21], [36, 28], [48, 36], [26, 19],
+      [36, 24], [48, 32], [26, 17], [36, 21], [48, 28], [26, 15], [36, 19], [26, 13], [48, 24], [36, 17],
+      [48, 21], [26, 11], [36, 15], [48, 19], [36, 13], [48, 17], [48, 15], [36, 11], [48, 13], [48, 11]]
+    const ratios = pairs.map(([front, rear]) => front / rear)
+    const gear = { ...readySession.gear, ratios, max_gear: 30 as const, number: 10, start_gear: 10, ratio: ratios[9] }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...readySession, gear })))
+    expect((await currentSession(signal()))?.gear.max_gear).toBe(30)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...readySession, gear: { ...gear, number: 31 } })))
     await expect(currentSession(signal())).rejects.toThrow('Ungültiger Trainingszustand')
   })
 

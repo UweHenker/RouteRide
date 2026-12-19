@@ -62,7 +62,7 @@ export interface TrainingSession {
 const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'finished', 'fault']
 export interface GearState {
   number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
-  input_source: 'ui' | 'click' | 'auto' | null; min_gear: 1; max_gear: 24
+  input_source: 'ui' | 'click' | 'auto' | null; min_gear: 1; max_gear: 24 | 30
   load_strategy: LoadMode; load_effective: boolean; click_status: ClickStatus
   shift_mode: ShiftMode; cadence_band: [number, number]; target_power_w: number; auto_resume_s: number | null
 }
@@ -87,7 +87,7 @@ function validLoad(value: unknown): value is LoadState {
     && (v.applied_torque_nm === null || (v.applied_torque_nm as number) <= (v.max_torque_nm as number) + 1e-9)
     && (v.target_power_w === null || (v.target_power_w as number) <= (v.max_power_w as number) + 1e-9)
     && (v.requested_power_w === undefined || v.requested_power_w === null || (finite(v.requested_power_w) && v.requested_power_w >= 0))
-    && (v.command_gear === null || (Number.isInteger(v.command_gear) && (v.command_gear as number) >= 1 && (v.command_gear as number) <= 24))
+    && (v.command_gear === null || (Number.isInteger(v.command_gear) && (v.command_gear as number) >= 1 && (v.command_gear as number) <= 30))
     && Array.isArray(v.limited_by) && v.limited_by.length <= 8
     && v.limited_by.every(flag => ['starting', 'coasting', 'downhill', 'low_cadence', 'torque_limit', 'power_limit', 'rate_limit', 'safety_reduction', 'grade_limit'].includes(String(flag)))
     && (v.mode !== 'simulation' || (v.raw_torque_nm === null && v.applied_torque_nm === null && v.target_power_w === null && v.command_gear === null))
@@ -97,10 +97,13 @@ export type GearSelection = { direction: -1 | 1; number?: never } | { number: nu
 export function validGear(value: unknown): value is GearState {
   if (typeof value !== 'object' || value === null) return false
   const v = value as Record<string, unknown>
-  if (!Number.isInteger(v.number) || (v.number as number) < 1 || (v.number as number) > 24
-    || !Number.isInteger(v.start_gear) || (v.start_gear as number) < 1 || (v.start_gear as number) > 24
+  // 30 gears of the rider's bike (ADR 0027); 24 gears for rides prepared before.
+  if (v.max_gear !== 24 && v.max_gear !== 30) return false
+  const top = v.max_gear
+  if (!Number.isInteger(v.number) || (v.number as number) < 1 || (v.number as number) > top
+    || !Number.isInteger(v.start_gear) || (v.start_gear as number) < 1 || (v.start_gear as number) > top
     || !Number.isSafeInteger(v.revision) || (v.revision as number) < 0
-    || v.min_gear !== 1 || v.max_gear !== 24 || !['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.load_strategy))
+    || v.min_gear !== 1 || !['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.load_strategy))
     || typeof v.load_effective !== 'boolean' || (v.load_effective === true && v.load_strategy !== 'ftms_gear') || !clickStatuses.includes(v.click_status as ClickStatus)
     || !(v.input_source === null || v.input_source === 'ui' || v.input_source === 'click' || v.input_source === 'auto')
     || !(v.shift_mode === 'manual' || v.shift_mode === 'auto')
@@ -109,10 +112,12 @@ export function validGear(value: unknown): value is GearState {
     || !finite(v.cadence_band[0]) || !finite(v.cadence_band[1])
     || (v.cadence_band[0] as number) < 50 || (v.cadence_band[0] as number) >= (v.cadence_band[1] as number) || (v.cadence_band[1] as number) > 150
     || !(finite(v.target_power_w) && v.target_power_w > 0 && v.target_power_w <= 300)
-    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 15 && v.shift_mode === 'manual'))
-    || !Array.isArray(v.ratios) || v.ratios.length !== 24) return false
+    || !(v.auto_resume_s === null || (finite(v.auto_resume_s) && v.auto_resume_s >= 0 && v.auto_resume_s <= 10 && v.shift_mode === 'manual'))
+    || !Array.isArray(v.ratios) || v.ratios.length !== top) return false
+  // Neighbouring gears may share a ratio, as on the real bike; the ratios never decrease.
   return v.ratios.every((r: unknown, i: number) => finite(r) && r > 0
-    && (i === 0 || (v.ratios as number[])[i - 1] < r))
+    && (i === 0 || (v.ratios as number[])[i - 1] <= r))
+    && v.ratios[0] < v.ratios[v.ratios.length - 1]
     && v.ratio === v.ratios[(v.number as number) - 1]
 }
 function finite(value: unknown): value is number {

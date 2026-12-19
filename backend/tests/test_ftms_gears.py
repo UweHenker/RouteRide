@@ -63,7 +63,8 @@ def test_upshift_changes_wire_power_with_the_same_road_and_sensor_input():
             # ADR 0021: the target is repeated once after the Start acknowledgement.
             assert [p[0] for p in transport.sent_commands] == [0, 5, 7, 5]
             assert transport.sent_commands[1] == b"\x05\x00\x00"
-            for _ in range(10):
+            # 9 s: inside the 10 s manual priority (ADR 0037), the chosen gear stays.
+            for _ in range(9):
                 await sample(engine, clock)
             snapshot = engine.snapshot()
             assert snapshot.gear.load_effective
@@ -163,7 +164,7 @@ def test_pause_resume_and_low_cadence_start_from_zero_without_automatic_resume()
             await engine.change_gear(direction=1)
             assert len(transport.sent_commands) == count
             shifted = await sample(engine, clock)
-            assert shifted.load.command_gear == 13
+            assert shifted.load.command_gear == 11
             paused = await engine.action("pause")
             assert paused.stop_confirmed and not paused.gear.load_effective
             assert transport.sent_commands[-1] == b"\x08\x01"
@@ -333,7 +334,7 @@ def test_gear_mode_api_roundtrip_and_controller_gate():
         started = action(client, sid, "start").json()
         assert started["state"] == "running" and started["gear"]["load_effective"]
         shifted = client.post(f"/api/v1/sessions/{sid}/gear", json={"direction": 1})
-        assert shifted.status_code == 200 and shifted.json()["gear"]["number"] == 13
+        assert shifted.status_code == 200 and shifted.json()["gear"]["number"] == 11
         assert client.put(f"/api/v1/sessions/{sid}/load-mode",
                           json={"mode": "simulation"}).status_code == 409
         paused = action(client, sid, "pause").json()

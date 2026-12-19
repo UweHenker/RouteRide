@@ -24,6 +24,14 @@ const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" '
   + 'rel="noopener noreferrer">OpenStreetMap</a> contributors'
 
+// The live training point sits in the lower third (70 % of the height), so more of the road ahead
+// is visible (ADR 0028). 0.2 = 70 % - 50 %.
+export const LIVE_POINT_OFFSET = 0.2
+function liveCenter(map: L.Map, point: L.LatLngExpression, zoom = map.getZoom()): L.LatLng {
+  const shifted = map.project(point, zoom).subtract([0, map.getSize().y * LIVE_POINT_OFFSET])
+  return map.unproject(shifted, zoom)
+}
+
 export default function RouteMap({ profile, selected = -1, position, comparison, live = false, comparisonState = 'unavailable' }: {
   profile: RouteProfileData; selected?: number; position?: MapPosition;
   comparison?: MapPosition; live?: boolean; comparisonState?: ComparisonState
@@ -79,7 +87,11 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       instance.setView(geometry.points[0], startZoom(instance, geometry.points[0]))
     }
     initialTrainingScale.current = live && !geometry.polar
-    instance.on('zoomend', () => { initialTrainingScale.current = false })
+    instance.on('zoomend', () => {
+      initialTrainingScale.current = false
+      // Zooming happens around the map centre; put the live point back into the lower third.
+      if (live && followPoint.current) instance.panTo(liveCenter(instance, followPoint.current), { animate: false })
+    })
     let needsInitialFit = geometry.polar && container.current.clientWidth === 0
     let needsInitialCenter = !geometry.polar && (container.current.clientWidth === 0 || container.current.clientHeight === 0)
     const resize = () => {
@@ -89,10 +101,10 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
         needsInitialFit = false
       }
       if (needsInitialCenter && container.current && container.current.clientWidth > 0 && container.current.clientHeight > 0) {
-        instance.panTo(followPoint.current ?? geometry.points[0], { animate: false })
+        instance.panTo(live && followPoint.current ? liveCenter(instance, followPoint.current) : geometry.points[0], { animate: false })
         needsInitialCenter = false
       }
-      if (live && followPoint.current) instance.panTo(followPoint.current, { animate: false })
+      if (live && followPoint.current) instance.panTo(liveCenter(instance, followPoint.current), { animate: false })
     }
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
     observer?.observe(container.current)
@@ -121,9 +133,10 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       if (live && map.current) {
         if (initialTrainingScale.current) {
           initialTrainingScale.current = false
-          map.current.setView(point, startZoom(map.current, point), { animate: false })
+          const zoom = startZoom(map.current, point)
+          map.current.setView(liveCenter(map.current, point, zoom), zoom, { animate: false })
         } else {
-          map.current.panTo(point, { animate: false })
+          map.current.panTo(liveCenter(map.current, point), { animate: false })
         }
       }
     } else {

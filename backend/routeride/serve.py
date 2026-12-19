@@ -11,6 +11,7 @@ import uvicorn
 
 from routeride.application.access import AccessConfig, private_address
 from routeride.main import create_app
+from routeride.persistence.route_library import default_library_path
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -61,7 +62,8 @@ def main(argv: list[str] | None = None) -> None:
     ):
         parser.error("Netzwerk-/Zertifikatsoptionen erfordern ausdrücklich --lan.")
     app = create_app(access_config=config, frontend_path=args.frontend,
-                     bluetooth_enabled=args.bluetooth)
+                     bluetooth_enabled=args.bluetooth,
+                     log_dir=default_library_path().parent / "logs")
     app.state.preferred_trainer = args.preferred_trainer
     app.state.instance_id = str(args.instance_id) if args.instance_id else None
     server = uvicorn.Server(

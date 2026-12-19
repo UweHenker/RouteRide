@@ -215,3 +215,17 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Hinweisbox über den Messwerten entfernt; Lastinfo rechts unten.
 - Einstellungen auf Gewichte, Datensicherung und Diagnose reduziert.
 - Start: Trainer suchen, Zwift Click verbinden, Importdialog öffnen; längster Abschnitt, automatische Vorbereitung.
+- Trainereinstellungen im Hauptscreen auf eine Statuszeile reduziert; Modusauswahl unter Einstellungen ([ADR 0026](adr/0026-trainerstatus.md)).
+- Schaltung wie das eigene Rad: 30 Gänge (26/36/48 × 11–36), Startgang 10 ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).
+- Trainingspunkt im unteren Drittel der Live-Karte, Hinweise rechts in 18 px ([ADR 0028](adr/0028-kartenpunkt-und-schriftgroesse.md)).
+- Automatik nach Trittfrequenz: Ziel 85 U/min, Schwellen 78/92 U/min, Leistung als Zusatzgröße, vorausschauend bei gegenläufigem Trend ([ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
+- Bergab: Trittlast bei der Geschwindigkeit des Gangs, schwere Gänge geben Last und Tempo ([ADR 0030](adr/0030-last-bei-gang-geschwindigkeit.md)).
+- Logdatei je Programmstart; Automatik: ein Gang pro Schritt, Leistungsuntergrenze 100 W ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
+- Schnelleres Hochschalten über 100 U/min; Click-Signale im Log; Ursache für fehlende Click-Schaltungen offen ([ADR 0032](adr/0032-schnelleres-hochschalten-click-protokoll.md)).
+- Leistungsuntergrenze springt Richtung 100 W; Click sendet ohne zweiten Teil keine Tasten – Hardwaretest offen ([ADR 0033](adr/0033-leistungsuntergrenze-schneller-click-befund.md)).
+- Zwift Click: fehlenden Teil im Hintergrund nachverbinden, Hinweis bei einem Teil ([ADR 0034](adr/0034-click-zweiten-teil-nachverbinden.md)).
+- Stummen Click-Teil erkennen und neu verbinden; bergab halber Hangabtrieb ([ADR 0035](adr/0035-click-stummer-teil-und-gefaelle.md)).
+- Zwift Click: linken Teil alle 40 s neu starten, sonst sperrt er „−“ nach etwa einer Minute ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).
+- Offen: Suche nach `0A` hält die Sperre bis zu 8 s und verlängert dann die Neustart-Lücke.
+- Automatik schaltet erst unter 70 U/min leichter; Selbst-Schalten hat 10 s Vorrang ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)).
+- Schaltkennlinie nach Last wie beim Schaltgetriebe; Start beim Lostreten ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).

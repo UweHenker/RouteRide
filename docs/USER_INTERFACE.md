@@ -7,8 +7,8 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 - **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Beim KICKR-Schnellstart öffnet RouteRide diesen Dialog beim Start von selbst, während Trainer und Zwift Click gesucht werden. Datei auswählen oder Bibliotheksstrecke wählen; RouteRide liest sie ein, nimmt den **längsten fahrbaren Abschnitt** (keine Abschnittswahl) und bereitet die Fahrt automatisch vor, sobald der Trainer gefunden ist. Bei manueller Mock-/Testtrainerwahl steht **Training vorbereiten** rechts unten ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
 - **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
 - **Einstellungen** öffnet ein eigenes Dialogfenster mit Datensicherung, **Fahrer- und Fahrradgewicht** und **Trainerdiagnose und Bericht**. Werte ausdrücklich speichern; sie gelten ab der nächsten Vorbereitung. Lastmodus, Getriebekonfiguration, Rollwiderstand, Steigungsfaktor und technische Anzeigen sind entfernt ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
-- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide hält etwa **100 W** bei 60–90 U/min und schaltet über 90 U/min schwerer. Wer selbst schaltet („+“/„−“ oder Zwift Click), fährt **Manuell**; nach 15 s ohne Schalten – oder früher nach 2 s über 90 U/min – übernimmt die Automatik wieder und wählt sofort den passenden Gang. Der Countdown steht groß unter dem Gang ([ADR 0023](adr/0023-automatikgetriebe.md)).
-- **Trainereinstellungen → Zwift Click** verbindet sich im Schnellstart beim Start einmal automatisch; sonst per Knopf. „+“ schaltet einen Gang schwerer, „−“ einen leichter; Status und Batterie werden angezeigt. Die Bildschirmtasten bleiben immer nutzbar ([ADR 0022](adr/0022-zwift-click-gangwechsel.md)).
+- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide hält etwa **85 U/min** und schaltet nach 2 s unter 70 U/min leichter bzw. über 92 U/min schwerer ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)); die Leistung macht die Automatik zurückhaltender oder schneller. Wer selbst schaltet („+“/„−“ oder Zwift Click), fährt **Manuell**; nach 10 s ohne Schalten – oder früher nach 2 s über 92 U/min – übernimmt die Automatik wieder und entscheidet sofort anhand der aktuellen Trittfrequenz. Der Countdown steht groß unter dem Gang ([ADR 0023](adr/0023-automatikgetriebe.md), [ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
+- **Trainereinstellungen → Zwift Click** verbindet sich im Schnellstart beim Start einmal automatisch; sonst per Knopf. „+“ schaltet einen Gang schwerer, „−“ einen leichter; Status und Batterie werden angezeigt. Die Bildschirmtasten bleiben immer nutzbar ([ADR 0022](adr/0022-zwift-click-gangwechsel.md)) Ist nur ein Teil verbunden, erscheint ein Hinweis; RouteRide sucht den zweiten Teil im Hintergrund und verbindet ihn, sobald eine Taste daran gedrückt wird ([ADR 0034](adr/0034-click-zweiten-teil-nachverbinden.md)). Den linken Teil („−“) startet RouteRide alle 40 s kurz neu, weil er sonst nach etwa einer Minute keine Tasten mehr sendet; in den wenigen Sekunden dazwischen schalten Bildschirmtaste und Automatik ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).
 - **Einstellungen → Trainerdiagnose und Bericht** zeigt den Trainerzustand und lädt den technischen Bericht herunter. Entwicklerwerkzeuge (Trainer prüfen, Mock-Trainer, Fahrphysik, Testwerkzeuge) sind entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)).
 - **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
 
@@ -105,3 +105,27 @@ Der feste Leistungsvergleich (#130) ist mit ADR 0021 entfallen.
 ## Bereinigte Hauptansicht (ADR 0025)
 
 Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt ist, zeigt der Tooltip der Start-Taste. Die Lastinfo („Streckenmodell …“) steht klein rechts unten.
+
+## Trainerstatus (ADR 0026)
+
+Rechts unter der Gangwahl steht nur noch eine Statuszeile für Trainer und Zwift Click. Bedienelemente erscheinen nur bei Problemen (Trainer erneut suchen, Gerät wählen, Click verbinden). Die **Trainereinstellung** und „Zwift Click trennen“ stehen unter **Einstellungen → Trainer** ([ADR 0026](adr/0026-trainerstatus.md)). Die älteren Abschnitte zu „Trainereinstellungen auf dem Hauptscreen“ beschreiben die Modi weiterhin, die Auswahl liegt aber dort.
+
+## 30 Gänge (ADR 0027)
+
+Die Gangwahl zeigt „Gang 10 / 30“ beim Start. Die 30 Gänge entsprechen dem eigenen Rad; zwischen Gängen mit gleicher Übersetzung ändert sich der Widerstand nicht, die Automatik überspringt sie ([ADR 0027](adr/0027-schaltung-30-gaenge.md)).
+
+## Kartenpunkt und Schriftgröße (ADR 0028)
+
+Die Live-Karte hält den Trainingspunkt im **unteren Drittel** (70 % der Höhe) statt mittig. Die Hinweise rechts stehen in 18 px ([ADR 0028](adr/0028-kartenpunkt-und-schriftgroesse.md)).
+
+## Bergab (ADR 0030)
+
+Bergab gibt ein schwerer Gang spürbar Last; wer tritt, wird schneller als beim Ausrollen. Leichte Gänge laufen frei. Gang 30 reicht bei 85 U/min für etwa 49 km/h ([ADR 0030](adr/0030-last-bei-gang-geschwindigkeit.md)).
+
+## Logdatei (ADR 0031)
+
+Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; die Trainerdiagnose nennt den Dateinamen. Die Automatik schaltet einen Gang pro Schritt und unter 100 W ab 85 U/min nach 5 s schwerer ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
+
+## Schaltkennlinie und Start beim Lostreten (ADR 0038)
+
+Die Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U/min oder schon ab 80 U/min bei unter 100 W (78 U/min unter 60 W); leichter unter 70 U/min oder schon unter 75 U/min ab 180 W (78 U/min über 250 W). Ist die Fahrt mit dem KICKR bereit, genügt Lostreten: nach 2 s ab 40 U/min startet sie von selbst. Eine pausierte Fahrt wird nie von selbst fortgesetzt ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).

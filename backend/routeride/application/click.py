@@ -1,7 +1,9 @@
 """Zwift Click as a second gear input next to the UI (ADR 0022).
 
-Connects only on an explicit request, never reconnects by itself and uses the same engine gear
-selection as the UI buttons. Addresses and serial numbers are never stored or reported.
+Connects only on an explicit request and uses the same engine gear selection as the UI buttons.
+While only one of the two parts is connected, it keeps looking for the missing part in the
+background (ADR 0034): a lone part often sends no keys at all. A lost connection is never
+re-established by itself. Addresses and serial numbers are never stored or reported.
 """
 
 import asyncio
@@ -13,6 +15,8 @@ from typing import Literal, Protocol
 from routeride.adapters.bleak_click import BleakClickTransport, ClickPart
 from routeride.diagnostic_trace import DiagnosticTrace, TraceValue, bluetooth_failure_details
 from routeride.domain.click_protocol import (
+    BIT_SHIFT_UP,
+    LOCKING_KIND,
     RIDE_ON,
     ClickProtocolError,
     ShiftDetector,
@@ -24,6 +28,15 @@ ClickStatus = Literal[
     "not_integrated", "disconnected", "connecting", "connected", "incompatible", "lost"
 ]
 RIDE_ON_TIMEOUT_S = 5.0
+FULL_PARTS = 2
+SEEK_INTERVAL_S = 5.0
+SEEK_ATTEMPTS = 100  # with an 8 s scan about 20 minutes
+# ADR 0035: both parts report every "+" press. A part that stays silent for this many presses
+# reported by the other part has stopped sending although Windows still reports it connected.
+STALL_PRESSES = 2
+# ADR 0036: restart the locking part before its keys lock (45-65 s after connecting).
+REFRESH_AFTER_S = 40.0
+REFIND_S = 20.0
 
 
 class ClickTransport(Protocol):
@@ -38,6 +51,12 @@ class ClickTransport(Protocol):
     ) -> None: ...
 
     async def disconnect(self) -> None: ...
+
+    async def disconnect_part(self, key: str) -> None: ...
+
+    async def reset_part(self, key: str) -> None: ...
+
+    async def find(self, kind: str, limit_s: float) -> ClickPart | None: ...
 
 
 class ClickUnavailable(RuntimeError):
@@ -65,11 +84,24 @@ class ClickService:
         transport_factory: Callable[[], ClickTransport] = BleakClickTransport,
         trace: DiagnosticTrace | None = None,
         ride_on_timeout_s: float = RIDE_ON_TIMEOUT_S,
+        seek_interval_s: float = SEEK_INTERVAL_S,
+        seek_attempts: int = SEEK_ATTEMPTS,
+        refresh_after_s: float = REFRESH_AFTER_S,
+        refind_s: float = REFIND_S,
     ) -> None:
         self._enabled = bluetooth_enabled
         self._factory = transport_factory
         self._trace = trace
         self._timeout_s = ride_on_timeout_s
+        self._seek_interval_s = seek_interval_s
+        self._seek_attempts = seek_attempts
+        self._seek_task: asyncio.Task[None] | None = None
+        self._refresh_after_s = refresh_after_s
+        self._refind_s = refind_s
+        self._refresh_task: asyncio.Task[None] | None = None
+        self._refreshing = False
+        self._kinds: dict[str, str] = {}
+        self._missed: dict[str, int] = {}
         self._transport: ClickTransport | None = None
         self._status: ClickStatus = "disconnected" if bluetooth_enabled else "not_integrated"
         self._parts: set[str] = set()
@@ -89,11 +121,18 @@ class ClickService:
         return self._status
 
     def snapshot(self) -> ClickSnapshot:
-        return ClickSnapshot(self._status, len(self._parts), self._battery, self._shifts)
+        # A part restarting for a few seconds (ADR 0036) still counts as connected.
+        parts = len(self._parts) + (1 if self._refreshing else 0)
+        return ClickSnapshot(self._status, parts, self._battery, self._shifts)
 
     def _record(self, event: str, **details: TraceValue) -> None:
         if self._trace is not None:
             self._trace.record(event, **details)
+
+    def _log(self, event: str, **details: TraceValue) -> None:
+        """Every Click frame goes to the log file only (ADR 0032); no addresses, no payload."""
+        if self._trace is not None:
+            self._trace.log_only(event, **details)
 
     async def connect(self) -> ClickSnapshot:
         if not self._enabled:
@@ -115,13 +154,7 @@ class ClickService:
                     self._record("click_not_found")
                     raise ClickUnavailable("not_found")
                 for part in parts:
-                    await transport.connect(
-                        part.key,
-                        lambda data, key=part.key: self._on_frame(generation, key, data),
-                        lambda data, key=part.key: self._on_response(generation, key, data),
-                        lambda key=part.key: self._on_lost(generation, key),
-                    )
-                    self._parts.add(part.key)
+                    await self._connect_part(transport, generation, part)
                 with suppress(TimeoutError):
                     async with asyncio.timeout(self._timeout_s):
                         while self._answered != self._parts:
@@ -144,9 +177,147 @@ class ClickService:
             self._status = "connected"
             self._record("click_connected", parts=len(self._parts),
                          kinds=",".join(sorted(p.kind for p in parts)))
+            self._start_seek(generation)
+            for key in self._parts:
+                self._start_refresh(generation, key)
             return self.snapshot()
 
+    async def _connect_part(self, transport: ClickTransport, generation: int,
+                            part: ClickPart) -> None:
+        self._kinds[part.key] = part.kind
+        await transport.connect(
+            part.key,
+            lambda data, key=part.key: self._on_frame(generation, key, data),
+            lambda data, key=part.key: self._on_response(generation, key, data),
+            lambda key=part.key: self._on_lost(generation, key),
+        )
+        self._parts.add(part.key)
+
+    def _start_seek(self, generation: int) -> None:
+        """Look for the missing part while only one is connected (ADR 0034)."""
+        if len(self._parts) >= FULL_PARTS or self._status != "connected":
+            return
+        if self._seek_task is not None and not self._seek_task.done():
+            return
+        self._record("click_seek_started", parts=len(self._parts))
+        self._seek_task = asyncio.get_running_loop().create_task(self._seek(generation))
+
+    def _seeking(self, generation: int) -> bool:
+        return (generation == self._generation and self._status == "connected"
+                and len(self._parts) < FULL_PARTS)
+
+    async def _seek(self, generation: int) -> None:
+        for _attempt in range(self._seek_attempts):
+            await asyncio.sleep(self._seek_interval_s)
+            async with self._lock:
+                if not self._seeking(generation) or self._transport is None:
+                    return
+                transport = self._transport
+                try:
+                    found = await transport.discover()
+                    tried = set(self._kinds.values())
+                    for part in found:
+                        if part.kind in tried or not self._seeking(generation):
+                            continue
+                        tried.add(part.kind)
+                        await self._connect_part(transport, generation, part)
+                        with suppress(TimeoutError):
+                            async with asyncio.timeout(self._timeout_s):
+                                while part.key not in self._answered:
+                                    self._answer.clear()
+                                    await self._answer.wait()
+                        if part.key in self._answered:
+                            self._record("click_part_added", kind=part.kind,
+                                         parts=len(self._parts))
+                            self._start_refresh(generation, part.key)
+                        else:
+                            self._parts.discard(part.key)
+                            self._record("click_part_unanswered", kind=part.kind)
+                except Exception as error:
+                    self._record("click_seek_failed", **bluetooth_failure_details(error))
+                if not self._seeking(generation):
+                    return
+        self._record("click_seek_gave_up", parts=len(self._parts))
+
+    def _start_refresh(self, generation: int, key: str) -> None:
+        if self._kinds.get(key) != LOCKING_KIND:
+            return
+        old = self._refresh_task
+        if old is not None and not old.done() and old is not asyncio.current_task():
+            old.cancel()  # its part was replaced, e.g. after the search of ADR 0034/0035
+        self._refresh_task = asyncio.get_running_loop().create_task(
+            self._refresh(generation, key))
+
+    async def _refresh(self, generation: int, key: str) -> None:
+        """Restarts the locking part every refresh_after_s and connects it again (ADR 0036)."""
+        while True:
+            await asyncio.sleep(self._refresh_after_s)
+            async with self._lock:
+                transport = self._transport
+                if generation != self._generation or key not in self._parts \
+                        or transport is None:
+                    return
+                kind = self._kinds[key]
+                self._parts.discard(key)
+                self._answered.discard(key)
+                self._kinds.pop(key, None)
+                self._missed.pop(key, None)
+                self._detector.forget(key)
+                self._refreshing = True
+                loop = asyncio.get_running_loop()
+                started = loop.time()
+                try:
+                    await transport.reset_part(key)
+                    part = await transport.find(kind, self._refind_s)
+                    if part is None:
+                        self._record("click_refresh_not_found", kind=kind)
+                        break
+                    await self._connect_part(transport, generation, part)
+                    with suppress(TimeoutError):
+                        async with asyncio.timeout(self._timeout_s):
+                            while part.key not in self._answered:
+                                self._answer.clear()
+                                await self._answer.wait()
+                    if part.key not in self._answered:
+                        self._parts.discard(part.key)
+                        self._record("click_part_unanswered", kind=kind)
+                        break
+                    key = part.key
+                    self._record("click_part_refreshed", kind=kind,
+                                 gap_ms=round((loop.time() - started) * 1000))
+                except Exception as error:
+                    self._record("click_refresh_failed", **bluetooth_failure_details(error))
+                    break
+                finally:
+                    self._refreshing = False
+        # The part did not come back: fall back to the search of ADR 0034.
+        if generation != self._generation:
+            return
+        if not self._parts and self._status == "connected":
+            self._status = "lost"
+            return
+        self._start_seek(generation)
+
+    async def _stop_refresh(self) -> None:
+        task, self._refresh_task = self._refresh_task, None
+        if task is None or task is asyncio.current_task():
+            return
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+    async def _stop_seek(self) -> None:
+        task, self._seek_task = self._seek_task, None
+        if task is None or task is asyncio.current_task():
+            return
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
     async def disconnect(self) -> ClickSnapshot:
+        self._generation += 1
+        await self._stop_seek()
+        await self._stop_refresh()
         async with self._lock:
             self._generation += 1
             await self._release()
@@ -156,6 +327,9 @@ class ClickService:
             return self.snapshot()
 
     async def close(self) -> None:
+        self._generation += 1
+        await self._stop_seek()
+        await self._stop_refresh()
         async with self._lock:
             self._generation += 1
             await self._release()
@@ -167,6 +341,8 @@ class ClickService:
     async def _release(self) -> None:
         transport, self._transport = self._transport, None
         self._parts.clear()
+        self._kinds.clear()
+        self._missed.clear()
         self._answered.clear()
         self._detector = ShiftDetector()
         self._battery = None
@@ -189,14 +365,22 @@ class ClickService:
         if generation != self._generation or key not in self._parts:
             return
         self._parts.discard(key)
+        self._kinds.pop(key, None)  # may be found and connected again (ADR 0034)
+        self._missed.pop(key, None)
         self._detector.forget(key)
         self._record("click_part_lost", remaining=len(self._parts))
         if not self._parts and self._status == "connected":
             self._status = "lost"
+        else:
+            self._start_seek(generation)
 
     def _on_frame(self, generation: int, key: str, data: bytes) -> None:
+        msg_type = f"{data[0]:02x}" if data else None
         if generation != self._generation or key not in self._answered \
                 or key not in self._parts:
+            self._log("click_frame_dropped", part=key, msg_type=msg_type, length=len(data),
+                      reason="old_connection" if generation != self._generation
+                      else "part_not_ready")
             return
         try:
             battery = decode_battery(data)
@@ -208,11 +392,52 @@ class ClickService:
             self._record("click_frame_invalid", reason=str(error), length=len(data))
             return
         if bits is None:
+            self._log("click_frame", part=key, msg_type=msg_type, length=len(data), keys=None)
             return
-        for direction in self._detector.update(key, bits):
+        before = self._detector.pressed()
+        directions = self._detector.update(key, bits)
+        self._watch_stall(key, pressed_now=BIT_SHIFT_UP in self._detector.pressed() - before)
+        self._log("click_frame", part=key, msg_type=msg_type, length=len(data),
+                  keys=",".join(str(b) for b in sorted(bits)) or "-",
+                  shifts=",".join(str(d) for d in directions) or None)
+        for direction in directions:
             task = asyncio.get_running_loop().create_task(self._shift(direction))
             self._pending.add(task)
             task.add_done_callback(self._pending.discard)
+
+    def _watch_stall(self, key: str, *, pressed_now: bool) -> None:
+        """A part silent while the other reports "+" presses has stalled (ADR 0035).
+
+        Both parts report "+"; "-" comes from part 0B only, so it never counts against 0A.
+        """
+        self._missed[key] = 0
+        if not pressed_now:
+            return
+        for other in list(self._parts):
+            if other == key:
+                continue
+            self._missed[other] = self._missed.get(other, 0) + 1
+            if self._missed[other] >= STALL_PRESSES:
+                self._drop_stalled(other)
+
+    def _drop_stalled(self, key: str) -> None:
+        generation = self._generation
+        self._record("click_part_stalled", kind=self._kinds.get(key, "?"),
+                     missed=self._missed.get(key, 0))
+        self._on_lost(generation, key)
+        transport = self._transport
+        if transport is None:
+            return
+
+        async def close_part() -> None:
+            try:
+                await transport.disconnect_part(key)
+            except Exception as error:
+                self._record("click_disconnect_failed", **bluetooth_failure_details(error))
+
+        task = asyncio.get_running_loop().create_task(close_part())
+        self._pending.add(task)
+        task.add_done_callback(self._pending.discard)
 
     async def _shift(self, direction: int) -> None:
         async with self._shift_lock:

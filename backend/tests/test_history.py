@@ -96,7 +96,7 @@ def test_pause_keeps_active_time_and_csv_preserves_settings_nulls_zero_and_formu
     assert len(paused) == 2 and all(float(r["elapsed_s"]) == pytest.approx(1) for r in paused)
     assert all(r["recorded_at"].endswith("+00:00") for r in rows)
     assert json.loads(rows[0]["settings_json"])["total_mass_kg"] == 85
-    assert len(json.loads(rows[0]["gearbox_json"])["ratios"]) == 24
+    assert len(json.loads(rows[0]["gearbox_json"])["ratios"]) == 30
 
 
 def test_fault_and_shutdown_are_distinct_and_history_paging_is_bounded(session_client):
@@ -349,7 +349,7 @@ def test_recorded_endings_and_unknown_telemetry(tmp_path, scenario_name):
             else:
                 assert summary["load_mode"] == "mock_gear"
                 assert any(
-                    r["gear"] == 13 and r["target_torque_nm"] > 0
+                    r["gear"] == 11 and r["target_torque_nm"] > 0
                     for r in rows
                     if r["target_torque_nm"] is not None
                 )

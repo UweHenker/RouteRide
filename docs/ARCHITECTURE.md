@@ -272,3 +272,55 @@ Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die 
 ## 44. Einstellungen und Startablauf (ADR 0025)
 
 Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Diagnose; Crr und Steigungsfaktor werden unverändert gespeichert. `load-mode` und `gearbox` bleiben reine Testschnittstellen. `useTrainingController` wählt den längsten fahrbaren Abschnitt; `ClickControl autoConnect` verbindet den Click einmal beim Start; der Importdialog öffnet im Schnellstart ohne vorhandene Fahrt automatisch.
+
+## 45. Trainerstatus (ADR 0026)
+
+`TrainingPanel` zeigt im Hauptscreen nur den Trainerstatus und `ClickControl compact`; die Modusauswahl und der vollständige `ClickControl` liegen im Einstellungsfenster. `prepareFailed` blendet den Vorbereiten-Knopf im Schnellstart erst nach endgültig fehlgeschlagener automatischer Vorbereitung ein.
+
+## 46. 30-Gang-Schaltung (ADR 0027)
+
+`GearboxConfig` erlaubt 24 (Bestand) oder 30 Übersetzungen, nicht fallend; Standard sind die 30 Kombinationen des Nutzerrads mit Startgang 10. `AutoShift` springt über gleiche Übersetzungen. API `max_gear` ist 24 oder 30.
+
+## 47. Kartenpunkt im unteren Drittel (ADR 0028)
+
+`RouteMap.liveCenter` verschiebt den Kartenmittelpunkt um 20 % der Kartenhöhe nach oben, sodass der Live-Punkt auf 70 % der Höhe liegt; `zoomend` stellt die Lage nach dem Zoomen wieder her.
+
+## 48. Automatik nach Trittfrequenz (ADR 0029)
+
+`AutoShift` (Domäne) regelt auf 85 U/min mit Schaltschwellen 78/92 U/min, 2 s Verzögerung und leistungsabhängiger Bereitschaft; alle Werte in `AutoShiftConfig`. Die Engine ruft im Automatikbetrieb `update`, während des manuellen Vorrangs nur `observe` und bei der Rückkehr `take_over`. Ungültige Sensorwerte halten den Gang.
+
+## 49. Trittlast bei der Geschwindigkeit des Gangs (ADR 0030)
+
+`calculate_load` nimmt den Fahrwiderstand bei Trittfrequenz × Übersetzung × Radumfang statt bei der virtuellen Geschwindigkeit. Bergab gibt ein schwerer Gang damit echte Last, ein leichter läuft frei.
+
+## 50. Logdatei und Automatik-Korrektur (ADR 0031)
+
+`DiagnosticTrace` schreibt mit `LogFile` jedes Ereignis zusätzlich in `logs/routeride-*.jsonl` im Datenordner; `ride_log` schreibt die sekündlichen Fahrt-Ticks nur in die Datei. `serve.py` aktiviert die Datei, Tests nicht. `AutoShift` schaltet einen Gang je Schritt, unter 100 W erst unter 70 U/min leichter und ab 85 U/min unter 100 W nach 5 s schwerer.
+
+## 51. Schnelleres Hochschalten, Click-Signale im Log (ADR 0032)
+
+`AutoShift` wartet unter 100 W vor dem Hochschalten nur 1 s und schaltet über 100 U/min nach 1 s bis zu zwei Gänge. `ClickService` schreibt jedes empfangene Signal mit Typ, Länge und gedrückten Tasten in die Logdatei.
+
+## 52. Leistungsuntergrenze mit Sprung (ADR 0033)
+
+`AutoShift._power_floor_gear` wählt den Gang mit Übersetzung ≈ aktuelle × 100 W / Leistung, höchstens vier Übersetzungen pro Schritt, alle 3 s.
+
+## 53. Zwift Click: zweiten Teil nachverbinden (ADR 0034)
+
+`ClickService._seek` sucht bei einem verbundenen Teil alle 5 s nach dem fehlenden Teil (höchstens 100 Versuche) und meldet ihn mit `RideOn` an. Trennen und Beenden stoppen die Suche.
+
+## 54. Stummer Click-Teil, Gefälle (ADR 0035)
+
+`ClickService._watch_stall` trennt einen Teil, der zwei „+“-Drücke des anderen nicht meldet; die Suche aus ADR 0034 verbindet ihn neu. `LoadLimits.descent_gravity_factor` (0,5) halbiert den Hangabtrieb bergab.
+
+## 55. Click: Neustart des linken Teils (ADR 0036)
+
+`ClickService._refresh` startet Teil `0B` alle 40 s mit `RESET` (`0x18`) neu, findet ihn mit `BleakClickTransport.find` und meldet ihn mit `RideOn` an. Ohne Rückkehr greift `_seek`.
+
+## 56. Automatik: 70 U/min und 10 s (ADR 0037)
+
+`AutoShiftConfig.downshift_below_rpm` = 70, `manual_hold_s` = 10, `anticipate_downshift` = False.
+
+## 57. Schaltkennlinie und Start beim Lostreten (ADR 0038)
+
+`AutoShift._downshift_below` und `_power_floor_from` lesen die Schaltpunkte aus `high_power_downshift_map` und `power_floor_shift_map`. `TrainingEngine._pedal_start` startet eine bereite `ble_gear`-Fahrt nach 2 s Treten ab 40 U/min (`auto_start`, nur aus READY).

@@ -85,12 +85,12 @@ def test_click_status_values_match_frontend() -> None:
 
 
 def test_shift_mode_contract_matches_frontend() -> None:
-    from routeride.domain.auto_shift import MANUAL_HOLD_S, MAX_CADENCE_RPM, MIN_CADENCE_RPM
+    from routeride.domain.auto_shift import MANUAL_HOLD_S, SHIFT_BAND_RPM
 
     source = SESSIONS_TS.read_text(encoding="utf-8")
     assert "v.input_source === 'auto'" in source
     assert "v.shift_mode === 'manual' || v.shift_mode === 'auto'" in source
     assert "(v.cadence_band[0] as number) < 50 ||" in source
-    assert 50 <= MIN_CADENCE_RPM < MAX_CADENCE_RPM <= 150
+    assert 50 <= SHIFT_BAND_RPM[0] < SHIFT_BAND_RPM[1] <= 150
     assert "finite(v.target_power_w) && v.target_power_w > 0" in source
     assert f"v.auto_resume_s <= {int(MANUAL_HOLD_S)} && v.shift_mode === 'manual'" in source
