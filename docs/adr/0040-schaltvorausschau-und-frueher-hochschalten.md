@@ -45,3 +45,5 @@ Ist auf der Strecke eine Kuppe oder ein Gefälle voraus (Steigung voraus mindest
 - `TrainingEngine` berechnet die Vorausschau im Messtakt und gibt sie auch bei manuellem Vorrang (`observe`) und bei der Rückkehr der Automatik (`take_over`) weiter. Das Diagnoseprotokoll nennt bei `auto_shift` die `grade_change_ahead_pct`.
 - Tests: `tests/test_grade_ahead.py` (Vorausschau, Schwelle, kurze Rampen, Ziel, Fehlwerte), `tests/test_auto_shift.py` (Schaltregeln, Vergleich mit den bisherigen Trendwerten), `tests/test_auto_shift_ride.py` (Engine schaltet 20 m vor einem 6-%-Anstieg, nicht 200 m davor).
 - Hardwaretest durch den Nutzer (nicht durch den Agenten): Anstieg aus der Ebene, Kuppe, kurze Rampe. Im Diagnoseprotokoll prüfen, ob vor dem Anstieg geschaltet wurde.
+
+> Teilweise geändert durch [ADR 0045](0045-automatik-anstieg-vorrang.md) (#182).

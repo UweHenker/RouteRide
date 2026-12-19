@@ -8,6 +8,7 @@ of cadence and power lets it act a little earlier. All parameters live in AutoSh
 """
 
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from math import isfinite, pi
 
@@ -25,13 +26,28 @@ class AutoShiftConfig:
     manual_hold_s: float = 10.0
     coast_rpm: float = 20.0
     stopped_mps: float = 0.5
+    # ADR 0045 (#182, user decision): 69-76 rpm for 75 s on the flat felt too heavy. Below this
+    # cadence for sustained_dwell_s (from desired_power_w) one gear lighter; below
+    # downshift_below_rpm the quick reaction stays.
+    sustained_downshift_below_rpm: float = 78.0
+    sustained_dwell_s: float = 8.0
+    # No pendulum between the power floor (heavier from 80 rpm) and the sustained rule (lighter
+    # below 78 rpm): after one of them shifted, the other waits this long.
+    hunt_lockout_s: float = 30.0
     # Power modulates the dwell time (ADR 0029).
     desired_power_w: float = 100.0
     low_power_dwell_factor: float = 1.5  # below 100 W: shift reluctantly (3 s)
     high_power_w: float = 180.0
     high_power_dwell_factor: float = 0.75  # 180-250 W: react to deviations sooner (1.5 s)
     very_high_power_w: float = 250.0
-    very_high_power_dwell_factor: float = 1.5  # above 250 W: avoid shifts, one gear at a time
+    very_high_power_dwell_factor: float = 1.5  # above 250 W: upshifts wait, one gear at a time
+    # ADR 0045 (#182): the power floor follows the ride: power_floor_share of the time-weighted
+    # mean power over the last power_floor_window_s (pedalling only), at least desired_power_w and
+    # at most very_high_power_w. Gaps (pause, coasting) count at most power_floor_max_gap_s.
+    power_floor_share: float = 0.8
+    power_floor_window_s: float = 120.0
+    power_floor_min_data_s: float = 30.0
+    power_floor_max_gap_s: float = 2.0
     # Anticipation: cadence falling while power rises (or the reverse) lets the gearbox act early.
     # ADR 0040 (#166): the trend is recognised sooner (2 s window, 1 s of data, 2 rpm/s, 5 W/s).
     trend_window_s: float = 2.0
@@ -100,7 +116,8 @@ class AutoShiftConfig:
             raise ValueError("Cadence thresholds must be ordered")
         times = (self.dwell_s, self.min_interval_s, self.manual_hold_s, self.anticipate_dwell_s,
                  self.trend_window_s, self.trend_min_span_s, self.power_floor_dwell_s,
-                 self.anticipate_upshift_dwell_s)
+                 self.anticipate_upshift_dwell_s, self.sustained_dwell_s,
+                 self.power_floor_window_s, self.power_floor_max_gap_s, self.hunt_lockout_s)
         if min(times) <= 0 or self.trend_min_span_s > self.trend_window_s:
             raise ValueError("Times must be positive")
         if type(self.power_floor_max_step) is not int or self.power_floor_max_step < 1:
@@ -112,6 +129,12 @@ class AutoShiftConfig:
                 and 0 < self.grade_change_ahead_pct <= self.strong_grade_change_pct
                 and type(self.climb_max_step) is int and self.climb_max_step >= 1):
             raise ValueError("Climb look-ahead must lie between the shift thresholds")
+        if not self.downshift_below_rpm < self.sustained_downshift_below_rpm \
+                <= self.comfort_low_rpm:
+            raise ValueError("Sustained downshift must lie between the threshold and comfort band")
+        if not (0 < self.power_floor_share <= 1
+                and 0 <= self.power_floor_min_data_s <= self.power_floor_window_s):
+            raise ValueError("Power floor share and window must be meaningful")
         if not (self.coast_rpm < self.deep_downshift_below_rpm < self.low_power_downshift_below_rpm
                 and type(self.deep_max_step) is int and self.deep_max_step >= 1
                 and self.coast_climb_grade_pct > 0):
@@ -208,6 +231,18 @@ def coast_gear(*, speed_mps: float, gear: int, ratios: tuple[float, ...], wheel_
     return min(lighter, key=lambda g: (abs(ratios[g - 1] - needed), -g))
 
 
+def _weighted_mean(samples: Iterable[tuple[float, float, float]],
+                   min_weight_s: float) -> float | None:
+    """Time-weighted mean power; None with less than min_weight_s of data."""
+    total = area = 0.0
+    for _, power_w, weight in samples:
+        total += weight
+        area += power_w * weight
+    if total <= 0 or total < min_weight_s:
+        return None
+    return area / total
+
+
 class AutoShift:
     """Returns a gear step per telemetry tick of a running ride.
 
@@ -224,15 +259,45 @@ class AutoShift:
         self._anticipated = False
         self._power_floor = False
         self._climb = False
+        self._sustained = False
         self._grade_change_pct = 0.0
+        self._now_s = 0.0
+        # When the power floor last shifted heavier and the sustained rule lighter (ADR 0045).
+        self._floor_shift_s: float | None = None
+        self._sustained_shift_s: float | None = None
+        # (time, power, weight in s) of pedalling samples for the ride's power floor (ADR 0045).
+        self._power_samples: deque[tuple[float, float, float]] = deque()
 
     def reset(self) -> None:
+        """Forget demand and trend. The ride's power history stays (ADR 0045)."""
         self._direction = 0
         self._since = None
         self._anticipated = False
         self._power_floor = False
         self._climb = False
+        self._sustained = False
         self._history.clear()
+
+    @property
+    def power_floor_w(self) -> float:
+        """Power below which an easy spin shifts heavier (ADR 0033/0045), from the ride."""
+        c = self.config
+        mean = _weighted_mean(self._power_samples, c.power_floor_min_data_s)
+        if mean is None:
+            return c.desired_power_w
+        return max(c.desired_power_w, min(c.very_high_power_w, c.power_floor_share * mean))
+
+    def _record_power(self, now_s: float, cadence_rpm: float, power_w: float | None) -> None:
+        c = self.config
+        if power_w is None or cadence_rpm < c.coast_rpm:
+            return
+        samples = self._power_samples
+        if samples and now_s < samples[-1][0]:
+            samples.clear()  # the clock went backwards: start afresh
+        weight = min(now_s - samples[-1][0], c.power_floor_max_gap_s) if samples else 0.0
+        samples.append((now_s, power_w, weight))
+        while samples and now_s - samples[0][0] > c.power_floor_window_s:
+            samples.popleft()
 
     def observe(self, *, now_s: float, cadence_rpm: float | None, power_w: float | None,
                 grade_change_ahead_pct: float = 0.0) -> bool:
@@ -250,13 +315,15 @@ class AutoShift:
         self._history.append((now_s, cadence_rpm, power_w))
         while self._history and now_s - self._history[0][0] > c.trend_window_s:
             self._history.popleft()
-        floor, climb = self._power_floor, self._climb
+        self._record_power(now_s, cadence_rpm, power_w)
+        self._now_s = now_s
+        floor, climb, sustained = self._power_floor, self._climb, self._sustained
         direction = 0 if cadence_rpm < c.coast_rpm else self._demand(cadence_rpm, power_w)
         if direction == 0:
             self._direction, self._since, self._anticipated = 0, None, False
-            self._power_floor = self._climb = False
+            self._power_floor = self._climb = self._sustained = False
         elif direction != self._direction or self._since is None or floor != self._power_floor \
-                or climb != self._climb:
+                or climb != self._climb or sustained != self._sustained:
             self._direction, self._since = direction, now_s
         return True
 
@@ -327,20 +394,29 @@ class AutoShift:
 
     def _demand(self, cadence_rpm: float, power_w: float | None) -> int:
         c = self.config
-        low_power = power_w is not None and power_w < c.desired_power_w
+        low_power = power_w is not None and power_w < self.power_floor_w
         self._power_floor = False
         self._climb = False
+        self._sustained = False
         if cadence_rpm > c.upshift_above_rpm:
             return 1
-        if cadence_rpm < self._downshift_below(power_w):
-            return -1
         climb_ahead = self._grade_change_pct >= c.grade_change_ahead_pct
         if climb_ahead and cadence_rpm < c.climb_downshift_below_rpm:
-            # ADR 0040: a climb ahead; the lighter gear is felt by the time the road rises.
+            # ADR 0040/0045: a climb ahead or just begun takes precedence over every other rule
+            # below 92 rpm; the lighter gear is felt by the time the road rises.
             self._climb = True
             return -1
+        if cadence_rpm < self._downshift_below(power_w):
+            return -1
+        if cadence_rpm < c.sustained_downshift_below_rpm and power_w is not None \
+                and power_w >= c.desired_power_w and not self._recent(self._floor_shift_s):
+            # ADR 0045: a little too heavy for long; at low power a lighter gear would only
+            # lower the power further (ADR 0031).
+            self._sustained = True
+            return -1
         # Before a climb a heavier gear would only have to come off again.
-        if low_power and not climb_ahead and cadence_rpm >= self._power_floor_from(power_w):
+        if low_power and not climb_ahead and cadence_rpm >= self._power_floor_from(power_w) \
+                and not self._recent(self._sustained_shift_s):
             self._power_floor = True
             return 1
         # Anticipation only outside the comfort band (below 80, from 88 rpm upwards with ADR 0040).
@@ -358,6 +434,9 @@ class AutoShift:
         self._anticipated = False
         return 0
 
+    def _recent(self, shifted_s: float | None) -> bool:
+        return shifted_s is not None and 0 <= self._now_s - shifted_s < self.config.hunt_lockout_s
+
     def _downshift_below(self, power_w: float | None) -> float:
         """Shift map (ADR 0038): the harder the rider pushes, the earlier a lighter gear."""
         c = self.config
@@ -372,9 +451,13 @@ class AutoShift:
         return below
 
     def _power_floor_from(self, power_w: float | None) -> float:
-        """Shift map (ADR 0038): the less power, the earlier a heavier gear."""
+        """Shift map (ADR 0038): the less power, the earlier a heavier gear.
+
+        ADR 0045: the map's power values scale with the ride's power floor.
+        """
+        scale = self.power_floor_w / self.config.desired_power_w
         for below_w, rpm in self.config.power_floor_shift_map:
-            if power_w is not None and power_w < below_w:
+            if power_w is not None and power_w < below_w * scale:
                 return rpm
         return self.config.max_cadence_rpm
 
@@ -398,6 +481,8 @@ class AutoShift:
         if self._climb:
             # ADR 0040: the look-ahead already gave the time; only min_interval_s applies.
             return 0.0
+        if self._sustained:
+            return c.sustained_dwell_s
         if self._power_floor:
             return c.power_floor_dwell_s
         if self._direction < 0 and self._deep(cadence_rpm, power_w):
@@ -418,7 +503,9 @@ class AutoShift:
             dwell = c.dwell_s
         if power_w is None:
             return dwell
-        if power_w > c.very_high_power_w:
+        if power_w > c.very_high_power_w and self._direction > 0:
+            # ADR 0045: only upshifts wait longer; a rider grinding above 250 W needs a lighter
+            # gear at once.
             return dwell * c.very_high_power_dwell_factor
         if power_w >= c.high_power_w:
             return dwell * c.high_power_dwell_factor
@@ -438,6 +525,8 @@ class AutoShift:
             return 0
         if self._climb:
             steps = c.climb_max_step if self._grade_change_pct >= c.strong_grade_change_pct else 1
+            if self._deep(cadence_rpm, power_w):
+                steps = max(steps, c.deep_max_step)  # ADR 0045: the climb keeps the deep step
             goal = gear
             for _ in range(steps):
                 lighter = _distinct(goal, -1, ratios)
@@ -453,10 +542,11 @@ class AutoShift:
             goal = self._power_floor_gear(power_w, gear, ratios)
             if goal == gear:
                 return 0
+            self._floor_shift_s = now_s
             self._since = now_s
             self._history.clear()
             return self._shift(now_s, goal - gear)
-        single = power_w is not None and power_w > c.very_high_power_w
+        single = self._direction > 0 and power_w is not None and power_w > c.very_high_power_w
         step_config = c
         if self._direction > 0 and cadence_rpm > c.fast_upshift_above_rpm and not single:
             step_config = replace(c, max_step=c.fast_max_step)
@@ -468,6 +558,8 @@ class AutoShift:
                            direction=self._direction, single_step=single, config=step_config)
         if goal == gear:
             return 0
+        if self._sustained:
+            self._sustained_shift_s = now_s
         # The cadence answers the new gear: measure demand and trend afresh.
         self._since = now_s
         self._history.clear()
@@ -482,7 +574,7 @@ class AutoShift:
     def _power_floor_gear(self, power_w: float, gear: int, ratios: tuple[float, ...]) -> int:
         """Heavier gear towards the desired power, one to power_floor_max_step ratios away."""
         c = self.config
-        wanted = ratios[gear - 1] * c.desired_power_w / max(power_w, 1.0)
+        wanted = ratios[gear - 1] * self.power_floor_w / max(power_w, 1.0)
         goal, other = gear, gear
         for _ in range(c.power_floor_max_step):
             nxt = _distinct(other, 1, ratios)

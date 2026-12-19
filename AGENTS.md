@@ -82,3 +82,7 @@ Nach zwei Abbrüchen, bei denen der Bluetooth-Adapter alle Verbindungen verlor: 
 
 Vorausschau erkennt gleichmäßig steiler werdende Anstiege: Steigung am Ende statt Mittel, Vorausschau 8 s Fahrt (40–150 m), Schwelle 2 Prozentpunkte und 50-m-Rampe bleiben. Unter 55 U/min bei mindestens 100 W bis zu drei Gänge zurück; beim Ausrollen am Berg leichten Gang vorwählen (nur Gangwahl, kein Start, keine Wiederaufnahme). Vorausschau im Log. Grenzen und Engine als einziger Schreiber unverändert. ADR 0044. Ein Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
+## Aktueller Nutzerauftrag #182 (19. Dezember 2026)
+
+Nach der Abendfahrt: 8 s unter 78 U/min (ab 100 W) einen Gang leichter; keine Bremse über 250 W beim Zurückschalten; Anstiegsregel hat generell Vorrang, angekündigter Anstieg bleibt gemerkt bis Beginn plus 50 m; Leistungsuntergrenze 80 % der Leistung der letzten 2 Minuten, mindestens 100 W. Gangwahl aus dem Lastmodell zurückgestellt (#183). Grenzen und Engine als einziger Schreiber unverändert, keine automatische Wiederaufnahme. ADR 0045. Ein Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

@@ -26,3 +26,5 @@ Nicht geändert: Der Sprung der Leistungsuntergrenze bergab (hier 26 → 30) ble
 - Vor Stufen schaltet die Automatik früher und kräftiger als mit ADR 0040. Kurze Rampen unter 50 m bleiben unbeachtet, auch bei 150 m Vorausschau.
 - Tests: gleichmäßiger Anstieg, Tempo-Distanz, kurze Rampe bei langer Vorausschau, tiefes Zurückschalten (auch über 250 W, nicht bei niedriger Leistung), Gangwahl beim Ausrollen (Berg, Ebene, Fehlwerte, nie schwerer), Engine-Test am Berg, Log-Feld.
 - Probefahrt durch den Nutzer: im Log `grade_change_ahead_pct` je Takt vor Anstiegen und `auto_shift` mit `step` −2/−3 prüfen. Keine Hardwareversuche durch den Agenten.
+
+> Teilweise geändert durch [ADR 0045](0045-automatik-anstieg-vorrang.md) (#182).

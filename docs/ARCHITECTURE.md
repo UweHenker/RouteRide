@@ -356,3 +356,7 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 
 `grade_change_ahead` vergleicht die Steigung am Ende der Vorausschau mit der aktuellen; `TrainingEngine` bemisst die Vorausschau mit `lookahead_for_speed` und schreibt den Wert in jeden `ride_tick`. `AutoShift` schaltet unter 55 U/min bei mindestens 100 W bis zu drei Gänge leichter (`deep_downshift_below_rpm`, `deep_max_step`) und wählt beim Ausrollen ab 3 % Steigung `coast_gear` (Gang für 85 U/min bei der aktuellen Geschwindigkeit, nur leichter). Die Engine übergibt dafür Steigung und Radradius.
 
+## 64. Anstiegsregel mit Vorrang, 78-U/min-Regel, Untergrenze nach Fahrleistung (ADR 0045, #182)
+
+`grade_ahead.ClimbMemory` hält eine Anstiegsankündigung, bis die Position das Ende der Vorausschau plus 50 m überschritten hat. `TrainingEngine` gibt den gehaltenen Wert an `AutoShift`. In `AutoShift._demand` folgt die Anstiegsregel direkt auf das Hochschalten über 92 U/min. Danach kommen die normale Schwelle und die 78-U/min-Regel (`sustained_downshift_below_rpm`, `sustained_dwell_s`). `AutoShift.power_floor_w` ist die zeitgewichtete Untergrenze aus den letzten 120 s; `reset()` behält sie. `hunt_lockout_s` sperrt Untergrenze und 78-U/min-Regel gegenseitig. Die Zurückhaltung über 250 W gilt nur beim Hochschalten.
+

@@ -75,3 +75,5 @@ Alle Werte stehen in `AutoShiftConfig`:
   über 92 U/min.“
 - Tests: `tests/test_auto_shift.py` deckt die Regel ab, `tests/test_auto_shift_ride.py` die Engine
   mit Vorrang, Rückkehr und Fehlwerten.
+
+> Teilweise geändert durch [ADR 0045](0045-automatik-anstieg-vorrang.md) (#182).
