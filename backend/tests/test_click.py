@@ -43,6 +43,10 @@ class FakeClick:
     async def connect(self, key, on_frame, on_response, on_lost):
         if self.fail_connect:
             raise OSError("unreachable")
+        if "d" in key and (getattr(self, "direct_fails", False)
+                           or not getattr(self, "comes_back", True)):
+            self.direct_attempts = getattr(self, "direct_attempts", 0) + 1
+            raise OSError("unreachable")
         self.callbacks[key] = (on_frame, on_lost)
         self.latest = {**getattr(self, "latest", {}), self.kind_of(key): key}
         self.writes.append((key, b"RideOn"))
@@ -56,7 +60,7 @@ class FakeClick:
         self.part_disconnects = getattr(self, "part_disconnects", []) + [key]
 
     def kind_of(self, key):
-        return next((p.kind for p in self.parts if p.key == key), key.split("r")[0])
+        return next((p.kind for p in self.parts if p.key == key), key[:2])
 
     def kind(self, kind):
         latest = getattr(self, "latest", {})
@@ -66,6 +70,12 @@ class FakeClick:
         self.resets = getattr(self, "resets", []) + [key]
         if getattr(self, "reset_error", None):
             raise self.reset_error
+
+    def again(self, key, kind):
+        self.agains = getattr(self, "agains", 0) + 1
+        if not getattr(self, "direct", True):
+            return None
+        return ClickPart(f"{kind}d{self.agains}", kind)
 
     async def find(self, kind, limit_s):
         self.finds = getattr(self, "finds", 0) + 1
@@ -339,10 +349,17 @@ class WakingClick(FakeClick):
         self.discovers += 1
         return self.scans[min(self.discovers, len(self.scans)) - 1]
 
+    async def find(self, kind, limit_s):
+        # #178: the background search looks for the one missing part and stops at its advert.
+        self.discovers += 1
+        found = self.scans[min(self.discovers, len(self.scans)) - 1]
+        return next((p for p in found if p.kind == kind), None)
+
 
 def seeking_service(fake, shifts, trace=None, attempts=20):
     click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
-                         ride_on_timeout_s=0.05, seek_interval_s=0.01, seek_attempts=attempts)
+                         ride_on_timeout_s=0.05, seek_interval_s=0.01, seek_attempts=attempts,
+                         seek_pause_max_s=0.02)
 
     async def handler(direction):
         shifts.append(direction)
@@ -517,7 +534,7 @@ def refreshing_service(fake, shifts, trace=None, refresh_after_s=0.05):
     click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
                          ride_on_timeout_s=0.05, seek_interval_s=10,
                          refresh_after_s=refresh_after_s,
-                         refind_s=0.05)
+                         refind_s=0.05, rejoin_delay_s=0.001, direct_connect_s=0.2)
 
     async def handler(direction):
         shifts.append(direction)
@@ -563,6 +580,7 @@ def test_restarting_part_still_counts_as_connected():
             return ClickPart(f"{kind}rX", kind)
 
         fake.find = slow_find
+        fake.direct = False  # the scan path keeps the part away longest
         await wait_for(lambda: getattr(fake, "resets", []))
         assert click.snapshot().parts == 2  # no "only one part" hint during the restart
         gate.set()
@@ -579,13 +597,13 @@ def test_restarted_part_waiting_for_its_answer_is_counted_once():
         fake = FakeClick()
         click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake,
                              ride_on_timeout_s=0.3, seek_interval_s=10, refresh_after_s=0.05,
-                             refind_s=0.05)
+                             refind_s=0.05, rejoin_delay_s=0.001)
         await click.connect()
         fake.answer = False  # the restarted part answers late
         seen = set()
         for _ in range(200):
             seen.add(click.snapshot().parts)
-            if any(key.startswith("0br") for key in click._parts):
+            if any(key.startswith(("0br", "0bd")) for key in click._parts):
                 break
             await asyncio.sleep(0.005)
         for _ in range(20):  # inside the RideOn wait of the restarted part
@@ -689,3 +707,196 @@ def test_click_response_rejects_more_than_two_parts():
         with pytest.raises(ValidationError):
             ClickResponse(**{"status": "connected", "parts": 2, "battery_pct": 80, "shifts": 0,
                              **wrong})
+
+
+# #178: two rides on 19 Dec 2026 ended when the PC's Bluetooth adapter dropped every link at
+# once. The Click restart scanned actively every 40 s and the background search 8 s of every 13 s.
+
+
+def test_restarted_part_is_connected_again_directly_without_a_scan(tmp_path):
+    import json
+
+    from routeride.diagnostic_trace import LogFile
+
+    log = LogFile(tmp_path)
+
+    async def scenario():
+        fake, shifts, trace = FakeClick(), [], DiagnosticTrace(log)
+        click = refreshing_service(fake, shifts, trace)
+        await click.connect()
+        await wait_for(lambda: any(e["event"] == "click_part_refreshed"
+                                   for e in trace.snapshot()["events"]))
+        assert getattr(fake, "finds", 0) == 0  # no scan for the restart
+        assert fake.kind("0b").startswith("0bd")
+        press(fake, ("0b", IDLE), ("0b", MINUS))
+        await settle()
+        assert shifts == [-1]
+        await click.close()
+
+    asyncio.run(scenario())
+    lines = [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+    refreshed = [e for e in lines if e["event"] == "click_part_refreshed"]
+    assert refreshed[0]["method"] == "direct"
+    scans = [e for e in lines if e["event"] == "click_scan"]
+    assert [(e["purpose"], e["method"]) for e in scans] == [("connect", "discover")]
+    assert all(isinstance(e["duration_ms"], int) for e in scans)
+
+
+def test_failed_direct_connection_falls_back_to_the_scan(tmp_path):
+    import json
+
+    from routeride.diagnostic_trace import LogFile
+
+    log = LogFile(tmp_path)
+
+    async def scenario():
+        fake, shifts, trace = FakeClick(), [], DiagnosticTrace(log)
+        fake.direct_fails = True
+        click = refreshing_service(fake, shifts, trace)
+        await click.connect()
+        await wait_for(lambda: any(e["event"] == "click_part_refreshed"
+                                   for e in trace.snapshot()["events"]))
+        assert fake.direct_attempts >= 1 and fake.finds >= 1
+        assert fake.kind("0b").startswith("0br")
+        assert click.snapshot().parts == 2
+        await click.close()
+
+    asyncio.run(scenario())
+    lines = [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+    assert any(e["event"] == "click_direct_failed" for e in lines)
+    assert next(e for e in lines if e["event"] == "click_part_refreshed")["method"] == "scan"
+    assert ("refresh", "find") in [(e["purpose"], e["method"]) for e in lines
+                                   if e["event"] == "click_scan"]
+
+
+def test_hanging_direct_connection_is_bounded_and_falls_back():
+    async def scenario():
+        fake, trace = FakeClick(), DiagnosticTrace()
+        original = fake.connect
+
+        async def connect(key, *callbacks):
+            if "d" in key:
+                await asyncio.Event().wait()  # Windows waits for an advert that never comes
+            await original(key, *callbacks)
+
+        fake.connect = connect
+        click = refreshing_service(fake, [], trace)
+        await click.connect()
+        await wait_for(lambda: any(e["event"] == "click_part_refreshed"
+                                   for e in trace.snapshot()["events"]))
+        assert fake.kind("0b").startswith("0br") and click.snapshot().parts == 2
+        assert not any(key.startswith("0bd") for key in click._kinds)
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_search_pauses_double_up_to_one_minute():
+    from routeride.application.click import (
+        SEEK_ATTEMPTS,
+        SEEK_INTERVAL_S,
+        SEEK_PAUSE_MAX_S,
+        SEEK_SCAN_S,
+        seek_pauses,
+    )
+
+    pauses = seek_pauses(SEEK_INTERVAL_S, SEEK_PAUSE_MAX_S, SEEK_ATTEMPTS)
+    assert pauses[:4] == [10.0, 20.0, 40.0, 60.0] and max(pauses) == 60.0
+    # About 20 minutes as before, but scanning at most 8 s per pause instead of 8 s every 13 s.
+    total_s = sum(pauses) + SEEK_ATTEMPTS * SEEK_SCAN_S
+    assert 18 * 60 <= total_s <= 25 * 60
+    assert SEEK_ATTEMPTS * SEEK_SCAN_S / total_s < 0.15
+    assert seek_pauses(5.0, 1.0, 3) == [5.0, 5.0, 5.0]  # never below the first pause
+
+
+def test_search_scans_for_the_missing_kind_and_logs_it(tmp_path):
+    import json
+
+    from routeride.diagnostic_trace import LogFile
+
+    log = LogFile(tmp_path)
+
+    async def scenario():
+        fake = WakingClick([("0b",), (), ("0a",)])
+        click = seeking_service(fake, [], DiagnosticTrace(log))
+        await click.connect()
+        asked = []
+        original = fake.find
+
+        async def find(kind, limit_s):
+            asked.append((kind, limit_s))
+            return await original(kind, limit_s)
+
+        fake.find = find
+        await wait_for(lambda: click.snapshot().parts == 2)
+        assert {kind for kind, _ in asked} == {"0a"}
+        assert all(limit_s == 8.0 for _, limit_s in asked)
+        await click.close()
+
+    asyncio.run(scenario())
+    scans = [json.loads(line) for line in log.path.read_text(encoding="utf-8").splitlines()]
+    scans = [e for e in scans if e["event"] == "click_scan" and e["purpose"] == "seek"]
+    assert [(e["method"], e["found"]) for e in scans] == [("find", 0), ("find", 1)]
+
+
+def test_search_without_a_known_missing_kind_discovers():
+    async def scenario():
+        fake = FakeClick(kinds=("0c",))  # an unknown part kind: both known kinds are missing
+        discovers = []
+        original = fake.discover
+
+        async def discover():
+            discovers.append(1)
+            return await original()
+
+        fake.discover = discover
+        click = seeking_service(fake, [], attempts=2)
+        await click.connect()
+        await wait_for(lambda: len(discovers) >= 3)
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_transport_connects_a_restarted_part_again_by_its_device():
+    from types import SimpleNamespace
+
+    from routeride.adapters.bleak_click import BleakClickTransport
+    from routeride.domain.click_protocol import ZWIFT_COMPANY_ID, ZWIFT_SERVICE
+
+    devices = []
+
+    class Scanner:
+        @classmethod
+        async def discover(cls, timeout, return_adv):
+            advert = SimpleNamespace(manufacturer_data={ZWIFT_COMPANY_ID: bytes.fromhex("0b")},
+                                     service_uuids=[ZWIFT_SERVICE])
+            return {"b": ("dev-b", advert)}
+
+    class Client:
+        is_connected = True
+
+        def __init__(self, device, disconnected_callback):
+            devices.append(device)
+
+        async def connect(self): ...
+        async def start_notify(self, *_): ...
+
+        async def write_gatt_char(self, _ch, data, response):
+            self.is_connected = data != bytes([0x18])
+
+        async def disconnect(self):
+            self.is_connected = False
+
+    async def scenario():
+        transport = BleakClickTransport(scanner=Scanner, client_factory=Client)
+        (part,) = await transport.discover()
+        await transport.connect(part.key, print, print, print)
+        await transport.reset_part(part.key)
+        again = transport.again(part.key, "0b")
+        assert again is not None and again.key != part.key and again.kind == "0b"
+        await transport.connect(again.key, print, print, print)
+        assert devices == ["dev-b", "dev-b"]
+        assert transport.again("unknown", "0b") is None
+
+    asyncio.run(scenario())

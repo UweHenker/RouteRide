@@ -236,3 +236,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - iPhone-/App-Fernsteuerung, LAN-Modus, Anmeldung und Steuerberechtigung entfernt; Backend-Statuszeile ersetzt durch einen Dialog bei Ausfall (#172, [ADR 0041](adr/0041-nur-lokale-bedienung.md)).
 - Gangtasten auf dem Bildschirm entfernt; Automatik-Countdown in der Gangzeile. Ohne Zwift Click schaltet nur die Automatik (#173, [ADR 0041](adr/0041-nur-lokale-bedienung.md)).
 - Ø Geschwindigkeit und Ø Leistung seit Trainingsbeginn neben den aktuellen Werten (#175); Zusammenfassung beim Beenden mit Zeit, km, Ø Geschwindigkeit, Höhenmetern und Ø Trittfrequenz, als PDF speicherbar (#176, [ADR 0042](adr/0042-durchschnitte-und-zusammenfassung.md)).
+- Zwift Click: weniger Bluetooth-Last – nach dem Neustart direkt neu verbinden statt aktiv suchen, Hintergrundsuche 10–60 s gedrosselt, jeder Scan im Log (#178, [ADR 0043](adr/0043-click-funklast-senken.md)). Probefahrt offen.

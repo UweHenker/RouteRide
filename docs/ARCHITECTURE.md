@@ -310,7 +310,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 
 ## 53. Zwift Click: zweiten Teil nachverbinden (ADR 0034)
 
-`ClickService._seek` sucht bei einem verbundenen Teil alle 5 s nach dem fehlenden Teil (höchstens 100 Versuche) und meldet ihn mit `RideOn` an. Trennen und Beenden stoppen die Suche.
+`ClickService._seek` sucht bei einem verbundenen Teil nach dem fehlenden Teil (seit ADR 0043 Pausen 10–60 s, 22 Versuche, gezielter Scan) und meldet ihn mit `RideOn` an. Trennen und Beenden stoppen die Suche.
 
 ## 54. Stummer Click-Teil, Gefälle (ADR 0035)
 
@@ -347,4 +347,8 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 61. Live-Durchschnitte und Zusammenfassung (ADR 0042, #175, #176)
 
 `domain/ride_average.py` integriert in der TrainingEngine die gemessene Leistung zeitgewichtet über laufende Ticks; der Sessionzustand liefert `average_speed_mps` und `average_power_w`. Der lesende Analysepfad ergänzt `distance_m`, `average_speed_mps` und `ascent_m` (positive Höhendifferenzen der Samples). `GET /api/v1/history/{id}/summary.pdf` erzeugt eine PDF-Seite mit `domain/ride_summary.py` (Zeilen, deutsche Zahlen) und `domain/summary_pdf.py` (Standardschriften, keine Abhängigkeit). Kein Schemawechsel, kein Eingriff in Steuerung oder Recorder.
+
+## 62. Funklast des Zwift Click (ADR 0043, #178)
+
+Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn direkt über das bekannte Gerät (`BleakClickTransport.again()`), die gezielte Suche bleibt Rückfall. Die Hintergrundsuche nach einem fehlenden Teil pausiert 10–60 s (`seek_pauses()`) und sucht gezielt nach dem fehlenden Teil. Jeder Scan steht als `click_scan` in der Logdatei.
 

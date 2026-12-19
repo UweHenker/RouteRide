@@ -12,6 +12,8 @@ RIDE_ON = b"RideOn"
 # Zwift app unlocked it within the last day. Reset (opcode 0x18) restarts it for another minute.
 RESET = bytes([0x18])
 LOCKING_KIND = "0b"
+# The right part (0A, "+"); together with 0B the two parts of one Click (ADR 0034).
+PART_KINDS = ("0a", LOCKING_KIND)
 
 MSG_KEYPAD = 0x23
 MSG_BATTERY = 0x19

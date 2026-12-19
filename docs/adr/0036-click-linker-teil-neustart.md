@@ -1,6 +1,6 @@
 # ADR 0036: Linken Click-Teil vor der Tastensperre neu starten
 
-Status: **angenommen** (Labortests am 18. Dezember 2026, vom Nutzer freigegeben).
+Status: **angenommen** (Labortests am 18. Dezember 2026, vom Nutzer freigegeben). Neuverbinden ohne Scan ergänzt durch [ADR 0043](0043-click-funklast-senken.md).
 Ersetzt für Teil `0B` die Neuverbindung aus ADR 0035 als Hauptweg.
 
 ## Befund

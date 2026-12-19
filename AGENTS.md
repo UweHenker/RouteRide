@@ -74,3 +74,7 @@ iPhone-/App-Fernsteuerung vollständig entfernen: kein LAN-Modus, keine Anmeldun
 
 Ø Geschwindigkeit und Ø Leistung seit Trainingsbeginn in den Kacheln Geschwindigkeit/Leistung (zeitgewichtet, Pausen ausgenommen, 0 W zählt, fehlende Werte nicht). Beim Beenden und am Streckenziel öffnet sich die Zusammenfassung mit Trainingszeit, km, Ø Geschwindigkeit, Höhenmetern und Ø Trittfrequenz; Download als PDF ohne neue Abhängigkeit. Nur lesend, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0042. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
+## Aktueller Nutzerauftrag #178 (19. Dezember 2026)
+
+Nach zwei Abbrüchen, bei denen der Bluetooth-Adapter alle Verbindungen verlor: Funklast des Zwift Click senken. Nach dem Neustart direkt neu verbinden, Suche nur als Rückfall; Hintergrundsuche drosseln; jeden Scan protokollieren. 40-s-Neustart, Grenzen und Engine als einziger Schreiber unverändert, keine automatische Wiederaufnahme. ADR 0043. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

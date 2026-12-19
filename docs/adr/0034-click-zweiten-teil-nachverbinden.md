@@ -1,7 +1,7 @@
 # ADR 0034: Zweiten Zwift-Click-Teil im Hintergrund nachverbinden
 
 Status: **angenommen** (Hardwaretest am 18. Dezember 2026, vom Nutzer im Chat freigegeben).
-Ergänzt ADR 0022 und klärt den offenen Click-Befund aus ADR 0033.
+Ergänzt ADR 0022 und klärt den offenen Click-Befund aus ADR 0033. Suchtakt gedrosselt durch [ADR 0043](0043-click-funklast-senken.md).
 
 ## Befund
 
