@@ -3,8 +3,9 @@ import type { RouteProfileData } from '../api/routes'
 // Heading-up live map (#167). The direction of travel comes from the route itself, not from noisy
 // positions: the bearing from the current route point to the point HEADING_AHEAD_M further on.
 export const HEADING_AHEAD_M = 40
-// The map turns at most this fast, so it does not jump in bends and hairpins.
-export const MAX_TURN_DEG_PER_S = 30
+// The map turns at most this fast, so it does not jump in bends and hairpins. After the test ride of
+// 19 Dec 2026 lowered to 30 % of the first 30 deg/s, which felt too hasty (#167).
+export const MAX_TURN_DEG_PER_S = 9
 // Below this chord length (e.g. a route of a few metres) there is no meaningful direction.
 const MIN_CHORD_M = 1
 
