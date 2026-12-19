@@ -35,6 +35,8 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .ride-route .route-visuals { grid-template-columns:minmax(0,1fr); gap:12px; }
 .ride-route .route-map .route-map-canvas { height:auto; aspect-ratio:1; }
 .ride-route .elevation-chart svg { height:clamp(160px,18vh,210px); }
+.ride-elevation { margin-top:12px; grid-template-columns:minmax(0,1fr); }
+.ride-elevation .elevation-chart svg { height:clamp(160px,18vh,210px); }
 .ride-route .empty-visuals > div:first-child { aspect-ratio:1; min-height:0; }
 .ride-route .empty-visuals > div:last-child { min-height:140px; }
 .ride-controls { min-width:0; }

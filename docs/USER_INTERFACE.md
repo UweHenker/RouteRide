@@ -133,3 +133,7 @@ Die Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U/min oder
 ## Programmversion in der Kopfzeile (#162)
 
 Direkt unter „RouteRide“ links oben steht die Programmversion des installierten MSI (z. B. „Version 0.2.4101“), im Entwicklungsbetrieb „Version Entwicklung“. Quelle ist dieselbe Build-Variable `VITE_ROUTERIDE_VERSION` wie in der Fußzeile.
+
+## Höhenprofil über die volle Breite (#163)
+
+Während einer Fahrt stehen oben Karte (links) und Messwerte/Steuerung (rechts) nebeneinander. Das Höhenprofil liegt darunter über die gesamte Breite der Anwendung, bündig mit der Linie unter der Kopfzeile. Das Diagramm wird dabei breiter statt höher gezeichnet, Schrift und Linienstärke bleiben gleich. Vor dem Start (Streckenvorschau) und in schmalen Fenstern bleibt das bisherige Layout.
