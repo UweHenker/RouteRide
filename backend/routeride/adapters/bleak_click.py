@@ -105,6 +105,20 @@ class BleakClickTransport:
                 await client.disconnect()
             raise
 
+    def again(self, key: str, kind: str) -> ClickPart | None:
+        """The device of an earlier part under a new key, to connect it again without a scan.
+
+        #178: after a reset the part keeps its device; connecting to it directly lets Windows
+        wait for its advertisement instead of an active scan of every device around.
+        """
+        device = self._devices.get(key)
+        if device is None:
+            return None
+        self._scans += 1
+        new_key = f"{kind}d{self._scans}"
+        self._devices[new_key] = device
+        return ClickPart(new_key, kind)
+
     async def find(self, kind: str, limit_s: float) -> ClickPart | None:
         """Scans until a part of this kind advertises (it does so right after a reset)."""
         self._load()

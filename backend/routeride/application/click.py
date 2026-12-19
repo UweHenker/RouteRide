@@ -17,6 +17,7 @@ from routeride.diagnostic_trace import DiagnosticTrace, TraceValue, bluetooth_fa
 from routeride.domain.click_protocol import (
     BIT_SHIFT_UP,
     LOCKING_KIND,
+    PART_KINDS,
     RIDE_ON,
     ClickProtocolError,
     ShiftDetector,
@@ -29,14 +30,23 @@ ClickStatus = Literal[
 ]
 RIDE_ON_TIMEOUT_S = 5.0
 FULL_PARTS = 2
-SEEK_INTERVAL_S = 5.0
-SEEK_ATTEMPTS = 100  # with an 8 s scan about 20 minutes
+# #178: the search for a missing part scanned 8 s of every 13 s for 20 minutes, next to the
+# trainer and other Bluetooth devices. Now it waits 10 s, doubling up to 60 s, and its scan stops
+# at the first advertisement of the missing part (at most 8 s): about 20 minutes in all.
+SEEK_INTERVAL_S = 10.0
+SEEK_PAUSE_MAX_S = 60.0
+SEEK_SCAN_S = 8.0
+SEEK_ATTEMPTS = 22
 # ADR 0035: both parts report every "+" press. A part that stays silent for this many presses
 # reported by the other part has stopped sending although Windows still reports it connected.
 STALL_PRESSES = 2
 # ADR 0036: restart the locking part before its keys lock (45-65 s after connecting).
 REFRESH_AFTER_S = 40.0
 REFIND_S = 20.0
+# #178: after the reset the part is connected again directly (no active scan); it advertises
+# again 0.2-3.5 s after the reset (lab 18 Dec 2026). Only if that fails does the scan follow.
+REJOIN_DELAY_S = 1.0
+DIRECT_CONNECT_S = 8.0
 
 
 class ClickTransport(Protocol):
@@ -57,6 +67,17 @@ class ClickTransport(Protocol):
     async def reset_part(self, key: str) -> None: ...
 
     async def find(self, kind: str, limit_s: float) -> ClickPart | None: ...
+
+    def again(self, key: str, kind: str) -> ClickPart | None: ...
+
+
+def seek_pauses(first_s: float, max_s: float, attempts: int) -> list[float]:
+    """Pauses before each search scan (#178): doubling from first_s, never above max_s."""
+    pauses, pause = [], first_s
+    for _ in range(attempts):
+        pauses.append(pause)
+        pause = min(max(first_s, max_s), pause * 2)
+    return pauses
 
 
 class ClickUnavailable(RuntimeError):
@@ -88,6 +109,10 @@ class ClickService:
         seek_attempts: int = SEEK_ATTEMPTS,
         refresh_after_s: float = REFRESH_AFTER_S,
         refind_s: float = REFIND_S,
+        seek_pause_max_s: float = SEEK_PAUSE_MAX_S,
+        seek_scan_s: float = SEEK_SCAN_S,
+        rejoin_delay_s: float = REJOIN_DELAY_S,
+        direct_connect_s: float = DIRECT_CONNECT_S,
     ) -> None:
         self._enabled = bluetooth_enabled
         self._factory = transport_factory
@@ -98,6 +123,10 @@ class ClickService:
         self._seek_task: asyncio.Task[None] | None = None
         self._refresh_after_s = refresh_after_s
         self._refind_s = refind_s
+        self._seek_pause_max_s = seek_pause_max_s
+        self._seek_scan_s = seek_scan_s
+        self._rejoin_delay_s = rejoin_delay_s
+        self._direct_connect_s = direct_connect_s
         self._refresh_task: asyncio.Task[None] | None = None
         self._refreshing = False
         self._kinds: dict[str, str] = {}
@@ -148,7 +177,9 @@ class ClickService:
             transport = self._factory()
             self._transport = transport
             try:
+                started = asyncio.get_running_loop().time()
                 parts = await transport.discover()
+                self._log_scan("connect", "discover", started, len(parts))
                 if not parts:
                     self._status = "disconnected"
                     self._record("click_not_found")
@@ -207,14 +238,15 @@ class ClickService:
                 and len(self._parts) < FULL_PARTS)
 
     async def _seek(self, generation: int) -> None:
-        for _attempt in range(self._seek_attempts):
-            await asyncio.sleep(self._seek_interval_s)
+        for pause in seek_pauses(self._seek_interval_s, self._seek_pause_max_s,
+                                 self._seek_attempts):
+            await asyncio.sleep(pause)
             async with self._lock:
                 if not self._seeking(generation) or self._transport is None:
                     return
                 transport = self._transport
                 try:
-                    found = await transport.discover()
+                    found = await self._scan_missing(transport)
                     tried = set(self._kinds.values())
                     for part in found:
                         if part.kind in tried or not self._seeking(generation):
@@ -238,6 +270,24 @@ class ClickService:
                 if not self._seeking(generation):
                     return
         self._record("click_seek_gave_up", parts=len(self._parts))
+
+    async def _scan_missing(self, transport: ClickTransport) -> tuple[ClickPart, ...]:
+        """Scans for the missing part; a known kind ends the scan at its first advertisement."""
+        started = asyncio.get_running_loop().time()
+        missing = [kind for kind in PART_KINDS if kind not in self._kinds.values()]
+        if len(missing) == 1:
+            part = await transport.find(missing[0], self._seek_scan_s)
+            found: tuple[ClickPart, ...] = () if part is None else (part,)
+            self._log_scan("seek", "find", started, len(found))
+            return found
+        found = await transport.discover()
+        self._log_scan("seek", "discover", started, len(found))
+        return found
+
+    def _log_scan(self, purpose: str, method: str, started: float, found: int) -> None:
+        """#178: every active Bluetooth scan of the Click, to match drop-outs to radio load."""
+        self._log("click_scan", purpose=purpose, method=method, found=found,
+                  duration_ms=round((asyncio.get_running_loop().time() - started) * 1000))
 
     def _start_refresh(self, generation: int, key: str) -> None:
         if self._kinds.get(key) != LOCKING_KIND:
@@ -268,11 +318,10 @@ class ClickService:
                 started = loop.time()
                 try:
                     await transport.reset_part(key)
-                    part = await transport.find(kind, self._refind_s)
+                    part, method = await self._rejoin(transport, generation, key, kind)
                     if part is None:
                         self._record("click_refresh_not_found", kind=kind)
                         break
-                    await self._connect_part(transport, generation, part)
                     # #169: the part is in _parts again; counting the placeholder as well would
                     # report three parts while it waits for its RideOn answer.
                     self._refreshing = False
@@ -286,7 +335,7 @@ class ClickService:
                         self._record("click_part_unanswered", kind=kind)
                         break
                     key = part.key
-                    self._record("click_part_refreshed", kind=kind,
+                    self._record("click_part_refreshed", kind=kind, method=method,
                                  gap_ms=round((loop.time() - started) * 1000))
                 except Exception as error:
                     self._record("click_refresh_failed", **bluetooth_failure_details(error))
@@ -300,6 +349,28 @@ class ClickService:
             self._status = "lost"
             return
         self._start_seek(generation)
+
+    async def _rejoin(self, transport: ClickTransport, generation: int, key: str,
+                      kind: str) -> tuple[ClickPart | None, str]:
+        """Connects the restarted part again: directly first, a scan only as fallback (#178)."""
+        await asyncio.sleep(self._rejoin_delay_s)
+        part = transport.again(key, kind)
+        if part is not None:
+            try:
+                async with asyncio.timeout(self._direct_connect_s):
+                    await self._connect_part(transport, generation, part)
+                return part, "direct"
+            except Exception as error:
+                self._kinds.pop(part.key, None)
+                self._log("click_direct_failed", kind=kind, **bluetooth_failure_details(error))
+        loop = asyncio.get_running_loop()
+        started = loop.time()
+        part = await transport.find(kind, self._refind_s)
+        self._log_scan("refresh", "find", started, 0 if part is None else 1)
+        if part is None:
+            return None, "scan"
+        await self._connect_part(transport, generation, part)
+        return part, "scan"
 
     async def _stop_refresh(self) -> None:
         task, self._refresh_task = self._refresh_task, None
