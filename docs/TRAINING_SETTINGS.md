@@ -45,7 +45,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 
 http://127.0.0.1:8000 öffnen. Gewicht/Crr/Faktor speichern, GPX einlesen oder eine Bibliotheksstrecke wählen und vorbereiten. Während dieser Session andere Einstellungen speichern: die verwendeten Werte bleiben gleich. Nach Beenden und erneuter Vorbereitung gelten die neuen Werte. Neustart erhält gespeicherte Einstellungen und GPX, startet keine Fahrt automatisch. Für denselben Testdatenstand die Variable bei späteren Starts wieder setzen.
 
-Windows: dieselben Git-Schritte, im Backend `..\.venv\Scripts\python.exe -m pip install -r requirements.lock`, im Frontend `npm.cmd ci` und `npm.cmd run build`, anschließend im Backend `..\.venv\Scripts\python.exe -m routeride.serve`. Optional zuvor `$env:ROUTERIDE_DATA_DIR = "$env:USERPROFILE\RouteRide-Testdaten"`. Bestehende Python-3.12-venv und Node 22 verwenden. LAN-Anmeldung/HTTPS bleiben wie in [LAN.md](LAN.md).
+Windows: dieselben Git-Schritte, im Backend `..\.venv\Scripts\python.exe -m pip install -r requirements.lock`, im Frontend `npm.cmd ci` und `npm.cmd run build`, anschließend im Backend `..\.venv\Scripts\python.exe -m routeride.serve`. Optional zuvor `$env:ROUTERIDE_DATA_DIR = "$env:USERPROFILE\RouteRide-Testdaten"`. Bestehende Python-3.12-venv und Node 22 verwenden. LAN-Anmeldung/HTTPS bleiben wie in [ADR 0041](adr/0041-nur-lokale-bedienung.md).
 
 ## Qualitätssicherung
 

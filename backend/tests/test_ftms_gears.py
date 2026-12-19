@@ -307,9 +307,8 @@ def test_downhill_and_lower_gear_reduce_model_target_without_changing_topography
     assert downhill.target_power_w == 0
 
 
-def test_gear_mode_api_roundtrip_and_controller_gate():
+def test_gear_mode_api_roundtrip():
     from fastapi.testclient import TestClient
-    from test_access import ORIGIN, lan_app, login
     from test_sessions_api import action, prepare
 
     from routeride.application.trainers import TrainerDiscovery
@@ -346,10 +345,6 @@ def test_gear_mode_api_roundtrip_and_controller_gate():
         assert history[0]["trainer_type"] == "ble_gear"
         assert client.get(f"/api/v1/history/{sid}/csv").status_code == 200
         assert all(p[0] != 0x11 for p in transport.sent_commands)
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        headers, _ = login(client)
-        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_gear"},
-                           headers=headers).status_code == 409
 
 
 def test_physical_transport_denies_other_modes_and_unbounded_targets():

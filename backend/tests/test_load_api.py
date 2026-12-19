@@ -1,8 +1,9 @@
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
 from test_training_engine import pulse
+
+from routeride.main import create_app
 
 
 def test_selected_mode_is_live_and_locked_after_start(session_client) -> None:
@@ -29,23 +30,16 @@ def test_selected_mode_is_live_and_locked_after_start(session_client) -> None:
     assert client.put(url, json={"mode": "mock_gear"}).status_code == 404
 
 
-def test_invalid_mode_and_reader_cannot_write() -> None:
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        owner, _ = login(client)
-        viewer, _ = login(client)
-        client.post("/api/v1/access/control", headers=owner)
+def test_invalid_mode_is_rejected() -> None:
+    with TestClient(create_app()) as client:
         from test_sessions_api import FIXTURE, HEADERS
 
         state = client.post(
             "/api/v1/sessions?track_index=0&segment_index=0",
-            headers={**HEADERS, **owner},
+            headers=HEADERS,
             content=FIXTURE.read_bytes(),
         ).json()
         url = f"/api/v1/sessions/{state['id']}/load-mode"
-        assert client.put(url, json={"mode": "mock_gear"}, headers=viewer).status_code == 409
-        assert client.put(url, json={"mode": "real"}, headers=owner).status_code == 422
-        assert client.put(url, json={"mode": "mock_gear"}, headers=owner).status_code == 200
-        assert (
-            client.get("/api/v1/sessions/current", headers=viewer).json()["load"]["mode"]
-            == "mock_gear"
-        )
+        assert client.put(url, json={"mode": "real"}).status_code == 422
+        assert client.put(url, json={"mode": "mock_gear"}).status_code == 200
+        assert client.get("/api/v1/sessions/current").json()["load"]["mode"] == "mock_gear"

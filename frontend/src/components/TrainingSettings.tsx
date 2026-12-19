@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { settingBounds, settingsRequest, validSettings, type TrainingSettings as Settings } from '../api/settings'
-import { useAccess } from '../features/accessContext'
 
 // Only the rider's own values are editable; rolling resistance and grade factor keep their stored values.
 const labels = { rider_mass_kg: 'Fahrergewicht (kg)', bike_mass_kg: 'Fahrradgewicht (kg)' }
 
 export default function TrainingSettings() {
-  const { canControl } = useAccess()
   const [settings, setSettings] = useState<Settings | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -27,7 +25,7 @@ export default function TrainingSettings() {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!canControl || !settings || active.current) return
+    if (!settings || active.current) return
     const data = new FormData(event.currentTarget)
     const values = Object.fromEntries(Object.keys(labels).map(key => {
       const text = String(data.get(key) ?? '').trim()
@@ -54,7 +52,7 @@ export default function TrainingSettings() {
     <p>Änderungen gelten ab der nächsten Strecke; eine vorbereitete Fahrt behält ihre Werte.</p>
     {!settings && !error && <p>Einstellungen werden geladen …</p>}
     {settings && <form key={settings.revision} onSubmit={event => { void save(event) }}>
-      <fieldset disabled={!canControl || busy} className="settings-fields">
+      <fieldset disabled={busy} className="settings-fields">
         <legend>Für neue Trainingseinheiten</legend>
         {Object.entries(labels).map(([key, label]) => {
           const name = key as keyof typeof labels

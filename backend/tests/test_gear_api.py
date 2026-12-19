@@ -1,6 +1,4 @@
 import pytest
-from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
 from test_training_engine import pulse
@@ -93,27 +91,3 @@ def test_bad_gear_configurations_never_apply(session_client, ratios: list) -> No
     assert client.get("/api/v1/sessions/current").json()["gear"] == first["gear"]
 
 
-def test_only_the_current_controller_can_shift_or_configure() -> None:
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        first, _ = login(client)
-        second, _ = login(client)
-        client.post("/api/v1/access/control", headers=first)
-        from test_sessions_api import FIXTURE, HEADERS
-
-        state = client.post(
-            "/api/v1/sessions?track_index=0&segment_index=0",
-            headers={**HEADERS, **first},
-            content=FIXTURE.read_bytes(),
-        ).json()
-        url = f"/api/v1/sessions/{state['id']}/gear"
-        assert client.post(url, json={"direction": 1}, headers=second).status_code == 409
-        assert (
-            client.put(
-                f"/api/v1/sessions/{state['id']}/gearbox",
-                headers=second,
-                json={"ratios": list(DEFAULT_RATIOS), "start_gear": 3},
-            ).status_code
-            == 409
-        )
-        assert client.post(url, json={"direction": 1}, headers=first).json()["gear"]["number"] == 11
-        assert client.get("/api/v1/sessions/current", headers=second).json()["gear"]["number"] == 11

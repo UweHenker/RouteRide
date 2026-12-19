@@ -2,7 +2,6 @@ import asyncio
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_sessions_api import action, prepare
 
 from routeride.adapters.telemetry_trainer import DemoGattTransport
@@ -73,7 +72,7 @@ def test_saved_route_can_select_the_same_telemetry_path():
         assert client.app.state.training_sessions.current._reader is None
 
 
-def test_empty_enabled_scan_and_controller_permissions():
+def test_empty_enabled_scan():
     class EmptyTransport:
         async def discover(self):
             return ()
@@ -83,18 +82,6 @@ def test_empty_enabled_scan_and_controller_permissions():
         assert client.post("/api/v1/trainers/scan", json={"mode": "ble"}).json() == {
             "devices": []
         }
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        assert client.get("/api/v1/trainers").status_code == 401
-        headers, _ = login(client)
-        assert client.get("/api/v1/trainers", headers=headers).status_code == 200
-        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"},
-                           headers=headers).status_code == 409
-        client.post("/api/v1/access/control", headers=headers)
-        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"},
-                           headers=headers).status_code == 200
-        bad = {k: v for k, v in headers.items() if k != "x-routeride-csrf"}
-        assert client.post("/api/v1/trainers/scan", json={"mode": "ble_test"},
-                           headers=bad).status_code == 403
 
 
 def test_two_scans_and_preparation_are_serialized():

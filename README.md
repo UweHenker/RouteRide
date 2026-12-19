@@ -15,7 +15,7 @@ RR-09 ergänzt das [Live-Dashboard](docs/LIVE_DASHBOARD.md): laufende Position i
 
 RR-LIVE-MAP ergänzt [gemeinsame Trainingskarte und Höhenprofil](docs/LIVE_ROUTE_COMPARISON.md): Kreis zeigt das aktuelle Training, Raute die Originalfahrt anhand ihrer GPX-Zeitstempel bei gleicher aktiver Trainingszeit. Bei fehlenden/ungeeigneten Zeiten gibt es einen Hinweis statt eines erfundenen Vergleichspunkts. Die manuelle Importvorschau klappt während des Trainings ein.
 
-RR-12 ergänzt [authentisierten HTTPS-Tablet-/LAN-Zugriff](docs/LAN.md) mit genau einem Steuerbrowser. VS-03/05 ergänzen [24 konfigurierbare virtuelle Gänge und UI-Gangwahl](docs/GEAR_UI.md). Der optionale [Mock-Lastmodus](docs/MOCK_LOAD.md) ergänzt gangabhängige Sollwerte ohne reale Hardwarefreigabe. [Aktuellen Stand starten](docs/START.md).
+RouteRide ist nur auf dem eigenen PC erreichbar; LAN- und iPhone-Zugriff (RR-12, #85) sind mit [ADR 0041](docs/adr/0041-nur-lokale-bedienung.md) entfallen. VS-03/05 ergänzen [24 konfigurierbare virtuelle Gänge und UI-Gangwahl](docs/GEAR_UI.md). Der optionale [Mock-Lastmodus](docs/MOCK_LOAD.md) ergänzt gangabhängige Sollwerte ohne reale Hardwarefreigabe. [Aktuellen Stand starten](docs/START.md).
 
 RR-CONFIG ergänzt [persönliche Trainingseinstellungen](docs/TRAINING_SETTINGS.md): Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor lokal speichern und je Training fest übernehmen. SQLite-Upgrade/Backup und Feature-Start sind dort beschrieben.
 
@@ -67,9 +67,9 @@ cd frontend
 npm run dev
 ```
 
-http://127.0.0.1:5173 öffnen. „Backend erreichbar“ bestätigt die Verbindung über den Vite-Proxy. API: http://127.0.0.1:8000/api/v1/health liefert `{"status":"ok"}`; API-Dokumentation: http://127.0.0.1:8000/docs. Health ist ausschließlich Liveness, keine Hardwarebereitschaft. Stop jeweils mit Strg+C. Bei belegten Ports den vorhandenen Prozess beenden; Port 5173 ist bewusst strikt.
+http://127.0.0.1:5173 öffnen. Ist das Backend nicht erreichbar, erscheint ein Dialog mit Anleitung zum Neustart. API: http://127.0.0.1:8000/api/v1/health liefert `{"status":"ok"}`; API-Dokumentation: http://127.0.0.1:8000/docs. Health ist ausschließlich Liveness, keine Hardwarebereitschaft. Stop jeweils mit Strg+C. Bei belegten Ports den vorhandenen Prozess beenden; Port 5173 ist bewusst strikt.
 
-Der Entwicklungsstart bindet nur an Loopback. RR-12 ergänzt den ausdrücklich aktivierten [HTTPS-Tablet-/LAN-Modus](docs/LAN.md) mit Anmeldung und einem Steuerbrowser. Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; gemeinsame Auslieferung ist über `routeride.serve` verfügbar. `npm run build` erzeugt `frontend/dist`. Danach startet im Backend `python -m routeride.serve` Oberfläche und API gemeinsam lokal auf Port 8000; für diesen Ein-Server-Start ist der Vite-Server nicht nötig. [Mac-/Windows-Start und LAN](docs/LAN.md).
+Der Entwicklungsstart bindet nur an Loopback; Zugriffe von anderen Rechnern werden abgewiesen ([ADR 0041](docs/adr/0041-nur-lokale-bedienung.md)). Der Vite-Proxy stellt die gemeinsame Origin im Entwicklungsbetrieb her; gemeinsame Auslieferung ist über `routeride.serve` verfügbar. `npm run build` erzeugt `frontend/dist`. Danach startet im Backend `python -m routeride.serve` Oberfläche und API gemeinsam lokal auf Port 8000; für diesen Ein-Server-Start ist der Vite-Server nicht nötig. [Mac-/Windows-Start](docs/START.md).
 
 ## Qualitätssicherung
 ```powershell
@@ -132,10 +132,8 @@ RR-ANALYSIS (#73) ergänzt die [Trainingsbilanz](docs/TRAINING_ANALYSIS.md) nach
 
 RR-FIRST-RIDE (#79): Bluetoothauswahl beim Doppelklickstart. Der damalige Trainer-Ersttest ist mit ADR 0021 entfallen.
 
-## iPhone-Fernsteuerung (#85)
-Installierbare Web-App unter `/remote.html` mit großen vertikalen Start/Pause/Stop-Tasten.
-Bestehendes HTTPS-LAN und explizite Controllerübergabe; keine zweite Trainingsengine,
-keine Offlinekommandos oder Hardwarefreigabe. [Einrichtung und Bedienung](docs/PHONE_REMOTE.md).
+## iPhone-Fernsteuerung (#85) – entfallen
+Mit #172 und [ADR 0041](docs/adr/0041-nur-lokale-bedienung.md) entfernt; RouteRide wird nur noch am PC bedient.
 
 ## Windows-MSI (#87)
 

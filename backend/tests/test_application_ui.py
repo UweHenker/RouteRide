@@ -2,7 +2,6 @@ import threading
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_history import flush
 from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
@@ -135,16 +134,3 @@ def test_exit_does_not_report_success_when_recording_failed(session_client):
     assert not app.state.training_sessions._closed
 
 
-def test_lan_readers_cannot_save_or_exit():
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        reader, _ = login(client)
-        assert (
-            client.post(f"/api/v1/sessions/{uuid4()}/save", json={}, headers=reader).status_code
-            == 409
-        )
-        assert (
-            client.post(
-                "/api/v1/application/exit", json={"expected_session_id": None}, headers=reader
-            ).status_code
-            == 409
-        )

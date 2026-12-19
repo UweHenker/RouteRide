@@ -4,7 +4,6 @@ from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_sessions_api import FIXTURE, action, prepare
 from test_sessions_api import session_client as session_client
 from test_training_engine import pulse
@@ -147,39 +146,6 @@ def test_invalid_binary_encoding_and_declared_size(session_client):
         ).status_code
         == 400
     )
-
-
-def test_lan_backup_requires_controller_and_csrf():
-    with TestClient(lan_app(), base_url=ORIGIN) as c:
-        assert (
-            c.post(
-                "/api/v1/backups/create",
-                json={"expected_session_id": None},
-                headers={"origin": ORIGIN},
-            ).status_code
-            == 401
-        )
-        headers, _ = login(c)
-        assert (
-            c.post(
-                "/api/v1/backups/create", json={"expected_session_id": None}, headers=headers
-            ).status_code
-            == 409
-        )
-        c.post("/api/v1/access/control", headers=headers)
-        assert (
-            c.post(
-                "/api/v1/backups/create", json={"expected_session_id": None}, headers=headers
-            ).status_code
-            == 200
-        )
-        no_csrf = {k: v for k, v in headers.items() if k != "x-routeride-csrf"}
-        assert (
-            c.post(
-                "/api/v1/backups/create", json={"expected_session_id": None}, headers=no_csrf
-            ).status_code
-            == 403
-        )
 
 
 def test_write_failure_rolls_back_all_tables_and_keeps_recovery(session_client):

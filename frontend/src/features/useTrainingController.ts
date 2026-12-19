@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction, trainingGear,
-  type TrainingAction, type GearSelection, type TrainingSession } from '../api/sessions'
+import { prepareTraining, prepareSavedTraining, trainingAction,
+  type TrainingAction, type TrainingSession } from '../api/sessions'
 import type useLiveSession from './useLiveSession'
 import { LIVE_TIMEOUT_MS } from '../api/live'
-import { useAccess } from './accessContext'
 
 export type TrainingCandidate = { profile: RouteProfileData; name?: string } & (
   { file: File; routeId?: never } | { routeId: string; file?: never }
 )
 
 export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null) {
-  const { canControl } = useAccess()
   const { session, stale: feedStale, receivedAt, publish, pauseFeed, resumeFeed } = feed
   const [now, setNow] = useState(() => performance.now())
   const [busy, setBusy] = useState(false)
@@ -68,10 +66,10 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     }
   }
 
-  async function command(action?: TrainingAction, gear?: GearSelection) {
+  async function command(action?: TrainingAction) {
     if (action === 'stop') return stop()
-    if ((!canControl && action !== 'pause') || commanding.current || stopRequest.current) return
-    const preparing = !action && !gear
+    if (commanding.current || stopRequest.current) return
+    const preparing = !action
     if (preparing && (!candidate || !chosen?.trainable)) return
     if (!preparing && !session) return
     commanding.current = true; pauseFeed()
@@ -81,8 +79,7 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     setBusy(true); setError(null)
     try {
       let state: TrainingSession
-      if (gear && session) state = await trainingGear(session.id, gear, controller.signal)
-      else if (action && session) state = await trainingAction(session.id, action, controller.signal)
+      if (action && session) state = await trainingAction(session.id, action, controller.signal)
       else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
       else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
@@ -102,5 +99,5 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     }
   }
 
-  return { session, canControl, busy: busy || stopping, stopping, dataStale, sampleAge, fresh, options, chosen, active, error, command }
+  return { session, busy: busy || stopping, stopping, dataStale, sampleAge, fresh, options, chosen, active, error, command }
 }

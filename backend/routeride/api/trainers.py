@@ -1,4 +1,4 @@
-"""Explicit controller-only discovery. GET never accesses OS Bluetooth."""
+"""Explicit discovery only. GET never accesses OS Bluetooth."""
 
 from datetime import UTC, datetime
 from typing import Literal

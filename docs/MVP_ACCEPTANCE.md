@@ -108,4 +108,4 @@ Click wird in [#20/#21](https://github.com/UweHenker/RouteRide/issues/20) gesond
 
 Quellen: [Lastenheft §4](LASTENHEFT.md#4-abnahme-des-mvp), [Backlog RR-13](BACKLOG.md),
 [FTMS-Spike](FTMS_SPIKE.md), [Mocklast](MOCK_LOAD.md), [Bluetooth-Telemetrie](BLUETOOTH_TELEMETRY.md),
-[LAN](LAN.md), [Historie/CSV](TRAINING_HISTORY.md).
+[LAN](adr/0041-nur-lokale-bedienung.md), [Historie/CSV](TRAINING_HISTORY.md).

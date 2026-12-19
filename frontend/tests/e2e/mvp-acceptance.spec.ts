@@ -37,7 +37,8 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     await training.getByRole('button', { name: 'Training starten' }).click()
     await expect(training.locator('.live-profile-marker')).toBeVisible()
     await expect(training.locator('.original-profile-marker')).toBeVisible()
-    await training.getByRole('button', { name: 'Einen Gang hochschalten' }).click()
+    // #173: shifting is done by the Zwift Click through the gear endpoint, not by on-screen buttons.
+    expect((await request.post('/api/v1/sessions/' + sid + '/gear', { data: { direction: 1 } })).ok()).toBe(true)
     await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 11 \/ 30$/)
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
@@ -52,7 +53,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     expect(restored.distance_m).toBe(paused.distance_m)
     expect(restored.elapsed_s).toBe(paused.elapsed_s)
     expect(restored.original).toEqual(paused.original)
-    await expect(training.getByRole('button', { name: 'Einen Gang hochschalten' })).toBeDisabled()
+    expect((await request.post('/api/v1/sessions/' + sid + '/gear', { data: { direction: 1 } })).status()).toBe(409)
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 11 \/ 30$/)
 

@@ -2,10 +2,9 @@ import type { TrainingSession } from '../api/sessions'
 
 export interface StartContext {
   session: TrainingSession | null | undefined
-  canControl: boolean; busy: boolean; exiting: boolean; dataStale: boolean; fresh: boolean
+  busy: boolean; exiting: boolean; dataStale: boolean; fresh: boolean
 }
 export function startPermission(c: StartContext) {
-  if (!c.canControl) return { enabled: false, title: 'Dieser Browser darf nicht steuern.', instruction: 'Übernimm zuerst die Steuerung im Browserzugriff.' }
   if (c.exiting) return { enabled: false, title: 'RouteRide wird beendet.', instruction: 'Warte auf den Abschluss.' }
   if (c.busy) return { enabled: false, title: 'Eine Aktion wird ausgeführt.', instruction: 'Warte, bis Verbindung oder Trainerbefehl abgeschlossen sind.' }
   if (c.dataStale || c.session === undefined) return { enabled: false, title: 'Der aktuelle Trainingszustand fehlt.', instruction: 'Prüfe, ob das Backend läuft. Bei einer laufenden Fahrt nicht weiter treten, wenn der Zustand unklar ist.' }

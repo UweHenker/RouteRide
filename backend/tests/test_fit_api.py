@@ -2,7 +2,6 @@ import json
 import sqlite3
 
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_fit import FIXTURES, decoded
 from test_sessions_api import action
 from test_sessions_api import session_client as session_client
@@ -121,15 +120,10 @@ def test_legacy_samples_export_without_position_and_csv_keeps_blank_coordinates(
     assert client.get(f"/api/v1/history/{sid}").json()["preview"][0]["latitude_deg"] is None
 
 
-def test_fit_export_auth_readers_errors_and_upload_limits(session_client):
+def test_fit_export_errors_and_upload_limits(session_client):
     client, _, _ = session_client
     _, sid = recorded(session_client)
-    with TestClient(lan_app(), base_url=ORIGIN) as lan:
-        assert lan.get(f"/api/v1/history/{sid}/fit").status_code == 401
-        reader, _ = login(lan)
-        assert lan.get(f"/api/v1/history/{sid}/fit", headers=reader).status_code == 200
-        denied = lan.post("/api/v1/routes", content=PAYLOAD, headers={**reader, **HEADERS})
-        assert denied.status_code == 409
+    assert client.get(f"/api/v1/history/{sid}/fit").status_code == 200
     oversized = client.post("/api/v1/routes", content=b"x", headers={
         **HEADERS, "content-length": str(20 * 1024 * 1024 + 1),
     })

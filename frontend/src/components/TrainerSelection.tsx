@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordTrainerInteraction, scanTrainers, type TrainerChoice } from '../api/trainers'
-import { useAccess } from '../features/accessContext'
 
 export default function TrainerSelection({ value, disabled, onChange, onBusy, usedSelection, retryMode }: {
   value: string | null | undefined; disabled: boolean; onChange: (id: string | null | undefined) => void
   onBusy: (busy: boolean) => void; usedSelection?: string | null; retryMode?: 'ble_gear'
 }) {
-  const { canControl } = useAccess()
   const [devices, setDevices] = useState<TrainerChoice[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -14,7 +12,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => { request.current?.abort(); onBusy(false); onChange(null) }, [onBusy, onChange])
   async function scan(mode: TrainerChoice['kind']) {
-    if (!canControl || disabled || request.current) return
+    if (disabled || request.current) return
     const controller = new AbortController()
     request.current = controller; setBusy(true); onBusy(true); setError(null); setDevices([]); onChange(undefined)
     try {
@@ -28,7 +26,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
     }
   }
   const selectable = devices.some(device => device.id === usedSelection) ? [] : devices
-  return <fieldset className="trainer-selection" disabled={!canControl || disabled || busy}>
+  return <fieldset className="trainer-selection" disabled={disabled || busy}>
     <legend>Trainerquelle</legend>
     <label htmlFor="trainer-choice">Trainer für die nächste Fahrt</label>
     <select id="trainer-choice" value={value === undefined ? 'choose' : value ?? ''}

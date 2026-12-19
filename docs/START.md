@@ -62,11 +62,9 @@ Danach ebenfalls http://127.0.0.1:8000 öffnen. Wenn die venv noch fehlt, zuvor 
 
 Im Importdialog **Bluetooth-Testtrainer suchen**, **Bluetooth-Testtrainer (simuliert)** auswählen und **Training vorbereiten**. Synthetische 150 W / 80 U/min / 18 km/h treiben dieselbe Trainingsengine; Quelle bleibt gekennzeichnet. Ohne Auswahl bleibt der bisherige MockTrainer Standard. Für diesen Versuch weder Bleak installieren noch `--bluetooth` setzen. [Ablauf, optionale echte Suche und Grenzen](BLUETOOTH_TELEMETRY.md).
 
-## Auf dem Tablet
+## Tablet und iPhone
 
-Für Zugriff vom Tablet den LAN-Modus ausdrücklich mit privater IP, lokal vertrauenswürdigem HTTPS-Zertifikat und Zugangscode starten. Dafür gilt die [vollständige LAN-Anleitung](LAN.md). Alle Browser verwenden dieselbe konfigurierte HTTPS-Adresse. Jeder meldet sich zunächst lesend an; ein Browser übernimmt ausdrücklich die Steuerung. Weitere Browser sehen das Live-Training einschließlich Gang, Karte und Höhenprofil. Freigabe/Lease-Ablauf ermöglicht eine spätere ausdrückliche Übernahme; diese startet keine Fahrt.
-
-Keine Firewall-/Routeränderung erfolgt automatisch. Die physische Tablet-/Zertifikatsinstallation beim Nutzer und reale Trainerabnahme bleiben eigene Prüfschritte.
+Der Zugriff von Tablet oder iPhone (LAN-Modus) ist mit [ADR 0041](adr/0041-nur-lokale-bedienung.md) entfallen. RouteRide ist nur auf dem PC erreichbar, auf dem es läuft.
 
 Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #22](https://github.com/UweHenker/RouteRide/issues/22), [VS-05 #24](https://github.com/UweHenker/RouteRide/issues/24), [Getriebe](GEARBOX.md), [UI/API](GEAR_UI.md), [Bibliothek](ROUTE_LIBRARY.md).
 

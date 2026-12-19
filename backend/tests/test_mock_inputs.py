@@ -4,9 +4,8 @@ import io
 
 import pytest
 from fastapi.testclient import TestClient
-from test_access import ORIGIN, lan_app, login
 from test_fit import decoded
-from test_sessions_api import FIXTURE, HEADERS, action, prepare
+from test_sessions_api import action, prepare
 from test_sessions_api import session_client as session_client
 from test_trainers_api import scan
 from test_training_engine import pulse
@@ -222,22 +221,3 @@ def test_boundaries_and_noop_revision_and_readonly_source_rejection(session_clie
         assert inputs(reader, state["id"]).status_code == 409
 
 
-def test_only_lan_controller_with_csrf_can_change_mock_inputs():
-    with TestClient(lan_app(), base_url=ORIGIN) as client:
-        owner, _ = login(client)
-        reader, _ = login(client)
-        client.post("/api/v1/access/control", headers=owner)
-        state = client.post(
-            "/api/v1/sessions?track_index=0&segment_index=0",
-            content=FIXTURE.read_bytes(),
-            headers={**owner, **HEADERS},
-        ).json()
-        sid = state["id"]
-        assert inputs(client, sid, headers=reader).status_code == 409
-        no_csrf = {k: v for k, v in owner.items() if k != "x-routeride-csrf"}
-        assert inputs(client, sid, headers=no_csrf).status_code == 403
-        assert inputs(client, sid, headers=owner).status_code == 200
-        assert (
-            client.get("/api/v1/sessions/current", headers=reader).json()["mock_inputs"]["power_w"]
-            == 300
-        )

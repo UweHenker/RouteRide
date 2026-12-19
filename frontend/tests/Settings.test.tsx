@@ -2,7 +2,6 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import TrainingSettings from '../src/components/TrainingSettings'
 import { settingsRequest } from '../src/api/settings'
-import { AccessContext } from '../src/features/accessContext'
 import { readySession } from './trainingFixture'
 
 const initial = readySession.settings
@@ -32,12 +31,6 @@ describe('personal training settings', () => {
     expect(screen.getByLabelText(/Fahrergewicht/)).toHaveValue(100)
     fireEvent.click(screen.getByRole('button', { name: 'Gespeicherte Werte neu laden' }))
     await waitFor(() => expect(screen.getByLabelText(/Fahrergewicht/)).toHaveValue(90))
-  })
-  it('disables editing in a reader browser', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(initial)))
-    render(<AccessContext.Provider value={{ canControl: false }}><TrainingSettings /></AccessContext.Provider>)
-    expect(await screen.findByLabelText(/Fahrergewicht/)).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Einstellungen speichern' })).toBeDisabled()
   })
   it.each([{ ...initial, rider_mass_kg: -1 }, { ...initial, total_mass_kg: 90 },
     { ...initial, crr: NaN }, { ...initial, grade_factor: 3 }, { ...initial, revision: 1.5 }])(

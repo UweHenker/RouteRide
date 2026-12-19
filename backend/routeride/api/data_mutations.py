@@ -53,7 +53,6 @@ class DataMutationGuard:
             scope["type"] == "http"
             and path.startswith("/api/v1/")
             and path != "/api/v1/health"
-            and not path.startswith("/api/v1/access")
         )
         if not protected:
             await self.app(scope, receive, send)

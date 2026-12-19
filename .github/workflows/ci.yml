@@ -81,14 +81,6 @@ jobs:
       - name: End-to-end tests
         working-directory: frontend
         run: npm run test:e2e -- --max-failures=3
-      - name: Install phone test browser
-        if: matrix.node == '22.23.5'
-        working-directory: frontend
-        run: npx playwright install webkit
-      - name: Phone remote with WebKit
-        if: matrix.node == '22.23.5'
-        working-directory: frontend
-        run: npx playwright test --config playwright.phone.config.ts
       - name: UI screenshots
         if: always()
         uses: actions/upload-artifact@v4

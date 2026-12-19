@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile, trainingGear } from '../src/api/sessions'
+import { currentSession, prepareTraining, prepareSavedTraining, trainingAction, trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { subscribeLive } from '../src/api/live'
 import { pausedSession, readySession, runningSession } from './trainingFixture'
@@ -10,7 +10,6 @@ import { pausedSession, readySession, runningSession } from './trainingFixture'
 vi.mock('../src/api/sessions', () => ({
   currentSession: vi.fn(), prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingAction: vi.fn(),
   trainingProfile: vi.fn(),
-  trainingGear: vi.fn(),
 }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 const candidate = { file: new File(['<gpx/>'], 'test.gpx'), profile }
@@ -166,13 +165,11 @@ describe('training controls', () => {
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
     expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(12)
   })
-  it('serializes a gear command through the same feed guard as training actions', async () => {
+  it('shows the gear without on-screen shift buttons (#173)', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
-    vi.mocked(trainingGear).mockResolvedValue({ ...readySession, gear: { ...readySession.gear, number: 13 } })
     render(<Panel candidate={null} />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Einen Gang hochschalten' }))
-    await waitFor(() => expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Gang 13 / 24'))
-    expect(trainingGear).toHaveBeenCalledWith(readySession.id, { direction: 1 }, expect.any(AbortSignal))
+    expect(await screen.findByLabelText('Aktueller Gang')).toHaveTextContent('Gang 12 / 24')
+    expect(screen.queryByRole('button', { name: /Gang (hoch|herunter)schalten/ })).not.toBeInTheDocument()
   })
 
   it('prepares a library route without retaining the original browser file', async () => {

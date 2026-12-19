@@ -34,12 +34,7 @@ def local_origin(origin: str | None) -> bool:
 
 @router.websocket("/api/v1/live")
 async def live(websocket: WebSocket) -> None:
-    access = getattr(websocket.app.state, "access", None)
-    origin = websocket.headers.get("origin")
-    permitted = (
-        origin == access.config.origin if access and access.config.enabled else local_origin(origin)
-    )
-    if not permitted:
+    if not local_origin(websocket.headers.get("origin")):
         await websocket.close(code=1008)
         return
     await websocket.accept()
@@ -47,9 +42,6 @@ async def live(websocket: WebSocket) -> None:
     sequence = 0
     try:
         while True:
-            if access and access.config.enabled and access.session(websocket.scope) is None:
-                await websocket.close(code=1008, reason="Authentication expired")
-                break
             engine = websocket.app.state.training_sessions.current
             sequence += 1
             frame = {

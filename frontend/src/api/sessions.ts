@@ -92,7 +92,6 @@ function validLoad(value: unknown): value is LoadState {
     && v.limited_by.every(flag => ['starting', 'coasting', 'downhill', 'low_cadence', 'torque_limit', 'power_limit', 'rate_limit', 'safety_reduction', 'grade_limit'].includes(String(flag)))
     && (v.mode !== 'simulation' || (v.raw_torque_nm === null && v.applied_torque_nm === null && v.target_power_w === null && v.command_gear === null))
 }
-export type GearSelection = { direction: -1 | 1; number?: never } | { number: number; direction?: never }
 
 export function validGear(value: unknown): value is GearState {
   if (typeof value !== 'object' || value === null) return false
@@ -234,11 +233,6 @@ export async function trainingAction(
   return data
 }
 
-export async function trainingGear(id: string, selection: GearSelection, signal: AbortSignal): Promise<TrainingSession> {
-  const data = await request('/' + encodeURIComponent(id) + '/gear', signal, JSON.stringify(selection))
-  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
-  return data
-}
 import { validProfile, type RouteProfileData } from './routes'
 
 

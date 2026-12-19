@@ -1,19 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { currentSession, prepareTraining, trainingAction, trainingProfile, trainingGear } from '../src/api/sessions'
+import { currentSession, prepareTraining, trainingAction, trainingProfile } from '../src/api/sessions'
 import { profile } from './profileFixture'
 import { readySession, recordedSession } from './trainingFixture'
 
 const signal = () => new AbortController().signal
 const response = (data: unknown, ok = true) => ({ ok, json: async () => data })
 describe('training API contract', () => {
-  it('uses explicit JSON gear commands', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(response(readySession))
-    vi.stubGlobal('fetch', fetchMock)
-    await trainingGear('id/path', { direction: -1 }, signal())
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/sessions/id%2Fpath/gear')
-    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ direction: -1 }))
-  })
-
   it.each([
     { ...readySession.gear, number: 0 }, { ...readySession.gear, number: 25 },
     { ...readySession.gear, ratios: [1] }, { ...readySession.gear, ratio: 999 },

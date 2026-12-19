@@ -4,11 +4,10 @@ import TrainingPanel from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
 import { currentSession, trainingAction, trainingProfile } from '../src/api/sessions'
 import { saveTraining, exitApplication } from '../src/api/application'
-import { AccessContext } from '../src/features/accessContext'
 import { pausedSession, readySession, recordedSession, runningSession } from './trainingFixture'
 import { profile } from './profileFixture'
 vi.mock('../src/api/sessions', () => ({ currentSession: vi.fn(), trainingProfile: vi.fn(), trainingAction: vi.fn(),
-  prepareTraining: vi.fn(), prepareSavedTraining: vi.fn(), trainingGear: vi.fn() }))
+  prepareTraining: vi.fn(), prepareSavedTraining: vi.fn() }))
 vi.mock('../src/api/application', () => ({ saveTraining: vi.fn(), exitApplication: vi.fn() }))
 vi.mock('../src/api/live', () => ({ subscribeLive: vi.fn(() => () => {}), LIVE_TIMEOUT_MS: 5000 }))
 function Panel() { const feed = useLiveSession(); return <TrainingPanel candidate={null} feed={feed} /> }
@@ -123,16 +122,6 @@ describe('monochrome application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Anwendung beenden' }))
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Stop wurde nicht bestätigt')
     expect(screen.queryByText('Anwendung beendet')).not.toBeInTheDocument()
-  })
-  it('lets a reader pause and stop, keeping editing and other training writes disabled', async () => {
-    render(<AccessContext.Provider value={{ canControl: false }}><Panel /></AccessContext.Provider>)
-    await screen.findByText('Training läuft', { exact: true })
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Training beenden' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Speichern' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Einstellungen' }))
-    expect(await screen.findByLabelText(/Fahrergewicht/)).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Einstellungen speichern' })).toBeDisabled()
   })
   it('aborts a pending save when the workspace unmounts', async () => {
     vi.mocked(saveTraining).mockImplementation(() => new Promise(() => {}))
