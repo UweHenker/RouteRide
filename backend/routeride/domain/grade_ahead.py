@@ -102,3 +102,42 @@ def grade_change_ahead(
     if ramp is None or any(direction * (g - here) < change_pct for _, g in ramp):
         return 0.0
     return change
+
+
+class ClimbMemory:
+    """Keeps an announced climb until the rider has ridden onto it (ADR 0045, #182).
+
+    On the climb itself the grade ahead equals the grade here, so grade_change_ahead returns 0.0
+    although the rider is just starting to feel it. The memory holds the announcement until the
+    position passes where the look-ahead ended plus min_ramp_m (the climb begins at the latest
+    there). A crest or descent ahead is passed on unchanged once no climb is held.
+    """
+
+    def __init__(self, min_ramp_m: float = MIN_RAMP_M) -> None:
+        if not min_ramp_m >= 0:
+            raise ValueError("min_ramp_m must not be negative")
+        self._min_ramp_m = min_ramp_m
+        self._until_m: float | None = None
+        self._change_pct = 0.0
+
+    def reset(self) -> None:
+        self._until_m = None
+        self._change_pct = 0.0
+
+    def update(self, position_m: float, change_pct: float, lookahead_m: float) -> float:
+        """Effective grade change ahead for the gearbox at this position."""
+        if not (isfinite(position_m) and isfinite(change_pct) and isfinite(lookahead_m)):
+            return 0.0
+        until = self._until_m
+        held = until is not None and position_m <= until
+        if change_pct > 0:
+            self._change_pct = max(self._change_pct, change_pct) if held else change_pct
+            self._until_m = position_m + lookahead_m + self._min_ramp_m
+            if held and until is not None:
+                self._until_m = max(until, self._until_m)
+            return self._change_pct
+        if held:
+            return self._change_pct
+        self.reset()
+        return change_pct
+

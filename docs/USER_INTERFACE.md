@@ -134,7 +134,7 @@ Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; di
 
 ## Schaltkennlinie und Start beim Lostreten (ADR 0038)
 
-Die Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U/min oder schon ab 80 U/min bei unter 100 W (78 U/min unter 60 W); leichter unter 70 U/min oder schon unter 75 U/min ab 180 W (78 U/min über 250 W). Ist die Fahrt mit dem KICKR bereit, genügt Lostreten: nach 2 s ab 40 U/min startet sie von selbst. Eine pausierte Fahrt wird nie von selbst fortgesetzt ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).
+Die Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U/min oder schon ab 80 U/min bei unter 100 W (78 U/min unter 60 W); leichter unter 70 U/min oder schon unter 75 U/min ab 180 W (78 U/min über 250 W). Bleibt die Trittfrequenz ab 100 W 8 s lang unter 78 U/min, schaltet sie ebenfalls einen Gang leichter. Die 100 W sind die Untergrenze zu Beginn; danach liegt sie bei 80 % der Leistung der letzten 2 Minuten, höchstens 250 W ([ADR 0045](adr/0045-automatik-anstieg-vorrang.md)). Ist die Fahrt mit dem KICKR bereit, genügt Lostreten: nach 2 s ab 40 U/min startet sie von selbst. Eine pausierte Fahrt wird nie von selbst fortgesetzt ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).
 
 ## Programmversion in der Kopfzeile (#162)
 
@@ -146,7 +146,7 @@ Während einer Fahrt stehen oben Karte (links) und Messwerte/Steuerung (rechts) 
 
 ## Vorausschau und früheres Hochschalten (ADR 0040)
 
-Die Automatik schaut 8 s Fahrt auf der Strecke voraus, mindestens 40 m und höchstens 150 m. Ist es dort mindestens 2 Prozentpunkte steiler als hier, und zwar auf mindestens 50 m, schaltet sie schon unter 80 U/min ohne Wartezeit einen Gang leichter, ab 4 Prozentpunkten zwei Gänge. Ohne Anstieg voraus bleibt es bei 70 U/min. Steigt die Trittfrequenz rasch (ab 2 U/min/s), während die Leistung fällt (ab 5 W/s), schaltet sie schon ab 88 U/min nach einer halben Sekunde schwerer; vor einer Kuppe genügt dafür die steigende Trittfrequenz ([ADR 0040](adr/0040-schaltvorausschau-und-frueher-hochschalten.md)).
+Die Automatik schaut 8 s Fahrt auf der Strecke voraus, mindestens 40 m und höchstens 150 m. Ist es dort mindestens 2 Prozentpunkte steiler als hier, und zwar auf mindestens 50 m, schaltet sie schon unter 80 U/min ohne Wartezeit einen Gang leichter, ab 4 Prozentpunkten zwei Gänge. Ein angekündigter Anstieg bleibt gemerkt, bis man auf ihm fährt, und diese Regel hat Vorrang vor allen anderen außer dem Hochschalten über 92 U/min ([ADR 0045](adr/0045-automatik-anstieg-vorrang.md)). Steigt die Trittfrequenz rasch (ab 2 U/min/s), während die Leistung fällt (ab 5 W/s), schaltet sie schon ab 88 U/min nach einer halben Sekunde schwerer; vor einer Kuppe genügt dafür die steigende Trittfrequenz ([ADR 0040](adr/0040-schaltvorausschau-und-frueher-hochschalten.md)).
 
 Tritt man unter 55 U/min mit mindestens 100 W, schaltet die Automatik nach 1 s bis zu drei Gänge auf einmal leichter. Rollt man am Berg (ab 3 %) aus, wählt sie schon einen leichten Gang passend zur Geschwindigkeit, damit das Wiederanfahren gelingt; die Fahrt selbst läuft dabei unverändert weiter ([ADR 0044](adr/0044-vorausschau-anstieg.md)).
 

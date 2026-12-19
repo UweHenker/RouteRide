@@ -22,3 +22,5 @@ ADR 0023 und ADR 0029.
 - Bergan bleibt ein schwererer Gang länger drin; erst unter 70 U/min wird es leichter.
 - Tests in `test_auto_shift.py`, `test_auto_shift_ride.py` und im Frontend auf die neuen Werte
   umgestellt; neu: 70–78 U/min halten den Gang, kein Leichterschalten über 70 U/min trotz Trend.
+
+> Teilweise geändert durch [ADR 0045](0045-automatik-anstieg-vorrang.md) (#182).

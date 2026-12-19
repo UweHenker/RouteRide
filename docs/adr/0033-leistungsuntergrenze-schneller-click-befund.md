@@ -32,3 +32,5 @@ Ergänzt ADR 0031 und ADR 0032.
 ## Folgen
 
 - Tests in `tests/test_auto_shift.py`: Sprung aus Gang 1, Begrenzung auf das 100-W-Verhältnis.
+
+> Teilweise geändert durch [ADR 0045](0045-automatik-anstieg-vorrang.md) (#182).

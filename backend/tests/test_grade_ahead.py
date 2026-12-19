@@ -124,3 +124,31 @@ def test_look_ahead_covers_8_s_of_riding_between_40_and_150_m():
 def test_a_short_ramp_far_ahead_is_still_ignored_with_a_long_look_ahead():
     road = segment((300, 0.0), (40, 6.0), (300, 0.0))
     assert all(grade_change_ahead(road, p, lookahead_m=150) <= 0.0 for p in range(100, 300, 5))
+
+
+# ADR 0045 (#182): an announced climb is held until the rider is on it.
+
+
+def test_climb_memory_holds_an_announced_climb_until_the_rider_is_on_it():
+    from routeride.domain.grade_ahead import ClimbMemory
+
+    memory = ClimbMemory()
+    assert memory.update(100.0, 2.5, 100.0) == 2.5
+    assert memory.update(150.0, 0.0, 100.0) == 2.5  # on the climb the look-ahead shows 0
+    assert memory.update(150.0, 4.0, 100.0) == 4.0  # steeper announcement wins
+    assert memory.update(300.0, 0.0, 100.0) == 4.0  # until 150 + 100 + 50 m
+    assert memory.update(300.1, 0.0, 100.0) == 0.0
+    assert memory.update(301.0, -2.5, 40.0) == -2.5  # a crest once no climb is held
+
+
+def test_climb_memory_holds_a_climb_against_a_crest_and_resets():
+    from routeride.domain.grade_ahead import ClimbMemory
+
+    memory = ClimbMemory()
+    memory.update(0.0, 3.0, 40.0)
+    assert memory.update(50.0, -3.0, 40.0) == 3.0
+    memory.reset()
+    assert memory.update(50.0, -3.0, 40.0) == -3.0
+    assert memory.update(float("nan"), 3.0, 40.0) == 0.0
+    with pytest.raises(ValueError):
+        ClimbMemory(min_ramp_m=-1)

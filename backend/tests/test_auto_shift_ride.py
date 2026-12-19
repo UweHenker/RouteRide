@@ -258,3 +258,23 @@ def test_coasting_on_a_climb_preselects_a_light_gear_adr_0044():
     before, snapshot = asyncio.run(scenario())
     assert snapshot.gear.number < before and snapshot.gear.input_source == "auto"
     assert snapshot.state.value == "running"  # a gear choice only, nothing started or paused
+
+
+def test_an_announced_climb_still_counts_once_the_rider_is_on_it_adr_0045():
+    async def scenario():
+        engine, clock = await _ramp_engine(30)
+        try:
+            snapshot = engine.snapshot()
+            for _ in range(200):
+                snapshot = await sample(engine, clock, cadence=85)
+                if snapshot.distance_m > 40:
+                    break
+            assert 40 < snapshot.distance_m < 100  # on the 6 % climb
+            before = snapshot.gear.number
+            snapshot = await sample(engine, clock, cadence=75)
+            return before, snapshot.gear.number
+        finally:
+            await engine.close()
+
+    before, after = asyncio.run(scenario())
+    assert after < before  # at once, not after the 8 s of the sustained rule

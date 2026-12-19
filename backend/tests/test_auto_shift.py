@@ -70,9 +70,13 @@ def test_below_70_rpm_for_2_s_shifts_lighter():
     assert 70 <= 65 * RATIOS[11] / RATIOS[gear - 1] <= 92
 
 
-def test_70_to_78_rpm_keeps_the_gear():
-    for cadence in (70, 72, 75, 78):
-        assert ride(AutoShift(), [(cadence, 150)] * 80) == ([], 12)
+def test_70_to_78_rpm_shifts_one_gear_lighter_only_after_8_s():
+    # ADR 0045 (#182): 69-76 rpm for 75 s on the flat felt too heavy.
+    for cadence in (70, 72, 75, 77):
+        steps, _ = ride(AutoShift(), [(cadence, 150)] * 80)
+        assert steps[0] == (8.0, -1) and all(step == -1 for _, step in steps)
+    assert ride(AutoShift(), [(78, 150)] * 80) == ([], 12)
+    assert ride(AutoShift(), [(75, 150)] * 31 + [(80, 150)] * 40) == ([], 12)  # 7.75 s only
 
 
 def test_above_92_rpm_for_2_s_shifts_heavier_towards_85():
@@ -104,7 +108,8 @@ def test_power_changes_the_readiness_to_shift():
     assert ride(AutoShift(), [(65, 80)] * 40, follow=True)[0][0][0] == 3.0  # under 100 W
     assert ride(AutoShift(), [(65, 150)] * 40, follow=True)[0][0][0] == 2.0  # normal
     assert ride(AutoShift(), [(65, 200)] * 40, follow=True)[0][0][0] == 1.5  # 180-250 W
-    assert ride(AutoShift(), [(65, 300)] * 40, follow=True)[0][0][0] == 3.0  # over 250 W
+    # ADR 0045: over 250 W a lighter gear no longer waits longer (only upshifts do).
+    assert ride(AutoShift(), [(65, 300)] * 40, follow=True)[0][0][0] == 1.5
 
 
 def test_high_power_with_stable_cadence_avoids_shifts():
@@ -231,7 +236,7 @@ def test_custom_configuration_is_used():
     config = AutoShiftConfig(target_cadence_rpm=95, comfort_low_rpm=90, comfort_high_rpm=100,
                              downshift_below_rpm=88, upshift_above_rpm=102,
                              fast_upshift_above_rpm=110, anticipate_upshift_above_rpm=98,
-                             climb_downshift_below_rpm=90,
+                             climb_downshift_below_rpm=90, sustained_downshift_below_rpm=89,
                              power_floor_shift_map=((100.0, 95.0),),
                              high_power_downshift_map=((180.0, 89.0),))
     steps, gear = ride(AutoShift(config), [(85, 150)] * 40, follow=True)
@@ -286,17 +291,26 @@ def test_spinning_with_little_power_shifts_heavier_earlier():
 
 
 def test_turning_slowly_against_high_power_shifts_lighter_earlier():
-    assert ride(AutoShift(), [(74, 150)] * 40) == ([], 12)      # 100-180 W: below 70
+    steps, _ = ride(AutoShift(), [(74, 150)] * 40)              # 100-180 W: below 70
+    assert steps[0] == (8.0, -1)  # ADR 0045: only the sustained rule
     steps, _ = ride(AutoShift(), [(74, 200)] * 13)              # 180-250 W: below 75
     assert steps[0] == (1.5, -1)
-    assert ride(AutoShift(), [(76, 200)] * 40) == ([], 12)
-    steps, _ = ride(AutoShift(), [(77, 300)] * 13)              # over 250 W: below 78, slowly
-    assert steps[0] == (3.0, -1)
+    steps, _ = ride(AutoShift(), [(76, 200)] * 40)
+    assert steps[0] == (8.0, -1)
+    steps, _ = ride(AutoShift(), [(77, 300)] * 13)              # over 250 W: below 78
+    assert steps[0] == (1.5, -1)  # ADR 0045: no longer slowed down
 
 
 def test_shift_map_has_no_pendulum_between_its_points():
-    # After an upshift at 80 rpm / 90 W the power rises and the cadence falls a little.
-    assert ride(AutoShift(), [(76, 110)] * 80) == ([], 12)
+    # After an upshift at 80 rpm / 90 W the power rises and the cadence falls a little: the
+    # sustained rule waits 30 s after the power floor shifted (ADR 0045).
+    steps, _ = ride(AutoShift(), [(82, 90)] * 20 + [(76, 110)] * 80)
+    assert steps[0][1] > 0
+    assert [s for s in steps if s[1] < 0] == [] or min(t for t, s in steps if s < 0) >= 33.0
+    # And the reverse: after a sustained downshift the power floor waits 30 s.
+    steps, _ = ride(AutoShift(), [(75, 150)] * 36 + [(82, 90)] * 60)
+    assert steps[0] == (8.0, -1)
+    assert all(t >= 38.0 for t, s in steps if s > 0)
     # After a downshift at 74 rpm / 200 W the power falls and the cadence rises.
     assert ride(AutoShift(), [(82, 170)] * 80) == ([], 12)
 
@@ -487,3 +501,61 @@ def test_deep_downshift_config_is_checked():
         replace(DEFAULT_CONFIG, deep_max_step=0)
     with pytest.raises(ValueError):
         replace(DEFAULT_CONFIG, coast_climb_grade_pct=0)
+
+
+# ADR 0045 (#182): ride of 19 Dec 2026 evening.
+
+
+def test_climb_rule_takes_precedence_over_the_normal_downshift():
+    # 65 rpm at 200 W: normally one gear after 1.5 s; with a climb ahead at once.
+    steps, _ = ride(AutoShift(), [(65, 200)] * 4, grade=3.0)
+    assert steps[0] == (0.0, -1)
+    steps, _ = ride(AutoShift(), [(65, 280)] * 4, grade=4.8)
+    assert steps[0] == (0.0, -2)  # strong climb: two gears, also above 250 W
+    steps, _ = ride(AutoShift(), [(45, 200)] * 4, grade=4.8)
+    assert steps[0] == (0.0, -3)  # grinding on the climb keeps the deep step
+
+
+def test_climb_rule_does_not_stop_an_upshift_above_92_rpm():
+    steps, _ = ride(AutoShift(), [(100, 150)] * 12, grade=4.0)
+    assert steps and steps[0][1] > 0
+
+
+def test_power_floor_follows_the_ride():
+    shift = AutoShift()
+    assert shift.power_floor_w == 100.0  # not enough data yet
+    ride(shift, [(85, 170)] * 480, step_s=0.25)  # 2 minutes at 170 W
+    assert shift.power_floor_w == pytest.approx(136.0)
+    # 13:30 on 19 Dec: gear 1, 85 rpm, about 105 W after the climb -> heavier after 3 s.
+    steps, _ = ride(shift, [(85, 105)] * 20, t0=120.0, gear=1, start_gear=10)
+    assert steps and steps[0][1] > 0 and steps[0][0] == pytest.approx(123.0)
+    # Without the ride's history 105 W is above the fixed floor: the gear stays.
+    assert ride(AutoShift(), [(85, 105)] * 20, gear=1, start_gear=10) == ([], 1)
+
+
+def test_power_floor_ignores_coasting_and_gaps_and_is_capped():
+    shift = AutoShift()
+    ride(shift, [(85, 400)] * 480, step_s=0.25)
+    assert shift.power_floor_w == 250.0  # never above the very high power band
+    coasting = AutoShift()
+    ride(coasting, [(85, 150)] * 200 + [(5, 0)] * 200, step_s=0.25)
+    assert coasting.power_floor_w == pytest.approx(120.0)  # coasting does not drag it down
+    gap = AutoShift()
+    ride(gap, [(85, 150)] * 160, step_s=0.25)
+    ride(gap, [(85, 50)] * 2, t0=100.0)  # after a 60 s pause only 2 s count, then 0.25 s
+    assert gap.power_floor_w == pytest.approx(0.8 * (150 * 39.75 + 50 * 2.25) / 42.0)
+
+
+def test_reset_keeps_the_ride_power():
+    shift = AutoShift()
+    ride(shift, [(85, 170)] * 480, step_s=0.25)
+    shift.reset()  # a manual override or implausible value
+    assert shift.power_floor_w == pytest.approx(136.0)
+
+
+def test_new_parameters_are_checked():
+    for change in ({"sustained_downshift_below_rpm": 70}, {"sustained_downshift_below_rpm": 81},
+                   {"power_floor_share": 0}, {"power_floor_share": 1.2},
+                   {"power_floor_min_data_s": 200}, {"hunt_lockout_s": 0}):
+        with pytest.raises(ValueError):
+            replace(DEFAULT_CONFIG, **change)

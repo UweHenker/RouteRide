@@ -22,7 +22,7 @@ from routeride.domain.auto_shift import (
     AutoShift,
 )
 from routeride.domain.gearbox import DEFAULT_GEARBOX, GEAR_COUNT, GearboxConfig, GearboxState
-from routeride.domain.grade_ahead import grade_change_ahead, lookahead_for_speed
+from routeride.domain.grade_ahead import ClimbMemory, grade_change_ahead, lookahead_for_speed
 from routeride.domain.history import HistoryUnavailable
 from routeride.domain.load_strategy import (
     FTMS_GEAR_GRADE_LIMIT_PCT,
@@ -241,6 +241,7 @@ class TrainingEngine:
         self._gear_source: str | None = None
         self.click_status: Callable[[], str] = lambda: "not_integrated"
         self._auto = AutoShift()
+        self._climb_memory = ClimbMemory()
         self._manual_since_s: float | None = None
         self._manual_fast_since_s: float | None = None
         self._settings = SettingsSnapshot()
@@ -344,6 +345,7 @@ class TrainingEngine:
             self._load_mode = mode
             self._manual_since_s = None
             self._auto.reset()
+            self._climb_memory.reset()
             self._confirmed_load = None
             self._load_command_gear = None
             self._load_torque_nm = 0.0
@@ -513,7 +515,7 @@ class TrainingEngine:
                 click_status=self.click_status(),
                 shift_mode=self._shift_mode,
                 cadence_band=SHIFT_BAND_RPM,
-                target_power_w=DESIRED_POWER_W,
+                target_power_w=round(self._auto.power_floor_w, 1),
                 auto_resume_s=self._auto_resume_s(self._clock.now_s()),
                 load_effective=self._physical_gears and self._state.phase == Phase.RUNNING
                 and self._confirmed_load is not None,
@@ -799,11 +801,16 @@ class TrainingEngine:
                     self._coast_hold_power_w = 0.0
                 if self._auto_available:
                     power = self._model_power(candidate.motion.speed_mps, target, cadence)
-                    # ADR 0040/0044: grade change 8 s (40-150 m) ahead on the route.
-                    ahead = grade_change_ahead(
-                        self._segment, candidate.motion.distance_m,
-                        lookahead_m=lookahead_for_speed(candidate.motion.speed_mps),
-                        change_pct=self._auto.config.grade_change_ahead_pct)
+                    # ADR 0040/0044: grade change 8 s (40-150 m) ahead on the route; ADR 0045:
+                    # an announced climb is held until the rider is on it.
+                    lookahead_m = lookahead_for_speed(candidate.motion.speed_mps)
+                    ahead = self._climb_memory.update(
+                        candidate.motion.distance_m,
+                        grade_change_ahead(
+                            self._segment, candidate.motion.distance_m,
+                            lookahead_m=lookahead_m,
+                            change_pct=self._auto.config.grade_change_ahead_pct),
+                        lookahead_m)
                     if self._take_over_due(now, cadence):
                         self._manual_since_s = None
                         self._manual_fast_since_s = None
