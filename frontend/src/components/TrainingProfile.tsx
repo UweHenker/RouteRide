@@ -33,6 +33,7 @@ export default function TrainingProfile({ session, stale, aside }: { session: Tr
     <div className="ride-route">
     {profile ? <div className="route-visuals">
       <RouteMap profile={profile} live comparisonState={state} position={stale ? undefined : session}
+        distance_m={stale ? undefined : session.distance_m}
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
       </div> : status}

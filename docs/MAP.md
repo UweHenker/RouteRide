@@ -39,6 +39,10 @@ Seit #164 gilt:
 - Leaflet hält zwei Kachelreihen um den sichtbaren Bereich (`keepBuffer`), damit beim Weiterfahren weniger neu geladen wird.
 - Ohne Internet bleiben Streckenlinie und Höhenprofil verfügbar (Q01).
 
+## Livekarte in Fahrtrichtung (#167, ADR 0039)
+
+Während der Fahrt zeigt die Karte die Fahrtrichtung nach oben. Die Richtung kommt aus der Strecke: vom aktuellen Punkt zum Punkt 40 m weiter. Die Karte dreht sich höchstens 30° je Sekunde, also auch in Serpentinen ruhig. Der Trainingspunkt bleibt im unteren Drittel. Oben rechts zeigt ein Pfeil nach Norden; ein Klick darauf schaltet auf „Norden oben“ und zurück. Die Streckenvorschau vor dem Start bleibt genordet. Details: [ADR 0039](adr/0039-karte-in-fahrtrichtung.md).
+
 ## Quellen
 
 - [Leaflet 1.9.4](https://leafletjs.com/reference-1.9.4.html)

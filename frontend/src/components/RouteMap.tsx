@@ -5,6 +5,7 @@ import type { RouteProfileData } from '../api/routes'
 import { mapGeometry } from '../features/mapGeometry'
 import type { MapPosition } from '../api/sessions'
 import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
+import { routeBearing, turnToward } from '../features/mapBearing'
 
 const START_SCALE_M = 500
 const SCALE_WIDTH_PX = 100
@@ -38,8 +39,33 @@ function liveCenter(map: L.Map, point: L.LatLngExpression, zoom = map.getZoom())
   return map.unproject(shifted, zoom)
 }
 
-export default function RouteMap({ profile, selected = -1, position, comparison, live = false, comparisonState = 'unavailable' }: {
+// Heading-up live map (#167, ADR 0039). Only the map pane turns, around the live point; zoom buttons,
+// scale and attribution stay upright. A turned view needs tiles and route lines in the whole circle
+// around the live point that reaches the farthest map corner, not only in the upright rectangle.
+const ROTATION_PIVOT_Y = 0.5 + LIVE_POINT_OFFSET
+// Route line and markers are drawn this far (in map sizes) beyond the visible area.
+const ROTATING_RENDERER_PADDING = 1
+interface TiledLayerInternals { _map: L.Map; _tileZoom: number }
+const tiledPixelBounds = (L.TileLayer.prototype as unknown as {
+  _getTiledPixelBounds(this: L.TileLayer, center: L.LatLng): L.Bounds })._getTiledPixelBounds
+// Leaflet 1.9.4 (pinned) decides in _getTiledPixelBounds which tiles to load.
+const RotatableTileLayer = L.TileLayer.extend({
+  _getTiledPixelBounds(this: L.TileLayer & TiledLayerInternals & { options: { coverRotation?: boolean } },
+    center: L.LatLng): L.Bounds {
+    if (!this.options.coverRotation) return tiledPixelBounds.call(this, center)
+    const map = this._map
+    const scale = map.getZoomScale(map.getZoom(), this._tileZoom)
+    const size = map.getSize()
+    const pivot = map.project(center, this._tileZoom).floor().add([0, size.y * LIVE_POINT_OFFSET / scale])
+    const radius = Math.ceil(Math.hypot(size.x / 2, size.y * ROTATION_PIVOT_Y) / scale)
+    return L.bounds(pivot.subtract([radius, radius]), pivot.add([radius, radius]))
+  },
+}) as unknown as new (url: string, options: L.TileLayerOptions & { coverRotation?: boolean }) => L.TileLayer
+
+export default function RouteMap({ profile, selected = -1, position, distance_m, comparison, live = false, comparisonState = 'unavailable' }: {
   profile: RouteProfileData; selected?: number; position?: MapPosition;
+  /** Route distance of the live position; turns the live map into the direction of travel (#167). */
+  distance_m?: number;
   comparison?: MapPosition; live?: boolean; comparisonState?: ComparisonState
 }) {
   const geometry = useMemo(() => ({ ...mapGeometry(profile), live }), [profile, live])
@@ -52,6 +78,14 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   const initialTrainingScale = useRef(false)
   const [errorFor, setErrorFor] = useState<typeof geometry | null>(null)
   const online = !geometry.polar && geometry.points.length > 0
+  const rotatable = live && online
+  const [headingUp, setHeadingUp] = useState(true)
+  const rotor = useRef<HTMLDivElement | null>(null)
+  const north = useRef<HTMLSpanElement | null>(null)
+  // Unwrapped map rotation in degrees (null: not shown yet) and the time it was last turned.
+  const angle = useRef<number | null>(null)
+  const turnedAt = useRef(0)
+  const turnedHeadingUp = useRef(headingUp)
 
   useEffect(() => {
     if (!container.current || geometry.points.length === 0) return
@@ -60,8 +94,18 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       zoomControl: false, scrollWheelZoom: false, zoomAnimation: false, minZoom: 0, maxZoom: MAX_ZOOM,
       dragging: !live, boxZoom: !live, keyboardPanDelta: live ? 0 : 80,
       doubleClickZoom: live ? 'center' : true, touchZoom: live ? 'center' : true,
+      ...(live && !geometry.polar ? { renderer: L.svg({ padding: ROTATING_RENDERER_PADDING }) } : {}),
     })
     map.current = instance
+    if (live && !geometry.polar) {
+      // Wrap the map pane so it can turn around the live point while the controls stay upright.
+      const wrapper = L.DomUtil.create('div', 'route-map-rotor')
+      wrapper.style.transformOrigin = `50% ${ROTATION_PIVOT_Y * 100}%`
+      container.current.insertBefore(wrapper, container.current.firstChild)
+      wrapper.appendChild(instance.getPane('mapPane')!)
+      rotor.current = wrapper
+      angle.current = null
+    }
     L.control.zoom({ zoomInTitle: 'Vergrößern', zoomOutTitle: 'Verkleinern' }).addTo(instance)
     if (!geometry.polar) L.control.scale({ imperial: false, maxWidth: SCALE_WIDTH_PX }).addTo(instance)
     geometry.segments.forEach(segment => {
@@ -121,6 +165,8 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
       tiles.current?.off('tileerror')
       tiles.current = null; marker.current = null; originalMarker.current = null; map.current = null; followPoint.current = null
       instance.remove()
+      rotor.current?.remove()
+      rotor.current = null
     }
   }, [geometry, live])
 
@@ -152,6 +198,26 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     else originalMarker.current?.setOpacity(0)
   }, [geometry, selected, position, comparison, live, comparisonState])
 
+  useEffect(() => {
+    const wrapper = rotor.current
+    if (!wrapper) return
+    const target = !headingUp ? 0 : position && distance_m !== undefined ? routeBearing(profile, distance_m) : null
+    if (target === null) return // keep the last direction (no position, pause, no direction)
+    const now = performance.now()
+    const first = angle.current === null
+    const switched = turnedHeadingUp.current !== headingUp
+    turnedHeadingUp.current = headingUp
+    // The first direction is shown at once and a switch between heading-up and north-up turns in one
+    // smooth step; while riding the map turns at most 30 degrees per second.
+    const next = first ? target : turnToward(angle.current!, target,
+      switched ? Number.POSITIVE_INFINITY : (now - turnedAt.current) / 1000)
+    angle.current = next
+    turnedAt.current = now
+    wrapper.style.transition = first ? 'none' : ''
+    wrapper.style.transform = `rotate(${-next}deg)`
+    if (north.current) north.current.style.transform = `rotate(${-next}deg)`
+  }, [profile, position, distance_m, headingUp, geometry])
+
   function fitRoute() {
     if (geometry.points.length) map.current?.fitBounds(L.latLngBounds(geometry.points),
       { padding: [24, 24], maxZoom: 16 })
@@ -160,7 +226,7 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
   useEffect(() => {
     const instance = map.current
     if (!instance || geometry.polar || !geometry.points.length) return
-    const layer = L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: MAX_ZOOM,
+    const layer = new RotatableTileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: MAX_ZOOM, coverRotation: geometry.live,
       keepBuffer: TILE_KEEP_BUFFER, updateWhenIdle: true, updateWhenZooming: false,
       referrerPolicy: 'strict-origin-when-cross-origin' })
     tiles.current = layer
@@ -204,8 +270,17 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
 
   return <div className="route-map" role="region" aria-label={live ? 'Live-Streckenkarte' : 'Streckenkarte'}>
     <h4>Streckenkarte</h4>
-    {geometry.points.length > 0 ? <div ref={container} className="route-map-canvas"
-      aria-label={live ? 'Geografische Strecke, folgt dem Trainingspunkt' : 'Geografische Strecke, mit Pfeiltasten verschiebbar'} /> :
+    {geometry.points.length > 0 ? <div className="route-map-frame">
+      <div ref={container} className="route-map-canvas"
+        aria-label={live ? 'Geografische Strecke, folgt dem Trainingspunkt' : 'Geografische Strecke, mit Pfeiltasten verschiebbar'} />
+      {rotatable && <button type="button" className="route-map-north" aria-pressed={headingUp}
+        title={headingUp ? 'Fahrtrichtung oben – klicken für Norden oben' : 'Norden oben – klicken für Fahrtrichtung oben'}
+        aria-label={headingUp ? 'Karte zeigt Fahrtrichtung oben. Auf Norden oben umschalten' : 'Karte zeigt Norden oben. Auf Fahrtrichtung oben umschalten'}
+        onClick={() => setHeadingUp(value => !value)}>
+        <span ref={north} className="route-map-north-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2 18 20 12 16 6 20Z" /></svg>
+          <span>N</span></span></button>}
+    </div> :
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start
       {' · '}<span className="map-finish">●</span> Ziel

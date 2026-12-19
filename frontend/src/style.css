@@ -23,6 +23,17 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .route-visuals h4 { margin: 0; padding: 9px 12px; border-bottom: 1px solid #e1e1e1; background: #fafafa; }
 .route-map .route-map-canvas { width: 100%; height: clamp(230px,31vh,380px); background: #f5f5f5; }
 .route-map .leaflet-tile-pane { filter: grayscale(1); }
+/* Heading-up live map (#167): only the map pane turns around the live point; controls stay upright. */
+.route-map-frame { position: relative; }
+.route-map-rotor { position: absolute; inset: 0; transition: transform .9s linear; will-change: transform; }
+/* Turned tiles show hairline seams between them; one pixel of overlap hides them. */
+.route-map-rotor .leaflet-tile { width: 257px !important; height: 257px !important; }
+.route-map-north { position: absolute; top: 10px; right: 10px; z-index: 1000; min-height: 0; width: 44px; height: 44px; padding: 0;
+  border-radius: 50%; border: 2px solid rgba(0,0,0,.25); background: #fff; display: grid; place-items: center; }
+.route-map-north[aria-pressed="false"] { border-color: #111; }
+.route-map-north-arrow { display: grid; place-items: center; transition: transform .9s linear; line-height: 1; }
+.route-map-north-arrow svg { width: 18px; height: 18px; fill: #111; }
+.route-map-north-arrow span { font-size: 11px; font-weight: 700; margin-top: -2px; }
 .route-map .leaflet-control-attribution { font-size: 11px; }
 .original-map-diamond { display: block; width: 12px; height: 12px; margin: 1px; transform: rotate(45deg); border: 2px solid #725500; background: #facc15; }
 .route-map .map-legend { font-size: 12px; margin: 6px 12px; }
