@@ -1,4 +1,4 @@
-import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
+import { openImport, prepareInWindow, stopTraining, TILE_NOTICE_MS } from './uiHelpers'
 import { expect, test, type Locator } from './fixtures'
 import type { WebSocketRoute } from '@playwright/test'
 import path from 'node:path'
@@ -174,6 +174,9 @@ test('training map and profile move comparison markers together, freeze on pause
   await expect(training.getByText('Pausiert', { exact: true })).toBeVisible()
   const pausedGold = await goldProfile.getAttribute('cx')
   const pausedBlue = await blueProfile.getAttribute('x')
+  // The full-width profile (#163) scales with its measured width, so compare route positions after a reload.
+  const pausedGoldDistance = await goldProfile.getAttribute('data-distance-m')
+  const pausedBlueDistance = await blueProfile.getAttribute('data-distance-m')
   const pausedMapGold = await goldMap.getAttribute('d')
   const pausedMapBlue = await blueMap.getAttribute('style')
   await page.waitForTimeout(1400)
@@ -199,8 +202,8 @@ test('training map and profile move comparison markers together, freeze on pause
   await map.screenshot({ path: 'test-results/live-comparison-map.png' })
   await page.reload()
   await expect(training.getByText('Pausiert', { exact: true })).toBeVisible()
-  await expect(goldProfile).toHaveAttribute('cx', pausedGold!)
-  await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
+  await expect(goldProfile).toHaveAttribute('data-distance-m', pausedGoldDistance!)
+  await expect(blueProfile).toHaveAttribute('data-distance-m', pausedBlueDistance!)
   await expect(blueMap).toHaveCSS('opacity', '1')
   await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   await expect(map.locator('.leaflet-control-scale-line')).toHaveText('500 m')
@@ -209,10 +212,10 @@ test('training map and profile move comparison markers together, freeze on pause
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-map.gpx'))
   await page.getByRole('button', { name: 'Strecke importieren schließen', exact: true }).click()
   await expect(training.getByText('Synthetische Originalfahrt', { exact: true })).toBeVisible()
-  await expect(blueProfile).toHaveAttribute('x', pausedBlue!)
+  await expect(blueProfile).toHaveAttribute('data-distance-m', pausedBlueDistance!)
   expect(tileRequests).toBeGreaterThan(0)
   await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
-  await expect(goldProfile).not.toHaveAttribute('cx', pausedGold!)
+  await expect(goldProfile).not.toHaveAttribute('data-distance-m', pausedGoldDistance!)
   await expect.poll(() => centerError(map)).toBeLessThanOrEqual(1.5)
   await stopTraining(page)
   await expect(training.getByText('Beendet', { exact: true })).toBeVisible()
@@ -223,6 +226,7 @@ test('training map and profile move comparison markers together, freeze on pause
 })
 
 test('GPX without timestamps still trains, explicitly explains the missing blue reference and works without tiles', async ({ page }) => {
+  test.setTimeout(60_000)
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   await page.goto('/')
   await openImport(page)
@@ -233,7 +237,8 @@ test('GPX without timestamps still trains, explicitly explains the missing blue 
   await expect(training.locator('.original-profile-marker')).toHaveCount(0)
   const map = training.getByRole('region', { name: 'Live-Streckenkarte' })
   await expect(map.locator('.route-map-original')).toHaveCSS('opacity', '0')
-  await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar')
+  // #164: the notice appears only after the tile retries (2 + 5 + 15 s).
+  await expect(map.getByRole('alert')).toContainText('Streckenlinie und Höhenprofil bleiben verfügbar', { timeout: TILE_NOTICE_MS })
   await training.getByRole('button', { name: 'Training starten' }).click()
   await expect(training.getByText('Training läuft', { exact: true })).toBeVisible()
   await expect(map.getByRole('button', { name: 'OpenStreetMap laden' })).toHaveCount(0)

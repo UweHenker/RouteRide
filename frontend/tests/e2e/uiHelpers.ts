@@ -58,3 +58,5 @@ export async function openDiagnostics(page: Page) {
   await settings.getByRole('button', { name: 'Trainerdiagnose und Bericht', exact: true }).click()
   return page.getByRole('dialog', { name: 'Trainerdiagnose und Bericht', exact: true })
 }
+/** #164: the map notice for failed tiles appears after three retries (2 + 5 + 15 s, RouteMap TILE_RETRY_DELAYS_MS). */
+export const TILE_NOTICE_MS = 30_000

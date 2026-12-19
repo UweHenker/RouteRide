@@ -53,11 +53,11 @@ export default function ElevationProfile({ profile, position, comparison, live =
         { minimumFractionDigits: 2, maximumFractionDigits: 2 })} km</text>
       {paths.map((path, index) => <path key={index} d={path} className="profile-line" />)}
       {position && position.elevation_m !== null && <circle
-        cx={x(position.distance_m)} cy={y(position.elevation_m)} r={live ? 8 : 5}
+        cx={x(position.distance_m)} cy={y(position.elevation_m)} r={live ? 8 : 5} data-distance-m={position.distance_m}
         style={live ? { fill: comparisonAppearance[comparisonState].color } : undefined}
         className={live ? 'profile-marker live-profile-marker' : 'profile-marker'} />}
       {comparison && comparison.elevation_m !== null && <rect
-        x={x(comparison.distance_m) - 5} y={y(comparison.elevation_m) - 5} width="10" height="10"
+        x={x(comparison.distance_m) - 5} y={y(comparison.elevation_m) - 5} width="10" height="10" data-distance-m={comparison.distance_m}
         transform={`rotate(45 ${x(comparison.distance_m)} ${y(comparison.elevation_m)})`}
         className="original-profile-marker" />}
     </svg>
