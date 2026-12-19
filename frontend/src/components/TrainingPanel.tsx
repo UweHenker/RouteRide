@@ -83,6 +83,16 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const saveRequest = useRef<AbortController | null>(null)
   const exitRequest = useRef<AbortController | null>(null)
   const currentId = useRef(session?.id)
+  // #176: a ride that ends while this page watches it (Stop or route goal) opens its summary once.
+  const rideState = useRef<{ id: string; state: string } | null>(null)
+  useEffect(() => {
+    const before = rideState.current
+    rideState.current = session ? { id: session.id, state: session.state } : null
+    if (session?.state === 'finished' && before?.id === session.id && ['running', 'paused'].includes(before.state)
+      && !['disabled', 'not_started'].includes(session.recording_status)) {
+      setWindow(current => current === null || current === 'stop' ? 'analysis' : current)
+    }
+  }, [session])
   useEffect(() => { currentId.current = session?.id }, [session?.id])
   useEffect(() => () => { saveRequest.current?.abort(); exitRequest.current?.abort() }, [])
   useEffect(() => {
@@ -186,6 +196,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
+  // #175: the average stands next to the current value; it stays readable while values are missing.
+  const average = (v: number | null | undefined, unit: string, label: string) => unavailable || v === null || v === undefined ? null
+    : <span className="metric-average" title={label}> · <abbr title={label} aria-label="Durchschnitt">Ø</abbr> {format(v)} {unit}</span>
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v, 1)
@@ -215,7 +228,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
         <div><dt>Trainingszeit</dt><dd>{unavailable ? 'Unbekannt' : duration(session.elapsed_s)}</dd></div>
-        <div><dt>Geschwindigkeit</dt><dd>{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</dd></div>
+        <div><dt>Geschwindigkeit</dt><dd>{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}
+          {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
         <div><dt>Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
         <div><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
         <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
@@ -231,7 +245,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
             </> : trendStyle.arrow}</span>}
           {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
         <div><dt>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
-        <div><dt>Leistung</dt><dd>{metric(session?.power_w, 'W', true)}</dd></div>
+        <div><dt>Leistung</dt><dd>{metric(session?.power_w, 'W', true)}
+          {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn')}</dd></div>
         <div><dt>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
         <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt>Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
       </dl>
@@ -254,7 +269,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
           <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
         </button>
       </div>
-      {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Trainingsbilanz</button>}
+      {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Zusammenfassung</button>}
       {session && <GearControls session={session} stale={dataStale} />}
       <div className="training-caption"><span>{session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       <section className="dashboard-trainer" aria-label="Trainerstatus">
@@ -338,7 +353,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
     {window === 'diagnostics' && <WindowDialog title="Trainerdiagnose und Bericht" onClose={() => setWindow(null)}>
       <TrainerDiagnostics />
     </WindowDialog>}
-    {window === 'analysis' && hasAnalysis && <WindowDialog title="Trainingsbilanz" onClose={() => setWindow(null)}>
+    {window === 'analysis' && hasAnalysis && <WindowDialog title="Zusammenfassung" onClose={() => setWindow(null)}>
       <TrainingAnalysis key={session.id} sessionId={session.id} />
     </WindowDialog>}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
@@ -388,7 +403,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <div className="actions"><button disabled={exiting || (window === 'exit' ? busy : stopping)} onClick={() => setWindow(null)}>Abbrechen</button>
         <button disabled={exiting || (window === 'exit' ? busy : stopping || stopSessionId !== session?.id)} onClick={() => {
           if (window === 'exit') void quit()
-          else void command('stop').then(s => { if (s && s.state === 'finished') setWindow(null) })
+          else void command('stop').then(s => { if (s && s.state === 'finished') setWindow(s.recording_status === 'disabled' ? null : 'analysis') })
         }}>{window === 'exit' ? 'Anwendung beenden' : 'Training endgültig beenden'}</button></div>
     </WindowDialog>}
   </>

@@ -6,6 +6,8 @@ export interface TrainingAnalysis {
   status: 'completed' | 'stopped' | 'fault' | 'interrupted' | 'recording_error'
   active_s: number; power: RecordedMetric; cadence: RecordedMetric; heart_rate: RecordedMetric
   max_heart_rate_bpm: number | null; work_kj: number | null; recording_incomplete: boolean
+  /** #176: summary of the ride. */
+  distance_m: number; average_speed_mps: number | null; ascent_m: number | null
 }
 const nonnegative = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 function validMetric(v: RecordedMetric | undefined, seconds: number): v is RecordedMetric {
@@ -20,6 +22,9 @@ export function validAnalysis(v: TrainingAnalysis, id: string): boolean {
     && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(v.trainer_type)
     && ['completed', 'stopped', 'fault', 'interrupted', 'recording_error'].includes(v.status)
     && typeof v.recording_incomplete === 'boolean' && nonnegative(v.active_s)
+    && nonnegative(v.distance_m) && (v.ascent_m === null || nonnegative(v.ascent_m))
+    && (v.active_s === 0 ? v.average_speed_mps === null
+      : nonnegative(v.average_speed_mps) && Math.abs(v.average_speed_mps - v.distance_m / v.active_s) < 1e-6 * Math.max(1, v.average_speed_mps))
     && [v.power, v.cadence, v.heart_rate].every(m => validMetric(m, v.active_s))
     && (v.heart_rate.average === null || v.heart_rate.average >= 1 && v.heart_rate.average <= 254)
     && (v.max_heart_rate_bpm === null || Number.isInteger(v.max_heart_rate_bpm) && v.max_heart_rate_bpm >= 1 && v.max_heart_rate_bpm <= 254)

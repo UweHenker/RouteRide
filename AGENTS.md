@@ -69,3 +69,8 @@ Nach der Probefahrt vom 19. Dezember 2026: Version unter „RouteRide“ (#162),
 ## Aktueller Nutzerauftrag #172/#173 (19. Dezember 2026)
 
 iPhone-/App-Fernsteuerung vollständig entfernen: kein LAN-Modus, keine Anmeldung, kein Controller-Lease, keine `remote.html`. Server nur auf 127.0.0.1, Zugriffe anderer Rechner weiter abweisen. Statt der Zeile „Backend erreichbar“ und „Erneut prüfen“ bei Ausfall ein Dialog mit Anleitung zum Neustart über das Startmenü, „Erneut verbinden“ und „Schließen“; kein Neustart durch das Startfenster, keine automatische Wiederaufnahme. Gangtasten auf dem Bildschirm entfernen, Ganganzeige behalten, Automatik-Countdown in derselben Zeile. Ohne Zwift Click schaltet nur die Automatik, auch im Mockmodus. TrainingEngine bleibt einziger Schreiber, Grenzen unverändert. ADR 0041. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #175/#176 (19. Dezember 2026)
+
+Ø Geschwindigkeit und Ø Leistung seit Trainingsbeginn in den Kacheln Geschwindigkeit/Leistung (zeitgewichtet, Pausen ausgenommen, 0 W zählt, fehlende Werte nicht). Beim Beenden und am Streckenziel öffnet sich die Zusammenfassung mit Trainingszeit, km, Ø Geschwindigkeit, Höhenmetern und Ø Trittfrequenz; Download als PDF ohne neue Abhängigkeit. Nur lesend, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0042. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

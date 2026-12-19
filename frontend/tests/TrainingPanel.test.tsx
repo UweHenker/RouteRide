@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, within, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
@@ -93,14 +93,32 @@ describe('training controls', () => {
     vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve({ ok: true, status: 200,
       json: async () => ({ ...analysisFor(ended.id, ended.elapsed_s), trainer_type: 'mock' }) })))
     render(<Panel candidate={null} />)
-    const button = await screen.findByRole('button', { name: 'Trainingsbilanz' })
+    const button = await screen.findByRole('button', { name: 'Zusammenfassung' })
     fireEvent.click(button)
-    const dialog = screen.getByRole('dialog', { name: 'Trainingsbilanz' })
+    const dialog = screen.getByRole('dialog', { name: 'Zusammenfassung' })
     await waitFor(() => expect(dialog).toHaveTextContent('Durchschnittsleistung'))
     expect(trainingAction).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: 'Trainingsbilanz schließen' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Zusammenfassung schließen' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('opens the summary once when the watched ride reaches its goal (#176)', async () => {
+    const riding = { ...runningSession, recording_status: 'recording' as const }
+    vi.mocked(currentSession).mockResolvedValue(riding)
+    const { analysisFor } = await import('./analysisFixture')
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve({ ok: true, status: 200,
+      json: async () => ({ ...analysisFor(riding.id, riding.elapsed_s), trainer_type: 'mock' }) })))
+    render(<Panel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const ended = { ...riding, state: 'finished' as const, reason: 'completed', recording_status: 'saved' as const }
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](ended) })
+    const dialog = await screen.findByRole('dialog', { name: 'Zusammenfassung' })
+    expect(await within(dialog).findByRole('link', { name: 'Als PDF speichern' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Zusammenfassung schließen' }))
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...ended }) })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument() // only once
   })
 
   it('shows live sensors and a separate approximate original power, hiding sensors when stale', async () => {
@@ -120,6 +138,24 @@ describe('training controls', () => {
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
     expect(value('Leistung')).toHaveTextContent('Unbekannt')
     expect(value('Trittfrequenz')).toHaveTextContent('Unbekannt')
+  })
+
+  it('shows the averages since the start next to speed and power (#175)', async () => {
+    const first = { ...runningSession, average_speed_mps: 25.1 / 3.6, average_power_w: 165 }
+    vi.mocked(currentSession).mockResolvedValue(first)
+    const { container } = render(<Panel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const value = (label: string) => [...container.querySelectorAll('.main-metrics > div')]
+      .find(el => el.querySelector('dt')?.textContent === label)!.querySelector('dd')!
+    expect(value('Geschwindigkeit')).toHaveTextContent(/^14,4 km\/h · Ø 25,1 km\/h$/)
+    expect(value('Leistung')).toHaveTextContent(/^150,0 W · Ø 165,0 W$/)
+    expect(container.querySelectorAll('.main-metrics > div')).toHaveLength(12)
+    // Power missing for a moment: the current value is unknown, the average stays.
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, power_w: null, average_speed_mps: null }) })
+    expect(value('Leistung')).toHaveTextContent(/^Unbekannt · Ø 165,0 W$/)
+    expect(value('Geschwindigkeit')).toHaveTextContent(/^14,4 km\/h$/)
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
+    expect(value('Leistung')).toHaveTextContent(/^Unbekannt$/)
   })
 
   it('rounds only the four main distances', async () => {

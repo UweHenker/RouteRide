@@ -40,6 +40,9 @@ export interface TrainingSession {
   elapsed_s: number
   heart_rate_bpm?: number | null
   original_power_w?: number | null
+  /** #175: averages since the start of the ride, active time only. */
+  average_speed_mps?: number | null
+  average_power_w?: number | null
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
@@ -150,6 +153,8 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.mock_inputs === undefined || v.mock_inputs === null || (v.trainer_type === 'mock' && validMockInputs(v.mock_inputs)))
     && (v.heart_rate_bpm === undefined || v.heart_rate_bpm === null || (finite(v.heart_rate_bpm) && Number.isInteger(v.heart_rate_bpm) && v.heart_rate_bpm >= 1 && v.heart_rate_bpm <= 254))
     && (v.original_power_w === undefined || v.original_power_w === null || (finite(v.original_power_w) && v.original_power_w >= 0 && v.original_power_w <= 5000))
+    && (v.average_speed_mps === undefined || v.average_speed_mps === null || (finite(v.average_speed_mps) && v.average_speed_mps >= 0 && v.average_speed_mps <= 100))
+    && (v.average_power_w === undefined || v.average_power_w === null || (finite(v.average_power_w) && v.average_power_w >= 0 && v.average_power_w <= 5000))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))

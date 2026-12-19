@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
 import fs from 'node:fs/promises'
-import { openImport, openHistory, stopTraining } from './uiHelpers'
+import { openImport, openHistory } from './uiHelpers'
 
 test('terminal training balance and saved pulse chart use the recorded ride across pause and reload', async ({ page, request }) => {
   test.setTimeout(60_000)
@@ -20,7 +20,7 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     await page.getByRole('button', { name: 'Zurück zum Training' }).click()
     await page.getByRole('button', { name: 'Training vorbereiten', exact: true }).click()
     await expect(dialog).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Trainingsbilanz', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Zusammenfassung', exact: true })).toHaveCount(0)
     await page.getByRole('button', { name: 'Training starten', exact: true }).click()
     const current = async () => (await (await request.get('/api/v1/sessions/current')).json())
     sid = (await current()).id
@@ -31,9 +31,11 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     expect((await current()).elapsed_s).toBe(paused)
     await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(async () => (await current()).elapsed_s).toBeGreaterThan(paused + 1)
-    await stopTraining(page)
-    await page.getByRole('button', { name: 'Trainingsbilanz', exact: true }).click()
-    const balance = page.getByRole('dialog', { name: 'Trainingsbilanz', exact: true })
+    // #176: the summary opens by itself after the stop.
+    await page.getByRole('button', { name: 'Training beenden', exact: true }).click()
+    await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Training endgültig beenden' }).click()
+    const balance = page.getByRole('dialog', { name: 'Zusammenfassung', exact: true })
+    await expect(balance).toBeVisible()
     // The analysis client allows up to 20 s for the final history write.
     await expect(balance.getByText('150,0 W', { exact: true })).toBeVisible({ timeout: 20_000 })
     await expect(balance.getByText('80,0 U/min', { exact: true })).toBeVisible()
@@ -45,13 +47,24 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     expect(report.heart_rate.average).toBeCloseTo(120, 6)
     expect(report.max_heart_rate_bpm).toBe(120)
     expect(report.recording_incomplete).toBe(false)
+    const summary = balance.getByRole('region', { name: 'Zusammenfassung', exact: true })
+    for (const label of ['Trainingszeit', 'Distanz', 'Ø Geschwindigkeit', 'Höhenmeter', 'Ø Trittfrequenz']) {
+      await expect(summary.getByText(label, { exact: true })).toBeVisible()
+    }
+    await expect(summary.getByText('80 U/min', { exact: true })).toBeVisible()
+    expect(report.average_speed_mps).toBeCloseTo(report.distance_m / report.active_s, 6)
+    const pdfEvent = page.waitForEvent('download')
+    await summary.getByRole('link', { name: 'Als PDF speichern' }).click()
+    const pdf = await pdfEvent
+    expect(pdf.suggestedFilename()).toMatch(/^routeride-zusammenfassung-\d{4}-\d\d-\d\d\.pdf$/)
+    expect((await fs.readFile((await pdf.path())!)).subarray(0, 8).toString('latin1')).toBe('%PDF-1.4')
     await page.screenshot({ path: 'test-results/training-analysis.png' })
     for (const width of [768, 390]) {
       await page.setViewportSize({ width, height: 900 })
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       expect(await balance.evaluate(n => n.scrollWidth <= n.clientWidth)).toBe(true)
     }
-    await balance.getByRole('button', { name: 'Trainingsbilanz schließen' }).click()
+    await balance.getByRole('button', { name: 'Zusammenfassung schließen' }).click()
     await page.reload()
     const history = await openHistory(page)
     await history.getByRole('button', { name: /Details zu/ }).first().click()

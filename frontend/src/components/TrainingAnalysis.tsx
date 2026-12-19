@@ -3,6 +3,12 @@ import { loadAnalysis, type RecordedMetric, type TrainingAnalysis as Analysis } 
 import { trainerLabels } from '../api/trainers'
 const number = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const metric = (value: number | null, unit: string) => value === null ? 'Unbekannt' : number(value) + ' ' + unit
+const whole = (v: number) => Math.round(v).toLocaleString('de-DE')
+/** Active training time as h:mm:ss (#176). */
+const clock = (seconds: number) => {
+  const total = Math.round(seconds)
+  return `${Math.floor(total / 3600)}:${String(Math.floor(total % 3600 / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
 const statuses = { completed: 'Ziel erreicht', stopped: 'Manuell beendet', fault: 'Mit Fehler beendet', interrupted: 'Unterbrochen', recording_error: 'Aufzeichnung unvollständig' }
 export default function TrainingAnalysis({ sessionId }: { sessionId: string }) {
   return <AnalysisContent key={sessionId} sessionId={sessionId} />
@@ -24,8 +30,18 @@ function AnalysisContent({ sessionId }: { sessionId: string }) {
     {error && <p role="alert">{error}</p>}
     {data && !busy && <>
       <p>{statuses[data.status]} · {trainerLabels[data.trainer_type]} · Aktive Trainingszeit: {number(data.active_s)} s.</p>
-      {data.trainer_type !== 'ble' && <p>Die Bilanz enthält simulierte Messwerte.</p>}
+      {['mock', 'ble_test', 'ble_simulation'].includes(data.trainer_type) && <p>Die Bilanz enthält simulierte Messwerte.</p>}
       {data.recording_incomplete && <p role="alert">Aufzeichnung unvollständig. Die Bilanz berücksichtigt nur die verfügbaren gültigen Messwerte.</p>}
+      <section aria-label="Zusammenfassung" className="ride-summary">
+        <dl className="training-metrics summary-metrics">
+          <div><dt>Trainingszeit</dt><dd>{clock(data.active_s)}</dd></div>
+          <div><dt>Distanz</dt><dd>{number(data.distance_m / 1000)} km</dd></div>
+          <div><dt>Ø Geschwindigkeit</dt><dd>{metric(data.average_speed_mps === null ? null : data.average_speed_mps * 3.6, 'km/h')}</dd></div>
+          <div><dt>Höhenmeter</dt><dd>{data.ascent_m === null ? 'Unbekannt' : whole(data.ascent_m) + ' m'}</dd></div>
+          <div><dt>Ø Trittfrequenz</dt><dd>{data.cadence.average === null ? 'Unbekannt' : whole(data.cadence.average) + ' U/min'}</dd></div>
+        </dl>
+        <a className="history-download summary-pdf" href={`/api/v1/history/${encodeURIComponent(sessionId)}/summary.pdf`} download>Als PDF speichern</a>
+      </section>
       <dl className="training-metrics analysis-metrics">
         <div><dt>Durchschnittsleistung</dt><dd>{metric(data.power.average, 'W')}</dd>{coverage(data.power)}</div>
         <div><dt>Mittlere Trittfrequenz</dt><dd>{metric(data.cadence.average, 'U/min')}</dd>{coverage(data.cadence)}</div>

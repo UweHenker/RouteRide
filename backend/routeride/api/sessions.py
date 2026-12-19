@@ -169,6 +169,8 @@ class SessionResponse(BaseModel):
     mock_inputs: MockInputsResponse | None = None
     heart_rate_bpm: int | None = None
     original_power_w: float | None = None
+    average_speed_mps: float | None = None
+    average_power_w: float | None = None
     stored: Literal[False] = False
 
 

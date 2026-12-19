@@ -35,6 +35,7 @@ from routeride.domain.mock_inputs import MockInputs
 from routeride.domain.original_power import estimate_original_power
 from routeride.domain.original_ride import OriginalPosition, OriginalRide, original_position
 from routeride.domain.physics import DEFAULT_PARAMETERS, PhysicsParameters
+from routeride.domain.ride_average import RideAverage, average_speed_mps
 from routeride.domain.ride_load import plan_gear_load, resume_power_w
 from routeride.domain.route_profile import SegmentProfile, interpolate
 from routeride.domain.settings import SettingsSnapshot
@@ -158,6 +159,9 @@ class SessionSnapshot:
     mock_inputs: MockInputSnapshot | None = None
     heart_rate_bpm: int | None = None
     original_power_w: float | None = None
+    # #175: averages since the start of the ride (active time only).
+    average_speed_mps: float | None = None
+    average_power_w: float | None = None
 
 
 class TrainingEngine:
@@ -216,6 +220,7 @@ class TrainingEngine:
         self._command_timeout_s = command_timeout_s
         self._prepare_timeout_s = prepare_timeout_s
         self._state = TrainingState()
+        self._power_average = RideAverage()
         self._lock = asyncio.Lock()
         self._reader: asyncio.Task[None] | None = None
         self._closed = False
@@ -557,6 +562,8 @@ class TrainingEngine:
             estimate_original_power(
                 self._original, self._segment, self._state.elapsed_s, self._parameters
             ),
+            average_speed_mps(position, self._state.elapsed_s),
+            self._power_average.average,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -746,6 +753,8 @@ class TrainingEngine:
         candidate = advance_training(
             self._state, self._segment, duration, motion_power_w, self._parameters
         )
+        # #175: the measured power of this running interval, as displayed ("Leistung").
+        self._power_average.add(candidate.elapsed_s - self._state.elapsed_s, sample.values.power_w)
         if candidate.phase in {Phase.PAUSED, Phase.FINISHED}:
             if not await self._stop():
                 await self._fail("stop_failed", stop_attempted=True)

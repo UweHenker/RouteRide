@@ -12,6 +12,15 @@ from routeride.adapters.fit_export import FITExportError, encode_activity
 from routeride.api.gpx_upload import reject
 from routeride.api.sessions import SessionSettingsResponse
 from routeride.domain.history import TERMINAL_HISTORY, HistoryNotFound
+from routeride.domain.ride_average import average_speed_mps
+from routeride.domain.ride_summary import (
+    SIMULATED_TRAINERS,
+    STATUS_LABELS,
+    TRAINER_LABELS,
+    started_text,
+    summary_rows,
+)
+from routeride.domain.summary_pdf import summary_pdf
 
 router = APIRouter(prefix="/api/v1/history", tags=["Trainingshistorie"])
 
@@ -208,6 +217,10 @@ class TrainingAnalysisResponse(BaseModel):
     max_heart_rate_bpm: int | None
     work_kj: float | None
     recording_incomplete: bool
+    # #176: summary of the ride.
+    distance_m: float
+    average_speed_mps: float | None
+    ascent_m: float | None
 
 
 @router.get("/{session_id}/analysis", response_model=TrainingAnalysisResponse)
@@ -228,5 +241,52 @@ async def training_analysis(request: Request, session_id: UUID) -> TrainingAnaly
         last_sequence=summary["last_sequence"],
         trainer_type=summary["trainer_type"],
         status=summary["status"],
+        distance_m=summary["distance_m"],
+        average_speed_mps=average_speed_mps(summary["distance_m"], summary["elapsed_s"]),
         **asdict(result),
+    )
+
+
+@router.get("/{session_id}/summary.pdf")
+async def summary_pdf_download(request: Request, session_id: UUID) -> Response:
+    """#176: the ride summary as a one-page PDF; read-only, from the stored values."""
+    service = request.app.state.history
+    summary = await service.call(service.repository.get, str(session_id))
+    if summary["status"] not in TERMINAL_HISTORY:
+        raise reject(
+            409,
+            "analysis_pending",
+            "Die Zusammenfassung ist nach Abschluss und Speicherung verfügbar.",
+        )
+    result = await service.analysis(summary)
+    rows = summary_rows(
+        active_s=summary["elapsed_s"],
+        distance_m=summary["distance_m"],
+        average_speed_mps=average_speed_mps(summary["distance_m"], summary["elapsed_s"]),
+        ascent_m=result.ascent_m,
+        average_cadence_rpm=result.cadence.average,
+        average_power_w=result.power.average,
+    )
+    header = [
+        f"Strecke: {summary['route_name']}",
+        f"Start: {started_text(summary['started_at'])}",
+        f"Trainer: {TRAINER_LABELS.get(summary['trainer_type'], summary['trainer_type'])}",
+        f"Ergebnis: {STATUS_LABELS.get(summary['status'], summary['status'])}",
+    ]
+    notes = ["Durchschnittswerte zeitgewichtet über die aktive Trainingszeit; Pausen zählen nicht."]
+    if summary["trainer_type"] in SIMULATED_TRAINERS:
+        notes.append("Die Werte stammen aus einer simulierten Trainerquelle.")
+    if result.recording_incomplete:
+        notes.append("Aufzeichnung unvollständig: nur verfügbare gültige Messwerte.")
+    payload = await run_in_threadpool(
+        summary_pdf, "RouteRide – Zusammenfassung des Trainings", header, rows, notes
+    )
+    day = summary["started_at"][:10] if isinstance(summary["started_at"], str) else "training"
+    return Response(
+        payload,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition":
+                f'attachment; filename="routeride-zusammenfassung-{day}.pdf"',
+        },
     )

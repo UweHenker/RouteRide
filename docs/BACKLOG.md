@@ -235,3 +235,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Meldung „Ungültiger Zwift-Click-Zustand“: Der neu gestartete linke Teil zählte bis zur RideOn-Antwort doppelt (3 Teile). Jetzt höchstens 2 Teile im API-Schema; die Meldung verschwindet mit dem nächsten gültigen Zustand (#169).
 - iPhone-/App-Fernsteuerung, LAN-Modus, Anmeldung und Steuerberechtigung entfernt; Backend-Statuszeile ersetzt durch einen Dialog bei Ausfall (#172, [ADR 0041](adr/0041-nur-lokale-bedienung.md)).
 - Gangtasten auf dem Bildschirm entfernt; Automatik-Countdown in der Gangzeile. Ohne Zwift Click schaltet nur die Automatik (#173, [ADR 0041](adr/0041-nur-lokale-bedienung.md)).
+- Ø Geschwindigkeit und Ø Leistung seit Trainingsbeginn neben den aktuellen Werten (#175); Zusammenfassung beim Beenden mit Zeit, km, Ø Geschwindigkeit, Höhenmetern und Ø Trittfrequenz, als PDF speicherbar (#176, [ADR 0042](adr/0042-durchschnitte-und-zusammenfassung.md)).

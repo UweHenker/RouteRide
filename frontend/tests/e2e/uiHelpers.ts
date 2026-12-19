@@ -47,7 +47,18 @@ export async function prepareInWindow(page: Page) {
 export async function stopTraining(page: Page) {
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click()
   await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Training endgültig beenden' }).click()
+  await expect(page.getByRole('dialog', { name: 'Training beenden?' })).toHaveCount(0)
+  // #176: a recorded ride opens its summary right after the stop.
+  const summary = page.getByRole('dialog', { name: 'Zusammenfassung', exact: true })
+  if (await summary.count()) await summary.getByRole('button', { name: 'Zusammenfassung schließen' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+}
+/** #176: reaching the route goal opens the summary; it shows the five values and is closed again. */
+export async function closeSummary(page: Page) {
+  const summary = page.getByRole('dialog', { name: 'Zusammenfassung', exact: true })
+  await expect(summary.getByRole('link', { name: 'Als PDF speichern' })).toBeVisible({ timeout: 25_000 })
+  await summary.getByRole('button', { name: 'Zusammenfassung schließen' }).click()
+  await expect(summary).toHaveCount(0)
 }
 export async function openHistory(page: Page) {
   await page.getByRole('button', { name: 'Trainingshistorie', exact: true }).click()

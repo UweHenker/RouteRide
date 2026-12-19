@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { openImport, openHistory, prepareInWindow, setLoadMode } from './uiHelpers'
+import { closeSummary, openImport, openHistory, prepareInWindow, setLoadMode } from './uiHelpers'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -58,6 +58,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     await expect(training.getByLabel('Aktueller Gang')).toHaveText(/^(Manuell · )?Gang 11 \/ 30$/)
 
     await expect(training.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    await closeSummary(page)
     const final = await (await request.get('/api/v1/sessions/current')).json()
     expect(final.distance_m).toBe(final.length_m)
     expect(final.remaining_m).toBe(0)
