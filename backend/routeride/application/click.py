@@ -273,6 +273,9 @@ class ClickService:
                         self._record("click_refresh_not_found", kind=kind)
                         break
                     await self._connect_part(transport, generation, part)
+                    # #169: the part is in _parts again; counting the placeholder as well would
+                    # report three parts while it waits for its RideOn answer.
+                    self._refreshing = False
                     with suppress(TimeoutError):
                         async with asyncio.timeout(self._timeout_s):
                             while part.key not in self._answered:

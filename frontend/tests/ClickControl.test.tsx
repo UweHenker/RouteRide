@@ -87,3 +87,32 @@ test('no one-part warning with both parts', async () => {
   await screen.findByText(/2 Teile/)
   expect(screen.queryByText(/Nur ein Teil verbunden/)).not.toBeInTheDocument()
 })
+
+test('an invalid status is reported only until the next valid one (#169)', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const answers = [state('connected', { parts: 2 }), state('connected', { parts: 3 }),
+      state('connected', { parts: 2 })]
+    vi.stubGlobal('fetch', vi.fn(() => json(answers.length > 1 ? answers.shift() : answers[0])))
+    render(<ClickControl compact />)
+    expect(await screen.findByText(/Zwift Click: Verbunden · 2 Teile/)).toBeInTheDocument()
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ungültiger Zwift-Click-Zustand.')
+    await vi.advanceTimersByTimeAsync(3000)
+    await vi.waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  } finally { vi.useRealTimers() }
+})
+
+test('an action error stays visible across status updates', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    vi.stubGlobal('fetch', vi.fn((url: string) => url === '/api/v1/click/connect'
+      ? json({ detail: { code: 'click_not_found', message: 'Kein Zwift Click gefunden.' } }, 409)
+      : json(state('disconnected'))))
+    render(<ClickControl />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Zwift Click verbinden' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kein Zwift Click gefunden.')
+    await vi.advanceTimersByTimeAsync(6000)
+    expect(screen.getByRole('alert')).toHaveTextContent('Kein Zwift Click gefunden.')
+  } finally { vi.useRealTimers() }
+})

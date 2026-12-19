@@ -18,16 +18,20 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
   const { canControl } = useAccess()
   const tried = useRef(false)
   const [state, setState] = useState<ClickState | null>(null)
+  // Error of an explicit action (connect/disconnect): stays until the next action.
   const [error, setError] = useState<string | null>(null)
+  // #169: error of the periodic status query; the next valid status clears it.
+  const [pollError, setPollError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
     try {
       const next = await getClick(signal)
       setState(next)
+      setPollError(null)
       return next
     } catch (e) {
-      if (!signal?.aborted) setError(e instanceof Error ? e.message : 'Zwift-Click-Zustand nicht erreichbar.')
+      if (!signal?.aborted) setPollError(e instanceof Error ? e.message : 'Zwift-Click-Zustand nicht erreichbar.')
       return null
     }
   }, [])
@@ -55,6 +59,7 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
   }, [refresh, autoConnect, canControl, run])
 
   if (!state || state.status === 'not_integrated') return null
+  const message = error ?? pollError
   const connected = state.status === 'connected'
   const parts = connected ? ` · ${state.parts === 1 ? '1 Teil' : `${state.parts} Teile`}` : ''
   const battery = connected && state.battery_pct !== null ? ` · Batterie ${state.battery_pct} %` : ''
@@ -68,7 +73,7 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
     {onePartHint}
     {!connected && <button disabled={!canControl || busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
       {state.status === 'lost' ? 'Zwift Click erneut verbinden' : 'Zwift Click verbinden'}</button>}
-    {error && <p role="alert" className="error">{error}</p>}
+    {message && <p role="alert" className="error">{message}</p>}
   </section>
   return <section className="click-control" aria-label="Zwift Click">
     <h4>Zwift Click</h4>
@@ -81,6 +86,6 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
     <p className="hint">{connected
       ? '„+“ schaltet einen Gang schwerer, „−“ einen leichter. Die Tasten auf dem Bildschirm bleiben nutzbar.'
       : 'Vor dem Verbinden eine Taste am Click drücken. Die Suche dauert etwa 8 Sekunden. Ohne Click schaltest du über die Tasten auf dem Bildschirm.'}</p>
-    {error && <p role="alert" className="error">{error}</p>}
+    {message && <p role="alert" className="error">{message}</p>}
   </section>
 }

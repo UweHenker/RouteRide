@@ -1,10 +1,16 @@
 """Zwift Click (ADR 0022). GET never touches Bluetooth; connect only on explicit POST."""
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from routeride.api.gpx_upload import reject
-from routeride.application.click import ClickService, ClickSnapshot, ClickStatus, ClickUnavailable
+from routeride.application.click import (
+    FULL_PARTS,
+    ClickService,
+    ClickSnapshot,
+    ClickStatus,
+    ClickUnavailable,
+)
 
 router = APIRouter(prefix="/api/v1/click", tags=["Zwift Click"])
 
@@ -19,9 +25,10 @@ MESSAGES = {
 
 class ClickResponse(BaseModel):
     status: ClickStatus
-    parts: int
-    battery_pct: int | None
-    shifts: int
+    # #169: the UI accepts at most both parts; a larger count is a backend error, not a state.
+    parts: int = Field(ge=0, le=FULL_PARTS)
+    battery_pct: int | None = Field(default=None, ge=0, le=100)
+    shifts: int = Field(ge=0)
 
 
 def service(request: Request) -> ClickService:

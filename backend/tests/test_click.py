@@ -572,6 +572,31 @@ def test_restarting_part_still_counts_as_connected():
     asyncio.run(scenario())
 
 
+def test_restarted_part_waiting_for_its_answer_is_counted_once():
+    # #169: between the new connection and its RideOn answer the part was counted twice (3 parts);
+    # the UI then showed "Ungültiger Zwift-Click-Zustand".
+    async def scenario():
+        fake = FakeClick()
+        click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake,
+                             ride_on_timeout_s=0.3, seek_interval_s=10, refresh_after_s=0.05,
+                             refind_s=0.05)
+        await click.connect()
+        fake.answer = False  # the restarted part answers late
+        seen = set()
+        for _ in range(200):
+            seen.add(click.snapshot().parts)
+            if any(key.startswith("0br") for key in click._parts):
+                break
+            await asyncio.sleep(0.005)
+        for _ in range(20):  # inside the RideOn wait of the restarted part
+            seen.add(click.snapshot().parts)
+            await asyncio.sleep(0.005)
+        assert seen == {2}
+        await click.close()
+
+    asyncio.run(scenario())
+
+
 def test_part_that_does_not_come_back_falls_back_to_the_search():
     async def scenario():
         fake, trace = FakeClick(), DiagnosticTrace()
@@ -652,3 +677,15 @@ def test_transport_reset_writes_one_byte_and_find_returns_on_first_advert():
         assert part.key not in transport._clients
 
     asyncio.run(scenario())
+
+
+def test_click_response_rejects_more_than_two_parts():
+    from pydantic import ValidationError
+
+    from routeride.api.click import ClickResponse
+
+    assert ClickResponse(status="connected", parts=2, battery_pct=80, shifts=0).parts == 2
+    for wrong in ({"parts": 3}, {"parts": -1}, {"battery_pct": 101}, {"shifts": -1}):
+        with pytest.raises(ValidationError):
+            ClickResponse(**{"status": "connected", "parts": 2, "battery_pct": 80, "shifts": 0,
+                             **wrong})
