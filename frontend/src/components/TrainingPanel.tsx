@@ -320,14 +320,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
       </div>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
-      {session ? <TrainingProfile session={session} stale={dataStale} aside={controls} /> : <div className="ride-layout">
-      <div className="ride-route">
-      {candidate ?
+      <TrainingProfile session={session ?? null} stale={dataStale} aside={controls} fallback={candidate ?
         <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} compact /></div></div> :
-        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>}
-      </div>
-      {controls}
-      </div>}
+        <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>} />
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"
       onClose={() => { recordTrainerInteraction('import_closed'); setWindow(null) }} busy={busy}>

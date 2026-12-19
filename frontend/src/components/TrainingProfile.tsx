@@ -6,32 +6,37 @@ import RouteMap from './RouteMap'
 import { comparisonAppearance, comparisonState } from '../features/comparisonAppearance'
 
 // During a ride the map sits next to `aside` (metrics and controls); the elevation profile spans the full
-// application width below both (#163).
-export default function TrainingProfile({ session, stale, aside }: { session: TrainingSession; stale: boolean; aside?: ReactNode }) {
+// application width below both (#163). Without a session `fallback` takes the map's place. The layout is
+// the same in both cases, so `aside` stays mounted when a ride is prepared or ends (it holds e.g. the
+// Zwift Click connection).
+export default function TrainingProfile({ session, stale, aside, fallback }: {
+  session: TrainingSession | null; stale: boolean; aside?: ReactNode; fallback?: ReactNode
+}) {
   const [loaded, setLoaded] = useState<{ id: string; profile: RouteProfileData } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const id = session.id
+  const id = session?.id ?? null
   useEffect(() => {
+    if (id === null) return
     const controller = new AbortController()
     void trainingProfile(id, controller.signal).then(profile => {
       if (!controller.signal.aborted) setLoaded({ id, profile })
     }).catch(() => { if (!controller.signal.aborted) setFailed(id) })
     return () => controller.abort()
   }, [id, attempt])
-  const profile = loaded?.id === id ? loaded.profile : null
-  const reference = !stale && session.original.status === 'available' ? session.original : null
-  const state = comparisonState(session, stale)
+  const profile = session && loaded?.id === id ? loaded.profile : null
+  const reference = session && !stale && session.original.status === 'available' ? session.original : null
+  const state = session ? comparisonState(session, stale) : 'unavailable'
   const appearance = comparisonAppearance[state]
   const comparison = reference && reference.distance_m !== null ? {
     distance_m: reference.distance_m, elevation_m: reference.elevation_m } : undefined
-  const status = profile ? null : failed === id ? <p role="alert" className="error">Trainingsprofil konnte nicht geladen werden.
+  const status = !session ? fallback : profile ? null : failed === id ? <p role="alert" className="error">Trainingsprofil konnte nicht geladen werden.
       {' '}<button className="secondary" onClick={() => { setFailed(null); setAttempt(v => v + 1) }}>
         Profil erneut laden</button></p> : <p>Trainingsprofil wird geladen …</p>
   return <div className="training-profile">
     <div className="ride-layout">
     <div className="ride-route">
-    {profile ? <div className="route-visuals">
+    {profile && session ? <div className="route-visuals">
       <RouteMap profile={profile} live comparisonState={state} position={stale ? undefined : session}
         distance_m={stale ? undefined : session.distance_m}
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
@@ -40,7 +45,7 @@ export default function TrainingProfile({ session, stale, aside }: { session: Tr
     </div>
     {aside}
     </div>
-    {profile && <>
+    {profile && session && <>
       <div className="route-visuals ride-elevation">
       <div className="elevation-view">
       <h4>Höhenprofil</h4>

@@ -33,6 +33,21 @@ describe('session elevation profile', () => {
     expect(layout.contains(elevation)).toBe(false)
     expect(elevation.querySelector('.elevation-chart')).not.toBeNull()
   })
+  it('keeps the controls mounted when a ride is prepared and ends (e.g. the Zwift Click connection)', async () => {
+    const aside = <button>Steuerung</button>
+    const { rerender } = render(<TrainingProfile session={null} stale={false} aside={aside}
+      fallback={<p>Strecke wählen</p>} />)
+    const control = screen.getByRole('button', { name: 'Steuerung' })
+    expect(screen.getByText('Strecke wählen')).toBeInTheDocument()
+    expect(trainingProfile).not.toHaveBeenCalled()
+    rerender(<TrainingProfile session={runningSession} stale={false} aside={aside} fallback={<p>Strecke wählen</p>} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    expect(screen.getByRole('button', { name: 'Steuerung' })).toBe(control)
+    expect(screen.queryByText('Strecke wählen')).not.toBeInTheDocument()
+    rerender(<TrainingProfile session={null} stale={false} aside={aside} fallback={<p>Strecke wählen</p>} />)
+    expect(screen.getByRole('button', { name: 'Steuerung' })).toBe(control)
+    expect(document.querySelector('.ride-elevation')).toBeNull()
+  })
   it('keeps the controls visible while the profile loads or fails', async () => {
     vi.mocked(trainingProfile).mockRejectedValueOnce(new Error('offline'))
     render(<TrainingProfile session={runningSession} stale={false} aside={<p>Steuerung</p>} />)
