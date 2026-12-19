@@ -1,7 +1,10 @@
 # Trainingsbilanz (#73)
 
-Nach dem Beenden einer gestarteten Fahrt erscheint im Dashboard **Trainingsbilanz**.
-Ein Klick öffnet das eigene Bilanzfenster. Es wartet kurz auf die Speicherung und zeigt:
+Nach dem Beenden einer gestarteten Fahrt öffnet sich das Fenster **Zusammenfassung**
+automatisch (#176), danach über den gleichnamigen Button. Es wartet kurz auf die Speicherung.
+Oben stehen Trainingszeit, Distanz, Ø Geschwindigkeit (Distanz durch aktive Zeit),
+Höhenmeter (Summe der Anstiege der aufgezeichneten Höhen) und Ø Trittfrequenz mit
+**Als PDF speichern**. Darunter steht die Bilanz:
 
 - Durchschnittsleistung in W;
 - mittlere Trittfrequenz in U/min;

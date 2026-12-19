@@ -25,6 +25,8 @@ class TrainingAnalysis:
     max_heart_rate_bpm: int | None
     work_kj: float | None
     recording_incomplete: bool
+    # #176: climbed metres of the ridden route from the recorded elevations; None without heights.
+    ascent_m: float | None = None
 
 
 def known(value: Any, *, heart_rate: bool = False) -> bool:
@@ -49,6 +51,8 @@ def analyse_training(
     integrals = dict.fromkeys(fields, 0.0)
     measured = dict.fromkeys(fields, 0.0)
     maximum: int | None = None
+    ascent = 0.0
+    last_elevation: float | None = None
     previous: Mapping[str, Any] | None = None
     previous_elapsed = 0.0
     previous_sequence = count = 0
@@ -66,6 +70,13 @@ def analyse_training(
         incomplete |= not consecutive
         count += 1
         heart = point.get("heart_rate_bpm")
+        elevation = point.get("elevation_m")
+        if isinstance(elevation, (int, float)) and not isinstance(elevation, bool) \
+                and isfinite(elevation):
+            # The position only moves while riding, so a pause adds no climb.
+            if last_elevation is not None and elevation > last_elevation:
+                ascent += elevation - last_elevation
+            last_elevation = float(elevation)
         duration = elapsed - previous_elapsed
         eligible = (
             previous is not None
@@ -107,4 +118,5 @@ def analyse_training(
         maximum,
         integrals["power_w"] / 1000 if measured["power_w"] > 0 else None,
         incomplete,
+        ascent if last_elevation is not None else None,
     )

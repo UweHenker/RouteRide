@@ -82,6 +82,9 @@ a { color: #222; } p { margin: .7rem 0; } section { min-width: 0; }
 .main-metrics dt { font-size:13px; }
 .main-metrics dd { overflow-wrap:anywhere; }
 .main-metrics dd { font-size: clamp(22px,1.8vw,33px); letter-spacing: -.6px; }
+/* #175: the average stands next to the current value, smaller so the current value stays the main figure. */
+.metric-average { font-size: .62em; font-weight: 600; color: #555; letter-spacing: 0; white-space: nowrap; }
+.metric-average abbr { text-decoration: none; }
 .comparison-label { display: inline-block; font-size: 13px; color: #555; margin-left: 12px; letter-spacing: 0; }
 .comparison-trend { display: inline-block; width: 1em; margin-left: .2em; text-align: center; font-weight: 900; letter-spacing: 0; }
 .comparison-trend svg { display: inline-block; width: 1em; height: 1em; vertical-align: -.1em; }

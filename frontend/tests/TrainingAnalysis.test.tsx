@@ -67,3 +67,28 @@ test('validates identity, finite values, coverage and work consistency', async (
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...good, session_id: 'other' })))
   await expect(loadAnalysis(analysisId, new AbortController().signal)).rejects.toThrow('Ungültige Trainingsbilanz')
 })
+
+test('summary shows time, distance, average speed, ascent and cadence with a PDF download (#176)', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockImplementation(() => Promise.resolve(response({ ...analysisFor(analysisId, 3725), trainer_type: 'ble_gear' }))))
+  render(<TrainingAnalysis sessionId={analysisId} />)
+  const summary = await screen.findByRole('region', { name: 'Zusammenfassung' })
+  const value = (label: string) => [...summary.querySelectorAll('dl > div')].find(el => el.querySelector('dt')?.textContent === label)!.querySelector('dd')!.textContent
+  expect(value('Trainingszeit')).toBe('1:02:05')
+  expect(value('Distanz')).toBe('260,8 km')
+  expect(value('Ø Geschwindigkeit')).toBe('252,0 km/h')
+  expect(value('Höhenmeter')).toBe('12 m')
+  expect(value('Ø Trittfrequenz')).toBe('80 U/min')
+  const pdf = screen.getByRole('link', { name: 'Als PDF speichern' })
+  expect(pdf).toHaveAttribute('href', `/api/v1/history/${analysisId}/summary.pdf`)
+  expect(pdf).toHaveAttribute('download')
+  expect(screen.queryByText(/simulierte Messwerte/)).not.toBeInTheDocument() // a real trainer
+})
+
+test('rejects an average speed that does not match distance and time', () => {
+  const good = analysisFor()
+  expect(validAnalysis(good, analysisId)).toBe(true)
+  for (const broken of [{ ...good, average_speed_mps: 71 }, { ...good, distance_m: -1 }, { ...good, ascent_m: -2 },
+    { ...analysisFor(analysisId, 0), average_speed_mps: 3 }]) {
+    expect(validAnalysis(broken, analysisId)).toBe(false)
+  }
+})

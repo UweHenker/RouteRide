@@ -343,3 +343,8 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 `App` prüft `/api/v1/health` beim Start und alle 5 s (`features/backendWatch`). Beim Start oder nach „Erneut verbinden“ reicht ein Fehlschlag, während der Nutzung erst zwei verpasste Prüfungen. Dann erscheint `WindowDialog` „RouteRide-Backend nicht erreichbar“ mit Anleitung, „Erneut verbinden“ und „Schließen“. Die Arbeitsfläche bleibt dabei eingehängt. Nach „Anwendung beenden“ meldet `TrainingPanel` das Ereignis `routeride-application-exited`; danach wird kein Ausfall gemeldet.
 
 `GearControls` zeigt nur noch den Gang; die Tasten „−“/„+“ und `trainingGear` im Frontend entfallen. Der Automatik-Countdown steht in derselben Zeile außerhalb der Live-Region. `POST /api/v1/sessions/{id}/gear` bleibt für den Zwift Click und für Tests.
+
+## 61. Live-Durchschnitte und Zusammenfassung (ADR 0042, #175, #176)
+
+`domain/ride_average.py` integriert in der TrainingEngine die gemessene Leistung zeitgewichtet über laufende Ticks; der Sessionzustand liefert `average_speed_mps` und `average_power_w`. Der lesende Analysepfad ergänzt `distance_m`, `average_speed_mps` und `ascent_m` (positive Höhendifferenzen der Samples). `GET /api/v1/history/{id}/summary.pdf` erzeugt eine PDF-Seite mit `domain/ride_summary.py` (Zeilen, deutsche Zahlen) und `domain/summary_pdf.py` (Standardschriften, keine Abhängigkeit). Kein Schemawechsel, kein Eingriff in Steuerung oder Recorder.
+

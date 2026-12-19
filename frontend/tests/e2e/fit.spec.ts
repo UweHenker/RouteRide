@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures'
-import { openImport, openHistory, prepareInWindow } from './uiHelpers'
+import { closeSummary, openImport, openHistory, prepareInWindow } from './uiHelpers'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
 
@@ -40,6 +40,7 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     await page.waitForTimeout(1200)
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect(training.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible({ timeout: 45_000 })
+    await closeSummary(page)
     await training.screenshot({ path: 'test-results/fit-elevation-profile.png' })
     const history = await openHistory(page)
     await history.locator('.history-list > li').filter({ hasText: 'Synthetische FIT-Strecke' })

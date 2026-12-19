@@ -78,6 +78,12 @@ Gefahrene Distanz, Restdistanz und gefahrene Originaldistanz: eine Nachkommastel
 ## Zusätzliche rechte Wertespalte (#68)
 Die bisherigen acht Werte bleiben in Spalte 1/2; rechts folgen Kadenz, Leistung, Puls und geschätzte Originalleistung. Ab 1000 px drei Spalten, darunter zwei. Originalleistung ist mit ≈ und Tooltip ausdrücklich ein Modell, fehlende Mess-/Zeitdaten bleiben unbekannt. [Details](EXTRA_METRICS.md).
 
+## Durchschnittswerte während der Fahrt (#175)
+Die Kacheln **Geschwindigkeit** und **Leistung** zeigen neben dem aktuellen Wert kleiner den Durchschnitt seit Trainingsbeginn, z. B. „28,4 km/h · Ø 25,1 km/h“ und „180 W · Ø 165 W“. Pausen zählen nicht; 0 W beim Ausrollen zählt mit, fehlende Messwerte nicht. Fehlt die aktuelle Leistung kurz, bleibt der Durchschnitt sichtbar; bei veraltetem Stream zeigen beide Kacheln „Unbekannt“. [ADR 0042](adr/0042-durchschnitte-und-zusammenfassung.md).
+
+## Zusammenfassung und PDF (#176)
+Nach **Training endgültig beenden** oder beim Erreichen des Streckenziels öffnet sich einmal automatisch das Fenster **Zusammenfassung**. Es zeigt Trainingszeit, Distanz, Ø Geschwindigkeit, Höhenmeter und Ø Trittfrequenz. **Als PDF speichern** lädt `routeride-zusammenfassung-<Datum>.pdf` in den Download-Ordner. Darunter folgt die Trainingsbilanz. Nach dem Schließen öffnet der Button **Zusammenfassung** das Fenster wieder.
+
 ## Trainingsbilanz (#73)
 Nach Beenden einer gestarteten Einheit öffnet **Trainingsbilanz** im Dashboard das Auswertungsfenster. Dieselbe Bilanz steht in den Historiendetails zusammen mit dem neuen Herzfrequenzverlauf. Mittelwerte, Maximalpuls und erfasste Arbeit ergänzen Zeitabdeckung und Quellkennzeichnung; die Hauptansicht mit zwölf Werten bleibt erhalten. [Details](TRAINING_ANALYSIS.md).
 
