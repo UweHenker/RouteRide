@@ -10,10 +10,10 @@ const gearSession: TrainingSession = {
   load: { ...readySession.load, mode: 'ftms_gear', max_torque_nm: 45 },
 }
 
-test('shows Automatik by default and explains it without on-screen buttons', () => {
+test('shows Automatik by default without on-screen buttons or rule text', () => {
   render(<GearControls session={gearSession} stale={false} />)
   expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Automatik · Gang 12 / 24')
-  expect(screen.getByText(/Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U\/min oder schon ab 80 U\/min bei unter 100 W; leichter unter 70 U\/min oder schon unter 75 U\/min ab 180 W\. Nach einem Schaltvorgang am Zwift Click übernimmt die Automatik nach 10 s wieder\./)).toBeInTheDocument()
+  expect(screen.queryByText(/Automatik schaltet nach Trittfrequenz/)).not.toBeInTheDocument()
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
 })
 
