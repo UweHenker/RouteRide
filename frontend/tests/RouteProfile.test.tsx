@@ -13,6 +13,7 @@ describe('route profile', () => {
     expect(screen.getByText(/Höhe: 101,3 m · Steigung: 10 %/)).toBeInTheDocument()
     fireEvent.change(screen.getByRole('slider', { name: 'Profilpunkt ansehen' }), { target: { value: 1 } })
     expect(screen.getByText(/Höhe: 108,8 m/)).toBeInTheDocument()
+    expect(screen.queryByText(/geglättet/)).not.toBeInTheDocument() // caption removed on request
   })
 
   it('does not connect across a missing interval or separate segments', () => {

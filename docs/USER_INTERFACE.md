@@ -155,3 +155,8 @@ Tritt man unter 55 U/min mit mindestens 100 W, schaltet die Automatik nach 1 s b
 - Unten im Hauptbildschirm stehen nur noch die Version und keine Zeile „Backend erreichbar“, kein „Erneut prüfen“ und kein Link zur iPhone-Fernsteuerung.
 - Ist das Backend beim Start nicht erreichbar oder fällt es während der Nutzung länger als etwa 10 s aus, erscheint der Dialog **„RouteRide-Backend nicht erreichbar“**. Er erklärt den Neustart über das Startmenü. **Erneut verbinden** prüft noch einmal; **Schließen** lässt eine kleine Meldung oben stehen. Eine Fahrt wird nicht automatisch fortgesetzt.
 - Die Gangtasten „−“/„+“ entfallen. Die Gangzeile zeigt z. B. „Manuell · Gang 12 / 30 · Automatik in 7 s“; darunter „früher bei über 95 U/min“. Selbst geschaltet wird nur mit dem Zwift Click.
+
+## Schlankere Fahransicht (19. Dezember 2026)
+
+Auf Wunsch des Nutzers entfallen in der Fahransicht drei erklärende Texte: die Bildunterschrift unter dem Höhenprofil (Glättung, Höhengewinn), die Regelzeile der Automatik unter der Ganganzeige und beim KICKR die Zeile „Bluetooth · virtuelle Schaltung mit Trainerlast“ über der Karte. Die Regeln selbst stehen weiter in diesem Dokument und in ADR 0045. Die Durchschnittswerte (Ø) in den Kacheln Geschwindigkeit und Leistung stehen nicht mehr fett. In Verlauf, Auswertung und Diagnose bleibt die Trainerquelle sichtbar.
+

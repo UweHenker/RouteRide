@@ -61,8 +61,5 @@ export default function ElevationProfile({ profile, position, comparison, live =
         transform={`rotate(45 ${x(comparison.distance_m)} ${y(comparison.elevation_m)})`}
         className="original-profile-marker" />}
     </svg>
-    <figcaption>Höhenprofil und Steigung über {profile.smoothing_window_m} m geglättet.
-      {' '}Die Linie wird zusätzlich weich gezeichnet; Höhendaten und Fahrphysik bleiben unverändert.
-      Segmentgrenzen und fehlende Höhen bleiben getrennt. Höhengewinn aus Originalhöhen.</figcaption>
   </figure>
 }
