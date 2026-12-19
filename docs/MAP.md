@@ -28,6 +28,17 @@ Die Vorschau enthält maximal 2.000 Punkte und 100 Segmente; Kennzahlen und Trai
 
 Tests prüfen automatische Kacheln/Attribution, 500-m-Start an unterschiedlichen Breiten und der Datumsgrenze, gewählten Zoom bei Nachführung/Resize, Kachelfehler, Polbereich und Cleanup. Ein anfangs verstecktes Kartenfenster erhält nach dem Einblenden ebenfalls den korrekten Startmaßstab. Browsertests ersetzen sämtliche öffentlichen OSM-Anfragen durch lokale Bildantworten oder absichtliche Fehler und prüfen Full-HD-/Tablet-Geometrie, Maßstab/Referrer und die kräftigen Pfeile. Keine neue Abhängigkeit oder Backend-/Hardwareänderung.
 
+## Nachladen fehlgeschlagener Kacheln (#164)
+
+Befund aus der Probefahrt vom 19. Dezember 2026: Ein Streifen der Straßenkarte in Fahrtrichtung blieb leer, dazu kam die Meldung „Straßenkarte konnte nicht vollständig geladen werden“. Leaflet 1.9.4 fordert eine einmal fehlgeschlagene Kachel nie erneut an. Ein kurzer Netz- oder Serverfehler an der Kante in Fahrtrichtung blieb deshalb bis zum Ende der Fahrt sichtbar, und die Meldung verschwand nicht mehr. Kacheln, die beim Verschieben verworfen werden, lösen dagegen keinen Fehler aus (Leaflet leert ihre Quelle, bevor die Meldung entstehen könnte).
+
+Seit #164 gilt:
+
+- Eine fehlgeschlagene Kachel wird nach 2 s, 5 s und 15 s erneut angefordert, also höchstens dreimal. Danach erscheint die Meldung. Das sind wenige zusätzliche Anfragen im Rahmen der OSM-Nutzungsregeln.
+- Die Meldung verschwindet, sobald alle gemeldeten Kacheln geladen sind oder die Karte über sie hinweggefahren ist.
+- Leaflet hält zwei Kachelreihen um den sichtbaren Bereich (`keepBuffer`), damit beim Weiterfahren weniger neu geladen wird.
+- Ohne Internet bleiben Streckenlinie und Höhenprofil verfügbar (Q01).
+
 ## Quellen
 
 - [Leaflet 1.9.4](https://leafletjs.com/reference-1.9.4.html)

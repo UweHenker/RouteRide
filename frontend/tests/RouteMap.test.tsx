@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import RouteMap, { LIVE_POINT_OFFSET } from '../src/components/RouteMap'
+import RouteMap, { LIVE_POINT_OFFSET, TILE_RETRY_DELAYS_MS } from '../src/components/RouteMap'
 import { profile } from './profileFixture'
 import * as L from 'leaflet'
 
@@ -138,14 +138,38 @@ describe('route map', () => {
     expect(container.querySelectorAll('img.leaflet-tile').length).toBeGreaterThan(0)
     expect(container.querySelector('.leaflet-control-scale-line')).toHaveTextContent('500 m')
   })
-  it('keeps route and profile available when automatically loaded tiles fail', async () => {
-    const { container } = render(<RouteMap profile={profile} selected={0} />)
-    const tile = container.querySelector('img.leaflet-tile')
-    expect(tile).not.toBeNull()
-    fireEvent.error(tile!)
-    expect(await screen.findByRole('alert')).toHaveTextContent('Streckenlinie und Höhenprofil bleiben verfügbar')
-    expect(container.querySelectorAll('.route-map-line')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Online-Karte ausblenden' })).not.toBeInTheDocument()
+  it('retries a failed tile and reports only a tile that keeps failing; the report clears once it loads (#164)', () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = render(<RouteMap profile={profile} selected={0} />)
+      const tile = container.querySelector('img.leaflet-tile') as HTMLImageElement
+      expect(tile).not.toBeNull()
+      const url = tile.src
+      for (const delay of TILE_RETRY_DELAYS_MS) {
+        fireEvent.error(tile)
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        tile.removeAttribute('src')
+        act(() => { vi.advanceTimersByTime(delay) })
+        expect(tile.src).toBe(url) // the same tile is requested again
+      }
+      fireEvent.error(tile)
+      expect(screen.getByRole('alert')).toHaveTextContent('Streckenlinie und Höhenprofil bleiben verfügbar')
+      expect(container.querySelectorAll('.route-map-line')).toHaveLength(1)
+      fireEvent.load(tile)
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally { vi.useRealTimers() }
+  })
+  it('never reports a tile that loads on a retry', () => {
+    vi.useFakeTimers()
+    try {
+      const { container } = render(<RouteMap profile={profile} selected={0} />)
+      const tile = container.querySelector('img.leaflet-tile') as HTMLImageElement
+      fireEvent.error(tile)
+      act(() => { vi.advanceTimersByTime(TILE_RETRY_DELAYS_MS[0]) })
+      fireEvent.load(tile)
+      act(() => { vi.advanceTimersByTime(60_000) })
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    } finally { vi.useRealTimers() }
   })
   it('does not request unsuitable Mercator tiles at the poles and cleans up for remount', () => {
     const polar = structuredClone(profile)

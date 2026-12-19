@@ -21,6 +21,12 @@ function startZoom(map: L.Map, point: L.LatLngTuple) {
 }
 
 const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+// #164: Leaflet never requests a failed tile again, so one transient failure at the leading edge of the
+// ride left a blank area for the rest of the ride. Retry each tile a few times with growing pauses
+// (few extra requests, within the OSM tile usage policy); only a tile that still fails is reported.
+export const TILE_RETRY_DELAYS_MS = [2_000, 5_000, 15_000] as const
+// Tiles kept around the visible area: moving along the route reuses them instead of loading again.
+const TILE_KEEP_BUFFER = 2
 const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" '
   + 'rel="noopener noreferrer">OpenStreetMap</a> contributors'
 
@@ -155,13 +161,42 @@ export default function RouteMap({ profile, selected = -1, position, comparison,
     const instance = map.current
     if (!instance || geometry.polar || !geometry.points.length) return
     const layer = L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: MAX_ZOOM,
-      keepBuffer: 0, updateWhenIdle: true, updateWhenZooming: false,
+      keepBuffer: TILE_KEEP_BUFFER, updateWhenIdle: true, updateWhenZooming: false,
       referrerPolicy: 'strict-origin-when-cross-origin' })
     tiles.current = layer
-    layer.on('tileerror', () => { if (tiles.current === layer) setErrorFor(geometry) })
+    const attempts = new Map<string, number>()
+    const failed = new Set<string>()
+    const timers = new Set<number>()
+    const key = (coords: L.Coords) => `${coords.z}/${coords.x}/${coords.y}`
+    const report = () => { if (tiles.current === layer) setErrorFor(failed.size ? geometry : null) }
+    layer.on('tileerror', (event: L.TileErrorEvent) => {
+      const id = key(event.coords)
+      const attempt = attempts.get(id) ?? 0
+      const delay = TILE_RETRY_DELAYS_MS[attempt]
+      if (delay === undefined) { failed.add(id); report(); return }
+      attempts.set(id, attempt + 1)
+      const tile = event.tile
+      const timer = window.setTimeout(() => {
+        timers.delete(timer)
+        // Request the same URL again; Leaflet's own load/error handlers stay attached to the image.
+        if (tiles.current === layer && tile.isConnected) tile.src = layer.getTileUrl(event.coords)
+      }, delay)
+      timers.add(timer)
+    })
+    layer.on('tileload', (event: L.TileEvent) => {
+      const id = key(event.coords)
+      attempts.delete(id)
+      if (failed.delete(id)) report()
+    })
+    layer.on('tileunload', (event: L.TileEvent) => {
+      const id = key(event.coords)
+      attempts.delete(id)
+      if (failed.delete(id)) report()
+    })
     layer.addTo(instance)
     return () => {
-      layer.off('tileerror')
+      timers.forEach(timer => window.clearTimeout(timer))
+      layer.off('tileerror tileload tileunload')
       layer.remove()
       if (tiles.current === layer) tiles.current = null
     }
