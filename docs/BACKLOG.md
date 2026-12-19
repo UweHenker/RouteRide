@@ -229,3 +229,6 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Offen: Suche nach `0A` hält die Sperre bis zu 8 s und verlängert dann die Neustart-Lücke.
 - Automatik schaltet erst unter 70 U/min leichter; Selbst-Schalten hat 10 s Vorrang ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)).
 - Schaltkennlinie nach Last wie beim Schaltgetriebe; Start beim Lostreten ([ADR 0038](adr/0038-schaltkennlinie-und-start-beim-lostreten.md)).
+- Version unter „RouteRide“ (#162), Höhenprofil über die volle Breite (#163), fehlgeschlagene Kartenkacheln werden erneut geladen (#164).
+- Automatik schaut 40 m auf das GPX-Profil voraus und schaltet vor Anstiegen früher leichter (#165); früher schwerer bei steigender Trittfrequenz und fallender Leistung (#166) ([ADR 0040](adr/0040-schaltvorausschau-und-frueher-hochschalten.md)).
+- Livekarte in Fahrtrichtung mit Nordpfeil-Umschalter (#167, [ADR 0039](adr/0039-karte-in-fahrtrichtung.md)).

@@ -137,3 +137,8 @@ Direkt unter „RouteRide“ links oben steht die Programmversion des installier
 ## Höhenprofil über die volle Breite (#163)
 
 Während einer Fahrt stehen oben Karte (links) und Messwerte/Steuerung (rechts) nebeneinander. Das Höhenprofil liegt darunter über die gesamte Breite der Anwendung, bündig mit der Linie unter der Kopfzeile. Das Diagramm wird dabei breiter statt höher gezeichnet, Schrift und Linienstärke bleiben gleich. Vor dem Start (Streckenvorschau) und in schmalen Fenstern bleibt das bisherige Layout.
+
+## Vorausschau und früheres Hochschalten (ADR 0040)
+
+Die Automatik schaut 40 m auf der Strecke voraus. Wird es dort mindestens 2 Prozentpunkte steiler, und zwar auf mindestens 50 m, schaltet sie schon unter 80 U/min ohne Wartezeit einen Gang leichter, ab 4 Prozentpunkten zwei Gänge. Ohne Anstieg voraus bleibt es bei 70 U/min. Steigt die Trittfrequenz rasch (ab 2 U/min/s), während die Leistung fällt (ab 5 W/s), schaltet sie schon ab 88 U/min nach einer halben Sekunde schwerer; vor einer Kuppe genügt dafür die steigende Trittfrequenz ([ADR 0040](adr/0040-schaltvorausschau-und-frueher-hochschalten.md)).
+

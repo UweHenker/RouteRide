@@ -324,3 +324,12 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 57. Schaltkennlinie und Start beim Lostreten (ADR 0038)
 
 `AutoShift._downshift_below` und `_power_floor_from` lesen die Schaltpunkte aus `high_power_downshift_map` und `power_floor_shift_map`. `TrainingEngine._pedal_start` startet eine bereite `ble_gear`-Fahrt nach 2 s Treten ab 40 U/min (`auto_start`, nur aus READY).
+
+## 58. Vorausschau auf das GPX-Profil, früher hochschalten (ADR 0040)
+
+`domain/grade_ahead.grade_change_ahead` liefert die Steigungsänderung der nächsten 40 m (Schwelle 2 Prozentpunkte, Rampen ab 50 m). `TrainingEngine` gibt sie an `AutoShift.update`/`observe`/`take_over`. Mit Anstieg voraus schaltet `AutoShift` unter 80 U/min ohne Wartezeit leichter (ab 4 Prozentpunkten zwei Gänge). Vorausschauend schwerer schaltet es ab 88 U/min nach 0,5 s bei Trend 2 U/min/s und −5 W/s über 2 s; eine Kuppe voraus ersetzt dabei den Leistungstrend.
+
+## 59. Livekarte in Fahrtrichtung (ADR 0039)
+
+`RouteMap` legt in der Livekarte `mapPane` in `.route-map-rotor` und dreht diese Hülle per CSS um den Trainingspunkt. Die Richtung kommt aus `features/mapBearing.routeBearing` (40 m voraus) und ist auf 30°/s begrenzt (`turnToward`). Die Kachelebene erweitert `_getTiledPixelBounds` auf den Kreis um den Trainingspunkt.
+
