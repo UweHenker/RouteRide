@@ -9,7 +9,7 @@ of cadence and power lets it act a little earlier. All parameters live in AutoSh
 
 from collections import deque
 from dataclasses import dataclass, replace
-from math import isfinite
+from math import isfinite, pi
 
 
 @dataclass(frozen=True)
@@ -42,8 +42,8 @@ class AutoShiftConfig:
     # ADR 0040 (#166): with that trend shift heavier from 88 rpm after 0.5 s.
     anticipate_upshift_above_rpm: float = 88.0
     anticipate_upshift_dwell_s: float = 0.5
-    # ADR 0040 (#165): look-ahead on the route. A climb ahead (mean grade over the next 40 m at
-    # least 2 points steeper, ramp of at least 50 m; domain/grade_ahead.py) shifts one gear lighter
+    # ADR 0040 (#165): look-ahead on the route. A climb ahead (grade 8 s ahead at least 2 points
+    # steeper, ramp of at least 50 m; domain/grade_ahead.py, ADR 0044) shifts one gear lighter
     # below 80 rpm without dwell, two gears from 4 points; a crest ahead confirms an upshift trend
     # sooner.
     grade_change_ahead_pct: float = 2.0
@@ -55,6 +55,14 @@ class AutoShiftConfig:
     # ADR 0031 (first real ride): the rider's cadence does not follow the gear like on the road,
     # so the gearbox moves one distinct ratio per shift instead of jumping (10 -> 1 at 44 rpm).
     max_step: int = 1
+    # ADR 0044 (#180): at 31 rpm in gear 23 one gear every 2-3 s came far too late on a climb.
+    # Below this cadence and from desired_power_w (grinding, not the easy start of ADR 0031) the
+    # gearbox moves up to deep_max_step ratios lighter after fast_dwell_s.
+    deep_downshift_below_rpm: float = 55.0
+    deep_max_step: int = 3
+    # ADR 0044: coasting (below coast_rpm) on a climb of at least this grade preselects the gear
+    # in which the current speed means the target cadence, so the rider can pedal off again.
+    coast_climb_grade_pct: float = 3.0
     # Below the desired power a lighter gear only lowers the power further: shift lighter for
     # low cadence only below this cadence (start, easy pedalling).
     low_power_downshift_below_rpm: float = 70.0
@@ -104,6 +112,10 @@ class AutoShiftConfig:
                 and 0 < self.grade_change_ahead_pct <= self.strong_grade_change_pct
                 and type(self.climb_max_step) is int and self.climb_max_step >= 1):
             raise ValueError("Climb look-ahead must lie between the shift thresholds")
+        if not (self.coast_rpm < self.deep_downshift_below_rpm < self.low_power_downshift_below_rpm
+                and type(self.deep_max_step) is int and self.deep_max_step >= 1
+                and self.coast_climb_grade_pct > 0):
+            raise ValueError("Deep downshift must lie between coasting and the downshift threshold")
         if type(self.max_step) is not int or self.max_step < 1 \
                 or type(self.fast_max_step) is not int or self.fast_max_step < 1:
             raise ValueError("max_step must be a positive integer")
@@ -182,6 +194,20 @@ def target_gear(*, cadence_rpm: float, gear: int, ratios: tuple[float, ...], dir
     return min(candidates, key=lambda g: (miss(g), abs(g - gear)))
 
 
+def coast_gear(*, speed_mps: float, gear: int, ratios: tuple[float, ...], wheel_radius_m: float,
+               config: AutoShiftConfig = DEFAULT_CONFIG) -> int:
+    """Lighter gear in which the current speed means the target cadence (ADR 0044).
+
+    The gear whose ratio is closest to the needed one, never heavier than the current gear. At a
+    standstill that is gear 1. A lighter gear than the speed needs only freewheels at first.
+    """
+    if not (isfinite(speed_mps) and wheel_radius_m > 0):
+        return gear
+    needed = max(0.0, speed_mps) * 60 / (2 * pi * wheel_radius_m * config.target_cadence_rpm)
+    lighter = range(1, gear + 1)
+    return min(lighter, key=lambda g: (abs(ratios[g - 1] - needed), -g))
+
+
 class AutoShift:
     """Returns a gear step per telemetry tick of a running ride.
 
@@ -245,8 +271,13 @@ class AutoShift:
         start_gear: int,
         ratios: tuple[float, ...],
         grade_change_ahead_pct: float = 0.0,
+        grade_pct: float | None = None,
+        wheel_radius_m: float | None = None,
     ) -> int:
-        """Gear step for this tick in automatic mode; 0 holds the gear."""
+        """Gear step for this tick in automatic mode; 0 holds the gear.
+
+        grade_pct and wheel_radius_m (ADR 0044) let a coast on a climb preselect a lighter gear.
+        """
         c = self.config
         if not isfinite(speed_mps) or not self.observe(
                 now_s=now_s, cadence_rpm=cadence_rpm, power_w=power_w,
@@ -255,6 +286,13 @@ class AutoShift:
             return 0
         assert cadence_rpm is not None
         if cadence_rpm < c.coast_rpm:
+            if grade_pct is not None and isfinite(grade_pct) \
+                    and grade_pct >= c.coast_climb_grade_pct and wheel_radius_m is not None:
+                goal = coast_gear(speed_mps=speed_mps, gear=gear, ratios=ratios,
+                                  wheel_radius_m=wheel_radius_m, config=c)
+                if goal < gear and ratios[goal - 1] != ratios[gear - 1] and self._ready(now_s):
+                    return self._shift(now_s, goal - gear)
+                return 0
             if speed_mps < c.stopped_mps and gear > start_gear:
                 return self._shift(now_s, start_gear - gear)
             return 0
@@ -362,6 +400,8 @@ class AutoShift:
             return 0.0
         if self._power_floor:
             return c.power_floor_dwell_s
+        if self._direction < 0 and self._deep(cadence_rpm, power_w):
+            return c.fast_dwell_s  # ADR 0044: far too heavy, react after 1 s
         very_high = power_w is not None and power_w > c.very_high_power_w
         if cadence_rpm > c.fast_upshift_above_rpm and not very_high:
             return c.fast_dwell_s
@@ -420,6 +460,10 @@ class AutoShift:
         step_config = c
         if self._direction > 0 and cadence_rpm > c.fast_upshift_above_rpm and not single:
             step_config = replace(c, max_step=c.fast_max_step)
+        elif self._direction < 0 and self._deep(cadence_rpm, power_w):
+            # ADR 0044: several gears lighter at once, also above 250 W (grinding uphill).
+            single = False
+            step_config = replace(c, max_step=c.deep_max_step)
         goal = target_gear(cadence_rpm=cadence_rpm, gear=gear, ratios=ratios,
                            direction=self._direction, single_step=single, config=step_config)
         if goal == gear:
@@ -428,6 +472,12 @@ class AutoShift:
         self._since = now_s
         self._history.clear()
         return self._shift(now_s, goal - gear)
+
+    def _deep(self, cadence_rpm: float, power_w: float | None) -> bool:
+        """Far too heavy (ADR 0044): low cadence against at least the desired power."""
+        c = self.config
+        return cadence_rpm < c.deep_downshift_below_rpm and power_w is not None \
+            and power_w >= c.desired_power_w
 
     def _power_floor_gear(self, power_w: float, gear: int, ratios: tuple[float, ...]) -> int:
         """Heavier gear towards the desired power, one to power_floor_max_step ratios away."""

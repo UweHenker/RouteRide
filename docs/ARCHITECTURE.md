@@ -330,7 +330,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 
 ## 58. Vorausschau auf das GPX-Profil, früher hochschalten (ADR 0040)
 
-`domain/grade_ahead.grade_change_ahead` liefert die Steigungsänderung der nächsten 40 m (Schwelle 2 Prozentpunkte, Rampen ab 50 m). `TrainingEngine` gibt sie an `AutoShift.update`/`observe`/`take_over`. Mit Anstieg voraus schaltet `AutoShift` unter 80 U/min ohne Wartezeit leichter (ab 4 Prozentpunkten zwei Gänge). Vorausschauend schwerer schaltet es ab 88 U/min nach 0,5 s bei Trend 2 U/min/s und −5 W/s über 2 s; eine Kuppe voraus ersetzt dabei den Leistungstrend.
+`domain/grade_ahead.grade_change_ahead` liefert die Steigungsänderung am Ende der Vorausschau gegenüber der aktuellen Stelle (seit ADR 0044; Vorausschau `lookahead_for_speed`: 8 s Fahrt, 40–150 m; Schwelle 2 Prozentpunkte, Rampen ab 50 m). `TrainingEngine` gibt sie an `AutoShift.update`/`observe`/`take_over`. Mit Anstieg voraus schaltet `AutoShift` unter 80 U/min ohne Wartezeit leichter (ab 4 Prozentpunkten zwei Gänge). Vorausschauend schwerer schaltet es ab 88 U/min nach 0,5 s bei Trend 2 U/min/s und −5 W/s über 2 s; eine Kuppe voraus ersetzt dabei den Leistungstrend.
 
 ## 59. Livekarte in Fahrtrichtung (ADR 0039)
 
@@ -351,4 +351,8 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 ## 62. Funklast des Zwift Click (ADR 0043, #178)
 
 Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn direkt über das bekannte Gerät (`BleakClickTransport.again()`), die gezielte Suche bleibt Rückfall. Die Hintergrundsuche nach einem fehlenden Teil pausiert 10–60 s (`seek_pauses()`) und sucht gezielt nach dem fehlenden Teil. Jeder Scan steht als `click_scan` in der Logdatei.
+
+## 63. Vorausschau auf Anstiege, tiefes Zurückschalten, Gang beim Ausrollen (ADR 0044, #180)
+
+`grade_change_ahead` vergleicht die Steigung am Ende der Vorausschau mit der aktuellen; `TrainingEngine` bemisst die Vorausschau mit `lookahead_for_speed` und schreibt den Wert in jeden `ride_tick`. `AutoShift` schaltet unter 55 U/min bei mindestens 100 W bis zu drei Gänge leichter (`deep_downshift_below_rpm`, `deep_max_step`) und wählt beim Ausrollen ab 3 % Steigung `coast_gear` (Gang für 85 U/min bei der aktuellen Geschwindigkeit, nur leichter). Die Engine übergibt dafür Steigung und Radradius.
 

@@ -35,9 +35,10 @@ def test_the_riders_values():
 def test_a_long_climb_ahead_is_reported_before_it_begins():
     road = segment((200, 0.0), (300, 6.0))
     assert grade_change_ahead(road, 100) == 0.0  # climb still 100 m away
-    # 20 m before the climb half of the look-ahead is steep: mean about +3 pp.
-    assert grade_change_ahead(road, 180) == pytest.approx(3.0, abs=0.5)
-    assert grade_change_ahead(road, 195) > 2.0
+    # ADR 0044: once the climb lies within the 40 m, its full grade counts (+6 points).
+    assert grade_change_ahead(road, 155) == 0.0
+    assert grade_change_ahead(road, 165) == pytest.approx(6.0)
+    assert grade_change_ahead(road, 195) == pytest.approx(6.0)
     # On the climb the grade ahead equals the grade here: nothing to prepare.
     assert grade_change_ahead(road, 260) == 0.0
 
@@ -85,3 +86,41 @@ def test_rejects_meaningless_parameters():
         grade_change_ahead(segment((500, 0.0)), 10, lookahead_m=0)
     with pytest.raises(ValueError):
         grade_change_ahead(segment((500, 0.0)), 10, change_pct=-1)
+
+
+# ADR 0044 (#180): ride of 19 Dec 2026, final climb from -6 % to +8 %, about 1 point steeper
+# every 20 m. The mean over 40 m stayed 1 point above the grade here: never announced.
+
+
+def steepening(from_pct: float, to_pct: float, per_20_m: float) -> SegmentProfile:
+    pieces = [(200.0, from_pct)]
+    grade = from_pct
+    while grade < to_pct:
+        grade = min(to_pct, grade + per_20_m / 4)
+        pieces.append((5.0, grade))
+    pieces.append((300.0, to_pct))
+    return segment(*pieces)
+
+
+def test_a_steadily_steepening_climb_is_announced():
+    road = steepening(-4.0, 8.0, 1.0)
+    hits = [p for p in range(150, 500, 5) if grade_change_ahead(road, p) >= 2.0]
+    assert hits and hits[0] < 230  # within the first 30 m of the climb at 40 m look-ahead
+    faster = [p for p in range(150, 500, 5)
+              if grade_change_ahead(road, p, lookahead_m=100) >= 2.0]
+    assert faster[0] < hits[0]  # 100 m look-ahead (45 km/h) announces it 60 m sooner
+
+
+def test_look_ahead_covers_8_s_of_riding_between_40_and_150_m():
+    from routeride.domain.grade_ahead import lookahead_for_speed
+
+    assert lookahead_for_speed(2.0) == 40.0  # 7 km/h
+    assert lookahead_for_speed(12.5) == 100.0  # 45 km/h
+    assert lookahead_for_speed(30.0) == 150.0
+    assert lookahead_for_speed(float("nan")) == 40.0
+    assert lookahead_for_speed(-1.0) == 40.0
+
+
+def test_a_short_ramp_far_ahead_is_still_ignored_with_a_long_look_ahead():
+    road = segment((300, 0.0), (40, 6.0), (300, 0.0))
+    assert all(grade_change_ahead(road, p, lookahead_m=150) <= 0.0 for p in range(100, 300, 5))

@@ -426,3 +426,64 @@ def test_climb_ahead_works_on_take_over_and_ignores_invalid_look_ahead():
     assert shift.take_over(now_s=0.0, cadence_rpm=78, power_w=150, gear=12, ratios=RATIOS,
                            grade_change_ahead_pct=3.0) == -1
     assert ride(AutoShift(), [(78, 150)] * 40, grade=float("nan")) == ([], 12)
+
+
+# ADR 0044 (#180): on the final climb of 19 Dec 2026 the cadence fell to 31 rpm at 171 W in
+# gear 23 while the gearbox came down one gear every 2-3 s.
+
+
+def test_grinding_far_below_the_threshold_moves_several_gears_after_1_s():
+    steps, gear = ride(AutoShift(), [(40, 180)] * 8, gear=23, start_gear=10)
+    assert steps[0] == (1.0, -3)
+    assert gear == 20  # the next one only after the 1.5 s minimum interval
+
+
+def test_grinding_above_250_w_also_moves_several_gears():
+    steps, _ = ride(AutoShift(), [(45, 300)] * 8, gear=23, start_gear=10)
+    assert steps[0][1] == -3
+
+
+def test_low_cadence_at_low_power_still_moves_one_gear_adr_0031():
+    steps, _ = ride(AutoShift(), [(44, 60)] * 16, gear=10, start_gear=10)
+    assert steps and all(step == -1 for _, step in steps)
+
+
+def test_coasting_on_a_climb_preselects_the_gear_for_the_speed():
+    from routeride.domain.auto_shift import coast_gear
+
+    shift = AutoShift()
+    step = shift.update(now_s=0.0, cadence_rpm=1.0, speed_mps=14.2 / 3.6, power_w=133.0,
+                        gear=23, start_gear=10, ratios=RATIOS, grade_pct=8.0,
+                        wheel_radius_m=0.35)
+    goal = coast_gear(speed_mps=14.2 / 3.6, gear=23, ratios=RATIOS, wheel_radius_m=0.35)
+    assert step == goal - 23 and goal <= 8
+    # At 8 km/h on the next tick (after the minimum interval) lighter again, at a standstill gear 1.
+    again = shift.update(now_s=2.0, cadence_rpm=1.0, speed_mps=8 / 3.6, power_w=20.0,
+                         gear=goal, start_gear=10, ratios=RATIOS, grade_pct=8.0,
+                         wheel_radius_m=0.35)
+    assert again < 0
+    assert coast_gear(speed_mps=0.0, gear=12, ratios=RATIOS, wheel_radius_m=0.35) == 1
+
+
+def test_coasting_on_the_flat_or_without_wheel_keeps_the_gear():
+    for grade, wheel in ((0.0, 0.35), (2.9, 0.35), (8.0, None), (float("nan"), 0.35)):
+        step = AutoShift().update(now_s=0.0, cadence_rpm=1.0, speed_mps=4.0, power_w=100.0,
+                                  gear=23, start_gear=10, ratios=RATIOS, grade_pct=grade,
+                                  wheel_radius_m=wheel)
+        assert step == 0
+
+
+def test_coast_gear_never_goes_heavier():
+    from routeride.domain.auto_shift import coast_gear
+
+    assert coast_gear(speed_mps=15.0, gear=5, ratios=RATIOS, wheel_radius_m=0.35) == 5
+    assert coast_gear(speed_mps=float("inf"), gear=5, ratios=RATIOS, wheel_radius_m=0.35) == 5
+
+
+def test_deep_downshift_config_is_checked():
+    with pytest.raises(ValueError):
+        replace(DEFAULT_CONFIG, deep_downshift_below_rpm=75)
+    with pytest.raises(ValueError):
+        replace(DEFAULT_CONFIG, deep_max_step=0)
+    with pytest.raises(ValueError):
+        replace(DEFAULT_CONFIG, coast_climb_grade_pct=0)

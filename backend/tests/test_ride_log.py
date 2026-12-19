@@ -44,6 +44,8 @@ def test_ride_ticks_shifts_and_errors_are_written_to_the_log_file(tmp_path):
     assert {"cadence_rpm", "power_w", "speed_kmh", "grade_pct", "gear", "shift_mode",
             "target_power_w", "requested_power_w", "time"} <= set(ticks[-1])
     assert ticks[-1]["shift_mode"] == "manual" and ticks[-1]["gear"] == 9
+    # ADR 0044: the look-ahead is logged every tick, also without a shift (even climb: 0).
+    assert ticks[0]["grade_change_ahead_pct"] == 0.0
     shift = next(e for e in entries if e["event"] == "manual_shift")
     assert (shift["source"], shift["gear_before"], shift["gear_after"], shift["changed"]) == (
         "click", 10, 9, True)
