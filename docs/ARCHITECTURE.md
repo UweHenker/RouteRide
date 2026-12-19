@@ -331,5 +331,5 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 
 ## 59. Livekarte in Fahrtrichtung (ADR 0039)
 
-`RouteMap` legt in der Livekarte `mapPane` in `.route-map-rotor` und dreht diese Hülle per CSS um den Trainingspunkt. Die Richtung kommt aus `features/mapBearing.routeBearing` (40 m voraus) und ist auf 30°/s begrenzt (`turnToward`). Die Kachelebene erweitert `_getTiledPixelBounds` auf den Kreis um den Trainingspunkt.
+`RouteMap` legt in der Livekarte `mapPane` in `.route-map-rotor` und dreht diese Hülle per CSS um den Trainingspunkt. Die Richtung kommt aus `features/mapBearing.routeBearing` (40 m voraus) und ist auf 9°/s begrenzt (`turnToward`). Die Kachelebene erweitert `_getTiledPixelBounds` auf den Kreis um den Trainingspunkt.
 

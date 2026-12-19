@@ -208,7 +208,7 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
     const switched = turnedHeadingUp.current !== headingUp
     turnedHeadingUp.current = headingUp
     // The first direction is shown at once and a switch between heading-up and north-up turns in one
-    // smooth step; while riding the map turns at most 30 degrees per second.
+    // smooth step; while riding the map turns at most MAX_TURN_DEG_PER_S.
     const next = first ? target : turnToward(angle.current!, target,
       switched ? Number.POSITIVE_INFINITY : (now - turnedAt.current) / 1000)
     angle.current = next

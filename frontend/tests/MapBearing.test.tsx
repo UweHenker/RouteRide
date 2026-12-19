@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bearingDeg, HEADING_AHEAD_M, routeBearing, turnToward } from '../src/features/mapBearing'
+import { bearingDeg, HEADING_AHEAD_M, MAX_TURN_DEG_PER_S, routeBearing, turnToward } from '../src/features/mapBearing'
 import type { RouteProfileData } from '../src/api/routes'
 
 // Metres per degree of latitude (and of longitude at the equator) on the WGS84 mean sphere.
@@ -44,11 +44,13 @@ describe('direction of travel for the heading-up map (#167)', () => {
     expect(routeBearing(route([[0, 0]]), 0)).toBeNull()
     expect(routeBearing(east, Number.NaN)).toBeNull()
   })
-  it('turns along the shorter way, at most 30 degrees per second, without wrapping', () => {
+  it('turns along the shorter way, at most 9 degrees per second, without wrapping', () => {
+    expect(MAX_TURN_DEG_PER_S).toBe(9)
     expect(turnToward(350, 10, 10)).toBe(370)
     expect(turnToward(10, 350, 10)).toBe(-10)
-    expect(turnToward(0, 90, 1)).toBe(30)
-    expect(turnToward(0, -90, 0.5)).toBe(-15)
+    expect(turnToward(0, 90, 1)).toBe(9)
+    expect(turnToward(0, -90, 0.5)).toBe(-4.5)
+    expect(turnToward(0, 90, 10)).toBe(90) // a right-angle bend takes 10 s
     expect(turnToward(720, 5, 1)).toBe(725)
     expect(turnToward(0, 180, Number.POSITIVE_INFINITY)).toBe(-180)
     expect(turnToward(40, 90, -1)).toBe(40)
