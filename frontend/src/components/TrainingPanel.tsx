@@ -13,6 +13,7 @@ import useComparisonTrend, { trendAppearance } from '../features/useComparisonTr
 import { trainerPreparationMessage } from '../features/trainerPreparation'
 import { exitApplication, saveTraining } from '../api/application'
 import TrainingProfile from './TrainingProfile'
+import { programVersion } from '../features/programVersion'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
 import ClickControl from './ClickControl'
@@ -206,7 +207,8 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   }
 
   return <>
-    <header className="app-header"><h1>RouteRide</h1>
+    <header className="app-header"><div className="app-brand"><h1>RouteRide</h1>
+      <p className="app-version">Version {programVersion}</p></div>
       <nav aria-label="Hauptmenü">
         <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
           disabled={exiting}>Strecke importieren</button>

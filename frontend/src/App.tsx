@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { checkHealth } from './api/health'
 import TrainingWorkspace from './components/TrainingWorkspace'
 import AccessGate from './components/AccessGate'
+import { programVersion } from './features/programVersion'
 
 type Status = 'loading' | 'ok' | 'error'
 
@@ -40,7 +41,7 @@ export default function App() {
         </button>
       </section>
       <footer className="build-status" aria-label="Programmversion">
-        Version {import.meta.env.VITE_ROUTERIDE_VERSION || 'Entwicklung'}
+        Version {programVersion}
       </footer>
     </main>
   )
