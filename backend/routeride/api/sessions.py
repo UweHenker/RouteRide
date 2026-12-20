@@ -171,6 +171,7 @@ class SessionResponse(BaseModel):
     original_power_w: float | None = None
     average_speed_mps: float | None = None
     average_power_w: float | None = None
+    expected_remaining_s: float | None = None
     stored: Literal[False] = False
 
 

@@ -160,3 +160,8 @@ Tritt man unter 55 U/min mit mindestens 100 W, schaltet die Automatik nach 1 s b
 
 Auf Wunsch des Nutzers entfallen in der Fahransicht drei erklärende Texte: die Bildunterschrift unter dem Höhenprofil (Glättung, Höhengewinn), die Regelzeile der Automatik unter der Ganganzeige und beim KICKR die Zeile „Bluetooth · virtuelle Schaltung mit Trainerlast“ über der Karte. Die Regeln selbst stehen weiter in diesem Dokument und in ADR 0045. Die Durchschnittswerte (Ø) in den Kacheln Geschwindigkeit und Leistung stehen nicht mehr fett. In Verlauf, Auswertung und Diagnose bleibt die Trainerquelle sichtbar.
 
+
+## Betonte Hauptwerte und erwartete Ankunft (#188, #189, ADR 0046)
+
+- **Geschwindigkeit** und **Leistung** stehen fett. Der Durchschnitt seit Trainingsbeginn steht darunter in derselben Kachel („Ø 25,1 km/h“, „Ø 165 W“). Die Zeile darunter (Steigung, Höhe, Herzfrequenz) ist etwas nach unten gerückt.
+- In der fünften Zeile der ersten Spalte, unter „Gefahrene Distanz der Originalfahrt“ und über den Steuertasten, steht **„Erwartete Ankunft“** als Uhrzeit, z. B. „14:35 Uhr“. Mit Zeitstempeln der Originalfahrt wird deren Restzeit mit dem eigenen Tempo skaliert, sodass kommende Anstiege eingehen; sonst gilt Restdistanz durch Ø Geschwindigkeit. Unter 100 m gefahrener Strecke steht „Unbekannt“, am Ziel „Ziel erreicht“. Pausen schieben die Ankunft nach hinten.
