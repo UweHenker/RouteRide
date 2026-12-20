@@ -36,7 +36,9 @@ def test_trimmed_segment_starts_at_zero_with_the_route_values_of_that_place():
     assert list(trimmed.distances_m) == sorted(set(trimmed.distances_m))
     assert trimmed.offset_m == pytest.approx(segment.offset_m + start)
     for position in (0.0, trimmed.distance_m / 3, trimmed.distance_m):
-        here, there = interpolate(trimmed, position), interpolate(segment, start + position)
+        # start + (length - start) can exceed length by one ulp (seen on Windows CI).
+        there = interpolate(segment, min(segment.distance_m, start + position))
+        here = interpolate(trimmed, position)
         assert here.smoothed_elevation_m == pytest.approx(there.smoothed_elevation_m)
         assert here.grade_pct == pytest.approx(there.grade_pct)
         assert here.latitude_deg == pytest.approx(there.latitude_deg)
