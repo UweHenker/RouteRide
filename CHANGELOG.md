@@ -1,0 +1,45 @@
+# Änderungsprotokoll
+
+Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Ablauf einer Veröffentlichung: [docs/RELEASE.md](docs/RELEASE.md).
+
+## [1.0.0] – 2026-12-20
+
+Erste veröffentlichte Version. Windows 11 x64, Installation per MSI. Getestet mit Wahoo KICKR CORE 2, Zwift Cog und Zwift Click in eigenen Probefahrten; eine allgemeine Hardwarekompatibilität wird nicht zugesichert.
+
+### Strecken
+
+- GPX- und FIT-Dateien einlesen, prüfen und in der lokalen Streckenbibliothek speichern.
+- Streckenprofil mit Distanz, Höhengewinn, geglätteter Höhenkurve und Steigung.
+- OpenStreetMap-Karte mit 500-m-Startmaßstab; fehlgeschlagene Kacheln werden erneut geladen.
+
+### Fahren
+
+- Fahrt auf einer eigenen Strecke gegen die Originalfahrt aus den GPX-Zeitstempeln: Trainingspunkt grün/rot, Originalfahrt gelb, Abstand mit Trendpfeil.
+- Livekarte in Fahrtrichtung mit Nordpfeil-Umschalter, Höhenprofil über die volle Breite.
+- Fahransicht für 1920 × 1080 mit Geschwindigkeit, Leistung, Trittfrequenz, Steigung, Höhe und Herzfrequenz; Ø Geschwindigkeit und Ø Leistung live.
+- Start beim Lostreten, Pause und kontrolliertes Ende; frische 0 U/min gelten als Ausrollen.
+- Click: Neustart des „−“-Teils abschaltbar, Standard aus (#187).
+- Fahransicht: Hauptwerte fett, Ø darunter, erwartete Ankunftszeit (#188, #189, #190).
+- Letzte Fahrt fortsetzen.
+
+### Trainer und Schaltung
+
+- Wahoo KICKR über Bluetooth FTMS: Suche, Schnellstart, Verbindungsdiagnose und erneuter Verbindungsversuch.
+- Streckenlast aus Steigung, Gewicht, Rollwiderstand und Steigungsfaktor mit sichtbaren Grenzen.
+- 24 virtuelle Gänge; Schalten mit dem Zwift Click bei reduzierter Funklast.
+- Automatikgetriebe nach Trittfrequenz als Standard, mit Vorausschau auf Anstiege aus dem GPX-Profil, Untergrenze nach Fahrleistung; manuelles Schalten übersteuert die Automatik vorübergehend.
+
+### Auswertung und Daten
+
+- Trainingshistorie mit Leistungs-, Trittfrequenz-, Geschwindigkeits- und Pulsverlauf.
+- Trainingsbilanz aus den vollständigen Rohwerten, Zusammenfassung als PDF.
+- Export als CSV und FIT-Activity.
+- Sicherung und Wiederherstellung der Trainingsdaten; Datenerhalt bei Schema-Upgrades.
+
+### Installation
+
+- Windows-MSI mit eingebettetem Python, Ordnerwahl, Reparatur und Deinstallation; Start per Doppelklick.
+- Programmversion unten links und in den Diagnosedateien.
+- Nur lokale Bedienung auf dem eigenen PC (ADR 0041); Fernsteuerung per iPhone/LAN entfernt.
+
+[1.0.0]: https://github.com/UweHenker/routeride/releases/tag/v1.0.0
