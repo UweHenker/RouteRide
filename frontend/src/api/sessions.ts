@@ -43,6 +43,8 @@ export interface TrainingSession {
   /** #175: averages since the start of the ride, active time only. */
   average_speed_mps?: number | null
   average_power_w?: number | null
+  /** ADR 0046: where this ride started on the whole route segment. */
+  start_offset_m?: number
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
@@ -155,6 +157,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.original_power_w === undefined || v.original_power_w === null || (finite(v.original_power_w) && v.original_power_w >= 0 && v.original_power_w <= 5000))
     && (v.average_speed_mps === undefined || v.average_speed_mps === null || (finite(v.average_speed_mps) && v.average_speed_mps >= 0 && v.average_speed_mps <= 100))
     && (v.average_power_w === undefined || v.average_power_w === null || (finite(v.average_power_w) && v.average_power_w >= 0 && v.average_power_w <= 5000))
+    && (v.start_offset_m === undefined || (finite(v.start_offset_m) && v.start_offset_m >= 0))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
@@ -221,10 +224,12 @@ export async function prepareTraining(
 
 export async function prepareSavedTraining(
   routeId: string, trackIndex: number, segmentIndex: number, signal: AbortSignal, trainerId?: string,
+  startOffsetM?: number,
 ): Promise<TrainingSession> {
   const data = await request('/from-route', signal, JSON.stringify({
     route_id: routeId, track_index: trackIndex, segment_index: segmentIndex,
     ...(trainerId ? { trainer_id: trainerId } : {}),
+    ...(startOffsetM ? { start_offset_m: startOffsetM } : {}),
   }), 'POST', trainerId ? TRAINER_PREPARATION_TIMEOUT_MS : undefined)
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data

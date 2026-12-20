@@ -162,6 +162,8 @@ class SessionSnapshot:
     # #175: averages since the start of the ride (active time only).
     average_speed_mps: float | None = None
     average_power_w: float | None = None
+    # ADR 0046: position on the whole route segment where this ride started (0 = route start).
+    start_offset_m: float = 0.0
 
 
 class TrainingEngine:
@@ -244,6 +246,7 @@ class TrainingEngine:
         self._sequence = 0
         self._original = OriginalRide("missing_time")
         self._route_id: str | None = None
+        self._start_offset_m = 0.0
         self._gearbox = GearboxState.start(gearbox_config)
         self._gear_revision = 0
         self._gear_source: str | None = None
@@ -400,6 +403,14 @@ class TrainingEngine:
         if self._state.phase != Phase.DISCONNECTED or self._closed:
             raise SessionConflict("Route is fixed for this session")
         self._route_id = route_id
+
+    def configure_start_offset(self, start_offset_m: float) -> None:
+        """ADR 0046: record where the (already trimmed) segment starts on the whole route."""
+        if self._state.phase != Phase.DISCONNECTED or self._closed:
+            raise SessionConflict("Start position is fixed for this session")
+        if not isfinite(start_offset_m) or start_offset_m < 0:
+            raise ValueError("Start position must be finite and nonnegative")
+        self._start_offset_m = start_offset_m
 
     def configure_original(self, reference: OriginalRide) -> None:
         """Attach the immutable reference before preparation; never while training."""
@@ -574,6 +585,7 @@ class TrainingEngine:
             ),
             average_speed_mps(position, self._state.elapsed_s),
             self._power_average.average,
+            self._start_offset_m,
         )
 
     async def _command(self, operation: Awaitable[None]) -> None:
@@ -1118,6 +1130,7 @@ class SessionManager:
         route_id: str | None = None,
         settings: SettingsSnapshot | None = None,
         engine_factory: Callable[[SegmentProfile, str], TrainingEngine] | None = None,
+        start_offset_m: float = 0.0,
     ) -> SessionSnapshot:
         async with self._lock:
             if self._closed:
@@ -1136,6 +1149,8 @@ class SessionManager:
                 engine.configure_saved_route(route_id)
             if original is not None:
                 engine.configure_original(original)
+            if start_offset_m:
+                engine.configure_start_offset(start_offset_m)
             self.current = engine
             return await engine.prepare()
 

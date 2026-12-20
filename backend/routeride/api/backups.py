@@ -35,6 +35,8 @@ META_KEYS = {
     "gearbox",
     "load_mode",
 }
+# ADR 0046: rides recorded since "Letzte Fahrt fortsetzen" also store their start position.
+OPTIONAL_META_KEYS = {"start_offset_m"}
 
 
 def finite_json(value: Any) -> None:
@@ -84,7 +86,11 @@ def validate_records(db: sqlite3.Connection) -> None:
     for row in db.execute("SELECT * FROM training_history"):
         UUID(row["id"])
         metadata = json.loads(row["metadata_json"])
-        if set(metadata) != META_KEYS or len(row["metadata_json"]) > 131072:
+        keys = set(metadata)
+        if (
+            not META_KEYS <= keys <= META_KEYS | OPTIONAL_META_KEYS
+            or len(row["metadata_json"]) > 131072
+        ):
             raise BackupInvalid("Ungültige Trainingsmetadaten.")
         finite_json(metadata)
         summary = {**dict(row), **metadata}
@@ -103,6 +109,7 @@ def validate_records(db: sqlite3.Connection) -> None:
             or item.length_m <= 0
             or not 0 <= item.distance_m <= item.length_m + 0.001
             or item.elapsed_s < 0
+            or item.start_offset_m < 0
         ):
             raise BackupInvalid("Ungültiger Trainingsfortschritt.")
         previous_time = previous_distance = 0.0

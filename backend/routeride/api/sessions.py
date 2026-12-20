@@ -27,6 +27,7 @@ from routeride.domain.route_profile import (
     SegmentProfile,
     build_profile,
 )
+from routeride.domain.route_resume import trim_original, trim_segment
 from routeride.domain.training import InvalidTransition, Phase, validate_segment
 
 
@@ -46,6 +47,9 @@ class SessionRoute(APIRoute):
 
         return safe_handler
 
+
+# Longer than any trainable route; the exact bound is checked against the selected segment.
+MAX_START_OFFSET_M = 10_000_000.0
 
 router = APIRouter(prefix="/api/v1/sessions", tags=["Training"], route_class=SessionRoute)
 
@@ -171,6 +175,7 @@ class SessionResponse(BaseModel):
     original_power_w: float | None = None
     average_speed_mps: float | None = None
     average_power_w: float | None = None
+    start_offset_m: float = 0.0
     stored: Literal[False] = False
 
 
@@ -185,6 +190,8 @@ class SavedSessionRequest(BaseModel):
     trainer_id: UUID | None = None
     track_index: int = Field(default=0, ge=0)
     segment_index: int = Field(default=0, ge=0)
+    # ADR 0046: continue at this position of the segment; ridden values start at zero.
+    start_offset_m: StrictFloat | StrictInt = Field(default=0, ge=0, le=MAX_START_OFFSET_M)
 
 
 class GearRequest(BaseModel):
@@ -224,6 +231,7 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
                 record.payload,
                 selection.track_index,
                 selection.segment_index,
+                float(selection.start_offset_m),
             )
             settings = await request.app.state.settings.get()
             state = await manager(request).create(
@@ -233,6 +241,7 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
                 route_id=route_id,
                 settings=settings,
                 engine_factory=trainer_factory(request, selection.trainer_id),
+                start_offset_m=float(selection.start_offset_m),
             )
             return response(state)
         except TrainerSelectionError as error:
@@ -266,7 +275,7 @@ def manager(request: Request) -> SessionManager:
 
 
 def select_segment(
-    payload: bytes, track_index: int, segment_index: int
+    payload: bytes, track_index: int, segment_index: int, start_offset_m: float = 0.0
 ) -> tuple[SegmentProfile, str, OriginalRide]:
     imported = parse_route(payload)
     profile = build_profile(imported)
@@ -289,6 +298,16 @@ def select_segment(
             "Das Segment benötigt eine positive Länge und vollständige, auswertbare Höhen.",
         ) from error
     reference = build_original_ride(imported.tracks[track_index].segments[segment_index])
+    if start_offset_m:
+        try:
+            selected = trim_segment(selected, start_offset_m)
+        except ValueError as error:
+            raise reject(
+                422,
+                "invalid_start_position",
+                "Die Fortsetzungsposition liegt nicht mehr auf der Strecke.",
+            ) from error
+        reference = trim_original(reference, start_offset_m)
     return selected, imported.name, reference
 
 
