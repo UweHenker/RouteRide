@@ -10,6 +10,13 @@ export interface HistorySession {
   gearbox: { ratios: number[]; start_gear: number }; load_mode: 'simulation' | 'mock_gear' | 'ftms_gear'
   started_at: string; updated_at: string; ended_at: string | null; status: HistoryStatus; reason: string
   elapsed_s: number; distance_m: number; last_sequence: number
+  /** ADR 0048: start position of a continued ride on the whole route segment. */
+  start_offset_m?: number
+}
+/** ADR 0048: end position of the last ride on its saved route. */
+export interface ResumePoint {
+  history_id: string; route_id: string; route_name: string; track_index: number; segment_index: number
+  position_m: number; route_length_m: number; remaining_m: number
 }
 export interface HistorySample {
   sequence: number; recorded_at: string; kind: 'state' | 'telemetry'; state: string; reason: string
@@ -41,6 +48,16 @@ export function validHistory(value: unknown): value is HistorySession {
     && (v.ended_at === null || date(v.ended_at)) && (v.status !== 'active' || v.ended_at === null)
     && positive(v.elapsed_s) && positive(v.distance_m) && integer(v.last_sequence)
     && v.last_sequence > 0 && v.last_sequence <= 100000
+    && (v.start_offset_m === undefined || positive(v.start_offset_m))
+}
+export function validResume(value: unknown): value is ResumePoint {
+  if (!value || typeof value !== 'object') return false
+  const v = value as Record<string, unknown>
+  return validRouteId(v.history_id) && validRouteId(v.route_id)
+    && typeof v.route_name === 'string' && v.route_name.length <= 200
+    && integer(v.track_index) && integer(v.segment_index)
+    && positive(v.position_m) && positive(v.route_length_m) && positive(v.remaining_m)
+    && v.position_m < v.route_length_m && Math.abs(v.route_length_m - v.position_m - v.remaining_m) < 0.01
 }
 function validSample(value: unknown): value is HistorySample {
   if (!value || typeof value !== 'object') return false
@@ -78,4 +95,11 @@ export async function loadHistory(id: string, signal: AbortSignal): Promise<Hist
     || data.preview.some((s, i, all) => s.sequence > data.session!.last_sequence || (i > 0
       && (s.sequence <= all[i - 1].sequence || s.elapsed_s < all[i - 1].elapsed_s)))) throw new Error('Ungültige Trainingsdetails.')
   return data as HistoryDetail
+}
+
+/** ADR 0048: where the last ride ended, or null if there is nothing to continue. */
+export async function lastRideResume(signal: AbortSignal): Promise<ResumePoint | null> {
+  const data = await request('/resume', signal)
+  if (data !== null && !validResume(data)) throw new Error('Ungültige Fortsetzungsposition.')
+  return data
 }

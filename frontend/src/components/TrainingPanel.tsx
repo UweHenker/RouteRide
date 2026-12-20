@@ -23,6 +23,7 @@ import GearControls from './GearControls'
 import TrainingSettings from './TrainingSettings'
 import WindowDialog from './WindowDialog'
 import TrainingHistory from './TrainingHistory'
+import type { ResumeControl } from './TrainingWorkspace'
 
 export type { TrainingCandidate } from '../features/useTrainingController'
 const labels = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit',
@@ -50,8 +51,9 @@ const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE',
 const arrivalClock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
-export default function TrainingPanel({ candidate, feed, importContent }: {
+export default function TrainingPanel({ candidate, feed, importContent, resume }: {
   candidate: TrainingCandidate | null; feed: ReturnType<typeof useLiveSession>; importContent?: ReactNode
+  resume?: ResumeControl
 }) {
   const [trainerId, setTrainerId] = useState<string | null | undefined>(null)
   const [usedTrainerId, setUsedTrainerId] = useState<string | null>(null)
@@ -300,7 +302,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       {candidate && !chosen && <p role="alert">Kein fahrbarer Abschnitt mit vollständigen Höhen gefunden.</p>}
       {busy && <p role="status">Trainerverbindung und Fähigkeiten werden vorbereitet …</p>}
       {candidate && !active && <section className="training-prepare" aria-label="Training vorbereiten">
-        {chosen && <p>Strecke: {kilometres(chosen.segment.distance_m)}{options.length > 1 ? ' · längster fahrbarer Abschnitt' : ''}</p>}
+        {chosen && (candidate.resume
+          ? <p>Fortsetzung der letzten Fahrt ab km {kilometres(candidate.resume.startOffsetM, 1).replace(' km', '')} · noch {kilometres(chosen.segment.distance_m - candidate.resume.startOffsetM, 1)}. Distanz, Zeit und Durchschnitte beginnen bei null.</p>
+          : <p>Strecke: {kilometres(chosen.segment.distance_m)}{options.length > 1 ? ' · längster fahrbarer Abschnitt' : ''}</p>)}
         {quickStart && chosen && prepareFailed !== candidate && <p role="status">{busy ? 'Training wird vorbereitet …' : 'Wird automatisch vorbereitet, sobald der Trainer bereit ist.'}</p>}
         {(!quickStart || prepareFailed === candidate) && <button disabled={!canPrepare} onClick={prepareSelected}>{!quickStart && trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>}
       </section>}
@@ -316,6 +320,9 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
       <nav aria-label="Hauptmenü">
         <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
           disabled={exiting}>Strecke importieren</button>
+        {resume?.point && <button onClick={() => { setWindow(null); resume.onContinue() }}
+          disabled={exiting || busy || resume.busy || !!active || dataStale}
+          title={`${resume.point.route_name} ab km ${kilometres(resume.point.position_m, 1).replace(' km', '')} weiterfahren`}>Letzte Fahrt fortsetzen</button>}
         <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
         <button onClick={() => setWindow('exit')} disabled={busy || exiting || dataStale || session === undefined}>Beenden</button>
@@ -327,6 +334,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
       {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
+      {!window && resume?.error && <p role="alert">{resume.error}</p>}
       {!window && preparationFailure && <div role="alert">
         <p>{preparationFailure}</p>
         <div className="actions">

@@ -52,4 +52,12 @@ describe('route library API', () => {
       method: 'POST', body: JSON.stringify({ route_id: savedRoute.id, track_index: 1, segment_index: 2 }),
     }))
   })
+  it('sends the start position of a continued ride (ADR 0048)', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(response({ ...readySession, route_id: savedRoute.id, start_offset_m: 412.5 }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect((await prepareSavedTraining(savedRoute.id, 0, 0, signal(), undefined, 412.5)).start_offset_m).toBe(412.5)
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/sessions/from-route', expect.objectContaining({
+      body: JSON.stringify({ route_id: savedRoute.id, track_index: 0, segment_index: 0, start_offset_m: 412.5 }),
+    }))
+  })
 })

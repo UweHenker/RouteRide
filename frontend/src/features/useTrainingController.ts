@@ -5,8 +5,10 @@ import { prepareTraining, prepareSavedTraining, trainingAction,
 import type useLiveSession from './useLiveSession'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 
+/** ADR 0048: continue the last ride at this position of the given segment. */
+export interface TrainingResume { trackIndex: number; segmentIndex: number; startOffsetM: number }
 export type TrainingCandidate = { profile: RouteProfileData; name?: string } & (
-  { file: File; routeId?: never } | { routeId: string; file?: never }
+  { file: File; routeId?: never; resume?: never } | { routeId: string; file?: never; resume?: TrainingResume }
 )
 
 export default function useTrainingController(candidate: TrainingCandidate | null, feed: ReturnType<typeof useLiveSession>, trainerId: string | null = null) {
@@ -43,9 +45,14 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
       && segment.points.every((p, i) => p.elevation_m !== null && p.grade_pct !== null
         && Math.abs(p.grade_pct) <= 100 && (i === 0 || !p.break_before)),
   })) ?? []
-  // No segment choice in the UI: the longest trainable segment is ridden.
-  const chosen = options.filter(o => o.trainable)
-    .reduce<typeof options[number] | undefined>((best, o) => !best || o.segment.distance_m > best.segment.distance_m ? o : best, undefined)
+  // No segment choice in the UI: the longest trainable segment is ridden, a continued ride
+  // stays on the segment of the last ride (ADR 0048).
+  const resume = candidate?.resume
+  const chosen = resume
+    ? options.find(o => o.trainable && o.segment.track_index === resume.trackIndex
+      && o.segment.segment_index === resume.segmentIndex)
+    : options.filter(o => o.trainable)
+      .reduce<typeof options[number] | undefined>((best, o) => !best || o.segment.distance_m > best.segment.distance_m ? o : best, undefined)
   const active = session && !['finished', 'fault', 'disconnected'].includes(session.state)
 
   async function stop() {
@@ -82,6 +89,8 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
       if (action && session) state = await trainingAction(session.id, action, controller.signal)
       else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
+      else if (candidate!.resume) state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
+        chosen!.segment.segment_index, controller.signal, trainerId ?? undefined, candidate!.resume.startOffsetM)
       else state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
       if (currentGeneration === generation.current) {

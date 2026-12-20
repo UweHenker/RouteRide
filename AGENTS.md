@@ -89,3 +89,7 @@ Nach der Abendfahrt: 8 s unter 78 U/min (ab 100 W) einen Gang leichter; keine Br
 ## Aktueller Nutzerauftrag #188/#189 (20. Dezember 2026)
 
 Geschwindigkeit und Leistung fett, Ø-Werte darunter in derselben Kachel, Zeile darunter etwas tiefer (#188). Erwartete Ankunftszeit in gleicher Schrift in Zeile 5 unter der Distanz der Originalfahrt: Restzeit der Originalfahrt mit eigenem Tempo skaliert, ohne Zeitstempel Restdistanz / Ø Geschwindigkeit (#189). Nur lesend, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0046. Ein Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag Letzte Fahrt fortsetzen (20. Dezember 2026)
+
+An der Endposition der letzten Fahrt weiterfahren; gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null. Reststrecke als eigene Fahrt, Startposition in den Historienmetadaten ohne Schemawechsel, nur ausdrücklich über das Menü, keine automatische Wiederaufnahme. Engine bleibt einziger Schreiber, Grenzen unverändert. ADR 0048. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.

@@ -20,6 +20,7 @@ from routeride.domain.ride_summary import (
     started_text,
     summary_rows,
 )
+from routeride.domain.route_resume import resume_point
 from routeride.domain.summary_pdf import summary_pdf
 
 router = APIRouter(prefix="/api/v1/history", tags=["Trainingshistorie"])
@@ -49,6 +50,22 @@ class HistorySummary(BaseModel):
     elapsed_s: float
     distance_m: float
     last_sequence: int
+    # ADR 0048: where this ride started on the whole route segment (older rides: 0).
+    start_offset_m: float = 0.0
+
+
+class ResumeResponse(BaseModel):
+    """End position of the last ride on its saved route (ADR 0048)."""
+
+    model_config = ConfigDict(from_attributes=True)
+    history_id: str
+    route_id: str
+    route_name: str
+    track_index: int
+    segment_index: int
+    position_m: float
+    route_length_m: float
+    remaining_m: float
 
 
 class HistorySample(BaseModel):
@@ -99,6 +116,16 @@ async def list_history(
     return HistoryPage(
         sessions=rows, next_offset=offset + limit if more else None, recording_error=service.error
     )
+
+
+@router.get("/resume", response_model=ResumeResponse | None)
+async def resume_last_ride(request: Request) -> ResumeResponse | None:
+    """Only the most recent ride counts; after a completed ride there is nothing to continue."""
+    service = request.app.state.history
+    await service.flush()
+    rows, _ = await service.call(service.repository.list, 1, 0)
+    point = resume_point(rows[0]) if rows else None
+    return ResumeResponse.model_validate(point) if point is not None else None
 
 
 @router.get("/{session_id}", response_model=HistoryDetail)
