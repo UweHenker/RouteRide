@@ -8,6 +8,9 @@ export const test = base.extend({
       contentType: 'image/png', body: Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aOc8AAAAASUVORK5CYII=', 'base64'),
     }))
+    // Never query the public OpenStreetMap place service (#194); tests that need places override this.
+    await context.route('https://overpass-api.de/**', route => route.fulfill({
+      contentType: 'application/json', body: JSON.stringify({ elements: [] }) }))
     await runContext(context)
   },
 })

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Ablauf einer Veröffentlichung: [docs/RELEASE.md](docs/RELEASE.md).
 
+## [Unveröffentlicht]
+
+### Fahren
+
+- Ortsschild beim Hineinfahren in einen Ort: 10 s links neben dem Track, in Deutschland gelb mit schwarzem Rand; Orte aus OpenStreetMap (#194, ADR 0049).
+
 ## [1.0.0] – 2026-12-20
 
 Erste veröffentlichte Version. Windows 11 x64, Installation per MSI. Getestet mit Wahoo KICKR CORE 2, Zwift Cog und Zwift Click in eigenen Probefahrten; eine allgemeine Hardwarekompatibilität wird nicht zugesichert.
