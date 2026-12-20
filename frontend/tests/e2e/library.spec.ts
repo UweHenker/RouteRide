@@ -1,4 +1,4 @@
-import { openImport, prepareInWindow, stopTraining } from './uiHelpers'
+import { clearLibrary, openImport, prepareInWindow, stopTraining } from './uiHelpers'
 import { expect, test } from './fixtures'
 import path from 'node:path'
 
@@ -8,6 +8,7 @@ test('saves explicitly, restores from library, trains with comparison and safely
   page.on('pageerror', error => errors.push(error.message))
   await page.route('https://tile.openstreetmap.org/**', route => route.abort())
   try {
+    await clearLibrary(request)
     await page.goto('/')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
