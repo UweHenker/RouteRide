@@ -168,7 +168,7 @@ Auf Wunsch des Nutzers entfallen in der Fahransicht drei erklärende Texte: die 
 
 ## Letzte Fahrt fortsetzen (ADR 0048)
 
-Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortsetzen“. Der Knopf lädt deren Strecke und bereitet die Fahrt ab der Stelle vor, an der die letzte Fahrt endete („Fortsetzung der letzten Fahrt ab km 12,3 · noch 8,4 km“). Gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null; Karte und Höhenprofil zeigen während der Fahrt die Reststrecke. Gestartet wird wie immer durch Lostreten oder Start, nie von selbst. Nach erreichtem Ziel oder während einer Fahrt erscheint der Knopf nicht ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)).
+Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortsetzen“. Der Knopf lädt deren Strecke und bereitet die Fahrt ab der Stelle vor, an der die letzte Fahrt endete („Fortsetzung der letzten Fahrt ab km 12,3 · noch 8,4 km“). Gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null; Karte und Höhenprofil zeigen während der Fahrt die Reststrecke. Gestartet wird wie immer durch Lostreten oder Start, nie von selbst. Strecken aus einer Datei landen dafür beim Vorbereiten automatisch in der Bibliothek. Nach erreichtem Ziel oder während einer Fahrt erscheint der Knopf nicht ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)).
 
 ## Ortsschilder (#194, ADR 0049)
 

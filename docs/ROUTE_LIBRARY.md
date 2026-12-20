@@ -97,3 +97,5 @@ Backend: `python -m pytest -q`, `python -m ruff check .`. Frontend: `npm run typ
 Tests prüfen Neustart mit neuer App, originale Vergleichszeitstempel, Migration/Fehler-Rollback, unbekanntes Schema, parallele Duplikate, Seitenbegrenzung, korrupten Inhalt, Einzel-Löschung, Vorbereitung ohne Upload, Löschschutz und ausbleibende automatische Trainingswiederaufnahme. Browserintegration prüft Import → Speichern → Reload → Auswahl → Training mit Blau → Stop → Löschbestätigung. Ergebnisse stehen in [Issue #11](https://github.com/UweHenker/RouteRide/issues/11) und dem Pull Request.
 
 Quellen: [Architektur](ARCHITECTURE.md), [Entwicklungsplan](BACKLOG.md), [ADR 0003](adr/0003-route-library.md), [Python sqlite3](https://docs.python.org/3.12/library/sqlite3.html), [SQLite user_version](https://www.sqlite.org/pragma.html#pragma_user_version).
+
+Seit dem 20. Dezember 2026 wird eine direkt importierte Datei beim Vorbereiten einer Fahrt automatisch in der Bibliothek gespeichert, damit sich die Fahrt später fortsetzen lässt ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)).

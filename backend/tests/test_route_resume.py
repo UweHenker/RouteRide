@@ -5,11 +5,12 @@ from pathlib import Path
 
 import pytest
 from test_history import flush
-from test_sessions_api import HEADERS, action
+from test_sessions_api import FIXTURE, HEADERS, action
 from test_sessions_api import session_client as session_client
 from test_training_engine import pulse
 
 from routeride.adapters.route_import import parse_route
+from routeride.domain.library import LibraryUnavailable
 from routeride.domain.original_ride import OriginalRide, build_original_ride
 from routeride.domain.route_profile import build_profile, interpolate
 from routeride.domain.route_resume import (
@@ -193,3 +194,60 @@ def test_rest_of_route_ends_exactly_on_its_last_point(length_m):
         trimmed = trim_segment(stretched, start)
         assert trimmed.distances_m[-1] == trimmed.distance_m
         assert interpolate(trimmed, trimmed.distance_m).distance_m == trimmed.distance_m
+
+
+def ride_file(client, clocks, app, seconds=20):
+    reply = client.post(
+        "/api/v1/sessions", params={"track_index": 0, "segment_index": 0},
+        content=ORIGINAL.read_bytes(), headers=HEADERS,
+    )
+    assert reply.status_code == 201, reply.text
+    sid = reply.json()["id"]
+    client.portal.call(pulse, clocks[-1])
+    action(client, sid, "start")
+    for _ in range(seconds):
+        client.portal.call(pulse, clocks[-1])
+    state = action(client, sid, "stop").json()
+    flush(client, app)
+    return reply.json(), state
+
+
+def test_ride_from_a_file_keeps_its_route_and_can_be_continued(session_client):
+    client, clocks, app = session_client
+    ready, first = ride_file(client, clocks, app)
+    routes = client.get("/api/v1/routes").json()["routes"]
+    assert [r["id"] for r in routes] == [ready["route_id"]]
+    resume = client.get("/api/v1/history/resume").json()
+    assert resume["route_id"] == ready["route_id"]
+    assert resume["position_m"] == pytest.approx(first["distance_m"])
+    # The same file again is no second library entry.
+    again, _ = ride_file(client, clocks, app, seconds=2)
+    assert again["route_id"] == ready["route_id"]
+    assert len(client.get("/api/v1/routes").json()["routes"]) == 1
+
+
+def test_file_ride_without_library_is_continued_once_its_file_is_saved(
+    session_client, monkeypatch
+):
+    client, clocks, app = session_client
+
+    async def unavailable(*_):
+        raise LibraryUnavailable("locked")
+
+    # Like an older ride from a file, or with an unavailable library: no route kept.
+    with monkeypatch.context() as patch:
+        patch.setattr(app.state.route_library, "save", unavailable)
+        ready, first = ride_file(client, clocks, app)
+    assert ready["route_id"] is None and first["distance_m"] > 0
+    assert client.get("/api/v1/history/resume").json() is None
+    other = client.post(
+        "/api/v1/routes/saved", content=FIXTURE.read_bytes(), headers=HEADERS
+    ).json()["route"]
+    assert client.get("/api/v1/history/resume").json() is None
+    saved = client.post(
+        "/api/v1/routes/saved", content=ORIGINAL.read_bytes(), headers=HEADERS
+    ).json()["route"]
+    assert saved["id"] != other["id"]
+    resume = client.get("/api/v1/history/resume").json()
+    assert resume["route_id"] == saved["id"]
+    assert resume["position_m"] == pytest.approx(first["distance_m"])
