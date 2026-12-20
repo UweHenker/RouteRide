@@ -1,6 +1,6 @@
 # ADR 0046 – Neustart des „−“-Teils abschaltbar, Standard aus
 
-Status: **vorgeschlagen** (20. Dezember 2026). Wartet auf den Gegentest ohne Click und die Entscheidung des Nutzers. Ändert [ADR 0036](0036-click-linker-teil-neustart.md) und Punkt 3 von [ADR 0043](0043-click-funklast-senken.md).
+Status: **angenommen** am 20. Dezember 2026 (Gegentest ohne Click: 54 min ohne Abbruch; Nutzer: „Wir lassen ihn erst einmal drin.“). Ändert [ADR 0036](0036-click-linker-teil-neustart.md) und Punkt 3 von [ADR 0043](0043-click-funklast-senken.md).
 
 ## Befund aus der Logdatei (Fahrt 20. Dezember 2026, 10:29–10:56 Uhr laut Log)
 
@@ -9,7 +9,7 @@ Status: **vorgeschlagen** (20. Dezember 2026). Wartet auf den Gegentest ohne Cli
 - Unmittelbar davor war die Verbindung zum KICKR gesund (FTMS-Bestätigungen sekündlich). Der Nutzer ordnet den Abbruch ebenfalls dem „−“-Teil zu.
 - Das Neuverbinden belegt pro Minute nur etwa 11 % der Zeit. Dass der Abbruch genau hineinfällt, ist ein starker Hinweis, aber kein Beweis. Ein Gegentest ohne Click steht aus.
 
-## Entscheidung (vorgeschlagen)
+## Entscheidung
 
 1. Der Neustart des „−“-Teils ist ein Schalter in der Click-Ansicht („„−“-Teil alle 40 s neu starten“), **Standard aus**. Die Wahl bleibt im Browser gespeichert (`localStorage`) und wird beim Öffnen an das Backend übergeben.
 2. Ohne Schalter sendet RouteRide keinen Reset und verbindet `0B` nicht periodisch neu. „−“ funktioniert dann dauerhaft nur, wenn die Zwift-App den Click in den letzten etwa 24 Stunden freigeschaltet hat, sonst nur etwa die erste Minute. Die Automatik schaltet weiter.
