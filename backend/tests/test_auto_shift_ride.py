@@ -233,7 +233,7 @@ def test_a_climb_ahead_shifts_lighter_below_80_rpm_before_the_road_rises():
             return snapshot.gear.number, snapshot.gear.input_source, snapshot.grade_pct
         finally:
             await engine.close()
-    # 20 m before a 6 % climb: lighter at once, still on the flat. ADR 0044: the grade at the end
+    # 20 m before a 6 % climb: lighter at once, still on the flat. ADR 0046: the grade at the end
     # of the look-ahead counts (+6 points), so two gears instead of one.
     gear, source, grade = asyncio.run(scenario(20))
     assert (gear, source) == (8, "auto")

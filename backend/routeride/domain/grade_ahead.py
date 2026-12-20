@@ -1,4 +1,4 @@
-"""Grade change ahead on the route for the automatic gearbox (ADR 0040, ADR 0044). Pure logic.
+"""Grade change ahead on the route for the automatic gearbox (ADR 0040, ADR 0046). Pure logic.
 
 The gearbox needs a moment until a new gear is felt at the trainer (dwell, shift, load ramp).
 Looking at the route profile ahead lets it shift lighter before a climb instead of after the
@@ -13,7 +13,7 @@ from routeride.domain.route_profile import SegmentProfile, interpolate
 LOOKAHEAD_M = 40.0
 GRADE_CHANGE_PCT = 2.0
 MIN_RAMP_M = 50.0
-# ADR 0044 (#180): at 45 km/h 40 m are only 3 s. The look-ahead covers 8 s of riding, at least
+# ADR 0046 (#180): at 45 km/h 40 m are only 3 s. The look-ahead covers 8 s of riding, at least
 # LOOKAHEAD_M and at most 150 m, so several gears can come off before the road rises.
 LOOKAHEAD_TIME_S = 8.0
 MAX_LOOKAHEAD_M = 150.0
@@ -49,7 +49,7 @@ def _samples(
 
 
 def lookahead_for_speed(speed_mps: float) -> float:
-    """Look-ahead distance for the speed (ADR 0044): 8 s of riding, 40-150 m."""
+    """Look-ahead distance for the speed (ADR 0046): 8 s of riding, 40-150 m."""
     if not isfinite(speed_mps) or speed_mps <= 0:
         return LOOKAHEAD_M
     return max(LOOKAHEAD_M, min(MAX_LOOKAHEAD_M, speed_mps * LOOKAHEAD_TIME_S))
@@ -65,7 +65,7 @@ def grade_change_ahead(
 ) -> float:
     """Signed change of the grade lookahead_m ahead against the grade here.
 
-    ADR 0044 (#180): the grade at the end of the look-ahead, not the mean over it. On a climb that
+    ADR 0046 (#180): the grade at the end of the look-ahead, not the mean over it. On a climb that
     steepens by 1 point every 20 m the mean over 40 m stayed 1 point above the grade here, so the
     climb was never announced.
 

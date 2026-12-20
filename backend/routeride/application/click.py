@@ -42,6 +42,9 @@ SEEK_ATTEMPTS = 22
 STALL_PRESSES = 2
 # ADR 0036: restart the locking part before its keys lock (45-65 s after connecting).
 REFRESH_AFTER_S = 40.0
+# ADR 0046: the periodic restart is off unless the rider switches it on. A ride on 20 Dec 2026
+# lost the KICKR and both parts while part 0B was being connected again after its restart.
+MINUS_REFRESH_DEFAULT = False
 REFIND_S = 20.0
 # #178: after the reset the part is connected again directly (no active scan); it advertises
 # again 0.2-3.5 s after the reset (lab 18 Dec 2026). Only if that fails does the scan follow.
@@ -92,6 +95,7 @@ class ClickSnapshot:
     parts: int
     battery_pct: int | None
     shifts: int
+    minus_refresh: bool = MINUS_REFRESH_DEFAULT
 
 
 ShiftHandler = Callable[[int], Awaitable[None]]
@@ -113,6 +117,7 @@ class ClickService:
         seek_scan_s: float = SEEK_SCAN_S,
         rejoin_delay_s: float = REJOIN_DELAY_S,
         direct_connect_s: float = DIRECT_CONNECT_S,
+        minus_refresh: bool = MINUS_REFRESH_DEFAULT,
     ) -> None:
         self._enabled = bluetooth_enabled
         self._factory = transport_factory
@@ -129,6 +134,7 @@ class ClickService:
         self._direct_connect_s = direct_connect_s
         self._refresh_task: asyncio.Task[None] | None = None
         self._refreshing = False
+        self._minus_refresh = minus_refresh
         self._kinds: dict[str, str] = {}
         self._missed: dict[str, int] = {}
         self._transport: ClickTransport | None = None
@@ -152,7 +158,25 @@ class ClickService:
     def snapshot(self) -> ClickSnapshot:
         # A part restarting for a few seconds (ADR 0036) still counts as connected.
         parts = len(self._parts) + (1 if self._refreshing else 0)
-        return ClickSnapshot(self._status, parts, self._battery, self._shifts)
+        return ClickSnapshot(self._status, parts, self._battery, self._shifts,
+                             self._minus_refresh)
+
+    async def set_minus_refresh(self, enabled: bool) -> ClickSnapshot:
+        """Switches the periodic restart of part 0B on or off (ADR 0036, ADR 0046).
+
+        Switching off never interrupts a restart that is already running; the loop ends at its
+        next turn. Switching on starts the loop for a connected part 0B.
+        """
+        async with self._lock:
+            if enabled != self._minus_refresh:
+                self._minus_refresh = enabled
+                self._record("click_minus_refresh_changed", enabled=enabled)
+            if enabled and self._status == "connected":
+                running = self._refresh_task is not None and not self._refresh_task.done()
+                if not running:
+                    for key in self._parts:
+                        self._start_refresh(self._generation, key)
+            return self.snapshot()
 
     def _record(self, event: str, **details: TraceValue) -> None:
         if self._trace is not None:
@@ -290,7 +314,7 @@ class ClickService:
                   duration_ms=round((asyncio.get_running_loop().time() - started) * 1000))
 
     def _start_refresh(self, generation: int, key: str) -> None:
-        if self._kinds.get(key) != LOCKING_KIND:
+        if not self._minus_refresh or self._kinds.get(key) != LOCKING_KIND:
             return
         old = self._refresh_task
         if old is not None and not old.done() and old is not asyncio.current_task():
@@ -305,7 +329,7 @@ class ClickService:
             async with self._lock:
                 transport = self._transport
                 if generation != self._generation or key not in self._parts \
-                        or transport is None:
+                        or transport is None or not self._minus_refresh:
                     return
                 kind = self._kinds[key]
                 self._parts.discard(key)
