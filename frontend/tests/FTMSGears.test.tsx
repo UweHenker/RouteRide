@@ -5,7 +5,6 @@ import { validSession } from '../src/api/sessions'
 import { scanTrainers } from '../src/api/trainers'
 import TrainerSelection from '../src/components/TrainerSelection'
 import GearControls from '../src/components/GearControls'
-import TrainerLoadStatus from '../src/components/TrainerLoadStatus'
 import { readySession } from './trainingFixture'
 
 const state: TrainingSession = { ...readySession, trainer_type: 'ble_gear', state: 'running',
@@ -31,11 +30,10 @@ describe('physical gear mode', () => {
     }))
     expect(await scanTrainers('ble_gear', new AbortController().signal)).toEqual([device])
   })
-  it('shows the gear and the actual command target', () => {
-    render(<><GearControls session={state} stale={false} />
-      <TrainerLoadStatus session={state} /></>)
+  it('shows the gear without load details (#198)', () => {
+    render(<GearControls session={state} stale={false} />)
     expect(screen.getByLabelText('Aktueller Gang')).toHaveTextContent('Gang')
-    expect(screen.getByRole('status', { name: 'Trainerlast' })).toHaveTextContent('Bestätigter Sollwert: 40 W')
+    expect(screen.queryByRole('status', { name: 'Trainerlast' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Lastmodus dieser Einheit')).not.toBeInTheDocument()
   })
 })

@@ -94,7 +94,7 @@ ist grau. Dünne graue Symbolkonturen und bestehende Bedienfreigaben bleiben erh
 
 ## Nachvollziehbare Trainerlast (#116)
 
-Oberhalb der Medienbuttons zeigt die Hauptansicht Modellbedarf vor Begrenzung, quittierten Watt-Sollwert und gemessene Leistung getrennt. Hinweise kennzeichnen Lastaufbau, Ausrollen, Lastgrenzen und eine auf ±10 % gekappte Steigung (ADR 0021).
+Die Hauptansicht zeigt Modellbedarf, quittierten Watt-Sollwert und Hinweise zu Lastaufbau, Ausrollen, Lastgrenzen und gekappter Steigung nicht mehr an (#198). Die Regeln selbst gelten unverändert (ADR 0021); der Sollwert wird weiter mit jeder Fahrt aufgezeichnet (Verlauf, CSV).
 
 ## Große Testführung (#119)
 
@@ -110,7 +110,7 @@ Der feste Leistungsvergleich (#130) ist mit ADR 0021 entfallen.
 
 ## Bereinigte Hauptansicht (ADR 0025)
 
-Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt ist, zeigt der Tooltip der Start-Taste. Die Lastinfo („Streckenmodell …“) steht klein rechts unten.
+Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt ist, zeigt der Tooltip der Start-Taste. Die frühere Lastinfo („Streckenmodell …“) rechts unten entfällt auf Wunsch des Nutzers (#198).
 
 ## Trainerstatus (ADR 0026)
 

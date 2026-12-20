@@ -42,7 +42,7 @@ Gang und Trittfrequenz verlangt, also die Leistung, die der KICKR gleich vorgibt
   nicht automatisch fortgesetzt wird, bleibt bestehen.
 - MockTrainer und reine Messgeräte (`telemetry_only`) starten weiter nur per Knopf.
 - In der Oberfläche steht im Zustand „bereit“: „Einfach lostreten: Nach 2 s Treten ab 40 U/min
-  startet die Fahrt von selbst.“
+  startet die Fahrt von selbst.“ Nachtrag: Der Hinweis entfällt mit dem Trainerlast-Block (#198); das Verhalten bleibt.
 
 ## Folgen
 

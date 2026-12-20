@@ -1,5 +1,4 @@
 import { startPermission } from '../features/startPermission'
-import TrainerLoadStatus from './TrainerLoadStatus'
 import MediaIcon from './MediaIcon'
 import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
@@ -309,7 +308,6 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         {(!quickStart || prepareFailed === candidate) && <button disabled={!canPrepare} onClick={prepareSelected}>{!quickStart && trainerId === null ? 'Mock-Training vorbereiten' : 'Training vorbereiten'}</button>}
       </section>}
       </section>
-      <div className="load-corner"><TrainerLoadStatus session={session ?? null} /></div>
 
       </div>
   </>
