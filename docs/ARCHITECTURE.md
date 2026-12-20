@@ -350,7 +350,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 
 ## 62. Funklast des Zwift Click (ADR 0043, #178)
 
-Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn direkt über das bekannte Gerät (`BleakClickTransport.again()`), die gezielte Suche bleibt Rückfall. Die Hintergrundsuche nach einem fehlenden Teil pausiert 10–60 s (`seek_pauses()`) und sucht gezielt nach dem fehlenden Teil. Jeder Scan steht als `click_scan` in der Logdatei. Seit ADR 0046 laufen die Neustarts nur, wenn `ClickService.set_minus_refresh(True)` sie einschaltet (Standard aus, `PUT /api/v1/click/minus-refresh`).
+Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn direkt über das bekannte Gerät (`BleakClickTransport.again()`), die gezielte Suche bleibt Rückfall. Die Hintergrundsuche nach einem fehlenden Teil pausiert 10–60 s (`seek_pauses()`) und sucht gezielt nach dem fehlenden Teil. Jeder Scan steht als `click_scan` in der Logdatei. Seit ADR 0047 laufen die Neustarts nur, wenn `ClickService.set_minus_refresh(True)` sie einschaltet (Standard aus, `PUT /api/v1/click/minus-refresh`).
 
 ## 63. Vorausschau auf Anstiege, tiefes Zurückschalten, Gang beim Ausrollen (ADR 0044, #180)
 

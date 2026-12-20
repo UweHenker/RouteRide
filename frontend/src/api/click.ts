@@ -34,7 +34,7 @@ export async function disconnectClick(): Promise<ClickState> {
   return read(await apiFetch('/api/v1/click/disconnect', { method: 'POST' }), 'Zwift Click konnte nicht getrennt werden.')
 }
 
-/** ADR 0046: periodic restart of the "−" part, off by default. */
+/** ADR 0047: periodic restart of the "−" part, off by default. */
 export async function setMinusRefresh(enabled: boolean): Promise<ClickState> {
   return read(await apiFetch('/api/v1/click/minus-refresh', {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled }),

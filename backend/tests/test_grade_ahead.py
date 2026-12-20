@@ -35,7 +35,7 @@ def test_the_riders_values():
 def test_a_long_climb_ahead_is_reported_before_it_begins():
     road = segment((200, 0.0), (300, 6.0))
     assert grade_change_ahead(road, 100) == 0.0  # climb still 100 m away
-    # ADR 0046: once the climb lies within the 40 m, its full grade counts (+6 points).
+    # ADR 0044: once the climb lies within the 40 m, its full grade counts (+6 points).
     assert grade_change_ahead(road, 155) == 0.0
     assert grade_change_ahead(road, 165) == pytest.approx(6.0)
     assert grade_change_ahead(road, 195) == pytest.approx(6.0)
@@ -88,7 +88,7 @@ def test_rejects_meaningless_parameters():
         grade_change_ahead(segment((500, 0.0)), 10, change_pct=-1)
 
 
-# ADR 0046 (#180): ride of 19 Dec 2026, final climb from -6 % to +8 %, about 1 point steeper
+# ADR 0044 (#180): ride of 19 Dec 2026, final climb from -6 % to +8 %, about 1 point steeper
 # every 20 m. The mean over 40 m stayed 1 point above the grade here: never announced.
 
 

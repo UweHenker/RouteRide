@@ -29,7 +29,7 @@ class ClickResponse(BaseModel):
     parts: int = Field(ge=0, le=FULL_PARTS)
     battery_pct: int | None = Field(default=None, ge=0, le=100)
     shifts: int = Field(ge=0)
-    # ADR 0046: periodic restart of the "-" part (0B), off by default.
+    # ADR 0047: periodic restart of the "-" part (0B), off by default.
     minus_refresh: bool
 
 
@@ -72,5 +72,5 @@ async def disconnect_click(request: Request) -> ClickResponse:
 
 @router.put("/minus-refresh", response_model=ClickResponse)
 async def set_minus_refresh(request: Request, body: MinusRefresh) -> ClickResponse:
-    """Never touches Bluetooth by itself; only the running restart loop does (ADR 0046)."""
+    """Never touches Bluetooth by itself; only the running restart loop does (ADR 0047)."""
     return to_response(await service(request).set_minus_refresh(body.enabled))
