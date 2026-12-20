@@ -1,4 +1,4 @@
-# ADR 0046 – Neustart des „−“-Teils abschaltbar, Standard aus
+# ADR 0047 – Neustart des „−“-Teils abschaltbar, Standard aus
 
 Status: **angenommen** am 20. Dezember 2026 (Gegentest ohne Click: 54 min ohne Abbruch; Nutzer: „Wir lassen ihn erst einmal drin.“). Ändert [ADR 0036](0036-click-linker-teil-neustart.md) und Punkt 3 von [ADR 0043](0043-click-funklast-senken.md).
 

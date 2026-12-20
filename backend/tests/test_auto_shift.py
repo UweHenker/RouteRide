@@ -442,7 +442,7 @@ def test_climb_ahead_works_on_take_over_and_ignores_invalid_look_ahead():
     assert ride(AutoShift(), [(78, 150)] * 40, grade=float("nan")) == ([], 12)
 
 
-# ADR 0046 (#180): on the final climb of 19 Dec 2026 the cadence fell to 31 rpm at 171 W in
+# ADR 0044 (#180): on the final climb of 19 Dec 2026 the cadence fell to 31 rpm at 171 W in
 # gear 23 while the gearbox came down one gear every 2-3 s.
 
 

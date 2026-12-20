@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { connectClick, disconnectClick, getClick, setMinusRefresh, type ClickState } from '../api/click'
 
 const POLL_MS = 3000
-// ADR 0046: the rider's choice for the restart of the "−" part survives a RouteRide restart.
+// ADR 0047: the rider's choice for the restart of the "−" part survives a RouteRide restart.
 export const MINUS_REFRESH_KEY = 'routeride.click.minusRefresh'
 
 function storedMinusRefresh(): boolean | null {

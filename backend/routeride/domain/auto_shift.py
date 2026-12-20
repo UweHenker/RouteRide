@@ -59,7 +59,7 @@ class AutoShiftConfig:
     anticipate_upshift_above_rpm: float = 88.0
     anticipate_upshift_dwell_s: float = 0.5
     # ADR 0040 (#165): look-ahead on the route. A climb ahead (grade 8 s ahead at least 2 points
-    # steeper, ramp of at least 50 m; domain/grade_ahead.py, ADR 0046) shifts one gear lighter
+    # steeper, ramp of at least 50 m; domain/grade_ahead.py, ADR 0044) shifts one gear lighter
     # below 80 rpm without dwell, two gears from 4 points; a crest ahead confirms an upshift trend
     # sooner.
     grade_change_ahead_pct: float = 2.0
@@ -71,12 +71,12 @@ class AutoShiftConfig:
     # ADR 0031 (first real ride): the rider's cadence does not follow the gear like on the road,
     # so the gearbox moves one distinct ratio per shift instead of jumping (10 -> 1 at 44 rpm).
     max_step: int = 1
-    # ADR 0046 (#180): at 31 rpm in gear 23 one gear every 2-3 s came far too late on a climb.
+    # ADR 0044 (#180): at 31 rpm in gear 23 one gear every 2-3 s came far too late on a climb.
     # Below this cadence and from desired_power_w (grinding, not the easy start of ADR 0031) the
     # gearbox moves up to deep_max_step ratios lighter after fast_dwell_s.
     deep_downshift_below_rpm: float = 55.0
     deep_max_step: int = 3
-    # ADR 0046: coasting (below coast_rpm) on a climb of at least this grade preselects the gear
+    # ADR 0044: coasting (below coast_rpm) on a climb of at least this grade preselects the gear
     # in which the current speed means the target cadence, so the rider can pedal off again.
     coast_climb_grade_pct: float = 3.0
     # Below the desired power a lighter gear only lowers the power further: shift lighter for
@@ -219,7 +219,7 @@ def target_gear(*, cadence_rpm: float, gear: int, ratios: tuple[float, ...], dir
 
 def coast_gear(*, speed_mps: float, gear: int, ratios: tuple[float, ...], wheel_radius_m: float,
                config: AutoShiftConfig = DEFAULT_CONFIG) -> int:
-    """Lighter gear in which the current speed means the target cadence (ADR 0046).
+    """Lighter gear in which the current speed means the target cadence (ADR 0044).
 
     The gear whose ratio is closest to the needed one, never heavier than the current gear. At a
     standstill that is gear 1. A lighter gear than the speed needs only freewheels at first.
@@ -343,7 +343,7 @@ class AutoShift:
     ) -> int:
         """Gear step for this tick in automatic mode; 0 holds the gear.
 
-        grade_pct and wheel_radius_m (ADR 0046) let a coast on a climb preselect a lighter gear.
+        grade_pct and wheel_radius_m (ADR 0044) let a coast on a climb preselect a lighter gear.
         """
         c = self.config
         if not isfinite(speed_mps) or not self.observe(
@@ -486,7 +486,7 @@ class AutoShift:
         if self._power_floor:
             return c.power_floor_dwell_s
         if self._direction < 0 and self._deep(cadence_rpm, power_w):
-            return c.fast_dwell_s  # ADR 0046: far too heavy, react after 1 s
+            return c.fast_dwell_s  # ADR 0044: far too heavy, react after 1 s
         very_high = power_w is not None and power_w > c.very_high_power_w
         if cadence_rpm > c.fast_upshift_above_rpm and not very_high:
             return c.fast_dwell_s
@@ -551,7 +551,7 @@ class AutoShift:
         if self._direction > 0 and cadence_rpm > c.fast_upshift_above_rpm and not single:
             step_config = replace(c, max_step=c.fast_max_step)
         elif self._direction < 0 and self._deep(cadence_rpm, power_w):
-            # ADR 0046: several gears lighter at once, also above 250 W (grinding uphill).
+            # ADR 0044: several gears lighter at once, also above 250 W (grinding uphill).
             single = False
             step_config = replace(c, max_step=c.deep_max_step)
         goal = target_gear(cadence_rpm=cadence_rpm, gear=gear, ratios=ratios,
@@ -566,7 +566,7 @@ class AutoShift:
         return self._shift(now_s, goal - gear)
 
     def _deep(self, cadence_rpm: float, power_w: float | None) -> bool:
-        """Far too heavy (ADR 0046): low cadence against at least the desired power."""
+        """Far too heavy (ADR 0044): low cadence against at least the desired power."""
         c = self.config
         return cadence_rpm < c.deep_downshift_below_rpm and power_w is not None \
             and power_w >= c.desired_power_w

@@ -1,5 +1,7 @@
 # RouteRide per MSI unter Windows 11 (x64)
 
+Veröffentlichte Versionen liegen unter [Releases](https://github.com/UweHenker/routeride/releases) als `RouteRide-X.Y.Z-win-x64.msi`. Testbuilds aus Pull Requests:
+
 1. Unter **Actions → Windows MSI** einen erfolgreichen Lauf öffnen.
 2. Unter **Artifacts** das ZIP **RouteRide-Windows-x64** herunterladen, entpacken und die MSI öffnen. Im Assistenten **Zielordner** auswählen oder den Vorschlag bestätigen. Bei der ersten Installation lautet der Vorschlag **C:\Program Files\RouteRide**. Bei einem Versionsupdate erscheint die Ordnerseite erneut. Nach der ersten Installation mit diesem Assistenten wird der zuletzt verwendete Ordner vorgeschlagen. Für die Installation sind Administratorrechte erforderlich.
 3. Im Startmenü **RouteRide** öffnen. RouteRide sucht nach **KICKR CORE 809F**. Öffne **Strecke importieren** und wähle eine GPX-/FIT-Datei. Der erste fahrbare Abschnitt wird vorbereitet, und mit **Training starten** beginnt die Fahrt. Über die manuelle Wahl kannst du einen anderen Trainer, den MockTrainer oder einen anderen Abschnitt auswählen.
@@ -32,6 +34,6 @@ wix extension add -g WixToolset.UI.wixext/5.0.2
 ./installer/windows/check-install.ps1 -Msi dist-msi/RouteRide-0.2.801-win-x64.msi
 ```
 
-Bei neuen Builds die MSI-Version erhöhen. Der Smoke-Test prüft die Dialogverknüpfung im MSI, installiert in einem alternativen Pfad mit Leerzeichen, prüft eingebettete Bluetooth-Imports, startet den Mock-Server, prüft einen belegten Port und testet Reparatur und Deinstallation.
+Bei neuen Builds die MSI-Version erhöhen. Veröffentlichte Versionen entstehen über ein Tag, siehe [Veröffentlichung](RELEASE.md). Der Smoke-Test prüft die Dialogverknüpfung im MSI, installiert in einem alternativen Pfad mit Leerzeichen, prüft eingebettete Bluetooth-Imports, startet den Mock-Server, prüft einen belegten Port und testet Reparatur und Deinstallation.
 
 Die früheren eigenständigen Testprogramme werden seit ADR 0021 nicht mehr installiert.

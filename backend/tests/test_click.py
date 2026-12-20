@@ -551,7 +551,7 @@ def refreshing_service(fake, shifts, trace=None, refresh_after_s=0.05):
 
 
 def quiet_service(fake, trace=None):
-    """Restart loop timed as in refreshing_service, but with the default switch (ADR 0046)."""
+    """Restart loop timed as in refreshing_service, but with the default switch (ADR 0047)."""
     return ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
                         ride_on_timeout_s=0.05, seek_interval_s=10, refresh_after_s=0.05,
                         refind_s=0.05, rejoin_delay_s=0.001, direct_connect_s=0.2)

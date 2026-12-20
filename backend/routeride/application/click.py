@@ -42,7 +42,7 @@ SEEK_ATTEMPTS = 22
 STALL_PRESSES = 2
 # ADR 0036: restart the locking part before its keys lock (45-65 s after connecting).
 REFRESH_AFTER_S = 40.0
-# ADR 0046: the periodic restart is off unless the rider switches it on. A ride on 20 Dec 2026
+# ADR 0047: the periodic restart is off unless the rider switches it on. A ride on 20 Dec 2026
 # lost the KICKR and both parts while part 0B was being connected again after its restart.
 MINUS_REFRESH_DEFAULT = False
 REFIND_S = 20.0
@@ -162,7 +162,7 @@ class ClickService:
                              self._minus_refresh)
 
     async def set_minus_refresh(self, enabled: bool) -> ClickSnapshot:
-        """Switches the periodic restart of part 0B on or off (ADR 0036, ADR 0046).
+        """Switches the periodic restart of part 0B on or off (ADR 0036, ADR 0047).
 
         Switching off never interrupts a restart that is already running; the loop ends at its
         next turn. Switching on starts the loop for a connected part 0B.
