@@ -89,7 +89,7 @@ def create_app(
     click_service: ClickService | None = None,
     log_dir: Path | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="RouteRide", version="1.1.0", lifespan=lifespan)
+    app = FastAPI(title="RouteRide", version="1.2.0", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
     app.state.trainer_discovery = trainer_discovery or TrainerDiscovery(
         bluetooth_enabled=bluetooth_enabled
