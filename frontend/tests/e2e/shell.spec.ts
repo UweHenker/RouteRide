@@ -41,7 +41,7 @@ test('Full HD places a square map above the profile and controls on the right', 
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     const labels = await training.locator('.main-metrics dt').allTextContents()
-    expect(labels).toEqual(['Gefahrene Distanz','Restdistanz','Trainingszeit','Geschwindigkeit','Steigung','Höhe','Gefahrene Distanz der Originalfahrt','Abstand zur Originalfahrt','Trittfrequenz','Leistung','Herzfrequenz','Originalleistung (geschätzt)'])
+    expect(labels).toEqual(['Gefahrene Distanz','Restdistanz','Trainingszeit','Geschwindigkeit','Steigung','Höhe','Gefahrene Distanz der Originalfahrt','Abstand zur Originalfahrt','Erwartete Ankunft','Trittfrequenz','Leistung','Herzfrequenz','Originalleistung (geschätzt)'])
     await expect(training.locator('.training-actions button')).toHaveCount(4)
     await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
     await expect(training.locator('[data-control="play"] svg')).toHaveCSS('color', 'rgb(22, 163, 74)')

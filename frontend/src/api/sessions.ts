@@ -43,6 +43,8 @@ export interface TrainingSession {
   /** #175: averages since the start of the ride, active time only. */
   average_speed_mps?: number | null
   average_power_w?: number | null
+  /** #189: expected active riding time to the finish, for the arrival time. */
+  expected_remaining_s?: number | null
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
@@ -122,6 +124,9 @@ export function validGear(value: unknown): value is GearState {
     && v.ratios[0] < v.ratios[v.ratios.length - 1]
     && v.ratio === v.ratios[(v.number as number) - 1]
 }
+// #189: a remaining riding time beyond one week is not a plausible estimate.
+const MAX_EXPECTED_REMAINING_S = 7 * 24 * 3600
+
 function finite(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
@@ -155,6 +160,7 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.original_power_w === undefined || v.original_power_w === null || (finite(v.original_power_w) && v.original_power_w >= 0 && v.original_power_w <= 5000))
     && (v.average_speed_mps === undefined || v.average_speed_mps === null || (finite(v.average_speed_mps) && v.average_speed_mps >= 0 && v.average_speed_mps <= 100))
     && (v.average_power_w === undefined || v.average_power_w === null || (finite(v.average_power_w) && v.average_power_w >= 0 && v.average_power_w <= 5000))
+    && (v.expected_remaining_s === undefined || v.expected_remaining_s === null || (finite(v.expected_remaining_s) && v.expected_remaining_s >= 0 && v.expected_remaining_s <= MAX_EXPECTED_REMAINING_S))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))

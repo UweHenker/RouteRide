@@ -21,12 +21,12 @@ beforeEach(() => {
     ? runningSession.settings : url.includes('/history') ? { sessions: [], next_offset: null, recording_error: false } : {} })))
 })
 describe('monochrome application shell', () => {
-  it('shows the requested twelve metrics and signed comparison, keeping settings out of the main view', async () => {
+  it('shows the requested thirteen metrics and signed comparison, keeping settings out of the main view', async () => {
     const { container } = render(<Panel />)
     await screen.findByText('Training läuft', { exact: true })
     expect([...container.querySelectorAll('.main-metrics dt')].map(n => n.textContent)).toEqual([
       'Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Geschwindigkeit', 'Steigung', 'Höhe',
-      'Gefahrene Distanz der Originalfahrt', 'Abstand zur Originalfahrt', 'Trittfrequenz', 'Leistung', 'Herzfrequenz', 'Originalleistung (geschätzt)',
+      'Gefahrene Distanz der Originalfahrt', 'Abstand zur Originalfahrt', 'Erwartete Ankunft', 'Trittfrequenz', 'Leistung', 'Herzfrequenz', 'Originalleistung (geschätzt)',
     ])
     expect(screen.getByText('−0,03 km')).toBeInTheDocument()
     expect(screen.getByText('Rückstand')).toBeInTheDocument()

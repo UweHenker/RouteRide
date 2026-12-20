@@ -15,6 +15,7 @@ import { exitApplication, saveTraining } from '../api/application'
 import { APPLICATION_EXITED_EVENT } from '../features/backendWatch'
 import TrainingProfile from './TrainingProfile'
 import { programVersion } from '../features/programVersion'
+import useNow from '../features/useNow'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
 import ClickControl from './ClickControl'
@@ -46,6 +47,7 @@ const messages: Record<string, string> = {
 }
 const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
+const arrivalClock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
 export default function TrainingPanel({ candidate, feed, importContent }: {
@@ -70,6 +72,7 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const c = useTrainingController(candidate, feed, (quickStart ? search?.id : trainerId) ?? null)
   const { session, busy, stopping, dataStale, fresh, options, chosen, active, command } = c
   const trend = useComparisonTrend(session, dataStale)
+  const now = useNow()
   const trendStyle = trendAppearance[trend]
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'analysis' |
     'diagnostics' | 'stop' | 'exit' | null>(null)
@@ -196,9 +199,13 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
-  // #175: the average stands next to the current value; it stays readable while values are missing.
+  // #175/#188: the average stands below the current value in the same cell; it stays readable while values are missing.
   const average = (v: number | null | undefined, unit: string, label: string) => unavailable || v === null || v === undefined ? null
-    : <span className="metric-average" title={label}> · <abbr title={label} aria-label="Durchschnitt">Ø</abbr> {format(v)} {unit}</span>
+    : <span className="metric-average" title={label}> <abbr title={label} aria-label="Durchschnitt">Ø</abbr> {format(v)} {unit}</span>
+  // #189: wall-clock arrival from the expected remaining riding time.
+  const arrival = unavailable ? 'Unbekannt' : session.remaining_m <= 0 ? 'Ziel erreicht'
+    : session.expected_remaining_s === null || session.expected_remaining_s === undefined ? 'Unbekannt'
+      : arrivalClock(now + session.expected_remaining_s * 1000)
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v, 1)
@@ -228,10 +235,10 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
         <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
         <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
         <div><dt>Trainingszeit</dt><dd>{unavailable ? 'Unbekannt' : duration(session.elapsed_s)}</dd></div>
-        <div><dt>Geschwindigkeit</dt><dd>{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}
+        <div><dt>Geschwindigkeit</dt><dd><span className="metric-strong">{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</span>
           {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
-        <div><dt>Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
-        <div><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
+        <div className="metric-below-average"><dt>Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
+        <div className="metric-below-average"><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
         <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
         <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta), 2)}
           {delta !== null && <span className="comparison-trend" role="img" aria-label={trendStyle.label}
@@ -244,10 +251,11 @@ export default function TrainingPanel({ candidate, feed, importContent }: {
               </svg>
             </> : trendStyle.arrow}</span>}
           {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
+        <div className="metric-arrival" title="Uhrzeit der Ankunft im Ziel, an das eigene Tempo angepasst; mit Zeitstempeln der Originalfahrt geht der Rest der Strecke ein. Pausen verschieben die Ankunft."><dt>Erwartete Ankunft</dt><dd>{arrival}</dd></div>
         <div><dt>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
-        <div><dt>Leistung</dt><dd>{metric(session?.power_w, 'W', true)}
+        <div><dt>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true)}</span>
           {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn')}</dd></div>
-        <div><dt>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
+        <div className="metric-below-average"><dt>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
         <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt>Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
       </dl>
       <div className="training-actions" aria-label="Training steuern">
