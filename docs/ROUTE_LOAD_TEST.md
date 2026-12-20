@@ -34,7 +34,7 @@ Die Testdatei ist künstlich: etwa 400 m, fünf Abschnitte von je 80 m: Ebene �
 ## Testablauf
 
 1. [ ] **Start** anklicken. Es darf zunächst nur 0 W angefordert werden. Die Vorbereitung allein darf keine Last auslösen.
-2. [ ] Auf der **Ebene** bei etwa 60–80 U/min gleichmäßig treten. Warten, bis „Last wird schrittweise aufgebaut“ verschwindet. Die Anzeige unterscheidet „Streckenmodell“, „Bestätigter Sollwert“ und gemessene Leistung. Ein quittierter Sollwert ist keine Messung der tatsächlich erzeugten Pedalkraft.
+2. [ ] Auf der **Ebene** bei etwa 60–80 U/min gleichmäßig treten. Einige Sekunden auf den Lastaufbau warten. Modellbedarf und bestätigter Sollwert zeigt die Hauptansicht seit #198 nicht mehr; den bestätigten Sollwert enthält die aufgezeichnete Fahrt (CSV in der Trainingshistorie). Ein quittierter Sollwert ist keine Messung der tatsächlich erzeugten Pedalkraft.
 3. [ ] Bei **+2 %** weiter mit ungefähr gleicher Kadenz treten. Bei vergleichbarer Geschwindigkeit/Gangwahl muss der Modellbedarf höher sein als auf der Ebene. Unterhalb der Grenzen soll auch der bestätigte Sollwert steigen. Gefühl und Anzeigen notieren. Bei einer Grenzmeldung ist die Stärke des Effekts gedeckelt.
 4. [ ] Ein bis zwei Gänge **hoch**, anschließend **herunter** schalten, jeweils den Lastaufbau abwarten. Der Modellbedarf reagiert auf die Übersetzung. Die Geschwindigkeit folgt der gemessenen Leistung und Straßenphysik; ein Gangwechsel setzt die Geschwindigkeit nicht direkt.
 5. [ ] Auf der erneuten **Ebene** die Entlastung beobachten. Auf der **Abfahrt** sinkt der Bremsbedarf, bei negativer gesamter Straßenkraft auf 0 W. Luftwiderstand kann bei hoher virtueller Geschwindigkeit auch bergab wieder eine positive Last ergeben.

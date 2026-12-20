@@ -194,11 +194,6 @@ input { accent-color:#333; }
 .dashboard-trainer .trainer-selection { margin-top: 12px; }
 .dashboard-trainer .training-prepare { margin-bottom: 0; }
 
-.trainer-load-status { border-left: 3px solid #777; padding: 4px 10px; margin: 8px 0; font-size: .85rem; }
-.trainer-load-status p { margin: 4px 0; }
-.load-corner { display: flex; justify-content: flex-end; }
-.load-corner .trainer-load-status { max-width: 460px; font-size: .72rem; color: #666; border-left: 0; border-right: 2px solid #bbb; text-align: right; }
-.load-limit-notice { font-weight: 600; }
 
 .guided-test { border: 2px solid #555; border-radius: 14px; padding: 18px; margin: 0 0 20px; background: #fff; font-size: 20px; line-height: 1.5; }
 .guided-test h2 { font-size: 26px; margin: 0; }
@@ -232,8 +227,6 @@ input { accent-color:#333; }
 .ride-controls .training-caption { font-size: 18px; color: #333; }
 .ride-controls .gear-shift p { font-size: 18px; color: #333; }
 .ride-controls .dashboard-trainer { font-size: 18px; color: #222; }
-.ride-controls .load-corner .trainer-load-status { max-width: 640px; font-size: 18px; color: #333; }
-.ride-controls .load-corner .trainer-load-status .hint { font-size: 17px; color: #444; }
 .backend-offline { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:8px 0; font-size:16px; }
 .backend-offline-dialog p { font-size:18px; margin:10px 0; }
 
