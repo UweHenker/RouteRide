@@ -18,7 +18,7 @@ Erste veröffentlichte Version. Windows 11 x64, Installation per MSI. Getestet m
 - Livekarte in Fahrtrichtung mit Nordpfeil-Umschalter, Höhenprofil über die volle Breite.
 - Fahransicht für 1920 × 1080 mit Geschwindigkeit, Leistung, Trittfrequenz, Steigung, Höhe und Herzfrequenz; Ø Geschwindigkeit und Ø Leistung live.
 - Start beim Lostreten, Pause und kontrolliertes Ende; frische 0 U/min gelten als Ausrollen.
-- Click: Neustart des „−“-Teils abschaltbar, Standard aus (#187).
+- Click: Neustart des „−“-Teils abschaltbar, Standard aus (#187, ADR 0047).
 - Fahransicht: Hauptwerte fett, Ø darunter, erwartete Ankunftszeit (#188, #189, #190).
 - Letzte Fahrt fortsetzen.
 
