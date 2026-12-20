@@ -2,6 +2,8 @@
 
 Status: angenommen am 20. Dezember 2026 (#194, Nutzerwunsch: „Immer wenn ich auf dem Track durch einen Ort fahre, möchte ich ein nationales Ortsschild … Prüfe das anhand der Geokoordinaten. Das Ortsschild soll beim Hineinfahren in den Ort für 10 s links neben dem Track zu sehen sein … Erstelle ein Issue und setze es dann um. Die Anzeige soll bei jedem Ort erscheinen, egal wie groß.“).
 
+Hinweis: Den Datenweg aus Punkt 1, 2 und 6 ersetzt [ADR 0050](0050-ortsdaten-ueber-backend.md) (Abfrage über das Backend mit Ausweichservern und Zwischenspeicher).
+
 ## Kontext
 
 Die GPX-Strecke kennt nur Koordinaten, keine Ortsnamen. Die Kartenkacheln zeigen Ortsnamen zwar als Bild, aber ohne Ortsgrenzen. Der Nutzer möchte beim Hineinfahren in jeden Ort, auch in einen Weiler, das nationale Ortsschild sehen: in Deutschland Zeichen 310, gelb mit schwarzem Rand und schwarzer Schrift, ohne Pfosten, für 10 s links neben dem Track.

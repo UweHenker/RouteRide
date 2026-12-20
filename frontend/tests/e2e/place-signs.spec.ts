@@ -22,8 +22,8 @@ test('entering a village shows its yellow place-name sign left of the rider for 
   const base: TrainingSession = await created.json()
   // The route runs 100 m north from 52.52° N; the hamlet's edge (250 m around its centre) is at ~60 m.
   const queries: string[] = []
-  await page.route('https://overpass-api.de/**', route => {
-    queries.push(new URLSearchParams(route.request().postData() ?? '').get('data') ?? '')
+  await page.route('**/api/v1/places?**', route => {
+    queries.push(new URL(route.request().url()).search)
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ elements: [
       { type: 'node', id: 1, lat: 52.52 + 310 / 111_195, lon: 13.4, tags: { place: 'hamlet', name: 'Musterweiler' } },
       { type: 'area', id: 2, tags: { 'ISO3166-1': 'DE' } }] }) })

@@ -1,29 +1,29 @@
-import { parsePlaces, type PlaceData } from '../features/placeSigns'
+import { apiFetch } from './request'
+import { parsePlaces, type PlaceArea, type PlaceData } from '../features/placeSigns'
 
-// Place names for the place-name signs (#194, ADR 0049) come from the public OpenStreetMap Overpass
-// service. Only a coarse grid of map cells along the route is sent (see placeQuery), never the GPX file.
-export const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
-export const PLACE_QUERY_TIMEOUT_MS = 90_000
-const MAX_RESPONSE_BYTES = 20_000_000
+// Place names for the place-name signs (#194) come from OpenStreetMap through the RouteRide backend
+// (ADR 0050): it identifies itself, falls back to further Overpass servers and keeps answers on disk.
+// Only the coarse grid boxes of placeArea are sent, never the GPX file.
+// The backend tries up to three servers with 45 s each.
+export const PLACE_LOOKUP_TIMEOUT_MS = 150_000
 
-// Answers per query text for this program run: preparing the same route again sends no new request.
+// Answers per area for this page: preparing the same route again asks the backend no second time.
 const cache = new Map<string, PlaceData>()
 
-export async function loadPlaces(query: string, signal?: AbortSignal): Promise<PlaceData> {
-  const cached = cache.get(query)
+export async function loadPlaces(area: PlaceArea, signal?: AbortSignal): Promise<PlaceData> {
+  const key = `${area.boxes}|${area.centre}`
+  const cached = cache.get(key)
   if (cached) return cached
-  const timeout = AbortSignal.timeout(PLACE_QUERY_TIMEOUT_MS)
-  const response = await fetch(OVERPASS_URL, {
-    method: 'POST', body: new URLSearchParams({ data: query }),
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    referrerPolicy: 'no-referrer', credentials: 'omit',
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-  })
-  if (!response.ok) throw new Error(`Ortsdienst antwortet mit ${response.status}.`)
-  const text = await response.text()
-  if (text.length > MAX_RESPONSE_BYTES) throw new Error('Antwort des Ortsdienstes ist zu groß.')
-  const data = parsePlaces(JSON.parse(text))
-  cache.set(query, data)
+  const timeout = AbortSignal.timeout(PLACE_LOOKUP_TIMEOUT_MS)
+  const response = await apiFetch('/api/v1/places?' + new URLSearchParams({ boxes: area.boxes, centre: area.centre }),
+    { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null)
+    const detail = typeof body === 'object' && body !== null ? (body as { detail?: { message?: unknown } }).detail : undefined
+    throw new Error(typeof detail?.message === 'string' ? detail.message : `Ortsdienst antwortet mit ${response.status}.`)
+  }
+  const data = parsePlaces(await response.json())
+  cache.set(key, data)
   return data
 }
 

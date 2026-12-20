@@ -61,11 +61,11 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
       <p className="comparison-legend"><span className="legend-training" style={{ color: appearance.color }}>●</span> Training: {appearance.label}
         {' · '}<span className="legend-original">◆</span> Originalfahrt bei gleicher aktiver Trainingszeit (gelb)</p>
       {places.status === 'failed' ? <p className="hint place-sign-hint">Ortsschilder nicht verfügbar: Ortsdaten
-        von OpenStreetMap konnten nicht geladen werden. Das Training läuft unverändert.
+        von OpenStreetMap konnten nicht geladen werden{places.error ? ` – ${places.error}` : ''}. Das Training läuft unverändert.
         {' '}<button type="button" className="secondary" onClick={places.retry}>Ortsdaten erneut laden</button></p>
         : places.status !== 'unavailable' && <p className="hint place-sign-hint">Ortsschilder: Ortsnamen kommen aus
         OpenStreetMap (Overpass). Dabei werden IP-Adresse und grobe Kartenbereiche entlang der Strecke übermittelt,
-        nicht die Streckendatei.{places.status === 'loading' ? ' Ortsdaten werden geladen …' : ''}</p>}
+        nicht die Streckendatei. Geladene Ortsdaten bleiben für spätere Fahrten gespeichert.{places.status === 'loading' ? ' Ortsdaten werden geladen …' : ''}</p>}
       {session.original.status !== 'available' && <p className="hint">
         {session.original.status === 'missing_time'
           ? 'Originalfahrt nicht vergleichbar: GPX-Zeitstempel fehlen.'

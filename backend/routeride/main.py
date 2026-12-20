@@ -18,6 +18,7 @@ from routeride.api.health import router
 from routeride.api.history import router as history_router
 from routeride.api.live import router as live_router
 from routeride.api.local_guard import LocalOnlyGuard
+from routeride.api.places import router as places_router
 from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
@@ -25,6 +26,7 @@ from routeride.api.trainers import router as trainers_router
 from routeride.application.click import ClickService
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
+from routeride.application.places import PlaceLookup
 from routeride.application.settings import SettingsService
 from routeride.application.trainers import TrainerDiscovery
 from routeride.application.training import SessionManager
@@ -100,6 +102,11 @@ def create_app(
         set_app_trace(app.state.diagnostic_trace)
     app.state.click = click_service or ClickService(
         bluetooth_enabled=app.state.trainer_discovery.bluetooth_enabled,
+        trace=app.state.diagnostic_trace,
+    )
+    # Place names for the place-name signs; answers are kept next to the route library (ADR 0050).
+    app.state.places = PlaceLookup(
+        (library_path or default_library_path()).parent / "places",
         trace=app.state.diagnostic_trace,
     )
     app.add_middleware(DataMutationGuard, lock=asyncio.Lock())
@@ -198,6 +205,7 @@ def create_app(
     app.include_router(routes_router)
     app.include_router(trainers_router)
     app.include_router(click_router)
+    app.include_router(places_router)
     app.include_router(sessions_router)
     app.include_router(live_router)
     if frontend_path is not None:

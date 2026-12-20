@@ -74,14 +74,16 @@ export function samplePoints(profile: RouteProfileData, step_m = SAMPLE_STEP_M):
   return result
 }
 
-const KIND_PATTERN = `^(${PLACE_KINDS.join('|')})$`
+/** Coarse map area for the place lookup: grid boxes "s,w,n,e" joined by ";" and the start-cell centre. */
+export interface PlaceArea { boxes: string; centre: string }
 
 /**
- * Overpass query for all places in the grid cells along the route and the country at the route start.
+ * Grid boxes for all places along the route and the country at the route start (ADR 0049/0050).
  * Cells next to the route are included so that a large place whose centre lies in a neighbouring cell
- * is found. Returns null for routes without points or in polar regions.
+ * is found. The backend builds the Overpass query from these boxes. Returns null for routes without
+ * points or in polar regions.
  */
-export function placeQuery(profile: RouteProfileData): string | null {
+export function placeArea(profile: RouteProfileData): PlaceArea | null {
   const points = samplePoints(profile, 1_000)
   if (!points.length || points.some(p => Math.abs(p.latitude_deg) > MAX_QUERY_LATITUDE)) return null
   const rows = new Map<number, Set<number>>()
@@ -120,14 +122,11 @@ export function placeQuery(profile: RouteProfileData): string | null {
   done.push(...open.values())
   const coordinate = (cell: number) => (cell * QUERY_CELL_DEG).toFixed(1)
   const boxes = done.map(b => `${coordinate(b.south)},${coordinate(b.west)},${coordinate(b.north)},${coordinate(b.east)}`)
-  const filters = boxes.flatMap(box => [`node["place"~"${KIND_PATTERN}"]["name"](${box});`,
-    `way["place"~"${KIND_PATTERN}"]["name"](${box});`])
   // The country is looked up at the centre of the start cell, not at an exact route point.
   const startRow = Math.floor(points[0].latitude_deg / QUERY_CELL_DEG)
-  const startColumn = Math.floor(points[0].longitude_deg / QUERY_CELL_DEG)
-  const centre = `${((startRow + 0.5) * QUERY_CELL_DEG).toFixed(2)},${((startColumn + 0.5) * QUERY_CELL_DEG).toFixed(2)}`
-  return ['[out:json][timeout:60];', '(', ...filters, ');', 'out geom;',
-    `is_in(${centre})->.a;`, 'area.a["ISO3166-1"]["admin_level"="2"];', 'out tags;'].join('\n')
+  const startColumn = Math.floor((((points[0].longitude_deg + 540) % 360) - 180) / QUERY_CELL_DEG)
+  return { boxes: boxes.join(';'),
+    centre: `${((startRow + 0.5) * QUERY_CELL_DEG).toFixed(2)},${((startColumn + 0.5) * QUERY_CELL_DEG).toFixed(2)}` }
 }
 
 const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
