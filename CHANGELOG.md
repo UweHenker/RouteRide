@@ -4,8 +4,11 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [1.2.0] – 2026-12-20
+
 ### Fahren
 
+- „Letzte Fahrt fortsetzen“ auch nach Fahrten aus einer direkt geöffneten GPX-Datei; die Datei wird dafür in der Bibliothek abgelegt (#199, ADR 0048 Nachtrag).
 - Ortsschilder: Ortsdaten über das Backend mit Ausweichservern und Zwischenspeicher auf der Platte; der Hinweis nennt bei einem Fehler den Grund je Server (ADR 0050).
 
 ## [1.1.0] – 2026-12-20
