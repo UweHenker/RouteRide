@@ -15,10 +15,12 @@ from routeride.adapters.gpx_import import GPXImportError
 from routeride.adapters.route_import import parse_route
 from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
+from routeride.api.routes import import_with_profile
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
 from routeride.diagnostic_trace import trace_event
 from routeride.domain.gearbox import GEAR_COUNT, LEGACY_GEAR_COUNT, GearboxConfig
+from routeride.domain.library import LibraryUnavailable, RouteMetadata
 from routeride.domain.mock_inputs import MAX_MOCK_CADENCE_RPM, MAX_MOCK_POWER_W, MockInputs
 from routeride.domain.original_ride import OriginalRide, ReferenceStatus, build_original_ride
 from routeride.domain.route_profile import (
@@ -312,6 +314,32 @@ def select_segment(
     return selected, imported.name, reference
 
 
+async def keep_route(request: Request, payload: bytes) -> str | None:
+    """Save the ridden file in the route library (idempotent by content hash).
+
+    The ride does not depend on it: if the library is unavailable the error is logged and the
+    ride starts without a library route, as before; it then just cannot be continued.
+    """
+    try:
+        preview = await run_in_threadpool(import_with_profile, payload)
+        saved, _ = await request.app.state.route_library.save(
+            payload,
+            RouteMetadata(
+                preview.name,
+                preview.track_count,
+                preview.segment_count,
+                preview.point_count,
+                preview.profile.distance_m,
+                preview.profile.ascent_m,
+                preview.profile.ascent_complete,
+            ),
+        )
+    except (LibraryUnavailable, OSError) as error:
+        trace_event("route_keep_failed", error=type(error).__name__)
+        return None
+    return saved.id
+
+
 @router.post("", response_model=SessionResponse, status_code=201)
 async def create_session(
     request: Request,
@@ -328,11 +356,14 @@ async def create_session(
             segment_index,
         )
         settings = await request.app.state.settings.get()
+        # ADR 0048: a ride from a file can only be continued if its route is kept.
+        route_id = await keep_route(request, bytes(payload))
         return response(
             await manager(request).create(
                 segment,
                 name,
                 reference,
+                route_id=route_id,
                 settings=settings,
                 engine_factory=trainer_factory(request, trainer_id),
             )

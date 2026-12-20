@@ -71,3 +71,9 @@ export async function openDiagnostics(page: Page) {
 }
 /** #164: the map notice for failed tiles appears after three retries (2 + 5 + 15 s, RouteMap TILE_RETRY_DELAYS_MS). */
 export const TILE_NOTICE_MS = 30_000
+
+/** Rides from a file keep their route in the library (ADR 0048); start a library test empty. */
+export async function clearLibrary(request: APIRequestContext) {
+  const routes: { id: string }[] = (await (await request.get('/api/v1/routes?limit=100')).json()).routes
+  for (const route of routes) expect((await request.delete('/api/v1/routes/' + route.id)).status()).toBe(204)
+}

@@ -118,13 +118,44 @@ async def list_history(
     )
 
 
+LIBRARY_PAGE = 100
+# Same file: lengths agree far below one GPS point spacing.
+SAME_LENGTH_M = 0.5
+
+
+async def matching_library_route(request: Request, summary: dict) -> str | None:
+    library = request.app.state.route_library
+    length_m = float(summary.get("start_offset_m") or 0.0) + float(summary["length_m"])
+    offset = 0
+    while True:
+        routes, more = await library.list(LIBRARY_PAGE, offset)
+        for route in routes:
+            if (
+                route.name == summary["route_name"]
+                and route.track_count == route.segment_count == 1
+                and abs(route.distance_m - length_m) <= SAME_LENGTH_M
+            ):
+                return route.id
+        if not more:
+            return None
+        offset += LIBRARY_PAGE
+
+
 @router.get("/resume", response_model=ResumeResponse | None)
 async def resume_last_ride(request: Request) -> ResumeResponse | None:
     """Only the most recent ride counts; after a completed ride there is nothing to continue."""
     service = request.app.state.history
     await service.flush()
     rows, _ = await service.call(service.repository.list, 1, 0)
-    point = resume_point(rows[0]) if rows else None
+    if not rows:
+        return None
+    summary = rows[0]
+    if summary.get("route_id") is None:
+        # Older rides from a file kept no library route: use the same file once it is in the
+        # library (same name, one segment, same length).
+        route_id = await matching_library_route(request, summary)
+        summary = {**summary, "route_id": route_id}
+    point = resume_point(summary)
     return ResumeResponse.model_validate(point) if point is not None else None
 
 

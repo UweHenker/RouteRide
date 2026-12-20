@@ -16,7 +16,8 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/fit/synthetic-course.fit'))
     await expect(page.getByText('Synthetische FIT-Strecke', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'In Bibliothek speichern' }).click()
-    await expect(page.getByText('Strecke in der Bibliothek gespeichert.', { exact: true })).toBeVisible()
+    // An earlier ride from this file may already have kept it in the library (ADR 0048).
+    await expect(page.getByText(/^(Strecke in der Bibliothek gespeichert|Diese Datei ist bereits in der Bibliothek gespeichert)\.$/)).toBeVisible()
     routeId = (await (await request.get('/api/v1/routes')).json()).routes
       .find((r: { name: string }) => r.name === 'Synthetische FIT-Strecke')?.id
     expect(routeId).toBeTruthy()
