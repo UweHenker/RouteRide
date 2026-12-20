@@ -369,3 +369,7 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 
 `frontend/src/features/placeSigns.ts` baut die Overpass-Abfrage aus einem 0,1°-Raster entlang der Strecke (`placeQuery`), prüft die Antwort (`parsePlaces`) und bestimmt die Ortseinfahrten (`placeEntries`, Fläche oder Umkreis je Ortsgröße, 300 m Wiedereinfahrtsabstand). `api/places.ts` sendet die Abfrage ohne Referrer und Cookies und hält die Antwort für die Programmlaufzeit. `usePlaceSigns.ts` lädt einmal je Trainingsprofil und zeigt nach `crossedEntry` zwischen zwei frischen Positionen das Schild für `SIGN_VISIBLE_MS` (10 s). `RouteMap` zeichnet `PlaceSign` außerhalb des drehenden Kartenbereichs links neben dem Trainingspunkt. Backend, Engine und Sessionzustand bleiben unverändert.
 
+## 67. Ortsdaten über das Backend (ADR 0050)
+
+`application/places.PlaceLookup` baut aus `PlaceArea` (geprüfte 0,1°-Rechtecke, Startzellenmitte) die Overpass-Abfrage, fragt nacheinander die Server aus `DEFAULT_ENDPOINTS` (oder `ROUTERIDE_OVERPASS_URLS`) mit eigener Kennung und hält Antworten unter `<Datenordner>/places/`. `GET /api/v1/places` liefert die Elemente oder 503 `place_service_unavailable` mit dem Ergebnis je Server. Das Frontend sendet nur `placeArea(profile)`; Prüfung und Auswertung der Antwort bleiben in `placeSigns.ts`.
+

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
 import { loadPlaces } from '../api/places'
-import { crossedEntry, placeEntries, placeQuery, SIGN_VISIBLE_MS, type PlaceEntry } from './placeSigns'
+import { crossedEntry, placeArea, placeEntries, SIGN_VISIBLE_MS, type PlaceEntry } from './placeSigns'
 
 const NO_ENTRIES: PlaceEntry[] = []
 export type PlaceDataStatus = 'unavailable' | 'loading' | 'ready' | 'failed'
@@ -9,21 +9,25 @@ export interface ShownSign { name: string; country: string | null; key: number }
 
 /** Load the places along the route once per profile and find where the route enters them (#194). */
 export function usePlaceEntries(profile: RouteProfileData | null) {
-  const query = useMemo(() => profile ? placeQuery(profile) : null, [profile])
+  const area = useMemo(() => profile ? placeArea(profile) : null, [profile])
+  const query = area ? `${area.boxes}|${area.centre}` : null
   const [result, setResult] = useState<{ query: string; entries: PlaceEntry[]; country: string | null } | null>(null)
-  const [failed, setFailed] = useState<string | null>(null)
+  const [failed, setFailed] = useState<{ query: string; message: string } | null>(null)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    if (!query || !profile) return
+    if (!area || !query || !profile) return
     const controller = new AbortController()
-    loadPlaces(query, controller.signal).then(data => {
+    loadPlaces(area, controller.signal).then(data => {
       if (!controller.signal.aborted) setResult({ query, entries: placeEntries(profile, data.places), country: data.country })
-    }).catch(() => { if (!controller.signal.aborted) setFailed(query) })
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) setFailed({ query, message: error instanceof Error ? error.message : String(error) })
+    })
     return () => controller.abort()
-  }, [query, profile, attempt])
+  }, [area, query, profile, attempt])
   const ready = query !== null && result?.query === query ? result : null
-  const status: PlaceDataStatus = !query ? 'unavailable' : ready ? 'ready' : failed === query ? 'failed' : 'loading'
+  const status: PlaceDataStatus = !query ? 'unavailable' : ready ? 'ready' : failed?.query === query ? 'failed' : 'loading'
   return { status, entries: ready?.entries ?? NO_ENTRIES, country: ready?.country ?? null,
+    error: status === 'failed' ? failed!.message : null,
     retry: () => { setFailed(null); setAttempt(value => value + 1) } }
 }
 

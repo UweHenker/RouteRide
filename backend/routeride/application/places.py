@@ -1,0 +1,207 @@
+"""Place names for the place-name signs (#194, ADR 0049/0050).
+
+The backend asks the public OpenStreetMap Overpass service for the places along a route. It
+identifies itself with a User-Agent, falls back to further public Overpass servers when one is busy
+or unreachable, and keeps every answer on disk, so a route that was loaded once shows its signs
+again without internet. Only coarse grid boxes travel, never the GPX file; the log names the server
+and the outcome, never coordinates.
+"""
+
+import asyncio
+import hashlib
+import json
+import os
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from routeride.build_info import program_version
+from routeride.diagnostic_trace import DiagnosticTrace
+
+DEFAULT_ENDPOINTS = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+)
+# Comma-separated endpoint list; an empty value disables all network lookups (tests).
+ENDPOINTS_ENV = "ROUTERIDE_OVERPASS_URLS"
+REQUEST_TIMEOUT_S = 45
+QUERY_TIMEOUT_S = 40
+MAX_RESPONSE_BYTES = 20_000_000
+MAX_BOXES = 400
+MAX_BOX_AREA_DEG2 = 4.0
+MAX_CACHE_FILES = 300
+PLACE_KINDS = ("city", "town", "village", "hamlet")
+
+BOX = re.compile(r"-?\d{1,3}\.\d,-?\d{1,3}\.\d,-?\d{1,3}\.\d,-?\d{1,3}\.\d")
+CENTRE = re.compile(r"-?\d{1,2}\.\d{2},-?\d{1,3}\.\d{2}")
+
+
+class InvalidPlaceArea(ValueError):
+    """The requested boxes are not the coarse grid the frontend builds."""
+
+
+class PlaceServiceUnavailable(RuntimeError):
+    """No Overpass server answered usefully; the message names each server's outcome."""
+
+
+@dataclass(frozen=True)
+class PlaceArea:
+    boxes: tuple[tuple[float, float, float, float], ...]
+    centre: tuple[float, float]
+
+    @classmethod
+    def parse(cls, boxes: str, centre: str) -> "PlaceArea":
+        parts = boxes.split(";") if boxes else []
+        if not parts or len(parts) > MAX_BOXES:
+            raise InvalidPlaceArea("Anzahl der Kartenbereiche ungültig.")
+        parsed: list[tuple[float, float, float, float]] = []
+        for part in parts:
+            if not BOX.fullmatch(part):
+                raise InvalidPlaceArea("Kartenbereich ungültig.")
+            south, west, north, east = (float(value) for value in part.split(","))
+            if not (-90 <= south < north <= 90 and -180 <= west < east <= 180):
+                raise InvalidPlaceArea("Kartenbereich ungültig.")
+            # The frontend sends thin corridors along the route; a long east-west route merges
+            # into one wide box, so the limit is the area, not the width.
+            if (north - south) * (east - west) > MAX_BOX_AREA_DEG2:
+                raise InvalidPlaceArea("Kartenbereich zu groß.")
+            parsed.append((south, west, north, east))
+        if not CENTRE.fullmatch(centre):
+            raise InvalidPlaceArea("Mittelpunkt ungültig.")
+        latitude, longitude = (float(value) for value in centre.split(","))
+        if abs(latitude) > 90 or abs(longitude) > 180:
+            raise InvalidPlaceArea("Mittelpunkt ungültig.")
+        return cls(tuple(parsed), (latitude, longitude))
+
+    def query(self) -> str:
+        kinds = "|".join(PLACE_KINDS)
+        lines = [f"[out:json][timeout:{QUERY_TIMEOUT_S}];", "("]
+        for south, west, north, east in self.boxes:
+            box = f"{south:.1f},{west:.1f},{north:.1f},{east:.1f}"
+            lines.append(f'node["place"~"^({kinds})$"]["name"]({box});')
+            lines.append(f'way["place"~"^({kinds})$"]["name"]({box});')
+        latitude, longitude = self.centre
+        lines += [");", "out geom;", f"is_in({latitude:.2f},{longitude:.2f})->.a;",
+                  'area.a["ISO3166-1"]["admin_level"="2"];', "out tags;"]
+        return "\n".join(lines)
+
+
+Fetch = Callable[[str, str], bytes]
+
+
+def user_agent() -> str:
+    return f"RouteRide/{program_version()} (+https://github.com/UweHenker/RouteRide)"
+
+
+def http_fetch(endpoint: str, query: str) -> bytes:
+    request = urllib.request.Request(
+        endpoint,
+        data=urllib.parse.urlencode({"data": query}).encode("utf-8"),
+        headers={"User-Agent": user_agent(), "Accept": "application/json",
+                 "Content-Type": "application/x-www-form-urlencoded"},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_S) as response:  # noqa: S310
+        body = response.read(MAX_RESPONSE_BYTES + 1)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise ValueError("Antwort zu groß")
+    return body
+
+
+def configured_endpoints() -> tuple[str, ...]:
+    configured = os.environ.get(ENDPOINTS_ENV)
+    if configured is None:
+        return DEFAULT_ENDPOINTS
+    return tuple(url.strip() for url in configured.split(",") if url.strip())
+
+
+def usable_answer(body: bytes) -> bytes:
+    """A JSON answer with an element list and without an Overpass runtime error."""
+    data = json.loads(body)
+    if not isinstance(data, dict) or not isinstance(data.get("elements"), list):
+        raise ValueError("keine Ortsliste")
+    remark = data.get("remark")
+    if isinstance(remark, str) and "error" in remark.lower():
+        raise ValueError("Laufzeitfehler des Servers")
+    return json.dumps({"elements": data["elements"]}, separators=(",", ":")).encode("utf-8")
+
+
+def outcome(error: Exception) -> str:
+    if isinstance(error, urllib.error.HTTPError):
+        return f"HTTP {error.code}"
+    if isinstance(error, TimeoutError) or "timed out" in str(error).lower():
+        return "Zeitüberschreitung"
+    if isinstance(error, urllib.error.URLError):
+        return "nicht erreichbar"
+    if isinstance(error, ValueError):
+        return f"ungültige Antwort ({error})" if str(error) else "ungültige Antwort"
+    return type(error).__name__
+
+
+class PlaceLookup:
+    def __init__(self, cache_dir: Path, *, trace: DiagnosticTrace | None = None,
+                 fetch: Fetch = http_fetch, endpoints: Sequence[str] | None = None) -> None:
+        self.cache_dir = cache_dir
+        self.trace = trace
+        self.fetch = fetch
+        self._endpoints = tuple(endpoints) if endpoints is not None else None
+        self._lock = asyncio.Lock()
+
+    def _cache_file(self, query: str) -> Path:
+        return self.cache_dir / (hashlib.sha256(query.encode("utf-8")).hexdigest() + ".json")
+
+    def _read_cache(self, path: Path) -> bytes | None:
+        try:
+            return usable_answer(path.read_bytes())
+        except (OSError, ValueError):
+            return None
+
+    def _write_cache(self, path: Path, body: bytes) -> None:
+        try:
+            self.cache_dir.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_suffix(".tmp")
+            temporary.write_bytes(body)
+            temporary.replace(path)
+            files = sorted(self.cache_dir.glob("*.json"), key=lambda p: p.stat().st_mtime)
+            for old in files[:-MAX_CACHE_FILES]:
+                old.unlink(missing_ok=True)
+        except OSError as error:
+            self._record("place_cache_failed", error=type(error).__name__)
+
+    def _record(self, event: str, **details: str | int | bool) -> None:
+        if self.trace is not None:
+            self.trace.record(event, **details)
+
+    async def lookup(self, area: PlaceArea) -> bytes:
+        query = area.query()
+        path = self._cache_file(query)
+        # One lookup at a time: a second request for the same route then comes from the cache.
+        async with self._lock:
+            cached = await asyncio.to_thread(self._read_cache, path)
+            if cached is not None:
+                self._record("place_lookup", outcome="Zwischenspeicher", boxes=len(area.boxes))
+                return cached
+            failures: list[str] = []
+            endpoints = self._endpoints if self._endpoints is not None else configured_endpoints()
+            for endpoint in endpoints:
+                host = urllib.parse.urlsplit(endpoint).hostname or endpoint
+                started = time.monotonic()
+                try:
+                    body = usable_answer(await asyncio.to_thread(self.fetch, endpoint, query))
+                except Exception as error:  # noqa: BLE001 - every failure is reported below
+                    failures.append(f"{host}: {outcome(error)}")
+                    self._record("place_lookup", server=host, outcome=outcome(error),
+                                 elapsed_ms=round((time.monotonic() - started) * 1000))
+                    continue
+                self._record("place_lookup", server=host, outcome="ok", boxes=len(area.boxes),
+                             elapsed_ms=round((time.monotonic() - started) * 1000))
+                await asyncio.to_thread(self._write_cache, path, body)
+                return body
+        reason = "; ".join(failures) if failures else "kein Ortsdienst eingerichtet"
+        raise PlaceServiceUnavailable(reason)

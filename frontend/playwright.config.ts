@@ -12,7 +12,8 @@ export default defineConfig({
   webServer: [
     { command: 'python -m uvicorn routeride.main:app --host 127.0.0.1 --port 8000',
       cwd: '../backend', url: 'http://127.0.0.1:8000/api/v1/health',
-      env: { ROUTERIDE_DATA_DIR: mkdtempSync(path.join(tmpdir(), 'routeride-e2e-')) } },
+      // No test reaches the public OpenStreetMap place service (ADR 0050).
+      env: { ROUTERIDE_DATA_DIR: mkdtempSync(path.join(tmpdir(), 'routeride-e2e-')), ROUTERIDE_OVERPASS_URLS: '' } },
     { command: 'npm run dev', url: 'http://127.0.0.1:5173' },
   ],
 })

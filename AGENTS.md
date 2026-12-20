@@ -97,3 +97,5 @@ An der Endposition der letzten Fahrt weiterfahren; gefahrene Distanz, Trainingsz
 ## Aktueller Nutzerauftrag #194 (20. Dezember 2026)
 
 Ortsschild beim Hineinfahren in jeden Ort (auch Weiler) anhand der Geokoordinaten, 10 s links neben dem Track auf der Livekarte, farbig ohne Pfosten, national gestaltet (Deutschland gelb mit schwarzem Rand und schwarzer Schrift). Orte aus OpenStreetMap/Overpass über ein grobes 0,1°-Raster, nie die GPX-Datei; ohne Internet sichtbarer Hinweis, Training unverändert. Nur Anzeige im Frontend, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0049. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+Nachtrag #194 (20. Dezember 2026, ADR 0050): Ortsdaten über das Backend (`GET /api/v1/places`, nur geprüfte Raster-Rechtecke), Ausweichserver, User-Agent, Zwischenspeicher im Datenordner, Grund im Hinweis und Log ohne Koordinaten. Tests erreichen keinen öffentlichen Server (`ROUTERIDE_OVERPASS_URLS` leer).

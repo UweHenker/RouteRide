@@ -6,6 +6,8 @@ from fastapi.testclient import TestClient
 def isolated_library(tmp_path, monkeypatch):
     """No test may read or write the real user's route library."""
     monkeypatch.setenv("ROUTERIDE_DATA_DIR", str(tmp_path / "route-library"))
+    # No test may reach the public OpenStreetMap place service (#194).
+    monkeypatch.setenv("ROUTERIDE_OVERPASS_URLS", "")
 
 
 @pytest.fixture(autouse=True)

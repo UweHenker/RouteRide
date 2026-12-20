@@ -173,3 +173,5 @@ Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortse
 ## Ortsschilder (#194, ADR 0049)
 
 Fährt die Strecke in einen Ort hinein, erscheint auf der Livekarte links neben dem Trainingspunkt 10 s lang das Ortsschild mit dem Ortsnamen, farbig und ohne Pfosten: in Deutschland gelb mit schwarzem Rand und schwarzer Schrift. Das gilt für jeden Ort, auch für Weiler. Die Ortsnamen kommen aus OpenStreetMap; dabei werden IP-Adresse und grobe Kartenbereiche (etwa 11 × 7 km) entlang der Strecke übermittelt, nicht die Streckendatei. Ohne Internet steht unter dem Höhenprofil „Ortsschilder nicht verfügbar“ mit „Ortsdaten erneut laden“; das Training läuft unverändert ([ADR 0049](adr/0049-ortsschilder.md)).
+
+Seit ADR 0050 lädt RouteRide die Ortsdaten über das eigene Backend, weicht bei einem überlasteten Server auf weitere OpenStreetMap-Server aus und speichert die Ortsdaten einer Strecke, sodass sie später auch ohne Internet verfügbar sind. Scheitert das Laden, nennt der Hinweis den Grund ([ADR 0050](adr/0050-ortsdaten-ueber-backend.md)).

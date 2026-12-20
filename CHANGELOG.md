@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Fahren
+
+- Ortsschilder: Ortsdaten über das Backend mit Ausweichservern und Zwischenspeicher auf der Platte; der Hinweis nennt bei einem Fehler den Grund je Server (ADR 0050).
+
 ## [1.1.0] – 2026-12-20
 
 ### Fahren

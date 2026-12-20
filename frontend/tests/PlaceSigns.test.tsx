@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { crossedEntry, MAX_FRAME_STEP_M, parsePlaces, placeEntries, placeQuery, PLACE_RADIUS_M, REENTRY_GAP_M,
+import { crossedEntry, MAX_FRAME_STEP_M, parsePlaces, placeArea, placeEntries, PLACE_RADIUS_M, REENTRY_GAP_M,
   SIGN_VISIBLE_MS, signStyle, type Place } from '../src/features/placeSigns'
 import type { RouteProfileData } from '../src/api/routes'
 import TrainingProfile from '../src/components/TrainingProfile'
@@ -78,22 +78,25 @@ describe('places along the route (#194)', () => {
 })
 
 describe('place query and answer (#194)', () => {
-  it('asks only for grid cells along the route and the country, not for the track', () => {
-    const query = placeQuery(northRoute(5_000))!
+  it('asks only for coarse grid boxes along the route and the start cell, not for the track', () => {
     // One box of 0.1° cells: the route's cells and their neighbours, merged.
-    expect(query).toContain('node["place"~"^(city|town|village|hamlet)$"]["name"](49.9,7.9,50.2,8.2);')
-    expect(query).toContain('way["place"~"^(city|town|village|hamlet)$"]["name"](49.9,7.9,50.2,8.2);')
-    expect(query).toContain('is_in(50.05,8.05)')
-    expect(query).not.toContain('50.0449')
-    expect(query.match(/node\[/g)).toHaveLength(1)
+    expect(placeArea(northRoute(5_000))).toEqual({ boxes: '49.9,7.9,50.2,8.2', centre: '50.05,8.05' })
+    // A long east-west route stays a thin corridor.
+    const east = northRoute(200)
+    east.segments[0].points = Array.from({ length: 301 }, (_, i) => ({ distance_m: i * 1_000, latitude_deg: 50.05,
+      longitude_deg: 8 + i * 1_000 / (M_PER_DEG * Math.cos(50 * Math.PI / 180)), elevation_m: 0, grade_pct: 0,
+      break_before: i === 0 }))
+    const boxes = placeArea(east)!.boxes.split(';').map(box => box.split(',').map(Number))
+    expect(boxes).toHaveLength(1)
+    expect(boxes[0][2] - boxes[0][0]).toBeCloseTo(0.3, 6)
   })
   it('sends no query for routes without points or in polar regions', () => {
     const empty = northRoute(0)
     empty.segments[0].points = []
-    expect(placeQuery(empty)).toBeNull()
+    expect(placeArea(empty)).toBeNull()
     const polar = northRoute(200)
     polar.segments[0].points.forEach(p => { p.latitude_deg = 86 })
-    expect(placeQuery(polar)).toBeNull()
+    expect(placeArea(polar)).toBeNull()
   })
   it('keeps only valid named places and the country from the untrusted answer', () => {
     const data = parsePlaces({ elements: [
@@ -163,10 +166,10 @@ describe('place-name sign on the live map (#194)', () => {
     expect(screen.getByText(/Ortsnamen kommen aus/)).toHaveTextContent('nicht die Streckendatei')
   })
   it('names missing place data without touching the ride and loads them again on request', async () => {
-    vi.mocked(loadPlaces).mockRejectedValueOnce(new Error('offline'))
+    vi.mocked(loadPlaces).mockRejectedValueOnce(new Error('Ortsdienst nicht erreichbar (overpass-api.de: HTTP 504)'))
     render(<TrainingProfile session={at(380)} stale={false} />)
     const retry = await screen.findByRole('button', { name: 'Ortsdaten erneut laden' })
-    expect(screen.getByText(/Ortsschilder nicht verfügbar/)).toBeInTheDocument()
+    expect(screen.getByText(/Ortsschilder nicht verfügbar/)).toHaveTextContent('overpass-api.de: HTTP 504')
     expect(screen.getByRole('img', { name: /Live-Höhenprofil/ })).toBeInTheDocument()
     act(() => { retry.click() })
     await act(async () => { await Promise.resolve() })
