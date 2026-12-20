@@ -1,4 +1,4 @@
-"""ADR 0046: continue the last ride at its end position, with ridden values starting at zero."""
+"""ADR 0048: continue the last ride at its end position, with ridden values starting at zero."""
 
 from pathlib import Path
 

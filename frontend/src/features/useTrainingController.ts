@@ -5,7 +5,7 @@ import { prepareTraining, prepareSavedTraining, trainingAction,
 import type useLiveSession from './useLiveSession'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 
-/** ADR 0046: continue the last ride at this position of the given segment. */
+/** ADR 0048: continue the last ride at this position of the given segment. */
 export interface TrainingResume { trackIndex: number; segmentIndex: number; startOffsetM: number }
 export type TrainingCandidate = { profile: RouteProfileData; name?: string } & (
   { file: File; routeId?: never; resume?: never } | { routeId: string; file?: never; resume?: TrainingResume }
@@ -46,7 +46,7 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
         && Math.abs(p.grade_pct) <= 100 && (i === 0 || !p.break_before)),
   })) ?? []
   // No segment choice in the UI: the longest trainable segment is ridden, a continued ride
-  // stays on the segment of the last ride (ADR 0046).
+  // stays on the segment of the last ride (ADR 0048).
   const resume = candidate?.resume
   const chosen = resume
     ? options.find(o => o.trainable && o.segment.track_index === resume.trackIndex

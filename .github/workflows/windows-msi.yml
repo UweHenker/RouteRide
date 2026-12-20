@@ -35,10 +35,12 @@ jobs:
           wix extension add -g WixToolset.UI.wixext/5.0.2
       - name: Build installer
         run: |
+          # Testbuilds: Haupt- und Nebenversion aus backend/pyproject.toml, Patch aus der Laufnummer.
+          # Liegt damit über dem veröffentlichten Release x.y.0 (docs/RELEASE.md).
+          $release = (Select-String -Path backend/pyproject.toml -Pattern '^version = "(\d+)\.(\d+)\.\d+"$').Matches[0].Groups
           $build = [long]$env:GITHUB_RUN_NUMBER * 100 + [long]$env:GITHUB_RUN_ATTEMPT
-          $minor = 2 + [long][Math]::Floor($build / 65536)
-          $patch = $build % 65536
-          ./installer/windows/build.ps1 -Version "0.$minor.$patch" -Output dist-msi
+          if ($build -gt 65535) { throw "Buildnummer $build passt nicht in die MSI-Version." }
+          ./installer/windows/build.ps1 -Version "$($release[1].Value).$($release[2].Value).$build" -Output dist-msi
       - name: Test installation
         run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName
       - name: Upload MSI

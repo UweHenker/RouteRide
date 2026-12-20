@@ -3,8 +3,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import ClickControl from '../src/components/ClickControl'
 
 const json = (body: unknown, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status }))
-const state = (status: string, extra = {}) => ({ status, parts: 0, battery_pct: null, shifts: 0, ...extra })
-afterEach(() => vi.unstubAllGlobals())
+const state = (status: string, extra = {}) => ({ status, parts: 0, battery_pct: null, shifts: 0, minus_refresh: false, ...extra })
+afterEach(() => { vi.unstubAllGlobals(); window.localStorage.clear() })
 
 test('connects the Click explicitly and shows parts and battery', async () => {
   const fetch = vi.fn((url: string) => url === '/api/v1/click/connect'
@@ -115,4 +115,31 @@ test('an action error stays visible across status updates', async () => {
     await vi.advanceTimersByTimeAsync(6000)
     expect(screen.getByRole('alert')).toHaveTextContent('Kein Zwift Click gefunden.')
   } finally { vi.useRealTimers() }
+})
+
+test('switches the restart of the minus part and remembers the choice', async () => {
+  const fetch = vi.fn((url: string, init?: RequestInit) => url === '/api/v1/click/minus-refresh'
+    ? json(state('connected', { parts: 2, minus_refresh: JSON.parse(String(init?.body)).enabled }))
+    : json(state('connected', { parts: 2 })))
+  vi.stubGlobal('fetch', fetch)
+  render(<ClickControl />)
+  const box = await screen.findByRole('checkbox', { name: /„−“-Teil alle 40 s neu starten/ })
+  expect(box).not.toBeChecked()
+  fireEvent.click(box)
+  await vi.waitFor(() => expect(box).toBeChecked())
+  expect(window.localStorage.getItem('routeride.click.minusRefresh')).toBe('true')
+  const puts = fetch.mock.calls.filter(([url]) => url === '/api/v1/click/minus-refresh')
+  expect(puts).toHaveLength(1)
+  expect(puts[0][1]?.method).toBe('PUT')
+})
+
+test('applies a stored choice once at start', async () => {
+  window.localStorage.setItem('routeride.click.minusRefresh', 'true')
+  const fetch = vi.fn((url: string) => url === '/api/v1/click/minus-refresh'
+    ? json(state('disconnected', { minus_refresh: true }))
+    : json(state('disconnected')))
+  vi.stubGlobal('fetch', fetch)
+  render(<ClickControl />)
+  expect(await screen.findByRole('checkbox', { name: /„−“-Teil/ })).toBeChecked()
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/minus-refresh')).toHaveLength(1)
 })

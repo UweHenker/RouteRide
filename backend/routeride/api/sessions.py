@@ -175,6 +175,7 @@ class SessionResponse(BaseModel):
     original_power_w: float | None = None
     average_speed_mps: float | None = None
     average_power_w: float | None = None
+    expected_remaining_s: float | None = None
     start_offset_m: float = 0.0
     stored: Literal[False] = False
 
@@ -190,7 +191,7 @@ class SavedSessionRequest(BaseModel):
     trainer_id: UUID | None = None
     track_index: int = Field(default=0, ge=0)
     segment_index: int = Field(default=0, ge=0)
-    # ADR 0046: continue at this position of the segment; ridden values start at zero.
+    # ADR 0048: continue at this position of the segment; ridden values start at zero.
     start_offset_m: StrictFloat | StrictInt = Field(default=0, ge=0, le=MAX_START_OFFSET_M)
 
 

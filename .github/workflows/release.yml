@@ -1,0 +1,93 @@
+name: Release
+
+# Startet mit einem Versions-Tag wie v1.0.0 (docs/RELEASE.md).
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Version aus Tag prüfen
+        id: version
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "Tag $env:GITHUB_REF_NAME ist keine Version x.y.z." }
+          $declared = (Select-String -Path backend/pyproject.toml -Pattern '^version = "(.+)"$').Matches[0].Groups[1].Value
+          if ($declared -ne $version) { throw "Tag $version passt nicht zu backend/pyproject.toml ($declared)." }
+          $frontend = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
+          if ($frontend -ne $version) { throw "Tag $version passt nicht zu frontend/package.json ($frontend)." }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## \[$([regex]::Escape($version))\]" -Quiet)) {
+            throw "CHANGELOG.md hat keinen Abschnitt für $version."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Install WiX
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+      - name: Build installer
+        run: ./installer/windows/build.ps1 -Version "${{ steps.version.outputs.version }}" -Output dist-msi
+      - name: Test installation
+        run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName
+      - name: Upload MSI
+        uses: actions/upload-artifact@v4
+        with:
+          name: RouteRide-Windows-x64
+          path: dist-msi/*.msi
+          if-no-files-found: error
+      - name: Upload installer logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RouteRide-Windows-MSI-logs
+          path: dist-msi/*.log
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: RouteRide-Windows-x64
+          path: dist-msi
+      - name: Release mit MSI erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on && !/^\[[^]]*\]: / { print }
+          ' CHANGELOG.md > notes.md
+          test -s notes.md
+          (cd dist-msi && sha256sum *.msi > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" dist-msi/*.msi dist-msi/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "RouteRide $VERSION" --notes-file notes.md

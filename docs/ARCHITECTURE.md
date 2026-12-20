@@ -350,7 +350,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 
 ## 62. Funklast des Zwift Click (ADR 0043, #178)
 
-Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn direkt über das bekannte Gerät (`BleakClickTransport.again()`), die gezielte Suche bleibt Rückfall. Die Hintergrundsuche nach einem fehlenden Teil pausiert 10–60 s (`seek_pauses()`) und sucht gezielt nach dem fehlenden Teil. Jeder Scan steht als `click_scan` in der Logdatei.
+Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn direkt über das bekannte Gerät (`BleakClickTransport.again()`), die gezielte Suche bleibt Rückfall. Die Hintergrundsuche nach einem fehlenden Teil pausiert 10–60 s (`seek_pauses()`) und sucht gezielt nach dem fehlenden Teil. Jeder Scan steht als `click_scan` in der Logdatei. Seit ADR 0047 laufen die Neustarts nur, wenn `ClickService.set_minus_refresh(True)` sie einschaltet (Standard aus, `PUT /api/v1/click/minus-refresh`).
 
 ## 63. Vorausschau auf Anstiege, tiefes Zurückschalten, Gang beim Ausrollen (ADR 0044, #180)
 
@@ -361,6 +361,6 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 `grade_ahead.ClimbMemory` hält eine Anstiegsankündigung, bis die Position das Ende der Vorausschau plus 50 m überschritten hat. `TrainingEngine` gibt den gehaltenen Wert an `AutoShift`. In `AutoShift._demand` folgt die Anstiegsregel direkt auf das Hochschalten über 92 U/min. Danach kommen die normale Schwelle und die 78-U/min-Regel (`sustained_downshift_below_rpm`, `sustained_dwell_s`). `AutoShift.power_floor_w` ist die zeitgewichtete Untergrenze aus den letzten 120 s; `reset()` behält sie. `hunt_lockout_s` sperrt Untergrenze und 78-U/min-Regel gegenseitig. Die Zurückhaltung über 250 W gilt nur beim Hochschalten.
 
 
-## 65. Letzte Fahrt fortsetzen (ADR 0046)
+## 65. Letzte Fahrt fortsetzen (ADR 0048)
 
 `domain/route_resume` schneidet das Segment (`trim_segment`) und die Originalfahrt (`trim_original`) an der Fortsetzungsposition ab; die Reststrecke beginnt bei 0 m. `resume_point` berechnet aus der letzten Historienzeile die Position auf der ganzen Strecke (`start_offset_m + distance_m`). `GET /api/v1/history/resume` liefert sie, `POST /api/v1/sessions/from-route` nimmt `start_offset_m` an. `SessionManager.create` übergibt den Wert an `TrainingEngine.configure_start_offset`; er steht im Sessionzustand und in den Historienmetadaten.

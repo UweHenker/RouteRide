@@ -14,6 +14,7 @@ from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.diagnostic_trace import error_details, ride_log, trace_event
+from routeride.domain.arrival import expected_remaining_s
 from routeride.domain.auto_shift import (
     DESIRED_POWER_W,
     DWELL_S,
@@ -162,7 +163,9 @@ class SessionSnapshot:
     # #175: averages since the start of the ride (active time only).
     average_speed_mps: float | None = None
     average_power_w: float | None = None
-    # ADR 0046: position on the whole route segment where this ride started (0 = route start).
+    # #189: expected active riding time to the finish, for the arrival time in the UI.
+    expected_remaining_s: float | None = None
+    # ADR 0048: position on the whole route segment where this ride started (0 = route start).
     start_offset_m: float = 0.0
 
 
@@ -405,7 +408,7 @@ class TrainingEngine:
         self._route_id = route_id
 
     def configure_start_offset(self, start_offset_m: float) -> None:
-        """ADR 0046: record where the (already trimmed) segment starts on the whole route."""
+        """ADR 0048: record where the (already trimmed) segment starts on the whole route."""
         if self._state.phase != Phase.DISCONNECTED or self._closed:
             raise SessionConflict("Start position is fixed for this session")
         if not isfinite(start_offset_m) or start_offset_m < 0:
@@ -585,6 +588,12 @@ class TrainingEngine:
             ),
             average_speed_mps(position, self._state.elapsed_s),
             self._power_average.average,
+            expected_remaining_s(
+                self._original,
+                position,
+                max(0.0, self._segment.distance_m - position),
+                self._state.elapsed_s,
+            ),
             self._start_offset_m,
         )
 

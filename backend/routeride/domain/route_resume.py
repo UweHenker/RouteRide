@@ -1,4 +1,4 @@
-"""Continue a route at the end position of an earlier ride (ADR 0046), independent of I/O.
+"""Continue a route at the end position of an earlier ride (ADR 0048), independent of I/O.
 
 The rest of the route becomes its own training segment: position 0 is the resume point, so the
 ridden distance, the training time and the averages of the new ride start at zero, while

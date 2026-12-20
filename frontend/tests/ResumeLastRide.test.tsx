@@ -38,7 +38,7 @@ beforeEach(() => {
   vi.mocked(loadRoute).mockReset().mockResolvedValue({ route, profile, warnings: [] })
 })
 
-describe('continue the last ride (ADR 0046)', () => {
+describe('continue the last ride (ADR 0048)', () => {
   it('loads the route of the last ride and prepares it from its end position', async () => {
     render(<TrainingWorkspace />)
     const button = await screen.findByRole('button', { name: 'Letzte Fahrt fortsetzen' })

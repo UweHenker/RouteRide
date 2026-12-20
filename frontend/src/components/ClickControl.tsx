@@ -1,7 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { connectClick, disconnectClick, getClick, type ClickState } from '../api/click'
+import { connectClick, disconnectClick, getClick, setMinusRefresh, type ClickState } from '../api/click'
 
 const POLL_MS = 3000
+// ADR 0047: the rider's choice for the restart of the "−" part survives a RouteRide restart.
+export const MINUS_REFRESH_KEY = 'routeride.click.minusRefresh'
+
+function storedMinusRefresh(): boolean | null {
+  try {
+    const value = window.localStorage.getItem(MINUS_REFRESH_KEY)
+    return value === 'true' ? true : value === 'false' ? false : null
+  } catch { return null }
+}
+
+function storeMinusRefresh(enabled: boolean) {
+  try { window.localStorage.setItem(MINUS_REFRESH_KEY, String(enabled)) } catch { /* not persisted */ }
+}
 const labels: Record<ClickState['status'], string> = {
   not_integrated: 'Bluetooth nicht aktiviert',
   disconnected: 'Nicht verbunden',
@@ -45,7 +58,14 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
   useEffect(() => {
     const controller = new AbortController()
     const first = window.setTimeout(() => {
-      void refresh(controller.signal).then(current => {
+      void refresh(controller.signal).then(async current => {
+        const wanted = storedMinusRefresh()
+        if (current && current.status !== 'not_integrated' && wanted !== null
+            && wanted !== current.minus_refresh && !controller.signal.aborted) {
+          try { setState(await setMinusRefresh(wanted)) } catch (e) {
+            setError(e instanceof Error ? e.message : 'Einstellung für den Zwift Click konnte nicht gespeichert werden.')
+          }
+        }
         if (autoConnect && !tried.current && current?.status === 'disconnected' && !controller.signal.aborted) {
           tried.current = true
           void run(connectClick)
@@ -81,6 +101,12 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
       ? <button disabled={busy} onClick={() => { void run(disconnectClick) }}>Zwift Click trennen</button>
       : <button disabled={busy || state.status === 'connecting'} onClick={() => { void run(connectClick) }}>
         {state.status === 'lost' ? 'Zwift Click erneut verbinden' : 'Zwift Click verbinden'}</button>}
+    <label className="click-minus-refresh">
+      <input type="checkbox" checked={state.minus_refresh} disabled={busy}
+        onChange={event => { const enabled = event.target.checked; storeMinusRefresh(enabled); void run(() => setMinusRefresh(enabled)) }} />
+      „−“-Teil alle 40 s neu starten
+    </label>
+    <p className="hint">Ohne Neustart funktioniert „−“ nur, wenn die Zwift-App den Click in den letzten 24 Stunden freigeschaltet hat; sonst nach etwa einer Minute nicht mehr. Der Neustart belastet Bluetooth und stand bei einem Fahrtabbruch im Verdacht.</p>
     <p className="hint">{connected
       ? '„+“ schaltet einen Gang schwerer, „−“ einen leichter. Nach 10 s übernimmt wieder die Automatik.'
       : 'Vor dem Verbinden eine Taste am Click drücken. Die Suche dauert etwa 8 Sekunden. Ohne Click schaltet nur die Automatik.'}</p>

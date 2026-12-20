@@ -161,6 +161,11 @@ Tritt man unter 55 U/min mit mindestens 100 W, schaltet die Automatik nach 1 s b
 Auf Wunsch des Nutzers entfallen in der Fahransicht drei erklärende Texte: die Bildunterschrift unter dem Höhenprofil (Glättung, Höhengewinn), die Regelzeile der Automatik unter der Ganganzeige und beim KICKR die Zeile „Bluetooth · virtuelle Schaltung mit Trainerlast“ über der Karte. Die Regeln selbst stehen weiter in diesem Dokument und in ADR 0045. Die Durchschnittswerte (Ø) in den Kacheln Geschwindigkeit und Leistung stehen nicht mehr fett. In Verlauf, Auswertung und Diagnose bleibt die Trainerquelle sichtbar.
 
 
-## Letzte Fahrt fortsetzen (ADR 0046)
+## Betonte Hauptwerte und erwartete Ankunft (#188, #189, ADR 0046)
 
-Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortsetzen“. Der Knopf lädt deren Strecke und bereitet die Fahrt ab der Stelle vor, an der die letzte Fahrt endete („Fortsetzung der letzten Fahrt ab km 12,3 · noch 8,4 km“). Gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null; Karte und Höhenprofil zeigen während der Fahrt die Reststrecke. Gestartet wird wie immer durch Lostreten oder Start, nie von selbst. Nach erreichtem Ziel oder während einer Fahrt erscheint der Knopf nicht ([ADR 0046](adr/0046-letzte-fahrt-fortsetzen.md)).
+- **Geschwindigkeit** und **Leistung** stehen fett. Der Durchschnitt seit Trainingsbeginn steht darunter in derselben Kachel („Ø 25,1 km/h“, „Ø 165 W“). Die Zeile darunter (Steigung, Höhe, Herzfrequenz) ist etwas nach unten gerückt.
+- In der fünften Zeile der ersten Spalte, unter „Gefahrene Distanz der Originalfahrt“ und über den Steuertasten, steht **„Erwartete Ankunft“** als Uhrzeit, z. B. „14:35 Uhr“. Mit Zeitstempeln der Originalfahrt wird deren Restzeit mit dem eigenen Tempo skaliert, sodass kommende Anstiege eingehen; sonst gilt Restdistanz durch Ø Geschwindigkeit. Unter 100 m gefahrener Strecke steht „Unbekannt“, am Ziel „Ziel erreicht“. Pausen schieben die Ankunft nach hinten.
+
+## Letzte Fahrt fortsetzen (ADR 0048)
+
+Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortsetzen“. Der Knopf lädt deren Strecke und bereitet die Fahrt ab der Stelle vor, an der die letzte Fahrt endete („Fortsetzung der letzten Fahrt ab km 12,3 · noch 8,4 km“). Gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null; Karte und Höhenprofil zeigen während der Fahrt die Reststrecke. Gestartet wird wie immer durch Lostreten oder Start, nie von selbst. Nach erreichtem Ziel oder während einer Fahrt erscheint der Knopf nicht ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)).

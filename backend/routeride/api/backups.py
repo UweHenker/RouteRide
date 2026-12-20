@@ -35,7 +35,7 @@ META_KEYS = {
     "gearbox",
     "load_mode",
 }
-# ADR 0046: rides recorded since "Letzte Fahrt fortsetzen" also store their start position.
+# ADR 0048: rides recorded since "Letzte Fahrt fortsetzen" also store their start position.
 OPTIONAL_META_KEYS = {"start_offset_m"}
 
 

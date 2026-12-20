@@ -281,7 +281,13 @@ def test_api_click_shifts_the_training_gear():
         connected = client.post("/api/v1/click/connect")
         assert connected.status_code == 200
         assert connected.json() == {"status": "connected", "parts": 2, "battery_pct": None,
-                                    "shifts": 0}
+                                    "shifts": 0, "minus_refresh": False}
+        switched = client.put("/api/v1/click/minus-refresh", json={"enabled": True})
+        assert switched.status_code == 200 and switched.json()["minus_refresh"] is True
+        assert client.put("/api/v1/click/minus-refresh",
+                          json={"enabled": "yes"}).status_code == 422
+        assert client.put("/api/v1/click/minus-refresh",
+                          json={"enabled": False}).json()["minus_refresh"] is False
 
         def ride():
             press(fake, ("0a", IDLE), ("0b", IDLE), ("0a", PLUS), ("0b", PLUS),
@@ -534,13 +540,74 @@ def refreshing_service(fake, shifts, trace=None, refresh_after_s=0.05):
     click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
                          ride_on_timeout_s=0.05, seek_interval_s=10,
                          refresh_after_s=refresh_after_s,
-                         refind_s=0.05, rejoin_delay_s=0.001, direct_connect_s=0.2)
+                         refind_s=0.05, rejoin_delay_s=0.001, direct_connect_s=0.2,
+                         minus_refresh=True)
 
     async def handler(direction):
         shifts.append(direction)
 
     click.shift_handler = handler
     return click
+
+
+def quiet_service(fake, trace=None):
+    """Restart loop timed as in refreshing_service, but with the default switch (ADR 0047)."""
+    return ClickService(bluetooth_enabled=True, transport_factory=lambda: fake, trace=trace,
+                        ride_on_timeout_s=0.05, seek_interval_s=10, refresh_after_s=0.05,
+                        refind_s=0.05, rejoin_delay_s=0.001, direct_connect_s=0.2)
+
+
+def test_locking_part_is_not_restarted_by_default():
+    # Ride 20 Dec 2026: KICKR and both parts were lost while 0B was connected again after its
+    # restart. Without the switch RouteRide sends no reset and no reconnect at all.
+    async def scenario():
+        fake, trace = FakeClick(), DiagnosticTrace()
+        click = quiet_service(fake, trace)
+        assert click.snapshot().minus_refresh is False
+        await click.connect()
+        await asyncio.sleep(0.3)
+        assert getattr(fake, "resets", []) == []
+        assert getattr(fake, "finds", 0) == 0
+        events = [e["event"] for e in trace.snapshot()["events"]]
+        assert "click_part_refreshed" not in events
+        assert click.snapshot().parts == 2
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_switching_the_restart_on_while_connected_starts_it():
+    async def scenario():
+        fake, trace = FakeClick(), DiagnosticTrace()
+        click = quiet_service(fake, trace)
+        await click.connect()
+        snapshot = await click.set_minus_refresh(True)
+        assert snapshot.minus_refresh is True
+        await wait_for(lambda: len(getattr(fake, "resets", [])) >= 1)
+        events = trace.snapshot()["events"]
+        changed = [e for e in events if e["event"] == "click_minus_refresh_changed"]
+        assert [e["enabled"] for e in changed] == [True]
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_switching_the_restart_off_stops_it_without_losing_the_part():
+    async def scenario():
+        fake, shifts = FakeClick(), []
+        click = refreshing_service(fake, shifts)
+        await click.connect()
+        await wait_for(lambda: len(getattr(fake, "resets", [])) >= 1)
+        await click.set_minus_refresh(False)
+        await wait_for(lambda: any(k.startswith("0b") for k in click._parts))
+        done = len(fake.resets)
+        await asyncio.sleep(0.3)
+        assert len(fake.resets) == done
+        assert click.snapshot().parts == 2 and click.status == "connected"
+        assert click.snapshot().minus_refresh is False
+        await click.close()
+
+    asyncio.run(scenario())
 
 
 def test_locking_part_is_restarted_and_keeps_shifting_down():
@@ -597,7 +664,7 @@ def test_restarted_part_waiting_for_its_answer_is_counted_once():
         fake = FakeClick()
         click = ClickService(bluetooth_enabled=True, transport_factory=lambda: fake,
                              ride_on_timeout_s=0.3, seek_interval_s=10, refresh_after_s=0.05,
-                             refind_s=0.05, rejoin_delay_s=0.001)
+                             refind_s=0.05, rejoin_delay_s=0.001, minus_refresh=True)
         await click.connect()
         fake.answer = False  # the restarted part answers late
         seen = set()
@@ -702,11 +769,12 @@ def test_click_response_rejects_more_than_two_parts():
 
     from routeride.api.click import ClickResponse
 
-    assert ClickResponse(status="connected", parts=2, battery_pct=80, shifts=0).parts == 2
+    assert ClickResponse(status="connected", parts=2, battery_pct=80, shifts=0,
+                         minus_refresh=False).parts == 2
     for wrong in ({"parts": 3}, {"parts": -1}, {"battery_pct": 101}, {"shifts": -1}):
         with pytest.raises(ValidationError):
             ClickResponse(**{"status": "connected", "parts": 2, "battery_pct": 80, "shifts": 0,
-                             **wrong})
+                             "minus_refresh": False, **wrong})
 
 
 # #178: two rides on 19 Dec 2026 ended when the PC's Bluetooth adapter dropped every link at

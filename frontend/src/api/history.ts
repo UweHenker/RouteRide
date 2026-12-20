@@ -10,10 +10,10 @@ export interface HistorySession {
   gearbox: { ratios: number[]; start_gear: number }; load_mode: 'simulation' | 'mock_gear' | 'ftms_gear'
   started_at: string; updated_at: string; ended_at: string | null; status: HistoryStatus; reason: string
   elapsed_s: number; distance_m: number; last_sequence: number
-  /** ADR 0046: start position of a continued ride on the whole route segment. */
+  /** ADR 0048: start position of a continued ride on the whole route segment. */
   start_offset_m?: number
 }
-/** ADR 0046: end position of the last ride on its saved route. */
+/** ADR 0048: end position of the last ride on its saved route. */
 export interface ResumePoint {
   history_id: string; route_id: string; route_name: string; track_index: number; segment_index: number
   position_m: number; route_length_m: number; remaining_m: number
@@ -97,7 +97,7 @@ export async function loadHistory(id: string, signal: AbortSignal): Promise<Hist
   return data as HistoryDetail
 }
 
-/** ADR 0046: where the last ride ended, or null if there is nothing to continue. */
+/** ADR 0048: where the last ride ended, or null if there is nothing to continue. */
 export async function lastRideResume(signal: AbortSignal): Promise<ResumePoint | null> {
   const data = await request('/resume', signal)
   if (data !== null && !validResume(data)) throw new Error('Ungültige Fortsetzungsposition.')

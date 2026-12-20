@@ -50,12 +50,12 @@ class HistorySummary(BaseModel):
     elapsed_s: float
     distance_m: float
     last_sequence: int
-    # ADR 0046: where this ride started on the whole route segment (older rides: 0).
+    # ADR 0048: where this ride started on the whole route segment (older rides: 0).
     start_offset_m: float = 0.0
 
 
 class ResumeResponse(BaseModel):
-    """End position of the last ride on its saved route (ADR 0046)."""
+    """End position of the last ride on its saved route (ADR 0048)."""
 
     model_config = ConfigDict(from_attributes=True)
     history_id: str

@@ -6,7 +6,7 @@ import useLiveSession from '../features/useLiveSession'
 import GPXImport from './GPXImport'
 import TrainingPanel, { type TrainingCandidate } from './TrainingPanel'
 
-/** ADR 0046: "Letzte Fahrt fortsetzen" in the main menu. */
+/** ADR 0048: "Letzte Fahrt fortsetzen" in the main menu. */
 export interface ResumeControl { point: ResumePoint | null; busy: boolean; error: string | null; onContinue: () => void }
 
 export default function TrainingWorkspace() {

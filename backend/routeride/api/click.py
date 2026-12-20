@@ -1,7 +1,7 @@
 """Zwift Click (ADR 0022). GET never touches Bluetooth; connect only on explicit POST."""
 
 from fastapi import APIRouter, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from routeride.api.gpx_upload import reject
 from routeride.application.click import (
@@ -29,6 +29,13 @@ class ClickResponse(BaseModel):
     parts: int = Field(ge=0, le=FULL_PARTS)
     battery_pct: int | None = Field(default=None, ge=0, le=100)
     shifts: int = Field(ge=0)
+    # ADR 0047: periodic restart of the "-" part (0B), off by default.
+    minus_refresh: bool
+
+
+class MinusRefresh(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: StrictBool
 
 
 def service(request: Request) -> ClickService:
@@ -41,6 +48,7 @@ def to_response(snapshot: ClickSnapshot) -> ClickResponse:
         parts=snapshot.parts,
         battery_pct=snapshot.battery_pct,
         shifts=snapshot.shifts,
+        minus_refresh=snapshot.minus_refresh,
     )
 
 
@@ -60,3 +68,9 @@ async def connect_click(request: Request) -> ClickResponse:
 @router.post("/disconnect", response_model=ClickResponse)
 async def disconnect_click(request: Request) -> ClickResponse:
     return to_response(await service(request).disconnect())
+
+
+@router.put("/minus-refresh", response_model=ClickResponse)
+async def set_minus_refresh(request: Request, body: MinusRefresh) -> ClickResponse:
+    """Never touches Bluetooth by itself; only the running restart loop does (ADR 0047)."""
+    return to_response(await service(request).set_minus_refresh(body.enabled))

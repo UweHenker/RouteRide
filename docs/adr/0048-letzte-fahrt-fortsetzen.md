@@ -1,4 +1,4 @@
-# ADR 0046 – Letzte Fahrt an der Endposition fortsetzen
+# ADR 0048 – Letzte Fahrt an der Endposition fortsetzen
 
 Status: angenommen am 20. Dezember 2026 (Nutzerwunsch: „an der letzten Position der letzten Fahrt weiterfahren. Die Werte sollen aber bei Null beginnen, also die im Training gemessene Entfernung, die Durchschnittsgeschwindigkeit und -wattzahl.“).
 
