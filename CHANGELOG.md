@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [1.1.0] – 2026-12-20
+
 ### Fahren
 
 - Ortsschild beim Hineinfahren in einen Ort: 10 s links neben dem Track, in Deutschland gelb mit schwarzem Rand; Orte aus OpenStreetMap (#194, ADR 0049).
