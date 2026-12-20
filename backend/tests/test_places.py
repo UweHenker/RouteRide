@@ -36,7 +36,7 @@ def test_builds_the_overpass_query_from_coarse_boxes_only():
     ("", "50.05,8.25"),
     ("49.95,8.1,50.2,8.4", "50.05,8.25"),  # finer than the 0.1° grid
     ("50.2,8.1,49.9,8.4", "50.05,8.25"),  # south above north
-    ("40.0,8.1,50.2,8.4", "50.05,8.25"),  # far too large
+    ("40.0,8.1,50.2,9.4", "50.05,8.25"),  # far too large an area
     ("49.9,8.1,50.2,8.4);out;(", "50.05,8.25"),  # no query text gets through
     ("49.9,8.1,50.2,8.4", "50.051,8.25"),
     (";".join(["49.9,8.1,50.2,8.4"] * 401), "50.05,8.25"),
@@ -44,6 +44,11 @@ def test_builds_the_overpass_query_from_coarse_boxes_only():
 def test_rejects_anything_but_the_coarse_grid(boxes, centre):
     with pytest.raises(InvalidPlaceArea):
         PlaceArea.parse(boxes, centre)
+
+
+def test_accepts_a_long_thin_corridor_of_an_east_west_route():
+    area = PlaceArea.parse("49.9,6.0,50.2,15.0", "50.05,6.05")
+    assert area.boxes == ((49.9, 6.0, 50.2, 15.0),)
 
 
 def test_falls_back_to_the_next_server_and_keeps_the_answer_on_disk(tmp_path):
