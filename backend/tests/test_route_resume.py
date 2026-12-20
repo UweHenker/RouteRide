@@ -1,5 +1,6 @@
 """ADR 0048: continue the last ride at its end position, with ridden values starting at zero."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -36,7 +37,9 @@ def test_trimmed_segment_starts_at_zero_with_the_route_values_of_that_place():
     assert list(trimmed.distances_m) == sorted(set(trimmed.distances_m))
     assert trimmed.offset_m == pytest.approx(segment.offset_m + start)
     for position in (0.0, trimmed.distance_m / 3, trimmed.distance_m):
-        here, there = interpolate(trimmed, position), interpolate(segment, start + position)
+        # start + (length - start) can exceed length by one ulp (seen on Windows CI).
+        there = interpolate(segment, min(segment.distance_m, start + position))
+        here = interpolate(trimmed, position)
         assert here.smoothed_elevation_m == pytest.approx(there.smoothed_elevation_m)
         assert here.grade_pct == pytest.approx(there.grade_pct)
         assert here.latitude_deg == pytest.approx(there.latitude_deg)
@@ -172,3 +175,21 @@ def test_invalid_start_positions_never_prepare_a_training(session_client, offset
     )
     assert reply.status_code == 422
     assert client.get("/api/v1/sessions/current").json() is None
+
+
+@pytest.mark.parametrize("length_m", [1000.123456789, 100.07557220955134])
+def test_rest_of_route_ends_exactly_on_its_last_point(length_m):
+    """The ride never adds start and position again, so no 1-ulp overshoot at the goal."""
+    segment, _ = route()
+    scale = length_m / segment.distance_m
+    points = tuple(replace(p, distance_m=p.distance_m * scale) for p in segment.points)
+    points = (*points[:-1], replace(points[-1], distance_m=length_m))
+    stretched = replace(segment, distance_m=length_m, points=points,
+                        distances_m=tuple(p.distance_m for p in points))
+    for percent in range(1, 99):
+        start = length_m * percent / 100
+        if length_m - start < MIN_REMAINING_M:
+            continue
+        trimmed = trim_segment(stretched, start)
+        assert trimmed.distances_m[-1] == trimmed.distance_m
+        assert interpolate(trimmed, trimmed.distance_m).distance_m == trimmed.distance_m
