@@ -4,6 +4,7 @@ import type { RouteProfileData } from '../api/routes'
 import ElevationProfile from './ElevationProfile'
 import RouteMap from './RouteMap'
 import { comparisonAppearance, comparisonState } from '../features/comparisonAppearance'
+import { usePlaceEntries, usePlaceSign } from '../features/usePlaceSigns'
 
 // During a ride the map sits next to `aside` (metrics and controls); the elevation profile spans the full
 // application width below both (#163). Without a session `fallback` takes the map's place. The layout is
@@ -25,6 +26,8 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
     return () => controller.abort()
   }, [id, attempt])
   const profile = session && loaded?.id === id ? loaded.profile : null
+  const places = usePlaceEntries(profile)
+  const sign = usePlaceSign(places.entries, places.country, session && !stale ? session.distance_m : undefined)
   const reference = session && !stale && session.original.status === 'available' ? session.original : null
   const state = session ? comparisonState(session, stale) : 'unavailable'
   const appearance = comparisonAppearance[state]
@@ -38,7 +41,7 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
     <div className="ride-route">
     {profile && session ? <div className="route-visuals">
       <RouteMap profile={profile} live comparisonState={state} position={stale ? undefined : session}
-        distance_m={stale ? undefined : session.distance_m}
+        distance_m={stale ? undefined : session.distance_m} sign={sign}
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
       </div> : status}
@@ -57,6 +60,12 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
         Der Positionsmarker stammt aus der vollständigen serverseitigen Berechnung.</p>}
       <p className="comparison-legend"><span className="legend-training" style={{ color: appearance.color }}>●</span> Training: {appearance.label}
         {' · '}<span className="legend-original">◆</span> Originalfahrt bei gleicher aktiver Trainingszeit (gelb)</p>
+      {places.status === 'failed' ? <p className="hint place-sign-hint">Ortsschilder nicht verfügbar: Ortsdaten
+        von OpenStreetMap konnten nicht geladen werden. Das Training läuft unverändert.
+        {' '}<button type="button" className="secondary" onClick={places.retry}>Ortsdaten erneut laden</button></p>
+        : places.status !== 'unavailable' && <p className="hint place-sign-hint">Ortsschilder: Ortsnamen kommen aus
+        OpenStreetMap (Overpass). Dabei werden IP-Adresse und grobe Kartenbereiche entlang der Strecke übermittelt,
+        nicht die Streckendatei.{places.status === 'loading' ? ' Ortsdaten werden geladen …' : ''}</p>}
       {session.original.status !== 'available' && <p className="hint">
         {session.original.status === 'missing_time'
           ? 'Originalfahrt nicht vergleichbar: GPX-Zeitstempel fehlen.'

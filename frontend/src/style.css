@@ -236,3 +236,15 @@ input { accent-color:#333; }
 .ride-controls .load-corner .trainer-load-status .hint { font-size: 17px; color: #444; }
 .backend-offline { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:8px 0; font-size:16px; }
 .backend-offline-dialog p { font-size:18px; margin:10px 0; }
+
+/* Place-name sign on the live map (#194, ADR 0049): left of the live point (50 % / 70 %), upright,
+   without a post. Colours per country come from SIGN_STYLES; the German Zeichen 310 has a yellow
+   margin around the black frame line. */
+.place-sign { position: absolute; z-index: 900; right: calc(50% + 22px); top: 70%; transform: translateY(-50%);
+  max-width: calc(50% - 34px); padding: 4px; border-radius: 7px; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  pointer-events: none; animation: place-sign-in .3s ease-out; }
+.place-sign-frame { display: block; padding: 6px 14px; border: 3px solid; border-radius: 4px;
+  font-family: "DIN 1451 Mittelschrift", "DIN Alternate", "Bahnschrift", "Arial Narrow", Arial, sans-serif;
+  font-weight: 600; font-size: 26px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+@keyframes place-sign-in { from { opacity: 0; } to { opacity: 1; } }
+.place-sign-hint button { padding: 3px 8px; font-size: 12px; }

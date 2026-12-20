@@ -6,6 +6,7 @@ import { mapGeometry } from '../features/mapGeometry'
 import type { MapPosition } from '../api/sessions'
 import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
 import { routeBearing, turnToward } from '../features/mapBearing'
+import PlaceSign from './PlaceSign'
 
 const START_SCALE_M = 500
 const SCALE_WIDTH_PX = 100
@@ -62,8 +63,10 @@ const RotatableTileLayer = L.TileLayer.extend({
   },
 }) as unknown as new (url: string, options: L.TileLayerOptions & { coverRotation?: boolean }) => L.TileLayer
 
-export default function RouteMap({ profile, selected = -1, position, distance_m, comparison, live = false, comparisonState = 'unavailable' }: {
+export default function RouteMap({ profile, selected = -1, position, distance_m, comparison, live = false, comparisonState = 'unavailable', sign }: {
   profile: RouteProfileData; selected?: number; position?: MapPosition;
+  /** Place-name sign of the place just entered, left of the live point (#194). */
+  sign?: { name: string; country: string | null; key: number } | null;
   /** Route distance of the live position; turns the live map into the direction of travel (#167). */
   distance_m?: number;
   comparison?: MapPosition; live?: boolean; comparisonState?: ComparisonState
@@ -280,6 +283,7 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
         <span ref={north} className="route-map-north-arrow" aria-hidden="true">
           <svg viewBox="0 0 24 24" focusable="false"><path d="M12 2 18 20 12 16 6 20Z" /></svg>
           <span>N</span></span></button>}
+      {live && sign && <PlaceSign key={sign.key} name={sign.name} country={sign.country} />}
     </div> :
       <p>In dieser begrenzten Vorschau sind keine GPS-Punkte enthalten.</p>}
     <p className="map-legend"><span className="map-start">●</span> Start

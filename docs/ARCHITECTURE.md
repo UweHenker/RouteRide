@@ -364,3 +364,8 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 ## 65. Letzte Fahrt fortsetzen (ADR 0048)
 
 `domain/route_resume` schneidet das Segment (`trim_segment`) und die Originalfahrt (`trim_original`) an der Fortsetzungsposition ab; die Reststrecke beginnt bei 0 m. `resume_point` berechnet aus der letzten Historienzeile die Position auf der ganzen Strecke (`start_offset_m + distance_m`). `GET /api/v1/history/resume` liefert sie, `POST /api/v1/sessions/from-route` nimmt `start_offset_m` an. `SessionManager.create` übergibt den Wert an `TrainingEngine.configure_start_offset`; er steht im Sessionzustand und in den Historienmetadaten.
+
+## 66. Ortsschilder (ADR 0049, #194)
+
+`frontend/src/features/placeSigns.ts` baut die Overpass-Abfrage aus einem 0,1°-Raster entlang der Strecke (`placeQuery`), prüft die Antwort (`parsePlaces`) und bestimmt die Ortseinfahrten (`placeEntries`, Fläche oder Umkreis je Ortsgröße, 300 m Wiedereinfahrtsabstand). `api/places.ts` sendet die Abfrage ohne Referrer und Cookies und hält die Antwort für die Programmlaufzeit. `usePlaceSigns.ts` lädt einmal je Trainingsprofil und zeigt nach `crossedEntry` zwischen zwei frischen Positionen das Schild für `SIGN_VISIBLE_MS` (10 s). `RouteMap` zeichnet `PlaceSign` außerhalb des drehenden Kartenbereichs links neben dem Trainingspunkt. Backend, Engine und Sessionzustand bleiben unverändert.
+

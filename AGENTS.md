@@ -93,3 +93,7 @@ Geschwindigkeit und Leistung fett, Ø-Werte darunter in derselben Kachel, Zeile 
 ## Aktueller Nutzerauftrag Letzte Fahrt fortsetzen (20. Dezember 2026)
 
 An der Endposition der letzten Fahrt weiterfahren; gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null. Reststrecke als eigene Fahrt, Startposition in den Historienmetadaten ohne Schemawechsel, nur ausdrücklich über das Menü, keine automatische Wiederaufnahme. Engine bleibt einziger Schreiber, Grenzen unverändert. ADR 0048. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #194 (20. Dezember 2026)
+
+Ortsschild beim Hineinfahren in jeden Ort (auch Weiler) anhand der Geokoordinaten, 10 s links neben dem Track auf der Livekarte, farbig ohne Pfosten, national gestaltet (Deutschland gelb mit schwarzem Rand und schwarzer Schrift). Orte aus OpenStreetMap/Overpass über ein grobes 0,1°-Raster, nie die GPX-Datei; ohne Internet sichtbarer Hinweis, Training unverändert. Nur Anzeige im Frontend, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0049. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.

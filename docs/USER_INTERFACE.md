@@ -169,3 +169,7 @@ Auf Wunsch des Nutzers entfallen in der Fahransicht drei erklärende Texte: die 
 ## Letzte Fahrt fortsetzen (ADR 0048)
 
 Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortsetzen“. Der Knopf lädt deren Strecke und bereitet die Fahrt ab der Stelle vor, an der die letzte Fahrt endete („Fortsetzung der letzten Fahrt ab km 12,3 · noch 8,4 km“). Gefahrene Distanz, Trainingszeit, Ø Geschwindigkeit und Ø Leistung beginnen bei null; Karte und Höhenprofil zeigen während der Fahrt die Reststrecke. Gestartet wird wie immer durch Lostreten oder Start, nie von selbst. Nach erreichtem Ziel oder während einer Fahrt erscheint der Knopf nicht ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)).
+
+## Ortsschilder (#194, ADR 0049)
+
+Fährt die Strecke in einen Ort hinein, erscheint auf der Livekarte links neben dem Trainingspunkt 10 s lang das Ortsschild mit dem Ortsnamen, farbig und ohne Pfosten: in Deutschland gelb mit schwarzem Rand und schwarzer Schrift. Das gilt für jeden Ort, auch für Weiler. Die Ortsnamen kommen aus OpenStreetMap; dabei werden IP-Adresse und grobe Kartenbereiche (etwa 11 × 7 km) entlang der Strecke übermittelt, nicht die Streckendatei. Ohne Internet steht unter dem Höhenprofil „Ortsschilder nicht verfügbar“ mit „Ortsdaten erneut laden“; das Training läuft unverändert ([ADR 0049](adr/0049-ortsschilder.md)).
