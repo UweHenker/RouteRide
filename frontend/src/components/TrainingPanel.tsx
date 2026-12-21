@@ -11,6 +11,7 @@ import useTrainingController, { type TrainingCandidate } from '../features/useTr
 import useComparisonTrend, { trendAppearance } from '../features/useComparisonTrend'
 import { trainerPreparationMessage } from '../features/trainerPreparation'
 import { exitApplication, saveTraining } from '../api/application'
+import { SIMULATION_SPEEDS, setSimulationSpeed, type SimulationSpeed } from '../api/sessions'
 import { APPLICATION_EXITED_EVENT } from '../features/backendWatch'
 import TrainingProfile from './TrainingProfile'
 import { programVersion } from '../features/programVersion'
@@ -88,6 +89,23 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const { theme, choose: chooseTheme, persisted: themePersisted } = useTheme()
   // #203: map focus enlarges the map; comparison, controls and status stay visible.
   const [mapFocus, setMapFocus] = useState(false)
+  // #216, ADR 0052: with the box ticked, Start rides the loaded route as a simulation without trainer.
+  const [simulate, setSimulate] = useState(false)
+  const [simulationSpeed, setSpeed] = useState<SimulationSpeed>(5)
+  const [pendingStart, setPendingStart] = useState<string | null>(null)
+  const [speedError, setSpeedError] = useState<string | null>(null)
+  const simulationActive = !!active && !!session?.simulation_speed
+  const realActive = !!active && !session?.simulation_speed
+  // After preparing, the simulation starts at once with the first sample of the virtual rider.
+  useEffect(() => {
+    if (!pendingStart) return
+    const prepared = session?.id === pendingStart ? session : null
+    const ready = prepared?.state === 'ready' && startPermission({ session: prepared, busy, exiting: false, dataStale, fresh: !!fresh }).enabled
+    if (prepared && prepared.state !== 'ready') { const clear = setTimeout(() => setPendingStart(null), 0); return () => clearTimeout(clear) }
+    if (!ready) return
+    const go = setTimeout(() => { setPendingStart(null); void command('start') }, 0)
+    return () => clearTimeout(go)
+  }, [pendingStart, session, busy, dataStale, fresh, command])
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'analysis' |
     'diagnostics' | 'stop' | 'exit' | null>(null)
   const [stopSessionId, setStopSessionId] = useState<string | null>(null)
@@ -120,7 +138,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     return () => controller.abort()
   }, [])
 
-  const canSearch = quickStart && !active && session !== undefined && !dataStale
+  const canSearch = quickStart && !simulate && !active && session !== undefined && !dataStale
   // Issue: open the route import right after start, while trainer and Click are searched.
   const importOpened = useRef(false)
   useEffect(() => {
@@ -160,7 +178,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   }
 
   useEffect(() => {
-    if (!canSearch || busy || !candidate || !chosen?.trainable || !search?.id ||
+    if (simulate || !canSearch || busy || !candidate || !chosen?.trainable || !search?.id ||
         attempted.current === candidate || (window !== null && window !== 'import')) return
     if (performance.now() - search.foundAt >= 100_000) {
       const retry = setTimeout(searchAgain, 0)
@@ -178,7 +196,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         setPrepareFailed(candidate)
       }
     })
-  }, [busy, candidate, canSearch, chosen?.trainable, command, search, window])
+  }, [busy, candidate, canSearch, chosen?.trainable, command, search, window, simulate])
 
   async function save() {
     if (!session || saveRequest.current) return
@@ -220,11 +238,13 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   // #189: wall-clock arrival from the expected remaining riding time.
   const arrival = unavailable ? 'Unbekannt' : session.remaining_m <= 0 ? 'Ziel erreicht'
     : session.expected_remaining_s === null || session.expected_remaining_s === undefined ? 'Unbekannt'
-      : arrivalClock(now + session.expected_remaining_s * 1000)
+      : arrivalClock(now + session.expected_remaining_s * 1000 / (session.simulation_speed ?? 1))
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt'
     : <><span className="metric-number">{kilometres(v, 1).replace(' km', '')}</span> <span className="metric-unit">km</span></>
+  // #216: in a simulation the "measured" values come from the virtual rider.
+  const measured = session?.simulation_speed ? 'simuliert' : 'gemessen'
   const progress = progressPct(session, dataStale)
   const pace = originalPaceKmh(session, dataStale)
   const positions = delta === null ? null : gapPositions(delta)
@@ -235,6 +255,21 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     tone: dataStale ? 'warn' : session ? phaseTones[session.state] : 'neutral' }
   const savedNotice = notice && session && notice.id === session.id ? notice.text : null
   const start = startPermission({ session, busy, exiting, dataStale, fresh: !!fresh })
+  // #216: the box replaces the trainer ride only while no real ride is prepared or running.
+  const simulationStart = simulate && !active
+  const canSimulate = simulationStart && !busy && !exiting && !dataStale && session !== undefined
+    && !!candidate && !!chosen?.trainable && pendingStart === null
+  async function startSimulation() {
+    if (!canSimulate) return
+    const state = await command(undefined, simulationSpeed)
+    if (state?.state === 'ready') setPendingStart(state.id)
+  }
+  async function changeSpeed(speed: SimulationSpeed) {
+    setSpeed(speed); setSpeedError(null)
+    if (!simulationActive || !session) return
+    try { feed.publish(await setSimulationSpeed(session.id, speed, AbortSignal.timeout(10000))) }
+    catch (e) { setSpeedError(e instanceof Error ? e.message : 'Geschwindigkeit nicht geändert.') }
+  }
   const canPrepare = !trainerBusy && !busy && !active && !dataStale && session !== undefined
     && (quickStart ? !!search?.id : trainerId !== undefined) && !!chosen?.trainable
   function prepareSelected() {
@@ -283,14 +318,14 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </section>
       <section className="cockpit-live" aria-label="Live-Werte">
       <dl className="training-metrics main-metrics live-metrics">
-        <div className="metric-tile"><dt data-source="gemessen">Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true)}</span>
+        <div className="metric-tile"><dt data-source={measured}>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true)}</span>
           {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn')}</dd></div>
         <div className="metric-tile"><dt data-source="berechnet">Geschwindigkeit</dt><dd><span className="metric-strong">{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</span>
           {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
-        <div className="metric-tile"><dt data-source="gemessen">Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
+        <div className="metric-tile"><dt data-source={measured}>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
         <div className="metric-tile"><dt data-source="Strecke">Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
         <div className="metric-tile"><dt data-source="Strecke">Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
-        <div className="metric-tile"><dt data-source="gemessen">Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
+        <div className="metric-tile"><dt data-source={measured}>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
       </dl>
       </section>
       {session && <GearControls session={session} stale={dataStale} />}
@@ -394,11 +429,15 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>} />
       <div className="cockpit-controls">
       <div className="training-actions" role="group" aria-label="Training steuern">
-        <button data-control="play" className="control-primary" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={start.enabled ? (session?.state === 'paused' ? 'Fortsetzen' : 'Training starten') : `${start.title} ${start.instruction}`}
+        {simulationStart ? <button data-control="play" className="control-primary" aria-label="Simulation starten"
+          title={canSimulate ? 'Strecke ohne Trainer im Zeitraffer abfahren' : candidate ? 'Simulation wird vorbereitet …' : 'Zuerst eine Strecke über „Strecke importieren“ laden.'}
+          disabled={!canSimulate} onClick={() => { void startSimulation() }}>
+          <MediaIcon kind="play" /><span className="control-label">Simulation starten</span>
+        </button> : <button data-control="play" className="control-primary" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={start.enabled ? (session?.state === 'paused' ? 'Fortsetzen' : 'Training starten') : `${start.title} ${start.instruction}`}
           disabled={!start.enabled}
           onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
           <MediaIcon kind="play" /><span className="control-label">{session?.state === 'paused' ? 'Fortsetzen' : 'Starten'}</span>
-        </button>
+        </button>}
         <button data-control="pause" aria-label="Pause" title="Pause" disabled={busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
           <MediaIcon kind="pause" /><span className="control-label">Pause</span>
         </button>
@@ -413,13 +452,23 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
           <span className="control-label">Speichern</span>
         </button>
       </div>
+      <div className="simulation-controls" role="group" aria-label="Simulation">
+        <label className="simulation-toggle" title={realActive ? 'Für eine Simulation zuerst die vorbereitete Fahrt beenden.' : 'Start fährt die geladene Strecke ohne Trainer ab; nichts wird gespeichert.'}>
+          <input type="checkbox" checked={simulate || simulationActive} disabled={realActive || simulationActive || busy || exiting}
+            onChange={event => { setSimulate(event.target.checked); setPendingStart(null) }} /> Simulation ohne Trainer</label>
+        {(simulate || simulationActive) && <select aria-label="Zeitraffer" value={session?.simulation_speed && simulationActive ? session.simulation_speed : simulationSpeed}
+          disabled={busy || exiting || dataStale} onChange={event => { void changeSpeed(Number(event.target.value) as SimulationSpeed) }}>
+          {SIMULATION_SPEEDS.map(speed => <option key={speed} value={speed}>{speed}×</option>)}
+        </select>}
+        {speedError && <span role="alert" className="error">{speedError}</span>}
+      </div>
       {hasAnalysis && <button className="summary-button" onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Zusammenfassung</button>}
       <ul className="status-chips session-chips" aria-label="Sitzungsstatus">
         <Chip chip={phase} live />
         <Chip chip={clickChip(session, dataStale)} />
         <Chip chip={recordingChip(session, dataStale)} />
       </ul>
-        <div className="training-caption"><span>{session?.trainer_type === 'ble_gear' ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+        <div className="training-caption"><span>{session?.trainer_type === 'ble_gear' ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : simulate ? 'Strecke laden und „Simulation starten“ drücken.' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       </div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"

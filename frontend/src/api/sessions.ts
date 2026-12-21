@@ -47,6 +47,8 @@ export interface TrainingSession {
   expected_remaining_s?: number | null
   /** ADR 0048: where this ride started on the whole route segment. */
   start_offset_m?: number
+  /** #216: time-lapse factor of a simulation without trainer; null for every other ride. */
+  simulation_speed?: SimulationSpeed | null
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
@@ -164,6 +166,8 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.average_power_w === undefined || v.average_power_w === null || (finite(v.average_power_w) && v.average_power_w >= 0 && v.average_power_w <= 5000))
     && (v.expected_remaining_s === undefined || v.expected_remaining_s === null || (finite(v.expected_remaining_s) && v.expected_remaining_s >= 0 && v.expected_remaining_s <= MAX_EXPECTED_REMAINING_S))
     && (v.start_offset_m === undefined || (finite(v.start_offset_m) && v.start_offset_m >= 0))
+    && (v.simulation_speed === undefined || v.simulation_speed === null
+      || (SIMULATION_SPEEDS.includes(v.simulation_speed as SimulationSpeed) && v.trainer_type === 'mock'))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
@@ -195,6 +199,10 @@ export function validSession(value: unknown): value is TrainingSession {
 }
 
 const TRAINER_PREPARATION_TIMEOUT_MS = 60000
+
+/** #216, ADR 0052: time-lapse factors of a simulation without trainer (same as the backend). */
+export const SIMULATION_SPEEDS = [1, 2, 5, 10] as const
+export type SimulationSpeed = typeof SIMULATION_SPEEDS[number]
 
 async function request(path: string, signal: AbortSignal, body?: File | string, method = 'POST', timeoutMs = 30000): Promise<unknown> {
   const response = await apiFetch('/api/v1/sessions' + path, {
@@ -237,6 +245,29 @@ export async function prepareSavedTraining(
     ...(trainerId ? { trainer_id: trainerId } : {}),
     ...(startOffsetM ? { start_offset_m: startOffsetM } : {}),
   }), 'POST', trainerId ? TRAINER_PREPARATION_TIMEOUT_MS : undefined)
+  if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
+  return data
+}
+
+/** #216: a ride of the virtual rider on the MockTrainer in time lapse; never recorded. */
+export async function prepareSimulation(
+  source: { file: File } | { routeId: string; startOffsetM?: number },
+  trackIndex: number, segmentIndex: number, speed: SimulationSpeed, signal: AbortSignal,
+): Promise<TrainingSession> {
+  const data = 'file' in source
+    ? await request('?' + new URLSearchParams({ track_index: String(trackIndex), segment_index: String(segmentIndex),
+      simulation: 'true', simulation_speed: String(speed) }).toString(), signal, source.file)
+    : await request('/from-route', signal, JSON.stringify({
+      route_id: source.routeId, track_index: trackIndex, segment_index: segmentIndex,
+      simulation: true, simulation_speed: speed,
+      ...(source.startOffsetM ? { start_offset_m: source.startOffsetM } : {}),
+    }))
+  if (!validSession(data) || data.simulation_speed !== speed) throw new Error('Ungültiger Simulationszustand.')
+  return data
+}
+
+export async function setSimulationSpeed(id: string, speed: SimulationSpeed, signal: AbortSignal): Promise<TrainingSession> {
+  const data = await request('/' + encodeURIComponent(id) + '/simulation-speed', signal, JSON.stringify({ speed }), 'PUT')
   if (!validSession(data)) throw new Error('Ungültiger Trainingszustand.')
   return data
 }

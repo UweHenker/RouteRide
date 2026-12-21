@@ -11,7 +11,7 @@ from uuid import uuid4
 from routeride.adapters.ftms_trainer import FTMSPreparationError, FTMSTrainer
 from routeride.adapters.ftms_transport import FTMSLinkError
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
-from routeride.application.clock import RealtimeClock
+from routeride.application.clock import RealtimeClock, ScaledClock
 from routeride.application.history import HistoryRecorder, HistoryService
 from routeride.diagnostic_trace import error_details, ride_log, trace_event
 from routeride.domain.arrival import expected_remaining_s
@@ -40,6 +40,7 @@ from routeride.domain.ride_average import RideAverage, average_speed_mps
 from routeride.domain.ride_load import plan_gear_load, resume_power_w
 from routeride.domain.route_profile import SegmentProfile, interpolate
 from routeride.domain.settings import SettingsSnapshot
+from routeride.domain.simulation import SIMULATION_SPEEDS
 from routeride.domain.trainer import (
     SimulationParameters,
     TelemetrySample,
@@ -167,6 +168,8 @@ class SessionSnapshot:
     expected_remaining_s: float | None = None
     # ADR 0048: position on the whole route segment where this ride started (0 = route start).
     start_offset_m: float = 0.0
+    # #216: time-lapse factor of a simulation without trainer; None for every other ride.
+    simulation_speed: int | None = None
 
 
 class TrainingEngine:
@@ -200,8 +203,14 @@ class TrainingEngine:
         trainer_type: str = "mock",
         telemetry_only: bool = False,
         auto_start: bool = False,
+        simulation_clock: ScaledClock | None = None,
     ) -> None:
         validate_segment(segment)
+        if simulation_clock is not None and (
+            clock is not simulation_clock or not isinstance(trainer, MockTrainer)
+            or trainer_type != "mock"
+        ):
+            raise ValueError("A simulation runs only on the MockTrainer and its own scaled clock")
         if prepare_timeout_s is None:
             prepare_timeout_s = command_timeout_s
         # Real-time wait for the next telemetry sample; without it a lost link becomes a fault.
@@ -227,6 +236,7 @@ class TrainingEngine:
         self._physical_grade = trainer_type == "ble_gear"
         self._physical_gears = trainer_type == "ble_gear"
         self._clock = clock
+        self._simulation_clock = simulation_clock
         self._parameters = parameters
         self._sample_timeout_s = sample_timeout_s
         self._command_timeout_s = command_timeout_s
@@ -595,7 +605,21 @@ class TrainingEngine:
                 self._state.elapsed_s,
             ),
             self._start_offset_m,
+            self._simulation_clock.speed if self._simulation_clock is not None else None,
         )
+
+    @property
+    def simulation(self) -> bool:
+        return self._simulation_clock is not None
+
+    async def set_simulation_speed(self, speed: int) -> SessionSnapshot:
+        """#216: changes only the time lapse of a simulation; never touches a trainer."""
+        async with self._lock:
+            if self._simulation_clock is None or self._state.phase in TERMINAL_PHASES:
+                raise SessionConflict("Only an active simulation has a speed")
+            self._simulation_clock.set_speed(speed)
+            trace_event("simulation_speed", speed=speed)
+            return self.snapshot()
 
     async def _command(self, operation: Awaitable[None]) -> None:
         await asyncio.wait_for(operation, timeout=self._command_timeout_s)
@@ -1100,6 +1124,21 @@ def create_training_engine(segment: SegmentProfile, name: str) -> TrainingEngine
     return TrainingEngine(segment, name, MockTrainer(clock=clock), clock)
 
 
+# #216: sample age and tick gap in virtual seconds. At 10x the usual 5 s would be 0.5 s of real
+# time, so a short stall of the event loop would fault the ride; the virtual rider has no sensor
+# to lose.
+SIMULATION_SAMPLE_TIMEOUT_S = 5.0 * max(SIMULATION_SPEEDS)
+
+
+def create_simulation_engine(segment: SegmentProfile, name: str, speed: int) -> TrainingEngine:
+    """#216: virtual rider on the MockTrainer in scaled time; no Bluetooth, no load commands."""
+    clock = ScaledClock(speed)
+    return TrainingEngine(
+        segment, name, MockTrainer(clock=clock), clock, simulation_clock=clock,
+        sample_timeout_s=SIMULATION_SAMPLE_TIMEOUT_S, telemetry_wait_s=5.0,
+    )
+
+
 class SessionManager:
     def __init__(
         self,
@@ -1140,6 +1179,7 @@ class SessionManager:
         settings: SettingsSnapshot | None = None,
         engine_factory: Callable[[SegmentProfile, str], TrainingEngine] | None = None,
         start_offset_m: float = 0.0,
+        record: bool = True,
     ) -> SessionSnapshot:
         async with self._lock:
             if self._closed:
@@ -1150,7 +1190,8 @@ class SessionManager:
                 await self.current.close()
             engine = (engine_factory or self._factory)(segment, name)
             engine.click_status = self.click_status
-            if self.history is not None:
+            # #216: a simulation is never recorded (no history, no "continue last ride").
+            if self.history is not None and record:
                 engine.configure_history(self.history.recorder())
             if settings is not None:
                 engine.configure_settings(settings)

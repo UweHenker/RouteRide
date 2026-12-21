@@ -231,6 +231,11 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .training-actions [data-control="stop"] .media-icon { color: var(--danger); }
 .training-actions button:disabled .media-icon { color: var(--text-faint); }
 .summary-button { height: 54px; font-weight: 600; }
+/* #216: simulation without trainer, beside the controls. */
+.simulation-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.simulation-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; min-height: 44px; cursor: pointer; }
+.simulation-toggle input { width: 20px; height: 20px; }
+.simulation-controls select { width: auto; min-height: 40px; padding: 6px 10px; font-weight: 700; }
 .session-chips { margin-left: auto; }
 .training-caption { display: flex; justify-content: space-between; gap: 6px 20px; margin: 0; font-size: 14px; color: var(--text-muted); flex-wrap: wrap; flex-basis: 100%; }
 .training-caption:empty { display: none; }

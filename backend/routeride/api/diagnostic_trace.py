@@ -9,7 +9,7 @@ from routeride.diagnostic_trace import DiagnosticTrace, active_trace
 
 MUTATIONS = re.compile(
     r"/api/v1/(trainers/(?:scan|test/[^/]+)|routes(?:/[^/]+)?|"
-    r"sessions(?:/from-route|/[^/]+/(?:actions|gear|gearbox|load-mode|mock-inputs|save))?|"
+    r"sessions(?:/from-route|/[^/]+/(?:actions|gear|gearbox|load-mode|mock-inputs|simulation-speed|save))?|"
     r"application/exit)"
 )
 READS = re.compile(r"/api/v1/(routes/[^/]+|trainers/diagnostics)")
