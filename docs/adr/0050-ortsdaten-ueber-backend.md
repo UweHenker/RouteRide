@@ -27,3 +27,7 @@ Die GPX-Datei enthält keine Ortsnamen; „aus den Geodaten ermitteln“ heißt,
 - Das Backend baut erstmals eine ausgehende Verbindung auf, ausschließlich für diese lesende Abfrage und nur, wenn eine Fahrt angezeigt wird. Keine neue Abhängigkeit (Standardbibliothek `urllib`).
 - Tests (pytest, Vitest, Playwright) erreichen keinen öffentlichen Server: `ROUTERIDE_OVERPASS_URLS` ist in den Tests leer.
 - Keine Hardwareversuche.
+
+## Nachtrag 21. Dezember 2026 – Sperre je Abfrage (#210)
+
+Das Review vom 21. Dezember 2026 (Befund 2) zeigte: `lookup` hielt eine gemeinsame Sperre über alle Server, also bis zu 3 × 45 s. Eine zweite Abfrage wartete so lange, auch wenn ihre Antwort im Zwischenspeicher lag. Jetzt liest `lookup` den Zwischenspeicher zuerst ohne Sperre. Nur bei einem Fehltreffer gilt eine Sperre **je Abfrage** (Hash der Abfrage): Dieselbe Strecke fragt nur einmal gleichzeitig, andere Strecken und Treffer warten nicht. Ein Treffer erneuert die Änderungszeit der Datei, das Aufräumen behält so die zuletzt genutzten Antworten. Die Entscheidung zum Ausweichserver `maps.mail.ru` trifft der Nutzer gesondert.
