@@ -99,3 +99,8 @@ An der Endposition der letzten Fahrt weiterfahren; gefahrene Distanz, Trainingsz
 Ortsschild beim Hineinfahren in jeden Ort (auch Weiler) anhand der Geokoordinaten, 10 s links neben dem Track auf der Livekarte, farbig ohne Pfosten, national gestaltet (Deutschland gelb mit schwarzem Rand und schwarzer Schrift). Orte aus OpenStreetMap/Overpass über ein grobes 0,1°-Raster, nie die GPX-Datei; ohne Internet sichtbarer Hinweis, Training unverändert. Nur Anzeige im Frontend, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0049. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
 Nachtrag #194 (20. Dezember 2026, ADR 0050): Ortsdaten über das Backend (`GET /api/v1/places`, nur geprüfte Raster-Rechtecke), Ausweichserver, User-Agent, Zwischenspeicher im Datenordner, Grund im Hinweis und Log ohne Koordinaten. Tests erreichen keinen öffentlichen Server (`ROUTERIDE_OVERPASS_URLS` leer).
+
+## Aktueller Nutzerauftrag #202–#212 (21. Dezember 2026)
+
+„Bitte setze die Issues #202 bis #212 um.“ Performance Cockpit (#202–#208, ADR 0051): Design-Tokens, Hell/Dunkel lokal gespeichert, Cockpit-Layout mit Kartenfokus, Vergleich in m/km mit schematischer Linie, 1-km-Höhenvorschau, Getriebeanzeige ohne −/+-Tasten (Nutzerentscheidung: ADR 0041 bleibt), Steuerleiste und Statuschips aus echten Zuständen. Nur Darstellung, kein Eingriff in Last, Physik, GPX-Auswertung oder Recorder. Review-Befunde: Ankunft mit Bewegungszeit der Originalfahrt (#209), Ortsdaten-Sperre je Abfrage und `maps.mail.ru` entfernt (Nutzerentscheidung, #210), Click-Sperre (#211), `tsbuildinfo` entfernt (#212). Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

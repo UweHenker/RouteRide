@@ -5,69 +5,72 @@ import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { openImport, openSettings, prepareInWindow } from './uiHelpers'
 
-test('Full HD places a square map above the profile and controls on the right', async ({ page, request }) => {
+test('Full HD cockpit: map and profile left, comparison, values and gearbox right, controls at the bottom (#203)', async ({ page, request }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
   try {
     await page.goto('/')
+    await page.evaluate(() => { localStorage.setItem('routeride.theme', 'light') })
+    await page.reload()
     // One snapshot: buttons may become enabled while the first session state arrives.
     await expect(page.locator('.training-actions button').first()).toBeVisible()
     const disabledColors = await page.locator('.training-actions button:disabled .media-icon')
       .evaluateAll(icons => icons.map(icon => getComputedStyle(icon).color))
-    for (const color of disabledColors) expect(color).toBe('rgb(153, 153, 153)')
+    for (const color of disabledColors) expect(color).toBe('rgb(107, 122, 140)')
     await openImport(page)
     await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
     await prepareInWindow(page)
     const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-    await expect(training.locator('[data-control="play"] svg')).toHaveCSS('color', 'rgb(22, 163, 74)')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
-    await expect(training.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled()
-    await expect(training.getByRole('button', { name: 'Speichern', exact: true }).locator('svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
     const play = training.locator('[data-control="play"]')
-    await expect(play).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-    for (const control of ['play', 'pause', 'stop']) {
-      await expect(training.locator(`[data-control="${control}"] svg`)).toHaveCSS('stroke', 'rgb(128, 128, 128)')
-    }
-    await play.hover()
-    await expect(play).toHaveCSS('background-color', 'rgb(238, 238, 238)')
-    await page.mouse.move(0, 0)
+    // The one primary action is filled green with its label; pause stays quiet until the ride runs.
+    await expect(play).toHaveCSS('background-color', 'rgb(22, 163, 74)')
+    await expect(play).toHaveText('Starten')
+    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
+    await expect(training.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled()
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-ready.png' })
     await expect(training.locator('[data-control="stop"] svg')).toHaveCSS('color', 'rgb(220, 38, 38)')
     await training.getByRole('button', { name: 'Training starten' }).click()
     await expect(play).toBeDisabled()
-    await expect(play.locator('svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(250, 204, 21)')
+    await expect(play.locator('svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
+    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(217, 119, 6)')
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-running.png' })
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
     const labels = await training.locator('.main-metrics dt').allTextContents()
-    expect(labels).toEqual(['Gefahrene Distanz','Restdistanz','Trainingszeit','Geschwindigkeit','Steigung','Höhe','Gefahrene Distanz der Originalfahrt','Abstand zur Originalfahrt','Erwartete Ankunft','Trittfrequenz','Leistung','Herzfrequenz','Originalleistung (geschätzt)'])
+    expect(labels).toEqual(['Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Erwartete Ankunft',
+      'Abstand zur Originalfahrt', 'Gefahrene Distanz der Originalfahrt', 'Ø Tempo der Originalfahrt', 'Originalleistung (geschätzt)',
+      'Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
     await expect(training.locator('.training-actions button')).toHaveCount(4)
     await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
-    await expect(training.locator('[data-control="play"] svg')).toHaveCSS('color', 'rgb(22, 163, 74)')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
+    await expect(play).toHaveText('Fortsetzen')
+    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
+    await page.evaluate(() => scrollTo(0, 0))
     const panels = training.locator('.route-visuals > div')
     const mapCard = (await panels.nth(0).boundingBox())!
     const profileCard = (await panels.nth(1).boundingBox())!
-    const square = (await training.locator('.route-map-canvas').boundingBox())!
-    expect(Math.abs(square.width - square.height)).toBeLessThanOrEqual(1)
     expect(mapCard.x).toBe(profileCard.x)
     expect(profileCard.y).toBeGreaterThan(mapCard.y + mapCard.height)
-    expect(profileCard.height).toBeLessThan(mapCard.height / 2)
-    const metrics = (await training.locator('.main-metrics').boundingBox())!
-    // #163: the ride profile spans the full width, below map and controls, flush with the controls.
-    expect(profileCard.width).toBeGreaterThan(mapCard.width + metrics.width / 2)
-    expect(Math.abs(profileCard.x + profileCard.width - (metrics.x + metrics.width))).toBeLessThanOrEqual(24)
-    const bar = (await training.locator('.training-actions').boundingBox())!
+    expect(Math.abs(profileCard.width - mapCard.width)).toBeLessThanOrEqual(1)
+    const route = (await training.locator('.cockpit-route').boundingBox())!
+    const comparison = (await training.locator('.cockpit-comparison').boundingBox())!
+    const values = (await training.locator('.live-metrics').boundingBox())!
     const gears = (await training.locator('.gear-shift').boundingBox())!
-    expect(metrics.x).toBeGreaterThan(mapCard.x + mapCard.width)
-    // ADR 0025: without the hint box the values start level with the map.
-    expect(metrics.y).toBeGreaterThanOrEqual(mapCard.y)
-    expect(bar.y).toBeGreaterThanOrEqual(metrics.y + metrics.height)
-    expect(gears.y).toBeGreaterThanOrEqual(bar.y + bar.height)
+    expect(route.y + route.height).toBeLessThan(mapCard.y)
+    expect(comparison.x).toBeGreaterThan(mapCard.x + mapCard.width)
+    expect(Math.abs(comparison.y - mapCard.y)).toBeLessThanOrEqual(1)
+    expect(values.y).toBeGreaterThanOrEqual(comparison.y + comparison.height)
+    expect(gears.y).toBeGreaterThanOrEqual(values.y + values.height)
+    // The control bar stays at the bottom of the window above the version line, also when scrolled.
     const statusBar = (await page.getByLabel('Programmversion').boundingBox())!
     expect(statusBar.y + statusBar.height).toBe(1080)
-    expect(gears.y + gears.height).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.scrollHeight))
+    for (const scroll of [0, 10_000]) {
+      await page.evaluate(y => scrollTo(0, y), scroll)
+      const bar = (await training.locator('.cockpit-controls').boundingBox())!
+      expect(bar.y + bar.height).toBeLessThanOrEqual(statusBar.y + 1)
+      expect(bar.y).toBeGreaterThan(900)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920)
+    await page.evaluate(() => scrollTo(0, 0))
     await page.screenshot({ path: 'test-results/ui-1920x1080.png', fullPage:true })
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-paused.png' })
     const map = training.locator('.leaflet-container'), originalMap = await map.elementHandle()
@@ -99,7 +102,7 @@ test('Full HD places a square map above the profile and controls on the right', 
     for (const control of ['play', 'pause', 'stop']) {
       const button = training.locator(`[data-control="${control}"]`)
       await expect(button).toBeDisabled()
-      await expect(button.locator('svg')).toHaveCSS('color', 'rgb(153, 153, 153)')
+      await expect(button.locator('svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
     }
   } finally {
     const state = await (await request.get('/api/v1/sessions/current')).json()

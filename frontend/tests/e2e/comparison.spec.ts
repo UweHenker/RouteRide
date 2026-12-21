@@ -60,14 +60,14 @@ test('gap trend shows all four cases, equality, pause and responsive layout', as
     original: { ...base.original, distance_m: 40 },
   })
   sendFrame(frame(-20))
-  await expect(gap).toContainText('−0,02 km')
+  await expect(gap).toContainText('−20 m')
   await expect(trend).toHaveAccessibleName('Trend noch nicht verfügbar')
   for (const [delta, direction, glyph, color, position] of [
-    [-10, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Rückstand'],
-    [-20, 'verlierst', '↓', 'rgb(185, 28, 28)', 'Rückstand'],
-    [10, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Vorsprung'],
-    [20, 'gewinnst', '↑', 'rgb(21, 128, 61)', 'Vorsprung'],
-    [10, 'verlierst', '↓', 'rgb(185, 28, 28)', 'Vorsprung'],
+    [-10, 'gewinnst', '↑', 'rgb(22, 163, 74)', 'Rückstand'],
+    [-20, 'verlierst', '↓', 'rgb(220, 38, 38)', 'Rückstand'],
+    [10, 'gewinnst', '↑', 'rgb(22, 163, 74)', 'Vorsprung'],
+    [20, 'gewinnst', '↑', 'rgb(22, 163, 74)', 'Vorsprung'],
+    [10, 'verlierst', '↓', 'rgb(220, 38, 38)', 'Vorsprung'],
   ] as const) {
     sendFrame(frame(delta))
     await expect(trend).toHaveAccessibleName(`Du ${direction} gegenüber der Originalfahrt`)
@@ -120,17 +120,17 @@ test('synthetic comparison snapshots recolor existing map/profile markers with a
   await page.goto('/')
   const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
   const map = training.locator('.leaflet-container')
-  await expect(training.locator('.route-map-live')).toHaveAttribute('fill', '#15803d')
+  await expect(training.locator('.route-map-live')).toHaveAttribute('fill', '#16a34a')
   const originalMap = await map.elementHandle()
   const marker = training.locator('.route-map-live')
   const originalMarker = await marker.elementHandle()
   await expect(training.locator('.original-map-diamond')).toHaveCSS('background-color', 'rgb(250, 204, 21)')
   await expect(training.locator('.original-profile-marker')).toHaveCSS('fill', 'rgb(250, 204, 21)')
-  for (const [value, color, label] of [[0.25, '#b91c1c', 'Rückstand'], [0.5, '#555555', 'Gleichauf'], [0.75, '#15803d', 'Vorsprung']] as const) {
+  for (const [value, color, label] of [[0.25, '#dc2626', 'Rückstand'], [0.5, '#64748b', 'Gleichauf'], [0.75, '#16a34a', 'Vorsprung']] as const) {
     ratio = value
     await expect(marker).toHaveAttribute('fill', color)
     await expect(marker).toHaveAttribute('aria-label', `Training: ${label}`)
-    await expect(training.locator('.live-profile-marker')).toHaveCSS('fill', color === '#15803d' ? 'rgb(21, 128, 61)' : color === '#b91c1c' ? 'rgb(185, 28, 28)' : 'rgb(85, 85, 85)')
+    await expect(training.locator('.live-profile-marker')).toHaveCSS('fill', color === '#16a34a' ? 'rgb(22, 163, 74)' : color === '#dc2626' ? 'rgb(220, 38, 38)' : 'rgb(100, 116, 139)')
     expect(await map.evaluate((node, previous) => node === previous, originalMap)).toBe(true)
     expect(await marker.evaluate((node, previous) => node === previous, originalMarker)).toBe(true)
   }

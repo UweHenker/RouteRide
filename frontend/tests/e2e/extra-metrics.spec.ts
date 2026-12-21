@@ -22,11 +22,16 @@ test('third metric column shows FTMS sensors and original power estimate, with r
     await expect(field('Leistung').locator('dd')).toHaveText('150,0 W')
     await expect(field('Herzfrequenz').locator('dd')).toHaveText('120,0 bpm')
     await expect(field('Originalleistung (geschätzt)').locator('dd')).toHaveText(/^≈ \d+ W$/)
-    const left = (await field('Gefahrene Distanz').boundingBox())!, middle = (await field('Restdistanz').boundingBox())!
-    for (const [i, label] of ['Trittfrequenz', 'Leistung', 'Herzfrequenz', 'Originalleistung (geschätzt)'].entries()) {
-      const box = (await field(label).boundingBox())!
-      expect(box.x).toBeGreaterThan(middle.x + middle.width)
-      if (i === 0) expect(box.y).toBe(left.y)
+    // #204: sensors in the value tiles right of the map, the estimate in the comparison card above them.
+    const map = (await page.locator('.route-map').boundingBox())!
+    const power = (await field('Leistung').boundingBox())!, speed = (await field('Geschwindigkeit').boundingBox())!
+    const cadence = (await field('Trittfrequenz').boundingBox())!, estimate = (await field('Originalleistung (geschätzt)').boundingBox())!
+    for (const box of [power, speed, cadence, estimate]) expect(box.x).toBeGreaterThan(map.x + map.width)
+    expect(Math.abs(power.y - speed.y)).toBeLessThanOrEqual(1)
+    expect(cadence.y).toBeGreaterThan(power.y + power.height)
+    expect(estimate.y + estimate.height).toBeLessThan(power.y)
+    for (const [label, source] of [['Leistung', 'gemessen'], ['Herzfrequenz', 'gemessen'], ['Originalleistung (geschätzt)', 'geschätzt']]) {
+      await expect(field(label).locator('dt')).toHaveAttribute('data-source', source)
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1920)
     await page.screenshot({ path: 'test-results/third-metric-column.png' })

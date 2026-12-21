@@ -29,6 +29,8 @@ RR-13 ergänzt die [reproduzierbare Software-Abnahme](docs/MVP_ACCEPTANCE.md): v
 
 RR-16 ergänzt [FIT-Import/Export](docs/FIT.md): FIT-Aktivitäten/-Strecken neben GPX einlesen, lokal speichern und trainieren; abgeschlossene Fahrten als unabhängig geprüfte FIT-Activity herunterladen. Neue Historien speichern virtuelle Koordinaten; ältere bleiben ohne Migration nutzbar. Nutzerpräzisierungen entfernen den Live-Zentrierbutton und Messpunktkreise im Höhenprofil; die weich gezeichnete Linie erhält Höhen und Fahrphysik.
 
+Das [Performance Cockpit](docs/COCKPIT.md) (#202–#208, [ADR 0051](docs/adr/0051-performance-cockpit.md)) ersetzt die Trainingsansicht: helles und dunkles Design, Kartenfokus, Vergleich mit der Originalfahrt, 1-km-Höhenvorschau und Steuerleiste am unteren Rand. Nur Darstellung; Trainerlast und Fahrphysik bleiben unverändert.
+
 RR-MOCK-INPUT (#63) ergänzt [regelbare Mock-Leistung/Kadenz](docs/MOCK_INPUTS.md) im eigenen Menüfenster: Anfahren, Ausrollen und Aufholen ohne Trainer. Änderungen wirken über den regulären Telemetrietakt; Pause/Quellen-/Controllerregeln bleiben. Drei Hauptdistanzen zeigen eine, der Abstand zwei Nachkommastellen; Rechen- und Exportgenauigkeit bleibt erhalten.
 
 ## Voraussetzungen und Installation

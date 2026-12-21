@@ -15,6 +15,9 @@ import { APPLICATION_EXITED_EVENT } from '../features/backendWatch'
 import TrainingProfile from './TrainingProfile'
 import { programVersion } from '../features/programVersion'
 import useNow from '../features/useNow'
+import useTheme from '../features/theme'
+import { clickChip, gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip } from '../features/cockpit'
+import RouteRideLogo from './RouteRideLogo'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
 import ClickControl from './ClickControl'
@@ -48,6 +51,13 @@ const messages: Record<string, string> = {
 const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
 const arrivalClock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+// #204: gaps under 1 km in whole metres, from 1 km in kilometres with two decimals (#63).
+const gapText = (delta: number) => (delta > 0 ? '+' : delta < 0 ? '−' : '') + (Math.abs(delta) < 1000
+  ? Math.round(Math.abs(delta)).toLocaleString('de-DE') + ' m' : kilometres(Math.abs(delta), 2))
+function Chip({ chip, live = false }: { chip: StatusChip; live?: boolean }) {
+  return <li className={`status-chip tone-${chip.tone}`}><span className="chip-dot" aria-hidden="true" />
+    <span className="chip-label">{chip.label}</span> <span className="chip-value" aria-live={live ? 'polite' : undefined}>{chip.value}</span></li>
+}
 const duration = (s: number) => [Math.floor(s / 3600), Math.floor(s / 60) % 60, Math.floor(s) % 60].map(v => String(v).padStart(2, '0')).join(':')
 
 export default function TrainingPanel({ candidate, feed, importContent, resume }: {
@@ -75,6 +85,9 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const trend = useComparisonTrend(session, dataStale)
   const now = useNow()
   const trendStyle = trendAppearance[trend]
+  const { theme, choose: chooseTheme, persisted: themePersisted } = useTheme()
+  // #203: map focus enlarges the map; comparison, controls and status stay visible.
+  const [mapFocus, setMapFocus] = useState(false)
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'analysis' |
     'diagnostics' | 'stop' | 'exit' | null>(null)
   const [stopSessionId, setStopSessionId] = useState<string | null>(null)
@@ -199,7 +212,8 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason) : undefined
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false) =>
-    unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt' : format(v) + ' ' + unit
+    unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt'
+      : <><span className="metric-number">{format(v)}</span> <span className="metric-unit">{unit}</span></>
   // #175/#188: the average stands below the current value in the same cell; it stays readable while values are missing.
   const average = (v: number | null | undefined, unit: string, label: string) => unavailable || v === null || v === undefined ? null
     : <span className="metric-average" title={label}> <abbr title={label} aria-label="Durchschnitt">Ø</abbr> {format(v)} {unit}</span>
@@ -209,7 +223,16 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       : arrivalClock(now + session.expected_remaining_s * 1000)
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
-  const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt' : kilometres(v, 1)
+  const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt'
+    : <><span className="metric-number">{kilometres(v, 1).replace(' km', '')}</span> <span className="metric-unit">km</span></>
+  const progress = progressPct(session, dataStale)
+  const pace = originalPaceKmh(session, dataStale)
+  const positions = delta === null ? null : gapPositions(delta)
+  const comparing = !unavailable && session.original.status === 'available'
+  const searching = quickStart && !active ? (search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : null
+  const trainer = trainerChip(session, dataStale, searching)
+  const phase: StatusChip = { label: 'Fahrt', value: dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …',
+    tone: dataStale ? 'warn' : session ? phaseTones[session.state] : 'neutral' }
   const savedNotice = notice && session && notice.id === session.id ? notice.text : null
   const start = startPermission({ session, busy, exiting, dataStale, fresh: !!fresh })
   const canPrepare = !trainerBusy && !busy && !active && !dataStale && session !== undefined
@@ -232,55 +255,45 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   // Messwerte, Steuerung und Trainerstatus: neben der Karte; das Höhenprofil liegt in der Fahrt darunter über die volle Breite (#163).
   const controls = <>
       <div className="ride-controls">
-      <dl className="training-metrics main-metrics">
-        <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
-        <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
-        <div><dt>Trainingszeit</dt><dd>{unavailable ? 'Unbekannt' : duration(session.elapsed_s)}</dd></div>
-        <div><dt>Geschwindigkeit</dt><dd><span className="metric-strong">{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</span>
-          {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
-        <div className="metric-below-average"><dt>Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
-        <div className="metric-below-average"><dt>Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
-        <div><dt>Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
-        <div><dt>Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : (delta > 0 ? '+' : delta < 0 ? '−' : '') + kilometres(Math.abs(delta), 2)}
-          {delta !== null && <span className="comparison-trend" role="img" aria-label={trendStyle.label}
-            title={trendStyle.label} style={{ color: trendStyle.color }}>
-            {trend === 'improving' || trend === 'worsening' ? <>
-              <span className="sr-only" aria-hidden="true">{trendStyle.arrow}</span>
-              <svg viewBox="0 0 24 28" aria-hidden="true" focusable="false">
-                <path d="M12 1 24 13H17V27H7V13H0Z" fill="currentColor"
-                  transform={trend === 'worsening' ? 'rotate(180 12 14)' : undefined} />
-              </svg>
-            </> : trendStyle.arrow}</span>}
-          {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
-        <div className="metric-arrival" title="Uhrzeit der Ankunft im Ziel, an das eigene Tempo angepasst; mit Zeitstempeln der Originalfahrt geht der Rest der Strecke ein. Pausen verschieben die Ankunft."><dt>Erwartete Ankunft</dt><dd>{arrival}</dd></div>
-        <div><dt>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
-        <div><dt>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true)}</span>
+      <section className={`cockpit-card cockpit-comparison comparison-${comparing && delta !== null ? (delta > 0 ? 'ahead' : delta < 0 ? 'behind' : 'level') : 'none'}`} aria-labelledby="comparison-title">
+        <div className="card-heading"><h3 id="comparison-title" className="card-title eyebrow-title">◆ Vergleich mit Originalfahrt</h3>
+          {delta !== null && <span className={`trend-text trend-${trend}`}>{trendStyle.label}</span>}</div>
+        <dl className="training-metrics main-metrics comparison-metrics">
+          <div className="metric-gap"><dt data-source="berechnet">Abstand zur Originalfahrt</dt><dd>{delta === null ? 'Unbekannt' : <span className="gap-value">{gapText(delta)}</span>}
+            {delta !== null && <span className="comparison-trend" role="img" aria-label={trendStyle.label}
+              title={trendStyle.label} style={{ color: trendStyle.color }}>
+              {trend === 'improving' || trend === 'worsening' ? <>
+                <span className="sr-only" aria-hidden="true">{trendStyle.arrow}</span>
+                <svg viewBox="0 0 24 28" aria-hidden="true" focusable="false">
+                  <path d="M12 1 24 13H17V27H7V13H0Z" fill="currentColor"
+                    transform={trend === 'worsening' ? 'rotate(180 12 14)' : undefined} />
+                </svg>
+              </> : trendStyle.arrow}</span>}
+            {delta !== null && <span className="comparison-label">{delta > 0 ? 'Vorsprung' : delta < 0 ? 'Rückstand' : 'Gleichauf'}</span>}</dd></div>
+          <div><dt data-source="berechnet">Gefahrene Distanz der Originalfahrt</dt><dd>{distance(original)}</dd></div>
+          <div><dt data-source="berechnet">Ø Tempo der Originalfahrt</dt><dd>{pace === null ? 'Unbekannt' : <><span className="metric-number">{format(pace)}</span> <span className="metric-unit">km/h</span></>}</dd></div>
+          <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt data-source="geschätzt">Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
+        </dl>
+        {positions ? <div className="gap-line" role="img" aria-label={`Schematische Lage: ${delta! > 0 ? 'du liegst vor der Originalfahrt' : delta! < 0 ? 'du liegst hinter der Originalfahrt' : 'gleichauf mit der Originalfahrt'}`}>
+          <span className="gap-track" />
+          <span className="gap-marker gap-original" style={{ left: positions.original_pct + '%' }}><span className="gap-shape" /><span className="gap-name">Original</span></span>
+          <span className="gap-marker gap-training" style={{ left: positions.training_pct + '%' }}><span className="gap-shape" /><span className="gap-name">Du</span></span>
+        </div> : <p className="comparison-missing">{unavailable ? 'Vergleich erst mit aktuellen Daten.' : session.original.status === 'available'
+          ? 'Vergleich startet mit der Fahrt.' : 'Kein Gegner: Die Originalfahrt hat keine gültigen Zeitangaben.'}</p>}
+      </section>
+      <section className="cockpit-live" aria-label="Live-Werte">
+      <dl className="training-metrics main-metrics live-metrics">
+        <div className="metric-tile"><dt data-source="gemessen">Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true)}</span>
           {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn')}</dd></div>
-        <div className="metric-below-average"><dt>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
-        <div title="Modellschätzung bei gleicher aktiver Trainingszeit: Zeit-/Höhendaten der Originalfahrt, Sessiongewichte und Rollwiderstand; windstill, angenommene Aerodynamik. Keine gemessene Leistung."><dt>Originalleistung (geschätzt)</dt><dd>{unavailable || session.original_power_w === null || session.original_power_w === undefined ? 'Unbekannt' : '≈ ' + Math.round(session.original_power_w).toLocaleString('de-DE') + ' W'}</dd></div>
+        <div className="metric-tile"><dt data-source="berechnet">Geschwindigkeit</dt><dd><span className="metric-strong">{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</span>
+          {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
+        <div className="metric-tile"><dt data-source="gemessen">Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
+        <div className="metric-tile"><dt data-source="Strecke">Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
+        <div className="metric-tile"><dt data-source="Strecke">Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
+        <div className="metric-tile"><dt data-source="gemessen">Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
       </dl>
-      <div className="training-actions" aria-label="Training steuern">
-        <button data-control="play" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={start.enabled ? (session?.state === 'paused' ? 'Fortsetzen' : 'Training starten') : `${start.title} ${start.instruction}`}
-          disabled={!start.enabled}
-          onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
-          <MediaIcon kind="play" />
-        </button>
-        <button data-control="pause" aria-label="Pause" title="Pause" disabled={busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
-          <MediaIcon kind="pause" />
-        </button>
-        <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={stopping || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
-          onClick={() => { setStopSessionId(session!.id); setWindow('stop') }}>
-          <MediaIcon kind="stop" />
-        </button>
-        <button aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
-          disabled={saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
-          onClick={() => { void save() }}>
-          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
-        </button>
-      </div>
-      {hasAnalysis && <button onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Zusammenfassung</button>}
+      </section>
       {session && <GearControls session={session} stale={dataStale} />}
-      <div className="training-caption"><span>{session?.trainer_type === 'ble_gear' ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       <section className="dashboard-trainer" aria-label="Trainerstatus">
         {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
           <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' bereit.' : (preferred ?? 'Trainer') + ' wird gesucht …')}</p>
@@ -313,8 +326,9 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   </>
 
   return <>
-    <header className="app-header"><div className="app-brand"><h1>RouteRide</h1>
-      <p className="app-version">Version {programVersion}</p></div>
+    <header className="app-header cockpit-header">
+      <div className="app-brand"><RouteRideLogo />
+        <div><h1>RouteRide</h1><p className="app-tagline">Performance Cockpit</p><p className="app-version">Version {programVersion}</p></div></div>
       <nav aria-label="Hauptmenü">
         <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
           disabled={exiting}>Strecke importieren</button>
@@ -325,11 +339,36 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
         <button onClick={() => setWindow('exit')} disabled={busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
+      <div className="header-tools">
+        <ul className="status-chips trainer-pill" aria-label="Trainerverbindung"><Chip chip={trainer} /></ul>
+        <button type="button" className="icon-button" aria-pressed={mapFocus} title={mapFocus ? 'Kartenfokus verlassen' : 'Kartenfokus'}
+          onClick={() => setMapFocus(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true" className="tool-icon"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M14 4V20" /></svg>
+          <span className="sr-only">Kartenfokus</span></button>
+        <button type="button" className="icon-button" aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Helles Design wählen' : 'Dunkles Design wählen'}
+          onClick={() => chooseTheme(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? <svg viewBox="0 0 24 24" aria-hidden="true" className="tool-icon"><circle cx="12" cy="12" r="4" /><path d="M12 2V5M12 19V22M2 12H5M19 12H22M4.9 4.9 7 7M17 17 19.1 19.1M4.9 19.1 7 17M17 7 19.1 4.9" /></svg>
+            : <svg viewBox="0 0 24 24" aria-hidden="true" className="tool-icon"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5Z" /></svg>}
+          <span className="sr-only">Dunkles Design</span></button>
+      </div>
+      {!themePersisted && <p role="status" className="hint">Design gilt nur bis zum Neustart: Die Auswahl konnte nicht gespeichert werden.</p>}
     </header>
-    <section aria-labelledby="training-title" className="training-panel">
+    <section aria-labelledby="training-title" className="training-panel" data-view={mapFocus ? 'map' : 'cockpit'}>
       <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'Streckentraining mit Bluetooth-Telemetrie' : 'Streckentraining mit MockTrainer'}</h2>
-      <div className="training-heading"><strong>{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
-        <span aria-live="polite">{dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …'}</span></div>
+      <section className="cockpit-card cockpit-route" aria-label="Strecke und Fortschritt">
+        <div className="route-title"><strong className="route-name">{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
+          <span className="route-total">{session && !dataStale ? 'Gesamt ' + kilometres(session.length_m, 1) : candidate && chosen ? 'Gesamt ' + kilometres(chosen.segment.distance_m, 1) : 'GPX oder FIT über „Strecke importieren“'}</span></div>
+        <dl className="training-metrics main-metrics progress-metrics">
+          <div><dt data-source="berechnet">Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
+          <div><dt data-source="berechnet">Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
+          <div><dt>Trainingszeit</dt><dd>{unavailable ? 'Unbekannt' : <span className="metric-number">{duration(session.elapsed_s)}</span>}</dd></div>
+          <div className="metric-arrival" title="Uhrzeit der Ankunft im Ziel, an das eigene Tempo angepasst; mit Zeitstempeln der Originalfahrt geht der Rest der Strecke ein, ihre Stopps nicht. Pausen verschieben die Ankunft."><dt data-source="geschätzt">Erwartete Ankunft</dt><dd>{arrival}</dd></div>
+        </dl>
+      </section>
+      <div className="route-progress"><div className="progress-track" role="progressbar" aria-label="Streckenfortschritt" aria-valuemin={0} aria-valuemax={100}
+        aria-valuenow={progress === null ? undefined : Math.round(progress)} aria-valuetext={progress === null ? 'Unbekannt' : `${format(progress)} %`}>
+        <span className="progress-fill" style={{ width: (progress ?? 0) + '%' }} /></div>
+        <span className="progress-text">{progress === null ? '—' : format(progress) + ' %'}</span></div>
       {dataStale && <p role="alert">Trainingszustand nicht erreichbar. Anzeigen sind veraltet. Das Training kann im Backend weiterlaufen; Pause oder Beenden versuchen.</p>}
       {!window && (c.error || failure) && <p role="alert">{c.error || failure}</p>}
       {!window && resume?.error && <p role="alert">{resume.error}</p>}
@@ -353,6 +392,35 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       <TrainingProfile session={session ?? null} stale={dataStale} aside={controls} fallback={candidate ?
         <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} compact /></div></div> :
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>} />
+      <div className="cockpit-controls">
+      <div className="training-actions" role="group" aria-label="Training steuern">
+        <button data-control="play" className="control-primary" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={start.enabled ? (session?.state === 'paused' ? 'Fortsetzen' : 'Training starten') : `${start.title} ${start.instruction}`}
+          disabled={!start.enabled}
+          onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
+          <MediaIcon kind="play" /><span className="control-label">{session?.state === 'paused' ? 'Fortsetzen' : 'Starten'}</span>
+        </button>
+        <button data-control="pause" aria-label="Pause" title="Pause" disabled={busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
+          <MediaIcon kind="pause" /><span className="control-label">Pause</span>
+        </button>
+        <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={stopping || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
+          onClick={() => { setStopSessionId(session!.id); setWindow('stop') }}>
+          <MediaIcon kind="stop" /><span className="control-label">Beenden</span>
+        </button>
+        <button data-control="save" aria-label="Speichern" title={saving ? 'Speicherbestätigung wird abgewartet' : 'Speichern'} aria-busy={saving}
+          disabled={saving || exiting || busy || dataStale || !session || ['disabled', 'not_started', 'error'].includes(session.recording_status)}
+          onClick={() => { void save() }}>
+          <svg viewBox="0 0 24 24" className="media-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"><path d="M3 3H17L21 7V21H3Z M7 3V10H16V3 M7 21V14H17V21" /><path d="M13 5V8" /></svg>
+          <span className="control-label">Speichern</span>
+        </button>
+      </div>
+      {hasAnalysis && <button className="summary-button" onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Zusammenfassung</button>}
+      <ul className="status-chips session-chips" aria-label="Sitzungsstatus">
+        <Chip chip={phase} live />
+        <Chip chip={clickChip(session, dataStale)} />
+        <Chip chip={recordingChip(session, dataStale)} />
+      </ul>
+        <div className="training-caption"><span>{session?.trainer_type === 'ble_gear' ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? 'Automatische lokale Aufzeichnung' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+      </div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"
       onClose={() => { recordTrainerInteraction('import_closed'); setWindow(null) }} busy={busy}>

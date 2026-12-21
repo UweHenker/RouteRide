@@ -21,14 +21,15 @@ beforeEach(() => {
     ? runningSession.settings : url.includes('/history') ? { sessions: [], next_offset: null, recording_error: false } : {} })))
 })
 describe('monochrome application shell', () => {
-  it('shows the requested thirteen metrics and signed comparison, keeping settings out of the main view', async () => {
+  it('shows the cockpit metrics and signed comparison (#204), keeping settings out of the main view', async () => {
     const { container } = render(<Panel />)
     await screen.findByText('Training läuft', { exact: true })
     expect([...container.querySelectorAll('.main-metrics dt')].map(n => n.textContent)).toEqual([
-      'Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Geschwindigkeit', 'Steigung', 'Höhe',
-      'Gefahrene Distanz der Originalfahrt', 'Abstand zur Originalfahrt', 'Erwartete Ankunft', 'Trittfrequenz', 'Leistung', 'Herzfrequenz', 'Originalleistung (geschätzt)',
+      'Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Erwartete Ankunft',
+      'Abstand zur Originalfahrt', 'Gefahrene Distanz der Originalfahrt', 'Ø Tempo der Originalfahrt', 'Originalleistung (geschätzt)',
+      'Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz',
     ])
-    expect(screen.getByText('−0,03 km')).toBeInTheDocument()
+    expect(screen.getByText('−30 m')).toBeInTheDocument()
     expect(screen.getByText('Rückstand')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))
@@ -62,12 +63,13 @@ describe('monochrome application shell', () => {
     await waitFor(() => expect(play).toBeEnabled())
     expect(container.querySelectorAll('.training-actions button')).toHaveLength(4)
     expect(container.querySelectorAll('.training-actions .media-icon')).toHaveLength(4)
-    expect(play.textContent).toBe('')
+    expect(play.textContent).toBe('Starten')
     fireEvent.click(play)
     await screen.findByText('Training läuft', { exact: true })
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     await screen.findByText('Pausiert', { exact: true })
     expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBe(play)
+    expect(play.textContent).toBe('Fortsetzen')
     fireEvent.click(play)
     await screen.findByText('Training läuft', { exact: true })
     expect(vi.mocked(trainingAction).mock.calls.map(c => c[1])).toEqual(['start', 'pause', 'resume'])

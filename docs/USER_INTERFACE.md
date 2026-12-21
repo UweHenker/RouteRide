@@ -1,5 +1,7 @@
 # Schlichte RouteRide-Oberfläche (#49)
 
+> **Seit #202–#208 gilt das [Performance Cockpit](COCKPIT.md) ([ADR 0051](adr/0051-performance-cockpit.md)):** helles und dunkles Design, Karte und Höhenprofil links, Vergleich, Live-Kacheln und Getriebe rechts, Steuerleiste unten. Die folgenden Abschnitte beschreiben Menü, Dialoge und Regeln, die unverändert gelten; Angaben zur Anordnung der Werte sind durch das Cockpit ersetzt.
+
 Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalten Buttons und Fenster dezente Rundungen, weiße Darstellungsflächen und einen hellgrauen Hintergrund. Die Trainingsansicht verwendet links eine quadratische Karte mit flachem, gleich breitem Höhenprofil darunter. Rechts stehen die Messwerte dicht beieinander, darunter die Fahrtbedienung und die Gangwahl. Bei voller Kartenbreite kann das Höhenprofil unterhalb des sichtbaren Bereichs liegen. Auf schmalen Fenstern stehen Werte und Bedienung über der Karte. Browserleisten/Windows-Skalierung können die verfügbare Fläche verkleinern; für die volle Trainingsfläche kann der Vollbildmodus des Browsers verwendet werden. Der Produktname ist vorläufig.
 
 ## Hauptmenü

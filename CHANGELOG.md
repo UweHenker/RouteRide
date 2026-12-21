@@ -4,6 +4,24 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Oberfläche
+
+- Performance Cockpit mit hellem und dunklem Design, Kartenfokus, Streckenkarte mit Fortschritt, Vergleich mit Abstand in Metern und schematischer Linie, Live-Kacheln mit Herkunft der Werte, Getriebekarte und Steuerleiste am unteren Rand (#202–#208, ADR 0051).
+- Höhenprofil mit Umschaltung „Gesamt“/„Nächste 1 km“, markierten Anstiegen und Steigung der nächsten 250 m; gefahrener Teil auf Karte und Profil hervorgehoben (#205).
+
+### Fahren
+
+- Erwartete Ankunft rechnet nur mit der Bewegungszeit der Originalfahrt; Stopps unterwegs verfälschen sie nicht mehr (#209, ADR 0046 Nachtrag).
+
+### Ortsdaten und Zwift Click
+
+- Ortsdaten: Zwischenspeicher vor der Sperre, Sperre je Abfrage, Treffer erneuern die Dateizeit; `maps.mail.ru` aus der Standardliste entfernt (#210, ADR 0050 Nachtrag).
+- Zwift Click: Neustart-Schalter und „Verbinden“ warten nicht mehr auf einen laufenden Scan (#211, ADR 0047 Nachtrag).
+
+### Entwicklung
+
+- `frontend/tsconfig.tsbuildinfo` entfernt und ignoriert (#212).
+
 ## [1.2.0] – 2026-12-20
 
 ### Fahren
