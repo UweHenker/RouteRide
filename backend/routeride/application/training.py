@@ -40,7 +40,7 @@ from routeride.domain.ride_average import RideAverage, average_speed_mps
 from routeride.domain.ride_load import plan_gear_load, resume_power_w
 from routeride.domain.route_profile import SegmentProfile, interpolate
 from routeride.domain.settings import SettingsSnapshot
-from routeride.domain.simulation import SIMULATION_SPEEDS
+from routeride.domain.simulation import SIMULATION_SPEEDS, rider_inputs
 from routeride.domain.trainer import (
     SimulationParameters,
     TelemetrySample,
@@ -271,6 +271,10 @@ class TrainingEngine:
         self._settings = SettingsSnapshot()
         self._history: HistoryRecorder | None = None
         self._load_mode = "ftms_gear" if self._physical_gears else "simulation"
+        if simulation_clock is not None:
+            # #216 follow-up: a simulation rides with the automatic gearbox like a real ride; the
+            # MockTrainer only acknowledges the gear load in memory.
+            self._load_mode = "mock_gear"
         self._confirmed_load: LoadTarget | None = None
         self._load_command_gear: int | None = None
         self._load_torque_nm = 0.0
@@ -923,6 +927,11 @@ class TrainingEngine:
             candidate = replace(candidate, reason="running")
         self._commit(candidate)
         self._tick_s = now
+        if self._simulation_clock is not None and isinstance(self._trainer, MockTrainer):
+            # The virtual rider's next sample: cadence from the new speed and the current gear.
+            power_w, cadence_rpm = rider_inputs(
+                candidate.motion.speed_mps, self._gearbox.ratio, MOCK_LOAD_LIMITS.wheel_radius_m)
+            self._trainer.set_inputs(MockInputs(power_w, cadence_rpm))
         values = sample.values
         ride_log(
             "ride_tick", elapsed_s=round(candidate.elapsed_s, 1),
