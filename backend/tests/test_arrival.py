@@ -7,7 +7,7 @@ import pytest
 from test_training import segment
 from test_training_engine import pulse, setup
 
-from routeride.domain.arrival import MIN_PROGRESS_M, expected_remaining_s
+from routeride.domain.arrival import MIN_PROGRESS_M, expected_remaining_s, moving_times_s
 from routeride.domain.original_ride import OriginalRide
 from routeride.domain.trainer import TelemetryValues
 
@@ -29,6 +29,40 @@ def test_scales_remaining_original_time_with_own_pace():
 
 def test_same_pace_as_original_gives_original_rest():
     assert expected_remaining_s(ORIGINAL, 500, 1500, 100) == pytest.approx(700)
+
+
+# #209: 10 km at 30 km/h (1200 s) with a 30 min stop at km 5.
+STOP_S = 1800.0
+WITH_STOP = OriginalRide(
+    "available",
+    (0.0, 600.0, 600.0 + STOP_S, 1200.0 + STOP_S),
+    (0.0, 5000.0, 5000.0, 10000.0),
+)
+
+
+def test_stop_ahead_of_the_rider_does_not_delay_the_arrival():
+    # Rider at km 2 after 240 s, the original's pace: about 960 s remain, not 2760 s.
+    assert expected_remaining_s(WITH_STOP, 2000, 8000, 240) == pytest.approx(960)
+
+
+def test_stop_behind_the_rider_does_not_shrink_the_pace_factor():
+    # Rider at km 8 after 960 s, the original's pace: 240 s remain.
+    assert expected_remaining_s(WITH_STOP, 8000, 2000, 960) == pytest.approx(240)
+
+
+def test_gps_jitter_while_stopped_counts_as_standstill():
+    jitter = OriginalRide(
+        "available",
+        (0.0, 600.0, 900.0, 1500.0, 2100.0),
+        (0.0, 5000.0, 5020.0, 5040.0, 10000.0),
+    )
+    assert moving_times_s(jitter) == pytest.approx((0, 600, 600, 600, 1200))
+    assert expected_remaining_s(jitter, 2500, 7500, 300) == pytest.approx(900)
+
+
+def test_original_without_movement_falls_back_to_average_speed():
+    parked = OriginalRide("available", (0.0, 600.0, 1200.0), (0.0, 100.0, 200.0))
+    assert expected_remaining_s(parked, 150, 50, 30) == pytest.approx(10)
 
 
 def test_falls_back_to_average_speed_without_timestamps():
