@@ -23,10 +23,10 @@ from pathlib import Path
 from routeride.build_info import program_version
 from routeride.diagnostic_trace import DiagnosticTrace
 
+# Public Overpass servers in the EU only (#210: maps.mail.ru removed by user decision).
 DEFAULT_ENDPOINTS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
 # Comma-separated endpoint list; an empty value disables all network lookups (tests).
 ENDPOINTS_ENV = "ROUTERIDE_OVERPASS_URLS"
@@ -151,16 +151,42 @@ class PlaceLookup:
         self.trace = trace
         self.fetch = fetch
         self._endpoints = tuple(endpoints) if endpoints is not None else None
-        self._lock = asyncio.Lock()
+        # One lock per query (#210): the same route is asked only once at a time, other routes
+        # and cache hits do not wait for a slow server.
+        self._locks: dict[str, tuple[asyncio.Lock, int]] = {}
 
     def _cache_file(self, query: str) -> Path:
         return self.cache_dir / (hashlib.sha256(query.encode("utf-8")).hexdigest() + ".json")
 
     def _read_cache(self, path: Path) -> bytes | None:
         try:
-            return usable_answer(path.read_bytes())
+            body = usable_answer(path.read_bytes())
         except (OSError, ValueError):
             return None
+        try:
+            # A hit renews the modification time, so clean-up drops the least recently used.
+            os.utime(path)
+        except OSError as error:
+            self._record("place_cache_touch_failed", error=type(error).__name__)
+        return body
+
+    def _acquire(self, key: str) -> asyncio.Lock:
+        lock, users = self._locks.get(key, (asyncio.Lock(), 0))
+        self._locks[key] = (lock, users + 1)
+        return lock
+
+    def _release(self, key: str) -> None:
+        lock, users = self._locks[key]
+        if users <= 1:
+            del self._locks[key]
+        else:
+            self._locks[key] = (lock, users - 1)
+
+    async def _cached(self, area: PlaceArea, path: Path) -> bytes | None:
+        cached = await asyncio.to_thread(self._read_cache, path)
+        if cached is not None:
+            self._record("place_lookup", outcome="Zwischenspeicher", boxes=len(area.boxes))
+        return cached
 
     def _write_cache(self, path: Path, body: bytes) -> None:
         try:
@@ -181,27 +207,35 @@ class PlaceLookup:
     async def lookup(self, area: PlaceArea) -> bytes:
         query = area.query()
         path = self._cache_file(query)
-        # One lookup at a time: a second request for the same route then comes from the cache.
-        async with self._lock:
-            cached = await asyncio.to_thread(self._read_cache, path)
-            if cached is not None:
-                self._record("place_lookup", outcome="Zwischenspeicher", boxes=len(area.boxes))
-                return cached
-            failures: list[str] = []
-            endpoints = self._endpoints if self._endpoints is not None else configured_endpoints()
-            for endpoint in endpoints:
-                host = urllib.parse.urlsplit(endpoint).hostname or endpoint
-                started = time.monotonic()
-                try:
-                    body = usable_answer(await asyncio.to_thread(self.fetch, endpoint, query))
-                except Exception as error:  # noqa: BLE001 - every failure is reported below
-                    failures.append(f"{host}: {outcome(error)}")
-                    self._record("place_lookup", server=host, outcome=outcome(error),
-                                 elapsed_ms=round((time.monotonic() - started) * 1000))
-                    continue
-                self._record("place_lookup", server=host, outcome="ok", boxes=len(area.boxes),
+        cached = await self._cached(area, path)
+        if cached is not None:
+            return cached
+        try:
+            async with self._acquire(path.name):
+                # A parallel request for the same route may have filled the cache meanwhile.
+                cached = await self._cached(area, path)
+                if cached is not None:
+                    return cached
+                return await self._ask_servers(area, query, path)
+        finally:
+            self._release(path.name)
+
+    async def _ask_servers(self, area: PlaceArea, query: str, path: Path) -> bytes:
+        failures: list[str] = []
+        endpoints = self._endpoints if self._endpoints is not None else configured_endpoints()
+        for endpoint in endpoints:
+            host = urllib.parse.urlsplit(endpoint).hostname or endpoint
+            started = time.monotonic()
+            try:
+                body = usable_answer(await asyncio.to_thread(self.fetch, endpoint, query))
+            except Exception as error:  # noqa: BLE001 - every failure is reported below
+                failures.append(f"{host}: {outcome(error)}")
+                self._record("place_lookup", server=host, outcome=outcome(error),
                              elapsed_ms=round((time.monotonic() - started) * 1000))
-                await asyncio.to_thread(self._write_cache, path, body)
-                return body
+                continue
+            self._record("place_lookup", server=host, outcome="ok", boxes=len(area.boxes),
+                         elapsed_ms=round((time.monotonic() - started) * 1000))
+            await asyncio.to_thread(self._write_cache, path, body)
+            return body
         reason = "; ".join(failures) if failures else "kein Ortsdienst eingerichtet"
         raise PlaceServiceUnavailable(reason)

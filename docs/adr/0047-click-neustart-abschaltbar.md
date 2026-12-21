@@ -24,3 +24,7 @@ Grenzen, Gang- und Lastlogik, die TrainingEngine als einziger Schreiber und „k
 - Weniger Funkverkehr: ohne Schalter kein Reset und kein Neuverbinden alle 45 s.
 - Ohne Zwift-Freischaltung ist „−“ am Click nach etwa einer Minute wirkungslos.
 - Tests mit Fake-Transport: kein Reset ohne Schalter, Einschalten startet, Ausschalten stoppt ohne Teilverlust, API und Oberfläche mit gespeicherter Wahl. Keine Hardwaretests durch den Agenten.
+
+## Nachtrag 21. Dezember 2026 – keine Wartezeit an der Sperre (#211)
+
+Suche und Neustart halten die Verbindungssperre des Click während Scan, Verbindungsaufbau und RideOn-Wartezeit (bis etwa 13 s bzw. 34 s). Der Schalter für den Neustart wartete bisher auf diese Sperre. Er setzt jetzt nur Flag und Aufgabe, ohne zu warten; die Neustartschleife holt sich die Sperre selbst, bevor sie Bluetooth anspricht. „Zwift Click verbinden“ antwortet bei bestehender Verbindung sofort mit „bereits verbunden“. Nach einem Verlust bricht es Suche und Neustart der alten Verbindung ab, statt auf deren Scan zu warten. Bluetooth-Abläufe, Zeitgrenzen und Grenzwerte bleiben unverändert.

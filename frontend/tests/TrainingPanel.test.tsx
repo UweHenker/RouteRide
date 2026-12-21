@@ -29,7 +29,7 @@ beforeEach(() => {
 describe('program version (#162)', () => {
   it('shows the build version directly below RouteRide in the header', async () => {
     render(<Panel candidate={null} />)
-    const brand = screen.getByRole('heading', { level: 1, name: 'RouteRide' }).parentElement!
+    const brand = screen.getByRole('heading', { level: 1, name: 'RouteRide' }).closest('.app-brand')!
     expect(brand).toHaveClass('app-brand')
     expect(brand.querySelector('.app-version')).toHaveTextContent(/^Version \S+/)
     expect(brand.querySelector('.app-version')).toHaveTextContent('Version Entwicklung')
@@ -155,9 +155,9 @@ describe('training controls', () => {
       expect(value(label).querySelector(':scope > .metric-average')).toHaveTextContent(/^Ø /)
     }
     expect(value('Trittfrequenz').querySelector('.metric-strong')).toBeNull()
-    expect([...container.querySelectorAll('.main-metrics > .metric-below-average dt')].map(n => n.textContent))
-      .toEqual(['Steigung', 'Höhe', 'Herzfrequenz'])
-    expect(container.querySelectorAll('.main-metrics > div')).toHaveLength(13)
+    expect([...container.querySelectorAll('.live-metrics > .metric-tile dt')].map(n => n.textContent))
+      .toEqual(['Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
+    expect(container.querySelectorAll('.main-metrics > div')).toHaveLength(14)
     // Power missing for a moment: the current value is unknown, the average stays.
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, power_w: null, average_speed_mps: null }) })
     expect(value('Leistung')).toHaveTextContent(/^Unbekannt Ø 165,0 W$/)
@@ -166,7 +166,7 @@ describe('training controls', () => {
     expect(value('Leistung')).toHaveTextContent(/^Unbekannt$/)
   })
 
-  it('shows the expected arrival time in the fifth row below the original distance (#189)', async () => {
+  it('shows the expected arrival time next to the training time (#189, #203)', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 20, 13, 0, 0))
     try {
@@ -176,7 +176,8 @@ describe('training controls', () => {
       await screen.findByText('Training läuft', { exact: true })
       const cells = [...container.querySelectorAll('.main-metrics > div')]
       const index = cells.findIndex(el => el.querySelector('dt')?.textContent === 'Erwartete Ankunft')
-      expect(cells[index - 2].querySelector('dt')).toHaveTextContent('Gefahrene Distanz der Originalfahrt')
+      expect(cells[index - 1].querySelector('dt')).toHaveTextContent('Trainingszeit')
+      expect(cells[index].querySelector('dt')).toHaveAttribute('data-source', 'geschätzt')
       expect(cells[index]).toHaveClass('metric-arrival')
       const value = () => cells[index].querySelector('dd')!
       expect(value()).toHaveTextContent(/^14:30 Uhr$/)
@@ -220,19 +221,19 @@ describe('training controls', () => {
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
     const emit = vi.mocked(subscribeLive).mock.calls[0][0]
     await act(async () => { emit({ ...first, distance_m: 30, elapsed_s: 11 }) })
-    expect(gap).toHaveTextContent('−0,01 km')
+    expect(gap).toHaveTextContent('−10 m')
     expect(gap).toHaveTextContent('Rückstand')
     const arrow = screen.getByRole('img', { name: 'Du gewinnst gegenüber der Originalfahrt' })
     expect(arrow).toHaveTextContent('↑')
-    expect(arrow).toHaveStyle({ color: '#15803d' })
+    expect(arrow).toHaveStyle({ color: '#16a34a' })
     await act(async () => { emit({ ...first, distance_m: 10, elapsed_s: 12 }) })
-    expect(screen.getByRole('img', { name: 'Du verlierst gegenüber der Originalfahrt' })).toHaveStyle({ color: '#b91c1c' })
+    expect(screen.getByRole('img', { name: 'Du verlierst gegenüber der Originalfahrt' })).toHaveStyle({ color: '#dc2626' })
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
     expect(gap).toHaveTextContent('Unbekannt')
     expect(gap.querySelector('.comparison-trend')).toBeNull()
     await act(async () => { emit({ ...first, distance_m: 35, elapsed_s: 13 }) })
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
-    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(13)
+    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(14)
   })
   it('shows the gear without on-screen shift buttons (#173)', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
@@ -261,10 +262,9 @@ describe('training controls', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Training starten' }))
     expect(await screen.findByText('Training läuft', { exact: true })).toBeInTheDocument()
     expect(trainingAction).toHaveBeenCalledWith('training-1', 'start', expect.any(AbortSignal))
-    expect(screen.getByText('0,0 km')).toBeInTheDocument()
-    expect(screen.getByText('0,1 km')).toBeInTheDocument()
-    expect(screen.getByText('00:00:03')).toBeInTheDocument()
-    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(13)
+    expect([...document.querySelectorAll('.progress-metrics dd')].map(n => n.textContent))
+      .toEqual(['0,0 km', '0,1 km', '00:00:03', 'Unbekannt'])
+    expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(14)
   })
 
   it('restores an active session without uploading its file again', async () => {
@@ -359,7 +359,7 @@ describe('training controls', () => {
     expect(screen.getByRole('button', { name: 'Training beenden' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
     expect(screen.getAllByText('Unbekannt').length).toBeGreaterThan(4)
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Streckenfortschritt' })).toHaveAttribute('aria-valuetext', 'Unbekannt')
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](pausedSession) })
     expect(screen.getByText('Pausiert', { exact: true })).toBeInTheDocument()
     expect(trainingAction).not.toHaveBeenCalled()

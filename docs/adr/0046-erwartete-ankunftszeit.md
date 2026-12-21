@@ -27,3 +27,9 @@ Nach den Probefahrten wünscht der Nutzer, dass Geschwindigkeit und Leistung fet
 - Kein Schemawechsel, kein Eingriff in Last, Physik, Automatik oder Recorder.
 - Am Anfang einer Fahrt schwankt die Schätzung stärker; sie stabilisiert sich mit zunehmender Strecke.
 - Prüfung mit pytest, Vitest und Playwright (MockTrainer); keine Hardwareversuche.
+
+## Nachtrag 21. Dezember 2026 – Bewegungszeit der Originalfahrt (#209)
+
+Das Review vom 21. Dezember 2026 (Befund 1) zeigte: Stopps der Originalfahrt unterwegs (Café, Ampel) gingen in die Rechnung ein. Ein Stopp vor dem Fahrer verschob die Ankunft um die Stoppdauer mal Tempofaktor, ein Stopp hinter dem Fahrer machte den Tempofaktor zu klein. Beispiel: 10 km mit 30 km/h, 30 min Stopp bei km 5, Fahrer bei km 2 nach 240 s ergab 2 760 s statt 960 s.
+
+Für die Ankunft zählt jetzt nur die **Bewegungszeit** der Originalfahrt (`moving_times_s` in `domain/arrival.py`): Abschnitte zwischen zwei Punkten, die langsamer als 1 m/s sind, tragen keine Zeit bei. Das schließt den Stillstand vor dem Start und nach dem Ziel ein; die bisherige Sonderbehandlung entfällt. Bewegt sich die Originalfahrt nie schneller als 1 m/s, gilt der Rückfall Restdistanz / Ø Geschwindigkeit. Der Vergleichspunkt der Originalfahrt auf Karte und Profil verwendet weiter die vollständigen Zeitstempel und bleibt unverändert. Kein Schemawechsel, kein Eingriff in Last, Physik oder Recorder.

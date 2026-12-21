@@ -6,6 +6,7 @@ import { mapGeometry } from '../features/mapGeometry'
 import type { MapPosition } from '../api/sessions'
 import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
 import { routeBearing, turnToward } from '../features/mapBearing'
+import { riddenCoordinates } from '../features/profileWindow'
 import PlaceSign from './PlaceSign'
 
 const START_SCALE_M = 500
@@ -75,6 +76,7 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
   const container = useRef<HTMLDivElement | null>(null)
   const map = useRef<L.Map | null>(null)
   const marker = useRef<L.CircleMarker | null>(null)
+  const ridden = useRef<L.Polyline | null>(null)
   const followPoint = useRef<L.LatLngTuple | null>(null)
   const originalMarker = useRef<L.Marker | null>(null)
   const tiles = useRef<L.TileLayer | null>(null)
@@ -126,6 +128,9 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
         fillColor: '#aaa', fillOpacity: 1, className: 'route-map-finish' })
         .bindTooltip('Ziel' + label).addTo(instance)
     })
+    // #205: the ridden part in the training colour above the remaining route (live map only).
+    ridden.current = live ? L.polyline([], { color: '#16a34a', weight: 6, interactive: false,
+      className: 'route-map-ridden' }).addTo(instance) : null
     marker.current = L.circleMarker(geometry.points[0], { radius: 9, color: '#111', weight: 3,
       fillColor: '#111', fillOpacity: 1,
       className: live ? 'route-map-live' : 'route-map-selected' })
@@ -166,7 +171,7 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
       observer?.disconnect()
       window.removeEventListener('resize', resize)
       tiles.current?.off('tileerror')
-      tiles.current = null; marker.current = null; originalMarker.current = null; map.current = null; followPoint.current = null
+      tiles.current = null; marker.current = null; ridden.current = null; originalMarker.current = null; map.current = null; followPoint.current = null
       instance.remove()
       rotor.current?.remove()
       rotor.current = null
@@ -200,6 +205,11 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
     if (comparison) originalMarker.current?.setLatLng(align(comparison)).setOpacity(1)
     else originalMarker.current?.setOpacity(0)
   }, [geometry, selected, position, comparison, live, comparisonState])
+
+  useEffect(() => {
+    ridden.current?.setLatLngs(live && distance_m !== undefined
+      ? riddenCoordinates(profile, geometry.segments, distance_m) : [])
+  }, [profile, geometry, distance_m, live])
 
   useEffect(() => {
     const wrapper = rotor.current
@@ -272,7 +282,7 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
   }, [geometry])
 
   return <div className="route-map" role="region" aria-label={live ? 'Live-Streckenkarte' : 'Streckenkarte'}>
-    <h4>Streckenkarte</h4>
+    <h4 className="card-title">Streckenkarte{live && <span className="card-subtitle">Trainingsposition im Zentrum</span>}</h4>
     {geometry.points.length > 0 ? <div className="route-map-frame">
       <div ref={container} className="route-map-canvas"
         aria-label={live ? 'Geografische Strecke, folgt dem Trainingspunkt' : 'Geografische Strecke, mit Pfeiltasten verschiebbar'} />
@@ -290,7 +300,9 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
       {' · '}<span className="map-finish">●</span> Ziel
       {' · '}<span className="map-selected" style={live ? { color: comparisonAppearance[comparisonState].color } : undefined}>●</span>
       {' '}{live ? `Training: ${comparisonAppearance[comparisonState].label}` : 'Gewählter Profilpunkt'}
-      {live && <>{' · '}<span className="map-original">◆</span> Originalfahrt (gelb)</>}</p>
+      {live && <>{' · '}<span className="map-original">◆</span> Originalfahrt (gelb)
+        {' · '}<span className="map-ridden" aria-hidden="true">━</span> Gefahren
+        {' · '}<span className="map-rest" aria-hidden="true">━</span> Reststrecke</>}</p>
     {!live && <div className="actions">
       <button type="button" className="secondary" disabled={!geometry.points.length}
         onClick={fitRoute}>Gesamte Strecke</button>

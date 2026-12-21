@@ -34,8 +34,8 @@ export default function useComparisonTrend(session: TrainingSession | null | und
 }
 
 export const trendAppearance = {
-  improving: { arrow: '↑', color: '#15803d', label: 'Du gewinnst gegenüber der Originalfahrt' },
-  worsening: { arrow: '↓', color: '#b91c1c', label: 'Du verlierst gegenüber der Originalfahrt' },
-  steady: { arrow: '→', color: '#555555', label: 'Abstand unverändert' },
-  unavailable: { arrow: '—', color: '#555555', label: 'Trend noch nicht verfügbar' },
+  improving: { arrow: '↑', color: '#16a34a', label: 'Du gewinnst gegenüber der Originalfahrt' },
+  worsening: { arrow: '↓', color: '#dc2626', label: 'Du verlierst gegenüber der Originalfahrt' },
+  steady: { arrow: '→', color: '#64748b', label: 'Abstand unverändert' },
+  unavailable: { arrow: '—', color: '#64748b', label: 'Trend noch nicht verfügbar' },
 } satisfies Record<Trend, { arrow: string; color: string; label: string }>

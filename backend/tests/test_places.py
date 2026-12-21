@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import os
+import threading
 import urllib.error
 
 import pytest
@@ -92,6 +94,83 @@ def test_names_every_server_when_none_answers(tmp_path):
     assert not list(tmp_path.glob("*.json"))
 
 
+OTHER_AREA = PlaceArea.parse("51.9,9.1,52.2,9.4", "52.05,9.25")
+
+
+def test_cached_route_does_not_wait_for_a_slow_lookup_of_another_route(tmp_path):
+    # #210: a slow server for one route must not block a cache hit for another route.
+    release = threading.Event()
+    calls: list[str] = []
+
+    def fetch(endpoint: str, query: str) -> bytes:
+        calls.append(query)
+        if "51.9" in query:
+            assert release.wait(5)
+        return json.dumps(ANSWER).encode()
+
+    lookup = PlaceLookup(tmp_path, fetch=fetch, endpoints=["https://only/api"])
+
+    async def scenario() -> None:
+        await lookup.lookup(AREA)  # fills the cache for AREA
+        slow = asyncio.create_task(lookup.lookup(OTHER_AREA))
+        while len(calls) < 2:
+            await asyncio.sleep(0.01)
+        cached = await asyncio.wait_for(lookup.lookup(AREA), timeout=1)
+        assert json.loads(cached)["elements"][0]["tags"]["name"] == "Musterdorf"
+        assert not slow.done()
+        release.set()
+        await slow
+
+    asyncio.run(scenario())
+    assert len(calls) == 2
+    assert lookup._locks == {}
+
+
+def test_parallel_requests_for_the_same_route_ask_the_server_once(tmp_path):
+    release = threading.Event()
+    calls: list[str] = []
+
+    def fetch(endpoint: str, query: str) -> bytes:
+        calls.append(endpoint)
+        assert release.wait(5)
+        return json.dumps(ANSWER).encode()
+
+    lookup = PlaceLookup(tmp_path, fetch=fetch, endpoints=["https://only/api"])
+
+    async def scenario() -> list[bytes]:
+        tasks = [asyncio.create_task(lookup.lookup(AREA)) for _ in range(3)]
+        while not calls:
+            await asyncio.sleep(0.01)
+        release.set()
+        return await asyncio.gather(*tasks)
+
+    bodies = asyncio.run(scenario())
+    assert calls == ["https://only/api"]
+    assert len({body for body in bodies}) == 1
+    assert lookup._locks == {}
+
+
+def test_lock_is_released_after_a_failed_lookup(tmp_path):
+    def fetch(endpoint: str, query: str) -> bytes:
+        raise TimeoutError("timed out")
+
+    lookup = PlaceLookup(tmp_path, fetch=fetch, endpoints=["https://slow/api"])
+    for _ in range(2):
+        with pytest.raises(PlaceServiceUnavailable):
+            asyncio.run(lookup.lookup(AREA))
+    assert lookup._locks == {}
+
+
+def test_cache_hit_renews_the_modification_time(tmp_path):
+    lookup = PlaceLookup(tmp_path, fetch=lambda e, q: json.dumps(ANSWER).encode(),
+                         endpoints=["https://only/api"])
+    asyncio.run(lookup.lookup(AREA))
+    (cached,) = tmp_path.glob("*.json")
+    os.utime(cached, (1_000_000, 1_000_000))
+    asyncio.run(lookup.lookup(AREA))
+    assert cached.stat().st_mtime > 1_000_000
+
+
 def test_identifies_itself():
     assert user_agent().startswith("RouteRide/")
 
@@ -116,3 +195,14 @@ def test_api_answers_places_and_reports_failures(tmp_path):
         assert [e["outcome"] for e in events] == ["ok"]
         # The log names server and outcome, never coordinates.
         assert all("50.0" not in json.dumps(e) and "8.1" not in json.dumps(e) for e in events)
+
+
+def test_default_servers_are_in_the_eu_only(monkeypatch):
+    # #210: maps.mail.ru left the default list by user decision.
+    from routeride.application.places import DEFAULT_ENDPOINTS, ENDPOINTS_ENV, configured_endpoints
+
+    monkeypatch.delenv(ENDPOINTS_ENV, raising=False)
+    assert configured_endpoints() == DEFAULT_ENDPOINTS
+    assert not any("mail.ru" in url for url in DEFAULT_ENDPOINTS)
+    assert [url.split("/")[2] for url in DEFAULT_ENDPOINTS] == [
+        "overpass-api.de", "overpass.private.coffee"]

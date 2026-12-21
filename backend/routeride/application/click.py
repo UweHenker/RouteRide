@@ -166,17 +166,20 @@ class ClickService:
 
         Switching off never interrupts a restart that is already running; the loop ends at its
         next turn. Switching on starts the loop for a connected part 0B.
+
+        #211: only flags and tasks change here, without awaiting anything, so the switch does not
+        wait for the connection lock that a scan or restart holds for many seconds. A restart
+        loop started here takes the lock itself before it touches Bluetooth.
         """
-        async with self._lock:
-            if enabled != self._minus_refresh:
-                self._minus_refresh = enabled
-                self._record("click_minus_refresh_changed", enabled=enabled)
-            if enabled and self._status == "connected":
-                running = self._refresh_task is not None and not self._refresh_task.done()
-                if not running:
-                    for key in self._parts:
-                        self._start_refresh(self._generation, key)
-            return self.snapshot()
+        if enabled != self._minus_refresh:
+            self._minus_refresh = enabled
+            self._record("click_minus_refresh_changed", enabled=enabled)
+        if enabled and self._status == "connected":
+            running = self._refresh_task is not None and not self._refresh_task.done()
+            if not running:
+                for key in self._parts:
+                    self._start_refresh(self._generation, key)
+        return self.snapshot()
 
     def _record(self, event: str, **details: TraceValue) -> None:
         if self._trace is not None:
@@ -190,6 +193,13 @@ class ClickService:
     async def connect(self) -> ClickSnapshot:
         if not self._enabled:
             raise ClickUnavailable("bluetooth_disabled")
+        # #211: answer at once instead of waiting for a scan or restart that holds the lock.
+        if self._status in {"connecting", "connected"}:
+            raise ClickUnavailable("already_connected")
+        # Search and restart of an earlier, lost connection end before the new one starts.
+        self._generation += 1
+        await self._stop_seek()
+        await self._stop_refresh()
         async with self._lock:
             if self._status in {"connecting", "connected"}:
                 raise ClickUnavailable("already_connected")

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { AHEAD_SPAN_M, aheadSummary, previewRange, PREVIEW_SPAN_M } from '../features/profileWindow'
 import { trainingProfile, type TrainingSession } from '../api/sessions'
 import type { RouteProfileData } from '../api/routes'
 import ElevationProfile from './ElevationProfile'
@@ -6,16 +7,18 @@ import RouteMap from './RouteMap'
 import { comparisonAppearance, comparisonState } from '../features/comparisonAppearance'
 import { usePlaceEntries, usePlaceSign } from '../features/usePlaceSigns'
 
-// During a ride the map sits next to `aside` (metrics and controls); the elevation profile spans the full
-// application width below both (#163). Without a session `fallback` takes the map's place. The layout is
-// the same in both cases, so `aside` stays mounted when a ride is prepared or ends (it holds e.g. the
-// Zwift Click connection).
+// Performance cockpit (#203, ADR 0051): map and elevation profile on the left, `aside` (comparison, live
+// values, gearbox) on the right. Without a session `fallback` takes the map's place. The layout is the same
+// in both cases, so `aside` stays mounted when a ride is prepared or ends (it holds e.g. the Zwift Click
+// connection). The profile shows the whole route or the next kilometre (#205); both only read the profile.
+const signed = (v: number, digits: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 export default function TrainingProfile({ session, stale, aside, fallback }: {
   session: TrainingSession | null; stale: boolean; aside?: ReactNode; fallback?: ReactNode
 }) {
   const [loaded, setLoaded] = useState<{ id: string; profile: RouteProfileData } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [preview, setPreview] = useState(false)
   const id = session?.id ?? null
   useEffect(() => {
     if (id === null) return
@@ -36,6 +39,11 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
   const status = !session ? fallback : profile ? null : failed === id ? <p role="alert" className="error">Trainingsprofil konnte nicht geladen werden.
       {' '}<button className="secondary" onClick={() => { setFailed(null); setAttempt(v => v + 1) }}>
         Profil erneut laden</button></p> : <p>Trainingsprofil wird geladen …</p>
+  const position = stale || !session ? undefined : session.distance_m
+  const range = profile && preview ? previewRange(profile.distance_m, position ?? 0) : undefined
+  const ahead = profile && position !== undefined ? aheadSummary(profile, position, AHEAD_SPAN_M) : null
+  const nextKm = profile && position !== undefined && preview ? aheadSummary(profile, position, PREVIEW_SPAN_M) : null
+  const metres = (v: number | null | undefined) => v === null || v === undefined ? '—' : Math.round(v).toLocaleString('de-DE') + ' m'
   return <div className="training-profile">
     <div className="ride-layout">
     <div className="ride-route">
@@ -45,17 +53,28 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
       </div> : status}
+    {profile && session && <div className="route-visuals ride-elevation">
+      <div className="elevation-view">
+      <div className="card-heading"><h4 className="card-title">Höhenprofil</h4>
+        <div className="segmented" role="group" aria-label="Höhenprofil-Ansicht">
+          <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>Gesamt</button>
+          <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>Nächste 1 km</button>
+        </div></div>
+      <ElevationProfile profile={profile} compact wide live range={range} position={stale ? undefined : {
+        distance_m: session.distance_m, elevation_m: session.elevation_m }} comparison={comparison} comparisonState={state} />
+      <dl className="profile-facts">
+        <div><dt>Höhe</dt><dd>{stale ? '—' : metres(session.elevation_m)}</dd></div>
+        {preview ? <div><dt>Nächster km</dt><dd>{nextKm && nextKm.ascent_m !== null
+          ? `+${Math.round(nextKm.ascent_m)} / −${Math.round(nextKm.descent_m ?? 0)} Hm` : '—'}</dd></div>
+          : <div><dt>Anstieg gesamt</dt><dd>{metres(profile.ascent_m)}{profile.ascent_m !== null && !profile.ascent_complete ? ' (unvollständig)' : ''}</dd></div>}
+        <div><dt>Steigung in {Math.round(ahead?.span_m ?? AHEAD_SPAN_M)} m</dt><dd>{ahead?.grade_pct === null || ahead?.grade_pct === undefined ? '—' : signed(ahead.grade_pct, 1) + ' %'}</dd></div>
+      </dl>
+      </div>
+      </div>}
     </div>
     {aside}
     </div>
     {profile && session && <>
-      <div className="route-visuals ride-elevation">
-      <div className="elevation-view">
-      <h4>Höhenprofil</h4>
-      <ElevationProfile profile={profile} compact wide live position={stale ? undefined : {
-        distance_m: session.distance_m, elevation_m: session.elevation_m }} comparison={comparison} comparisonState={state} />
-      </div>
-      </div>
       {profile.preview_limited && <p className="hint">Profilvorschau auf höchstens 2.000 Punkte reduziert.
         Der Positionsmarker stammt aus der vollständigen serverseitigen Berechnung.</p>}
       <p className="comparison-legend"><span className="legend-training" style={{ color: appearance.color }}>●</span> Training: {appearance.label}

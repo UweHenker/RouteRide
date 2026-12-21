@@ -22,7 +22,7 @@ describe('session elevation profile', () => {
     rerender(<TrainingProfile session={runningSession} stale />)
     expect(container.querySelector('.live-profile-marker')).toBeNull()
   })
-  it('puts map and controls side by side and the elevation profile below both at full width (#163)', async () => {
+  it('puts map and elevation profile on the left beside the controls (#203, supersedes #163)', async () => {
     const { container } = render(<TrainingProfile session={runningSession} stale={false}
       aside={<div className="ride-controls">Steuerung</div>} />)
     await screen.findByRole('img', { name: /Live-Höhenprofil/ })
@@ -30,7 +30,7 @@ describe('session elevation profile', () => {
     expect(layout.querySelector('.route-map')).not.toBeNull()
     expect(layout.querySelector('.ride-controls')).toHaveTextContent('Steuerung')
     const elevation = container.querySelector('.ride-elevation')!
-    expect(layout.contains(elevation)).toBe(false)
+    expect(container.querySelector('.ride-route')!.contains(elevation)).toBe(true)
     expect(elevation.querySelector('.elevation-chart')).not.toBeNull()
   })
   it('keeps the controls mounted when a ride is prepared and ends (e.g. the Zwift Click connection)', async () => {
@@ -122,28 +122,28 @@ describe('session elevation profile', () => {
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(340)
     const { container, rerender } = render(<TrainingProfile session={recordedSession} stale={false} />)
     await screen.findByRole('img', { name: /Live-Höhenprofil/ })
-    await waitFor(() => expect(container.querySelector('.route-map-live')).toHaveAttribute('fill', '#b91c1c'))
+    await waitFor(() => expect(container.querySelector('.route-map-live')).toHaveAttribute('fill', '#dc2626'))
     const map = container.querySelector('.leaflet-container')
     const marker = container.querySelector('.route-map-live')!
     const profileMarker = () => container.querySelector('.live-profile-marker')!
-    expect(marker).toHaveAttribute('fill', '#b91c1c')
-    expect(profileMarker()).toHaveStyle({ fill: '#b91c1c' })
+    expect(marker).toHaveAttribute('fill', '#dc2626')
+    expect(profileMarker()).toHaveStyle({ fill: '#dc2626' })
     const ahead = { ...recordedSession, state: 'paused' as const, speed_mps: 0, distance_m: 60 }
     rerender(<TrainingProfile session={ahead} stale={false} />)
     expect(container.querySelector('.leaflet-container')).toBe(map)
     expect(container.querySelector('.route-map-live')).toBe(marker)
-    expect(marker).toHaveAttribute('fill', '#15803d')
+    expect(marker).toHaveAttribute('fill', '#16a34a')
     expect(marker).toHaveAttribute('aria-label', 'Training: Vorsprung')
-    expect(profileMarker()).toHaveStyle({ fill: '#15803d' })
+    expect(profileMarker()).toHaveStyle({ fill: '#16a34a' })
     expect(container.querySelectorAll('img.leaflet-tile').length).toBeGreaterThan(0)
     rerender(<TrainingProfile session={{ ...ahead, distance_m: 40 }} stale={false} />)
-    expect(marker).toHaveAttribute('fill', '#555555')
+    expect(marker).toHaveAttribute('fill', '#64748b')
     expect(marker).toHaveAttribute('aria-label', 'Training: Gleichauf')
     rerender(<TrainingProfile session={runningSession} stale={false} />)
-    expect(marker).toHaveAttribute('fill', '#555555')
+    expect(marker).toHaveAttribute('fill', '#64748b')
     expect(marker).toHaveAttribute('aria-label', 'Training: Vergleich nicht verfügbar')
     rerender(<TrainingProfile session={ahead} stale />)
-    expect(marker).toHaveAttribute('fill', '#555555')
+    expect(marker).toHaveAttribute('fill', '#64748b')
     expect(marker).toHaveAttribute('fill-opacity', '0')
     expect(profileMarker()).toBeNull()
   })
