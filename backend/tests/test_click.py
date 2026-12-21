@@ -968,3 +968,71 @@ def test_transport_connects_a_restarted_part_again_by_its_device():
         assert transport.again("unknown", "0b") is None
 
     asyncio.run(scenario())
+
+
+class SlowScanClick(WakingClick):
+    """The background search hangs in its scan, as a real 8 s scan holds the connection lock."""
+
+    def __init__(self):
+        super().__init__([("0b",), ()])
+        self.scanning = asyncio.Event()
+        self.release = asyncio.Event()
+
+    async def find(self, kind, limit_s):
+        self.scanning.set()
+        await self.release.wait()
+        return None
+
+
+def test_switching_the_restart_does_not_wait_for_a_running_scan():
+    # #211: the switch used to wait for the lock that the search holds during its scan.
+    async def scenario():
+        fake, trace = SlowScanClick(), DiagnosticTrace()
+        click = seeking_service(fake, [], trace)
+        await click.connect()
+        await asyncio.wait_for(fake.scanning.wait(), 1)
+        assert click._lock.locked()
+        snapshot = await asyncio.wait_for(click.set_minus_refresh(True), 0.1)
+        assert snapshot.minus_refresh is True
+        assert (await asyncio.wait_for(click.set_minus_refresh(False), 0.1)).minus_refresh is False
+        changed = [e["enabled"] for e in trace.snapshot()["events"]
+                   if e["event"] == "click_minus_refresh_changed"]
+        assert changed == [True, False]
+        fake.release.set()
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_connect_while_connected_answers_at_once_during_a_scan():
+    async def scenario():
+        fake = SlowScanClick()
+        click = seeking_service(fake, [])
+        await click.connect()
+        await asyncio.wait_for(fake.scanning.wait(), 1)
+        with pytest.raises(ClickUnavailable) as error:
+            await asyncio.wait_for(click.connect(), 0.1)
+        assert error.value.reason == "already_connected"
+        assert click.status == "connected"
+        fake.release.set()
+        await click.close()
+
+    asyncio.run(scenario())
+
+
+def test_new_connection_after_a_loss_stops_the_old_search_first():
+    async def scenario():
+        fake = SlowScanClick()
+        fake.scans = [fake.scans[0], fake.scans[0]]
+        click = seeking_service(fake, [])
+        await click.connect()
+        await asyncio.wait_for(fake.scanning.wait(), 1)
+        assert click._lock.locked()
+        fake.lose("0b")
+        assert click.status == "lost"
+        # The hanging scan of the old connection is cancelled instead of awaited.
+        snapshot = await asyncio.wait_for(click.connect(), 1)
+        assert snapshot.status == "connected"
+        await click.close()
+
+    asyncio.run(scenario())
