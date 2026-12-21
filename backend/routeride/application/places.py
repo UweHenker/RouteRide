@@ -23,10 +23,10 @@ from pathlib import Path
 from routeride.build_info import program_version
 from routeride.diagnostic_trace import DiagnosticTrace
 
+# Public Overpass servers in the EU only (#210: maps.mail.ru removed by user decision).
 DEFAULT_ENDPOINTS = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 )
 # Comma-separated endpoint list; an empty value disables all network lookups (tests).
 ENDPOINTS_ENV = "ROUTERIDE_OVERPASS_URLS"

@@ -195,3 +195,14 @@ def test_api_answers_places_and_reports_failures(tmp_path):
         assert [e["outcome"] for e in events] == ["ok"]
         # The log names server and outcome, never coordinates.
         assert all("50.0" not in json.dumps(e) and "8.1" not in json.dumps(e) for e in events)
+
+
+def test_default_servers_are_in_the_eu_only(monkeypatch):
+    # #210: maps.mail.ru left the default list by user decision.
+    from routeride.application.places import DEFAULT_ENDPOINTS, ENDPOINTS_ENV, configured_endpoints
+
+    monkeypatch.delenv(ENDPOINTS_ENV, raising=False)
+    assert configured_endpoints() == DEFAULT_ENDPOINTS
+    assert not any("mail.ru" in url for url in DEFAULT_ENDPOINTS)
+    assert [url.split("/")[2] for url in DEFAULT_ENDPOINTS] == [
+        "overpass-api.de", "overpass.private.coffee"]
