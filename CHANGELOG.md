@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [1.3.0] – 2026-12-21
+
 ### Oberfläche
 
 - Performance Cockpit mit hellem und dunklem Design, Kartenfokus, Streckenkarte mit Fortschritt, Vergleich mit Abstand in Metern und schematischer Linie, Live-Kacheln mit Herkunft der Werte, Getriebekarte und Steuerleiste am unteren Rand (#202–#208, ADR 0051).
