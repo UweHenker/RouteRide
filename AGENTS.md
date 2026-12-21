@@ -104,3 +104,6 @@ Nachtrag #194 (20. Dezember 2026, ADR 0050): Ortsdaten über das Backend (`GET /
 
 „Bitte setze die Issues #202 bis #212 um.“ Performance Cockpit (#202–#208, ADR 0051): Design-Tokens, Hell/Dunkel lokal gespeichert, Cockpit-Layout mit Kartenfokus, Vergleich in m/km mit schematischer Linie, 1-km-Höhenvorschau, Getriebeanzeige ohne −/+-Tasten (Nutzerentscheidung: ADR 0041 bleibt), Steuerleiste und Statuschips aus echten Zuständen. Nur Darstellung, kein Eingriff in Last, Physik, GPX-Auswertung oder Recorder. Review-Befunde: Ankunft mit Bewegungszeit der Originalfahrt (#209), Ortsdaten-Sperre je Abfrage und `maps.mail.ru` entfernt (Nutzerentscheidung, #210), Click-Sperre (#211), `tsbuildinfo` entfernt (#212). Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
+## Aktueller Nutzerauftrag #216 (21. Dezember 2026)
+
+Simulationsmodus: Checkbox „Simulation ohne Trainer“; Start fährt die geladene Strecke mit virtuellem Fahrer auf dem MockTrainer ab, Zeitraffer 1×/2×/5×/10× (auch während der Fahrt), keine Speicherung in Historie/Bibliothek. Kein Bluetooth, keine Last, keine Änderung am realen Trainerpfad, Engine bleibt einziger Schreiber, vorbereitete echte Fahrt wird nie automatisch beendet. ADR 0052. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.

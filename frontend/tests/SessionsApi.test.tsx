@@ -71,3 +71,24 @@ describe('training API contract', () => {
     await expect(trainingProfile('id', signal())).rejects.toThrow('Ungültiges Trainingsprofil')
   })
 })
+
+describe('simulation API (#216)', () => {
+  it('prepares a simulation from a file or a saved route and changes its speed', async () => {
+    const { prepareSimulation, setSimulationSpeed } = await import('../src/api/sessions')
+    const simulated = { ...readySession, simulation_speed: 5, recording_status: 'disabled' }
+    const fetchMock = vi.fn().mockResolvedValue(response(simulated))
+    vi.stubGlobal('fetch', fetchMock)
+    const file = new File(['<gpx/>'], 'test.gpx')
+    expect((await prepareSimulation({ file }, 0, 1, 5, signal())).simulation_speed).toBe(5)
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/sessions?track_index=0&segment_index=1&simulation=true&simulation_speed=5',
+      expect.objectContaining({ method: 'POST', body: file }))
+    await prepareSimulation({ routeId: 'route-1', startOffsetM: 250 }, 0, 0, 5, signal())
+    expect(JSON.parse(fetchMock.mock.lastCall![1].body)).toEqual({ route_id: 'route-1', track_index: 0, segment_index: 0,
+      simulation: true, simulation_speed: 5, start_offset_m: 250 })
+    // The server must confirm the requested simulation; a plain ride is refused.
+    await expect(prepareSimulation({ file }, 0, 0, 10, signal())).rejects.toThrow('Ungültiger Simulationszustand')
+    await setSimulationSpeed('a/b', 10, signal())
+    expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/sessions/a%2Fb/simulation-speed',
+      expect.objectContaining({ method: 'PUT', body: JSON.stringify({ speed: 10 }) }))
+  })
+})

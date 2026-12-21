@@ -17,7 +17,12 @@ from routeride.api.gpx_upload import read_gpx_upload, reject
 from routeride.api.profile import ProfileResponse, profile_response
 from routeride.api.routes import import_with_profile
 from routeride.application.trainers import TrainerSelectionError
-from routeride.application.training import SessionConflict, SessionManager, SessionSnapshot
+from routeride.application.training import (
+    SessionConflict,
+    SessionManager,
+    SessionSnapshot,
+    create_simulation_engine,
+)
 from routeride.diagnostic_trace import trace_event
 from routeride.domain.gearbox import GEAR_COUNT, LEGACY_GEAR_COUNT, GearboxConfig
 from routeride.domain.library import LibraryUnavailable, RouteMetadata
@@ -30,6 +35,7 @@ from routeride.domain.route_profile import (
     build_profile,
 )
 from routeride.domain.route_resume import trim_original, trim_segment
+from routeride.domain.simulation import InvalidSimulationSpeed, validate_speed
 from routeride.domain.training import InvalidTransition, Phase, validate_segment
 
 
@@ -133,6 +139,15 @@ class MockInputsResponse(BaseModel):
     revision: int
 
 
+# Same values as domain.simulation.SIMULATION_SPEEDS (checked in test_simulation.py).
+SimulationSpeed = Literal[1, 2, 5, 10]
+
+
+class SimulationSpeedRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    speed: SimulationSpeed
+
+
 class MockInputsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     power_w: StrictFloat = Field(ge=0, le=MAX_MOCK_POWER_W)
@@ -179,6 +194,7 @@ class SessionResponse(BaseModel):
     average_power_w: float | None = None
     expected_remaining_s: float | None = None
     start_offset_m: float = 0.0
+    simulation_speed: SimulationSpeed | None = None
     stored: Literal[False] = False
 
 
@@ -195,6 +211,15 @@ class SavedSessionRequest(BaseModel):
     segment_index: int = Field(default=0, ge=0)
     # ADR 0048: continue at this position of the segment; ridden values start at zero.
     start_offset_m: StrictFloat | StrictInt = Field(default=0, ge=0, le=MAX_START_OFFSET_M)
+    # #216: ride the route without trainer, on the MockTrainer in time lapse, not recorded.
+    simulation: bool = False
+    simulation_speed: SimulationSpeed = 1
+
+    @model_validator(mode="after")
+    def simulation_without_trainer(self) -> "SavedSessionRequest":
+        if self.simulation and self.trainer_id is not None:
+            raise ValueError("A simulation runs without a trainer")
+        return self
 
 
 class GearRequest(BaseModel):
@@ -243,8 +268,11 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
                 reference,
                 route_id=route_id,
                 settings=settings,
-                engine_factory=trainer_factory(request, selection.trainer_id),
+                engine_factory=simulation_factory(selection.simulation_speed)
+                if selection.simulation
+                else trainer_factory(request, selection.trainer_id),
                 start_offset_m=float(selection.start_offset_m),
+                record=not selection.simulation,
             )
             return response(state)
         except TrainerSelectionError as error:
@@ -257,6 +285,14 @@ async def create_saved_session(request: Request, selection: SavedSessionRequest)
             raise reject(
                 409, "session_conflict", "Bitte das laufende Training zuerst beenden."
             ) from None
+
+
+def simulation_factory(speed: int):
+    def simulated(segment: SegmentProfile, name: str):
+        trace_event("simulation_prepared", speed=speed)
+        return create_simulation_engine(segment, name, speed)
+
+    return simulated
 
 
 def trainer_factory(request: Request, token: UUID | None):
@@ -346,7 +382,17 @@ async def create_session(
     track_index: int = Query(ge=0),
     segment_index: int = Query(ge=0),
     trainer_id: Annotated[UUID | None, Query()] = None,
+    simulation: bool = False,
+    simulation_speed: Annotated[int, Query()] = 1,
 ) -> SessionResponse:
+    if simulation and trainer_id is not None:
+        raise reject(422, "simulation_with_trainer", "Eine Simulation läuft ohne Trainer.")
+    try:
+        validate_speed(simulation_speed)
+    except InvalidSimulationSpeed:
+        raise reject(
+            422, "invalid_simulation_speed", "Zeitraffer nur mit 1×, 2×, 5× oder 10×."
+        ) from None
     payload = await read_gpx_upload(request)
     try:
         segment, name, reference = await run_in_threadpool(
@@ -356,8 +402,9 @@ async def create_session(
             segment_index,
         )
         settings = await request.app.state.settings.get()
-        # ADR 0048: a ride from a file can only be continued if its route is kept.
-        route_id = await keep_route(request, bytes(payload))
+        # ADR 0048: a ride from a file can only be continued if its route is kept. A simulation
+        # (#216) is never continued and leaves the library untouched.
+        route_id = None if simulation else await keep_route(request, bytes(payload))
         return response(
             await manager(request).create(
                 segment,
@@ -365,7 +412,10 @@ async def create_session(
                 reference,
                 route_id=route_id,
                 settings=settings,
-                engine_factory=trainer_factory(request, trainer_id),
+                engine_factory=simulation_factory(simulation_speed)
+                if simulation
+                else trainer_factory(request, trainer_id),
+                record=not simulation,
             )
         )
     except TrainerSelectionError as error:
@@ -503,6 +553,26 @@ async def configure_load_mode(
 class SaveCheckpointResponse(BaseModel):
     session_id: str
     sequence: int
+
+
+@router.put("/{session_id}/simulation-speed", response_model=SessionResponse)
+async def set_simulation_speed(
+    request: Request, session_id: str, selection: SimulationSpeedRequest
+) -> SessionResponse:
+    try:
+        return response(
+            await manager(request).get(session_id).set_simulation_speed(selection.speed)
+        )
+    except KeyError:
+        raise reject(
+            404, "session_not_found", "Training nicht gefunden oder bereits ersetzt."
+        ) from None
+    except (SessionConflict, InvalidSimulationSpeed):
+        raise reject(
+            409,
+            "simulation_speed_unavailable",
+            "Die Geschwindigkeit gibt es nur bei einer laufenden Simulation.",
+        ) from None
 
 
 @router.put("/{session_id}/mock-inputs", response_model=SessionResponse)

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
-import { prepareTraining, prepareSavedTraining, trainingAction,
-  type TrainingAction, type TrainingSession } from '../api/sessions'
+import { prepareSimulation, prepareTraining, prepareSavedTraining, trainingAction,
+  type SimulationSpeed, type TrainingAction, type TrainingSession } from '../api/sessions'
 import type useLiveSession from './useLiveSession'
 import { LIVE_TIMEOUT_MS } from '../api/live'
 
@@ -73,7 +73,8 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     }
   }
 
-  async function command(action?: TrainingAction) {
+  /** Without action: prepare a ride; with `simulationSpeed` a simulation without trainer (#216). */
+  async function command(action?: TrainingAction, simulationSpeed?: SimulationSpeed) {
     if (action === 'stop') return stop()
     if (commanding.current || stopRequest.current) return
     const preparing = !action
@@ -87,6 +88,9 @@ export default function useTrainingController(candidate: TrainingCandidate | nul
     try {
       let state: TrainingSession
       if (action && session) state = await trainingAction(session.id, action, controller.signal)
+      else if (simulationSpeed !== undefined) state = await prepareSimulation(candidate!.file ? { file: candidate!.file }
+        : { routeId: candidate!.routeId!, startOffsetM: candidate!.resume?.startOffsetM },
+      chosen!.segment.track_index, chosen!.segment.segment_index, simulationSpeed, controller.signal)
       else if (candidate!.file) state = await prepareTraining(candidate!.file, chosen!.segment.track_index,
         chosen!.segment.segment_index, controller.signal, ...(trainerId ? [trainerId] as const : [] as const))
       else if (candidate!.resume) state = await prepareSavedTraining(candidate!.routeId!, chosen!.segment.track_index,

@@ -44,6 +44,8 @@ export function trainerChip(session: TrainingSession | null | undefined, stale: 
   if (!session || ['finished', 'disconnected'].includes(session.state)) {
     return { label: 'Trainer', value: searching ?? 'Nicht verbunden', tone: 'neutral' }
   }
+  // #216: a simulation has no trainer at all; say so instead of "verbunden".
+  if (session.simulation_speed) return { label: 'Trainer', value: `Simulation ohne Trainer · ${session.simulation_speed}×`, tone: 'warn' }
   if (session.state === 'fault') return { label: 'Trainer', value: `${name} · Fehler`, tone: 'error' }
   if (session.state === 'connecting') return { label: 'Trainer', value: `${name} · verbindet`, tone: 'warn' }
   return { label: 'Trainer', value: `${name} · verbunden`, tone: session.trainer_type === 'mock' ? 'neutral' : 'ok' }

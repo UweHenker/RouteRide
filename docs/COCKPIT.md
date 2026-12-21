@@ -10,6 +10,7 @@ Das Cockpit ist die Trainingsoberfläche von RouteRide ([ADR 0051](adr/0051-perf
 - **Vergleich:** Abstand zur Originalfahrt in m (ab 1 km in km), Trend, Ø Tempo der Originalfahrt, geschätzte Originalleistung und eine schematische Linie „Du“/„Original“. Ohne gültige Zeitstempel: „Kein Gegner“.
 - **Herkunft:** Neben jeder Beschriftung steht klein *gemessen*, *berechnet*, *Strecke* oder *geschätzt*.
 - **Getriebe:** Gang, Gangzahl, Stufenleiste, Übersetzung, Automatik/Manuell, Zwift-Click-Status. Geschaltet wird mit dem Click oder von der Automatik (ADR 0041).
+- **Simulation ohne Trainer (#216, [ADR 0052](adr/0052-simulation-ohne-trainer.md)):** Strecke laden, Checkbox „Simulation ohne Trainer“ markieren, Zeitraffer wählen (1×, 2×, 5×, 10×) und „Simulation starten“ drücken. Ein virtueller Fahrer fährt die Strecke ab; der Zeitraffer lässt sich während der Fahrt ändern. Es wird nichts gespeichert. Ist eine echte Fahrt vorbereitet, zuerst „Beenden“.
 - **Steuerleiste:** Starten/Fortsetzen, Pause, Beenden, Speichern; rechts Status der Fahrt, des Zwift Click und der Aufzeichnung.
 
 ## Automatisierte Prüfungen
