@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Aufzeichnung und Speicher
+
+- Kurze Sperren der lokalen Datenbank (zum Beispiel durch einen Virenscanner) führen nicht mehr zu „Streckenbibliothek vorübergehend nicht verfügbar“ oder zum Abbruch der Aufzeichnung: RouteRide wartet bis zu 10 s statt 3 s auf die Sperre (#232).
+
 ## [1.4.0] – 2026-12-22
 
 ### Fahren
