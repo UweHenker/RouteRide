@@ -1,0 +1,17 @@
+Ortsnamen und Wegweiser in RouteRide
+====================================
+
+Die Datei routeride-osm.sqlite3 in diesem Ordner enthält Daten von OpenStreetMap
+für Deutschland und Frankreich: benannte Orte (Städte, Orte, Dörfer, Weiler) und
+Straßen mit Zielangaben. Sie wurde aus den Länderauszügen von Geofabrik
+(https://download.geofabrik.de) gefiltert.
+
+© OpenStreetMap-Mitwirkende
+https://www.openstreetmap.org/copyright
+
+Die Daten stehen unter der Open Database License (ODbL) 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+
+Dieser abgeleitete Datenbestand wird ebenfalls unter der ODbL 1.0 weitergegeben.
+Das Skript, mit dem er erzeugt wird, liegt im Quellcode von RouteRide unter
+scripts/osm/build_offline_osm.py.

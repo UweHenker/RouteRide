@@ -27,6 +27,9 @@ class StartError(RuntimeError):
     pass
 
 
+OSM_DATA = Path("osm/routeride-osm.sqlite3")
+
+
 def frontend_fingerprint(root: Path) -> str:
     frontend = root / "frontend"
     files = [
@@ -189,6 +192,10 @@ def main(argv: list[str] | None = None) -> int:
             "--instance-id",
             instance,
         ]
+        # #225, ADR 0056: OpenStreetMap data for Germany and France, installed by the MSI.
+        osm_data = ROOT / OSM_DATA
+        if osm_data.is_file():
+            command.extend(["--osm-data", str(osm_data)])
         if bluetooth:
             command.append("--bluetooth")
         if args.preferred_trainer:

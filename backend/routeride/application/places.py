@@ -19,10 +19,13 @@ import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from routeride.build_info import program_version
 from routeride.diagnostic_trace import DiagnosticTrace
+
+if TYPE_CHECKING:
+    from routeride.application.offline_osm import OfflineOsm
 
 # Public Overpass servers in the EU only (#210: maps.mail.ru removed by user decision).
 DEFAULT_ENDPOINTS = (
@@ -162,8 +165,11 @@ def outcome(error: Exception) -> str:
 
 class PlaceLookup:
     def __init__(self, cache_dir: Path, *, trace: DiagnosticTrace | None = None,
-                 fetch: Fetch = http_fetch, endpoints: Sequence[str] | None = None) -> None:
+                 fetch: Fetch = http_fetch, endpoints: Sequence[str] | None = None,
+                 offline: "OfflineOsm | None" = None) -> None:
         self.cache_dir = cache_dir
+        # #225, ADR 0056: installed data for Germany and France answer covered routes locally.
+        self.offline = offline
         self.trace = trace
         self.fetch = fetch
         self._endpoints = tuple(endpoints) if endpoints is not None else None
@@ -222,7 +228,22 @@ class PlaceLookup:
             self.trace.record(event, **details)
 
     async def lookup(self, area: PlaceArea, kind: LookupKind = "places") -> bytes:
-        """Places (#194) or road signposts (ADR 0055); each query has its own cache file."""
+        """Places (#194) or road signposts (ADR 0055); each query has its own cache file.
+
+        A route covered by the installed offline data is answered from it without any request
+        (ADR 0056); a read error there is logged and the online servers are asked instead.
+        """
+        if self.offline is not None and self.offline.covers(area):
+            started = time.monotonic()
+            try:
+                body = await asyncio.to_thread(self.offline.answer, area, kind)
+            except Exception as error:  # noqa: BLE001 - logged, then the servers are asked
+                self._record("place_lookup", kind=kind, outcome="offline_failed",
+                             error=type(error).__name__)
+            else:
+                self._record("place_lookup", kind=kind, outcome="offline", boxes=len(area.boxes),
+                             elapsed_ms=round((time.monotonic() - started) * 1000))
+                return body
         query = area.query_for(kind)
         path = self._cache_file(query)
         cached = await self._cached(area, path, kind)

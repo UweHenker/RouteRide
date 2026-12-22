@@ -4,6 +4,11 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Ortsschilder und Wegweiser
+
+- Ortsschilder und Wegweiser für Deutschland und Frankreich ohne Internet: Die OpenStreetMap-Daten werden mit dem MSI installiert (© OpenStreetMap-Mitwirkende, ODbL). Andere Strecken fragen weiter die Overpass-Server (#225, ADR 0056).
+- Scheitert der Abruf beim Ortsdienst, lädt RouteRide selbst erneut: nach 30 s, 1 min, 2 min, danach alle 5 min (#225).
+
 ### Fahransicht
 
 - Wegweiser: 100 m vor einer Kreuzung zeigt die Livekarte 10 s lang das Ziel der Straße, auf die die Strecke abbiegt, mit Pfeil und Straßennummer. In Deutschland gelb, an Autobahnen blau. Daten aus OpenStreetMap, soweit erfasst; Protokoll als `signpost_*` (#223, ADR 0055).

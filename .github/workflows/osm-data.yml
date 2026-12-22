@@ -1,0 +1,87 @@
+name: OSM-Daten
+
+# #225, ADR 0056: OpenStreetMap data for place-name signs and road signposts in Germany and France,
+# filtered from the Geofabrik extracts and shipped with the MSI. Built at most once per month
+# (cache); the MSI workflows call this workflow and take the file as an artifact.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Monat bestimmen
+        id: month
+        run: echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Zwischengespeicherte Daten
+        id: cache
+        uses: actions/cache@v5
+        with:
+          path: osm-out
+          # The format version is part of the key: a new layout builds the file again.
+          key: osm-data-v1-${{ steps.month.outputs.month }}-${{ hashFiles('scripts/osm/build_offline_osm.py', 'backend/routeride/domain/offline_osm.py') }}
+      - uses: actions/setup-python@v7
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.12'
+      - name: Daten bauen
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          # About 9 GB of extracts: make room on the runner first.
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          mkdir -p extracts osm-out
+          for country in germany france; do
+            url="https://download.geofabrik.de/europe/${country}-latest.osm.pbf"
+            curl -fsSL --retry 3 -o "extracts/${country}.osm.pbf" "$url"
+            expected="$(curl -fsSL --retry 3 "${url}.md5" | cut -d' ' -f1)"
+            actual="$(md5sum "extracts/${country}.osm.pbf" | cut -d' ' -f1)"
+            test "$expected" = "$actual"
+          done
+          stamp="$(osmium fileinfo -g header.option.osmosis_replication_timestamp extracts/germany.osm.pbf || true)"
+          source_date="${stamp:0:10}"
+          [[ "$source_date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || source_date="$(date -u +%Y-%m-%d)"
+          python scripts/osm/build_offline_osm.py \
+            --extract DE=extracts/germany.osm.pbf --extract FR=extracts/france.osm.pbf \
+            --source-date "$source_date" --output osm-out/routeride-osm.sqlite3
+          rm -rf extracts
+      - name: Daten prüfen
+        run: |
+          PYTHONPATH=backend python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          from routeride.application.offline_osm import OfflineOsm
+
+          offline = OfflineOsm(Path("osm-out/routeride-osm.sqlite3"))
+          print(offline.info)
+          assert offline.info.countries == "DE,FR"
+          # Frankfurt am Main and Paris: both covered, with their cities, country and some signposts.
+          for box, centre, city, country in [((50.1, 8.6, 50.2, 8.7), (50.15, 8.65), "Frankfurt am Main", "DE"),
+                                             ((48.8, 2.3, 48.9, 2.4), (48.85, 2.35), "Paris", "FR")]:
+              area = SimpleNamespace(boxes=(box,), centre=centre)
+              assert offline.covers(area), city
+              places = json.loads(offline.answer(area, "places"))["elements"]
+              names = {e["tags"].get("name") for e in places if e["type"] != "area"}
+              assert city in names, (city, sorted(names)[:20])
+              assert {"type": "area", "id": 0, "tags": {"ISO3166-1": country}} in places
+              signposts = json.loads(offline.answer(area, "signposts"))["elements"]
+              print(city, len(places), "Orte,", len(signposts), "Wegweiser-Straßen")
+              assert signposts
+          PY
+          ls -l osm-out
+      - uses: actions/upload-artifact@v7
+        with:
+          name: RouteRide-OSM-Daten
+          path: osm-out/routeride-osm.sqlite3
+          if-no-files-found: error
+          retention-days: 7

@@ -24,3 +24,14 @@ Get-ChildItem -LiteralPath ([IO.Path]::GetFullPath('dist-msi')) -Filter *.msi
 ```
 
 Bei Fehlern `build.log` prüfen. `check-install.ps1` ist für eine isolierte Windows-Testmaschine ohne bestehende RouteRide-Installation bestimmt.
+
+## Ortsschilder und Wegweiser offline (ADR 0056)
+
+Die CI-Workflows legen die OpenStreetMap-Daten für Deutschland und Frankreich automatisch ins MSI. Lokal ist das optional: Ohne `-OsmData` entsteht ein MSI, das wie bisher die Overpass-Server fragt. Die Datei baut man unter Linux oder WSL mit osmium-tool aus den Geofabrik-Auszügen (etwa 9 GB Download):
+
+```bash
+python3 scripts/osm/build_offline_osm.py --extract DE=germany-latest.osm.pbf --extract FR=france-latest.osm.pbf --source-date 2026-12-22 --output routeride-osm.sqlite3
+```
+
+Danach `build.ps1` zusätzlich mit `-OsmData routeride-osm.sqlite3` aufrufen. Alternativ das Artefakt „RouteRide-OSM-Daten“ eines CI-Laufs verwenden.
+

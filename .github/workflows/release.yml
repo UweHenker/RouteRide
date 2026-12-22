@@ -9,7 +9,11 @@ permissions:
   contents: read
 
 jobs:
+  osm-data:
+    uses: ./.github/workflows/osm-data.yml
+
   package:
+    needs: osm-data
     runs-on: windows-2025
     timeout-minutes: 20
     outputs:
@@ -43,12 +47,17 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
+      - name: OSM-Daten holen
+        uses: actions/download-artifact@v8
+        with:
+          name: RouteRide-OSM-Daten
+          path: osm-data
       - name: Install WiX
         run: |
           dotnet tool install --global wix --version 5.0.2
           wix extension add -g WixToolset.UI.wixext/5.0.2
       - name: Build installer
-        run: ./installer/windows/build.ps1 -Version "${{ steps.version.outputs.version }}" -Output dist-msi
+        run: ./installer/windows/build.ps1 -Version "${{ steps.version.outputs.version }}" -Output dist-msi -OsmData osm-data/routeride-osm.sqlite3
       - name: Test installation
         run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName
       - name: Upload MSI
