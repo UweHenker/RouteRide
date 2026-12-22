@@ -207,3 +207,60 @@ def test_api_simulation_from_a_saved_route(client):
     assert created.status_code == 201
     body = created.json()
     assert (body["simulation_speed"], body["recording_status"]) == (2, "disabled")
+
+
+def test_virtual_rider_cadence_follows_speed_and_gear():
+    from math import pi
+
+    from routeride.domain.simulation import (
+        MAX_PEDALLING_CADENCE_RPM,
+        SIMULATION_RIDER_POWER_W,
+        rider_inputs,
+    )
+
+    wheel_m = 0.35
+    # 2 m/s in a ratio of 1 needs 2 / (2 pi 0.35) turns per second.
+    power, cadence = rider_inputs(2.0, 1.0, wheel_m)
+    assert power == SIMULATION_RIDER_POWER_W
+    assert cadence == pytest.approx(2.0 * 60 / (2 * pi * wheel_m))
+    # A harder gear at the same speed means a lower cadence.
+    assert rider_inputs(8.0, 3.0, wheel_m)[1] < rider_inputs(8.0, 2.0, wheel_m)[1]
+    # Standing still: no cadence yet, the rider pushes off with the usual power.
+    assert rider_inputs(0.0, 2.0, wheel_m) == (SIMULATION_RIDER_POWER_W, 0.0)
+    # Too fast to pedal: the virtual rider coasts.
+    too_fast_mps = (MAX_PEDALLING_CADENCE_RPM + 1) / 60 * 2 * pi * wheel_m
+    assert rider_inputs(too_fast_mps, 1.0, wheel_m) == (0.0, 0.0)
+    for bad in ((-1.0, 1.0, wheel_m), (1.0, 0.0, wheel_m), (1.0, 1.0, 0.0)):
+        with pytest.raises(ValueError):
+            rider_inputs(*bad)
+
+
+def test_simulation_shifts_with_the_automatic_gearbox():
+    async def scenario() -> None:
+        engine = create_simulation_engine(segment(0.05), "Simulation", 10)
+        try:
+            ready = await engine.prepare()
+            assert (ready.gear.shift_mode, ready.gear.load_strategy) == ("auto", "mock_gear")
+            for _ in range(50):
+                if engine.snapshot().power_w is not None:
+                    break
+                await asyncio.sleep(0.02)
+            await engine.action("start")
+            gears = set()
+            cadences = []
+            for _ in range(30):
+                await asyncio.sleep(0.1)
+                snapshot = engine.snapshot()
+                gears.add(snapshot.gear.number)
+                if snapshot.cadence_rpm is not None:
+                    cadences.append(snapshot.cadence_rpm)
+            # Speeding up from standstill on the flat: the automatic shifts up from the start gear
+            # and the cadence of the virtual rider is no longer a fixed 80 rpm.
+            assert len(gears) > 1 and max(gears) > ready.gear.start_gear
+            assert len({round(c) for c in cadences}) > 1
+            assert all(0 <= c <= 120 for c in cadences)
+            assert engine.snapshot().state == Phase.RUNNING
+        finally:
+            await engine.close()
+
+    asyncio.run(scenario())

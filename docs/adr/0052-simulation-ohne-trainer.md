@@ -24,3 +24,11 @@ Nutzerentscheidungen:
 - Der reale Trainerpfad (`ble_gear`), Grenzen, Physik und Automatikregeln bleiben unverändert; die TrainingEngine bleibt einziger Schreiber. Eine Simulation lässt sich nur mit MockTrainer und eigener `ScaledClock` bauen (geprüft im Konstruktor).
 - Die bisherigen Wege (MockTrainer über die Einstellungen, Testschnittstellen) bleiben.
 - Prüfung mit pytest, Vitest und Playwright; keine Hardwareversuche.
+
+## Nachtrag 21. Dezember 2026 – Automatik und Trittfrequenz in der Simulation
+
+Nach der ersten Testfahrt meldete der Nutzer, dass die Simulation die ganze Zeit im 10. Gang fuhr. Ursache: Die Simulation lief im Lastmodus „simulation“, in dem die Automatik nicht arbeitet, und der virtuelle Fahrer trat unabhängig von Gang und Tempo konstant 80 U/min.
+
+Jetzt fährt eine Simulation im Lastmodus `mock_gear` mit der **Automatik** wie eine echte Fahrt; der MockTrainer quittiert die Gangslast nur im Speicher. Der virtuelle Fahrer (`rider_inputs` in `domain/simulation.py`) tritt weiter 150 W, seine **Trittfrequenz folgt aus Tempo und Gang**: Tempo / (Übersetzung × Radumfang, Radius 0,35 m). Am Berg sinkt sie im schweren Gang, im Gefälle steigt sie. Über 120 U/min hört der virtuelle Fahrer auf zu treten und rollt (0 W, 0 U/min). Damit schaltet die Automatik nach ihren bestehenden Regeln; die Regeln selbst, Grenzen und der reale Trainerpfad bleiben unverändert.
+
+Ortsschilder erscheinen in der Simulation wie bei einer echten Fahrt, auch bei 10× (Playwright mit hinterlegten Ortsdaten). Voraussetzung sind Ortsdaten von OpenStreetMap; fehlen sie, nennt der Hinweis unter dem Höhenprofil den Grund.

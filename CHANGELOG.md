@@ -7,6 +7,7 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 ### Fahren
 
 - Simulation ohne Trainer: Checkbox „Simulation ohne Trainer“ in der Steuerleiste; Start fährt die geladene Strecke mit einem virtuellen Fahrer im Zeitraffer 1×/2×/5×/10× ab, auch während der Fahrt umschaltbar. Simulationen werden nicht gespeichert (#216, ADR 0052).
+- Simulation schaltet mit der Automatik; die Trittfrequenz des virtuellen Fahrers folgt aus Tempo und Gang statt fest 80 U/min (#216, ADR 0052 Nachtrag).
 
 ## [1.3.0] – 2026-12-21
 

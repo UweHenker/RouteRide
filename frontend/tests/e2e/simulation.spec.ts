@@ -54,3 +54,36 @@ test('simulation rides the loaded GPX in time lapse to the finish without traine
   await expect(page.getByRole('button', { name: 'Simulation starten' })).toBeEnabled()
   expect(errors).toEqual([])
 })
+
+test('a simulation shows place-name signs and shifts with the automatic gearbox (#216)', async ({ page, request }) => {
+  test.setTimeout(60_000)
+  // The 400 m control route runs east along 52° N; the hamlet's edge lies about 100 m in.
+  await page.route('**/api/v1/places?**', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ elements: [
+    { type: 'node', id: 1, lat: 52.0, lon: 13.0 + 350 / 68_459, tags: { place: 'hamlet', name: 'Musterweiler' } },
+    { type: 'area', id: 2, tags: { 'ISO3166-1': 'DE' } }] }) }))
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/')
+  const dialog = await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/routeride-control-test.gpx'))
+  await expect(dialog.getByRole('button', { name: 'In Bibliothek speichern' })).toBeVisible()
+  await page.getByRole('button', { name: 'Zurück zum Training' }).click()
+  await page.getByRole('checkbox', { name: 'Simulation ohne Trainer' }).check()
+  await page.getByRole('combobox', { name: 'Zeitraffer' }).selectOption('10')
+  await page.getByRole('button', { name: 'Simulation starten' }).click()
+  // Only then the backend holds the new simulation, not the finished ride of an earlier test.
+  await expect(page.getByRole('list', { name: 'Sitzungsstatus' })).toContainText('Training läuft')
+  const gears = new Set<number>(), cadences = new Set<number>()
+  const sign = page.getByRole('region', { name: 'Live-Streckenkarte' }).getByRole('status', { name: 'Ortseinfahrt: Musterweiler' })
+  let signSeen = false
+  for (let i = 0; i < 40; i++) {
+    const state = await (await request.get('/api/v1/sessions/current')).json()
+    expect([state.length_m > 390, state.gear.load_strategy]).toEqual([true, 'mock_gear'])
+    if (state.state === 'running') { gears.add(state.gear.number); if (state.cadence_rpm !== null) cadences.add(Math.round(state.cadence_rpm)) }
+    signSeen ||= await sign.isVisible()
+    if (state.state === 'finished') break
+    await page.waitForTimeout(250)
+  }
+  expect(signSeen).toBe(true)
+  expect(gears.size).toBeGreaterThan(1)
+  expect(cadences.size).toBeGreaterThan(1)
+})
