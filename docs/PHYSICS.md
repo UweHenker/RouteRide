@@ -19,7 +19,7 @@ Zweites Terminal, im Projektordner:
 
 ```sh
 cd frontend
-export PATH="$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(brew --prefix node@24)/bin:$PATH"
 npm ci
 npm run dev
 ```
@@ -42,7 +42,7 @@ Ohne Server im Ordner `backend`:
 ../.venv/bin/python -m routeride.physics_demo
 ```
 
-Windows: dieselben Git-Schritte, Python-Aufrufe mit `..\.venv\Scripts\python.exe`, Frontend gemäß README. Nach Merge auf main zurückwechseln und `git pull --ff-only` ausführen. Python 3.12 und Node 22 bleiben Projektbaseline. Auf einem frischen Rechner zuerst die Installation aus dem README durchführen.
+Windows: dieselben Git-Schritte, Python-Aufrufe mit `..\.venv\Scripts\python.exe`, Frontend gemäß README. Nach Merge auf main zurückwechseln und `git pull --ff-only` ausführen. Python 3.12 und Node 24 sind Projektbaseline. Auf einem frischen Rechner zuerst die Installation aus dem README durchführen.
 
 ## Modell und Einheiten
 

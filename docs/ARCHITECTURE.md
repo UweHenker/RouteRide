@@ -376,3 +376,7 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 ## 68. Ortsschilder im Protokoll (ADR 0053, #219)
 
 `usePlaceSigns.ts` meldet über `reportPlaceSignEvent` (`api/places.ts`) an `POST /api/v1/places/events`: geladene Ortsdaten mit Einfahrten in Streckenmetern, gescheiterten Abruf, angezeigtes Schild und verpasste Einfahrt mit Grund (`jump`, `stale`, `data_late`; `passedEntries` in `placeSigns.ts`). `api/places.PlaceSignEvent` prüft feste Ereignisse, Pflichtfelder und Grenzen; `DiagnosticTrace` schreibt sie als `place_sign_*` in die Logdatei. Keine Ortsnamen, keine Koordinaten; Session, Engine und Trainer bleiben unberührt.
+
+## 69. Node.js 24 LTS als Baseline (ADR 0054, #221)
+
+Node.js baut nur die Oberfläche; das MSI liefert `frontend/dist` und ein eingebettetes Python, kein Node.js. Freigegeben sind Node 24 ab 24.24.0 (Baseline, `.node-version`) und Node 26 ab 26.8.1 (#81), gleich in npm-Engines, `scripts/start.py` und `installer/windows/build.ps1`. Workflows bauen mit `setup-node@v7` und `24.x` (`check-latest`), alle Actions laufen auf der Node-24-Laufzeit. `scripts/check_desktop_start.py` fährt nach dem Start eine kurze MockTrainer-Strecke, auch für das installierte MSI.

@@ -55,7 +55,7 @@ def ensure_frontend(root: Path) -> None:
     node, npm = shutil.which("node"), shutil.which("npm")
     if not node or not npm:
         raise StartError(
-            "Zum Bauen wird Node.js 22 ab 22.22.2 oder 26 ab 26.8.1 benötigt. "
+            "Zum Bauen wird Node.js 24 ab 24.24.0 oder 26 ab 26.8.1 benötigt. "
             "Installation siehe docs/START.md."
         )
     version = subprocess.run(
@@ -64,11 +64,11 @@ def ensure_frontend(root: Path) -> None:
     match = re.fullmatch(r"v?([0-9]+)\.([0-9]+)\.([0-9]+)", version.strip())
     parts = tuple(map(int, match.groups())) if match else ()
     if not (
-        (parts and parts[0] == 22 and parts >= (22, 22, 2))
+        (parts and parts[0] == 24 and parts >= (24, 24, 0))
         or (parts and parts[0] == 26 and parts >= (26, 8, 1))
     ):
         raise StartError(
-            "Bitte Node.js 22 ab 22.22.2 oder 26 ab 26.8.1 verwenden "
+            "Bitte Node.js 24 ab 24.24.0 oder 26 ab 26.8.1 verwenden "
             "(siehe docs/START.md)."
         )
     if not (root / "frontend/node_modules").is_dir():

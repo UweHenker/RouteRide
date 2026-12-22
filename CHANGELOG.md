@@ -13,6 +13,12 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 - Ortsschilder im Protokoll: Die Logdatei nennt geladene Ortsdaten mit den erwarteten Ortseinfahrten, jedes angezeigte Schild und jede Einfahrt ohne Schild mit Grund (Positionssprung, veraltete Livedaten, Ortsdaten zu spät). Ohne Ortsnamen und Koordinaten (#219, ADR 0053).
 
+### Entwicklung und Build
+
+- Node.js 24 LTS ab 24.24.0 ersetzt Node.js 22 als Baseline für Entwicklung, Desktopstart aus dem Projektordner und MSI-Build; Node.js 26 ab 26.8.1 bleibt freigegeben. Das MSI-Programm braucht weiterhin kein Node.js (#221, ADR 0054).
+- GitHub Actions auf Versionen mit Node-24-Laufzeit: `checkout@v7`, `setup-python@v7`, `setup-node@v7`, `setup-dotnet@v6`, `upload-artifact@v7`, `download-artifact@v8` (#221).
+- Start- und Installationsprüfung fahren zusätzlich eine kurze Strecke mit dem MockTrainer (#221).
+
 ## [1.3.0] – 2026-12-21
 
 ### Oberfläche

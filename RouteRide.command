@@ -1,6 +1,6 @@
 #!/bin/sh
 cd "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)" || exit 1
-export PATH="/opt/homebrew/opt/node@22/bin:/usr/local/opt/node@22/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+export PATH="/opt/homebrew/opt/node@24/bin:/usr/local/opt/node@24/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 if [ ! -x ".venv/bin/python" ]; then
   printf '%s\n' 'Die Python-Projektumgebung fehlt. Bitte zuerst docs/START.md befolgen.'
   printf '%s' 'Enter zum Schließen … '; read -r answer

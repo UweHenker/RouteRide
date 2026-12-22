@@ -20,7 +20,7 @@ Voraussetzung: Repository und Python-3.12-venv bestehen bereits. Andernfalls im 
 
 ```sh
 cd ~/src/RouteRide/frontend
-export PATH="$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(brew --prefix node@24)/bin:$PATH"
 npm ci
 npm run dev
 ```

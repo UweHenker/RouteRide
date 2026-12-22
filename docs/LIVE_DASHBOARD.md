@@ -4,7 +4,7 @@
 
 ## Windows: vor dem Merge ausprobieren
 
-Python 3.12, Node 22 ab 22.22.2 und bestehendes Repository/venv gemäß README. Alte Server mit Strg+C beenden. PowerShell 1 (bei abweichendem Projektordner den Pfad anpassen):
+Python 3.12, Node 24 ab 24.24.0 und bestehendes Repository/venv gemäß README. Alte Server mit Strg+C beenden. PowerShell 1 (bei abweichendem Projektordner den Pfad anpassen):
 
 ```powershell
 cd C:\Users\indamed\src\RouteRide
@@ -42,7 +42,7 @@ Zweites Terminal:
 
 ```sh
 cd ~/src/RouteRide/frontend
-export PATH="$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(brew --prefix node@24)/bin:$PATH"
 npm ci
 npm run dev
 ```

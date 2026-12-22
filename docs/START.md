@@ -6,11 +6,11 @@ Beim ersten Start erhält die lokale Datenbank Schema 4. Ältere Schema-3-Ständ
 
 ## Mac: aktualisieren, bauen, starten
 
-Alte Backend-/Frontend-Server mit **Ctrl+C** beenden. Vorausgesetzt sind Homebrew/Python 3.12/Node 22 und das vorhandene Projekt unter `~/src/RouteRide`; einen anderen Projektpfad entsprechend einsetzen.
+Alte Backend-/Frontend-Server mit **Ctrl+C** beenden. Vorausgesetzt sind Homebrew/Python 3.12/Node 24 und das vorhandene Projekt unter `~/src/RouteRide`; einen anderen Projektpfad entsprechend einsetzen.
 
 ```sh
 eval "$(/opt/homebrew/bin/brew shellenv)"
-export PATH="$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(brew --prefix node@24)/bin:$PATH"
 cd ~/src/RouteRide
 git fetch origin
 git switch feat/rr-first-trainer-ride
@@ -30,7 +30,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 
 ## Windows: vorhandenes Projekt starten
 
-PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12 und Node 22 ab 22.22.2 oder Node 26 ab 26.8.1 verwenden.
+PowerShell im Projektordner öffnen; alte Server mit Ctrl+C beenden. Python 3.12 und Node 24 ab 24.24.0 oder Node 26 ab 26.8.1 verwenden.
 
 ```powershell
 git fetch origin
@@ -85,12 +85,14 @@ Nach einer beendeten gestarteten Fahrt ist **Trainingsbilanz** direkt im Dashboa
 ## Trainerlieferung vorbereiten (#79)
 Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Die Wahl allein sucht/verbindet nichts. Für Bluetooth vorher die optionale requirements-bluetooth.lock installieren. Unter **Werkzeuge → Trainer prüfen** lässt sich die Verbindung rein lesend prüfen (ADR 0021).
 
-## Node.js 26 auf Windows (#81)
-Node 22 bleibt die Baseline; zusätzlich ist Node 26 ab 26.8.1 freigegeben.
-Node 26 muss nicht deinstalliert werden. Im sauberen bestehenden Checkout
+## Node.js 24 auf Windows (#221)
+Node 24 LTS ab 24.24.0 ist die Baseline; zusätzlich bleibt Node 26 ab 26.8.1 freigegeben (#81).
+Node 22 wird nicht mehr unterstützt: Wer noch Node 22 nutzt, installiert Node 24 LTS (x64) von
+nodejs.org. Node 26 muss nicht deinstalliert werden. Im sauberen bestehenden Checkout
 (`git status --short` ohne Ausgabe), bei beendetem RouteRide:
 
 ```powershell
+node --version
 git switch main
 git pull --ff-only
 cd frontend
@@ -99,8 +101,6 @@ cd ..
 .\RouteRide.cmd
 ```
 
-Vor dem Merge dieses PRs stattdessen den Branch `feat/rr-node26` auschecken
-(`git fetch origin`, `git switch feat/rr-node26`, `git pull --ff-only`).
 Bei lokalen Änderungen zuerst sichern/klären; kein Reset oder Clean.
 Der Starter akzeptiert nur stabile Versionen der ausdrücklich geprüften Linien.
-[Prüfumfang und Grenzen](NODE_SUPPORT.md).
+Das MSI-Programm braucht kein Node.js. [Prüfumfang und Grenzen](NODE_SUPPORT.md).

@@ -37,7 +37,7 @@ Leere Felder sind unbekannt/nicht aktiv, echte Nullwerte bleiben 0. Routennamen,
 
 Schema **4** ergänzt Historie/Messwerte in `routes.sqlite3`; Routen/Settings bleiben erhalten. Historie speichert Namen/Segment/Settings unabhängig von späteren Änderungen. Keine Kartenkoordinaten oder zusätzliche GPX-Dateien werden archiviert. Die Daten bleiben auf dem eigenen Rechner; angemeldete LAN-Leser können sie sehen und herunterladen.
 
-Vor Upgrade Server beenden und `routes.sqlite3` sichern. Ältere Serverstände können Schema 4 nicht öffnen. Für den Versuch die separate Testbibliothek aus [START.md](START.md) nutzen. Neue Installation: Python 3.12, Node 22. Bestehendes Projekt auf `feat/rr-14-training-history` wechseln, Backend-Lockfile installieren, Frontend bauen und `routeride.serve` starten. Die vollständigen Befehle für Mac und Windows stehen in [START.md](START.md).
+Vor Upgrade Server beenden und `routes.sqlite3` sichern. Ältere Serverstände können Schema 4 nicht öffnen. Für den Versuch die separate Testbibliothek aus [START.md](START.md) nutzen. Neue Installation: Python 3.12, Node 24. Bestehendes Projekt auf `feat/rr-14-training-history` wechseln, Backend-Lockfile installieren, Frontend bauen und `routeride.serve` starten. Die vollständigen Befehle für Mac und Windows stehen in [START.md](START.md).
 
 API: GET `/api/v1/history?limit=25&offset=0`, GET `/api/v1/history/{id}`, GET `/api/v1/history/{id}/csv`. Anmeldung/Origin/no-store gelten auch für Exporte. Es gibt keine automatische Trainingswiederaufnahme und keine Hardwarezugriffe. Eine eigene Historien-Löschfunktion oder FIT-Export sind nicht Teil dieses Schritts.
 

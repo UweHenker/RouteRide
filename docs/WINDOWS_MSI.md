@@ -8,7 +8,7 @@ Veröffentlichte Versionen liegen unter [Releases](https://github.com/UweHenker/
 4. Gespeicherte Fahrten stehen unter **Trainingshistorie**. **Trainer prüfen** und die Diagnose findest du unter **Werkzeuge**.
 5. Zum Beenden in RouteRide **Beenden → Anwendung beenden** wählen.
 
-Das Paket enthält eine eigene Python-3.12-Laufzeit mit Backend und Bluetooth-Paketen sowie die fertig gebaute Oberfläche. Windows Installer installiert die Dateien auch offline. Globale Installationen von Python, Node.js oder Git sind für die Nutzung entbehrlich. Ein Windows-Browser und für reale Trainersuche ein Bluetooth-Adapter mit Windows-Treiber werden vorausgesetzt. Online-Kartenkacheln benötigen Internet.
+Das Paket enthält eine eigene Python-3.12-Laufzeit mit Backend und Bluetooth-Paketen sowie die fertig gebaute Oberfläche. Windows Installer installiert die Dateien auch offline. Globale Installationen von Python, Node.js oder Git sind für die Nutzung entbehrlich; das Paket enthält kein Node.js und installiert keins, Node.js wird nur beim Bauen gebraucht. Ein Windows-Browser und für reale Trainersuche ein Bluetooth-Adapter mit Windows-Treiber werden vorausgesetzt. Online-Kartenkacheln benötigen Internet.
 
 Findet RouteRide den KICKR beim Start nicht, öffnet sich die Trainersuche. Scheitert der Verbindungsaufbau, versucht RouteRide einmal eine frische Suche und Vorbereitung mit der bereits eingelesenen Strecke. Die Buildversion steht unten links und entspricht beim MSI der Paketversion.
 
@@ -26,7 +26,7 @@ Ein Zugriff aus dem Hausnetz (LAN, iPhone) ist nicht mehr möglich ([ADR 0041](a
 
 ## Windows-Build
 
-Auf einem isolierten Windows-x64-Buildrechner mit PowerShell 7, Python 3.12 x64, unterstütztem Node 22 und WiX 5.0.2 ausführen. Die WiX-UI-Erweiterung wird einmalig hinzugefügt.
+Auf einem isolierten Windows-x64-Buildrechner mit PowerShell 7, Python 3.12 x64, Node.js 24 ab 24.24.0 (oder 26 ab 26.8.1) und WiX 5.0.2 ausführen. Die WiX-UI-Erweiterung wird einmalig hinzugefügt.
 
 ```powershell
 wix extension add -g WixToolset.UI.wixext/5.0.2
