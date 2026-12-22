@@ -1,6 +1,9 @@
 param(
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version,
-    [Parameter(Mandatory)] [string] $Output
+    [Parameter(Mandatory)] [string] $Output,
+    # #225, ADR 0056: OpenStreetMap data for place-name signs and signposts (scripts/osm). Optional:
+    # without it RouteRide asks the public Overpass servers as before.
+    [string] $OsmData
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,6 +41,13 @@ try {
     Copy-Item "$root\frontend\dist" "$payload\frontend\dist" -Recurse
     Copy-Item "$root\scripts\start.py" "$payload\scripts"
     Copy-Item "$PSScriptRoot\RouteRide.cmd" $payload
+    if ($OsmData) {
+        $OsmData = (Resolve-Path $OsmData).Path
+        New-Item -ItemType Directory -Path "$payload\osm" | Out-Null
+        Copy-Item $OsmData "$payload\osm\routeride-osm.sqlite3"
+        Copy-Item "$root\installer\windows\OpenStreetMap-Lizenz.txt" "$payload\osm"
+        Write-Host ("OSM-Daten: {0:N1} MB" -f ((Get-Item $OsmData).Length / 1MB))
+    }
 
     $pythonVersion = '3.12.10'
     $archive = Join-Path $work 'python.zip'
@@ -65,6 +75,9 @@ try {
     Get-ChildItem "$runtime\packages" -Directory -Recurse -Filter __pycache__ |
         Remove-Item -Recurse -Force
     & $embedded -B -c "import sqlite3, ssl, bleak, winrt.windows.devices.bluetooth; import routeride.serve"
+    if ($OsmData) {
+        & $embedded -B -c "import pathlib, sys; from routeride.application.offline_osm import OfflineOsm; print(OfflineOsm(pathlib.Path(sys.argv[1])).info)" "$payload\osm\routeride-osm.sqlite3"
+    }
 
     wix build -arch x64 -culture de-DE -ext WixToolset.UI.wixext/5.0.2 -d "Version=$Version" -d "Payload=$payload" -o "$Output\RouteRide-$Version-win-x64.msi" "$PSScriptRoot\RouteRide.wxs"
 } finally {

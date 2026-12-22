@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - '.github/workflows/windows-msi.yml'
+      - '.github/workflows/osm-data.yml'
       - 'installer/windows/**'
       - 'scripts/**'
       - 'backend/**'
@@ -14,7 +15,11 @@ permissions:
   contents: read
 
 jobs:
+  osm-data:
+    uses: ./.github/workflows/osm-data.yml
+
   package:
+    needs: osm-data
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
@@ -31,6 +36,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
+      - name: OSM-Daten holen
+        uses: actions/download-artifact@v8
+        with:
+          name: RouteRide-OSM-Daten
+          path: osm-data
       - name: Install WiX
         run: |
           dotnet tool install --global wix --version 5.0.2
@@ -42,7 +52,7 @@ jobs:
           $release = (Select-String -Path backend/pyproject.toml -Pattern '^version = "(\d+)\.(\d+)\.\d+"$').Matches[0].Groups
           $build = [long]$env:GITHUB_RUN_NUMBER * 100 + [long]$env:GITHUB_RUN_ATTEMPT
           if ($build -gt 65535) { throw "Buildnummer $build passt nicht in die MSI-Version." }
-          ./installer/windows/build.ps1 -Version "$($release[1].Value).$($release[2].Value).$build" -Output dist-msi
+          ./installer/windows/build.ps1 -Version "$($release[1].Value).$($release[2].Value).$build" -Output dist-msi -OsmData osm-data/routeride-osm.sqlite3
       - name: Test installation
         run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName
       - name: Upload MSI

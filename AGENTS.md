@@ -119,3 +119,8 @@ Für das nächste Release von Node.js 22 auf Node.js 24 LTS umstellen: Projektko
 ## Aktueller Nutzerauftrag #223 (22. Dezember 2026)
 
 Wegweiser analog zu den Ortsschildern. Nutzerentscheidungen: Straßenwegweiser aus OSM-`destination`-Tags, nur Ziel in Fahrtrichtung mit Pfeil und Straßennummer, 100 m vor der Kreuzung für 10 s, national gestaltet (DE gelb, Autobahn blau). Daten über `GET /api/v1/signposts` mit den Rastern, Servern und dem Zwischenspeicher der Ortsdaten; Fehlerhinweis mit Wiederholen; Protokoll `signpost_*` ohne Ziele/Koordinaten. Nur Anzeige, kein Schemawechsel, Engine bleibt einziger Schreiber. Rad-/Wanderwegweiser zurückgestellt. ADR 0055. Ein Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #225 (22. Dezember 2026)
+
+Ortsschilder und Wegweiser offline: OSM-Daten für Deutschland und Frankreich (Nutzerentscheidung) aus den Geofabrik-Auszügen mit `osmium` filtern, als SQLite-Datei je 0,1°-Zelle im MSI ausliefern, im Backend vor Overpass abfragen; Online-Abruf als Rückfall mit automatischer Wiederholung (30 s, 1, 2, dann 5 min). ODbL-Hinweis und Datenstand sichtbar, Protokoll ohne Koordinaten. Karte bleibt online (Offline-Kacheln zurückgestellt). Nur Anzeige, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0056. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

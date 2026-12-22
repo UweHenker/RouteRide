@@ -22,6 +22,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--frontend", type=Path, default=Path(__file__).resolve().parents[2] / "frontend/dist"
     )
+    # #225, ADR 0056: installed OpenStreetMap data for place-name signs and signposts (optional).
+    parser.add_argument("--osm-data", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.preferred_trainer and not args.bluetooth:
         parser.error("--preferred-trainer erfordert --bluetooth.")
@@ -33,7 +35,8 @@ def main(argv: list[str] | None = None) -> None:
         )
     app = create_app(frontend_path=args.frontend,
                      bluetooth_enabled=args.bluetooth,
-                     log_dir=default_library_path().parent / "logs")
+                     log_dir=default_library_path().parent / "logs",
+                     osm_data=args.osm_data)
     app.state.preferred_trainer = args.preferred_trainer
     app.state.instance_id = str(args.instance_id) if args.instance_id else None
     server = uvicorn.Server(

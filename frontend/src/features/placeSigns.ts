@@ -33,7 +33,9 @@ export interface Place {
   /** Closed outline [lat, lon] where the place is mapped as an area. */
   outline?: [number, number][]
 }
-export interface PlaceData { places: Place[]; country: string | null }
+/** Installed OpenStreetMap data answered the request (#225, ADR 0056); null for the online servers. */
+export interface OfflineSource { date: string; license: string }
+export interface PlaceData { places: Place[]; country: string | null; offline?: OfflineSource | null }
 export interface PlaceEntry { distance_m: number; name: string }
 
 interface RoutePoint { distance_m: number; latitude_deg: number; longitude_deg: number }

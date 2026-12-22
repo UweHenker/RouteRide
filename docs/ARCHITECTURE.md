@@ -384,3 +384,8 @@ Node.js baut nur die Oberfläche; das MSI liefert `frontend/dist` und ein eingeb
 ## 70. Wegweiser (ADR 0055, #223)
 
 `PlaceArea.signpost_query()` fragt Straßen mit `destination`, `destination:forward` oder `destination:backward` in denselben 0,1°-Rechtecken ab; `PlaceLookup.lookup(area, "signposts")` nutzt Ausweichserver und Zwischenspeicher der Ortsdaten, `GET /api/v1/signposts` liefert die Elemente. `features/signposts.ts` prüft die Antwort (`parseSignposts`) und findet die Kreuzungen, an denen die Strecke der beschilderten Straße folgt (`signpostEntries`, Pfeil aus der Richtungsänderung, 2 km ohne Wiederholung). `usePlaceSigns.ts` lädt und zeigt Ortsschilder und Wegweiser mit denselben Hooks; `SignpostSign` steht 100 m vor der Kreuzung für 10 s über dem Ortsschild. Protokoll als `signpost_*` über `POST /api/v1/places/events` mit `kind=signpost`.
+
+## 71. Ortsschilder und Wegweiser offline (ADR 0056, #225)
+
+`scripts/osm/build_offline_osm.py` filtert mit `osmium` Orte und Straßen mit Zielangaben aus den Geofabrik-Auszügen für Deutschland und Frankreich und schreibt `routeride-osm.sqlite3` (je Art und 0,1°-Zelle ein zlib-Block mit Overpass-Elementen, dazu `coverage` und `meta`). Gemeinsame, reine Logik in `domain/offline_osm.py` (Zellen, Umformung, Lochfüllung). Der Workflow `osm-data.yml` baut die Datei monatlich, `build.ps1 -OsmData` legt sie ins MSI (`osm\`), `start.py` übergibt sie mit `--osm-data`. `PlaceLookup.lookup()` fragt zuerst `OfflineOsm` (`application/offline_osm.py`), wenn alle Zellen abgedeckt sind, sonst die Overpass-Server. `useRouteEntries` lädt nach einem Fehlschlag selbst erneut (30 s, 1, 2, dann 5 min).
+

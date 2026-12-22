@@ -2,14 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RouteProfileData } from '../api/routes'
 import { loadPlaces, loadSignposts, reportPlaceSignEvent, type PlaceSignEvent, type SignKind } from '../api/places'
 import { crossedEntry, MAX_FRAME_STEP_M, passedEntries, placeArea, placeEntries, SIGN_VISIBLE_MS,
-  type PlaceArea, type PlaceEntry } from './placeSigns'
+  type OfflineSource, type PlaceArea, type PlaceEntry } from './placeSigns'
 import { signpostEntries, type SignpostEntry } from './signposts'
 
 export type PlaceDataStatus = 'unavailable' | 'loading' | 'ready' | 'failed'
 export interface ShownSign { name: string; country: string | null; key: number }
 export interface ShownSignpost { entry: SignpostEntry; key: number }
 
-interface Built<E> { entries: E[]; count: number; country: string | null }
+interface Built<E> { entries: E[]; count: number; country: string | null; offline?: OfflineSource | null }
+
+/** #225: after a failed lookup the data are asked again by themselves, then every 5 min. */
+export const RETRY_DELAYS_MS = [30_000, 60_000, 120_000, 300_000] as const
+export const retryDelayMs = (failures: number) => RETRY_DELAYS_MS[Math.min(Math.max(failures, 1), RETRY_DELAYS_MS.length) - 1]
 type Entry = { distance_m: number }
 
 /** Place-name reports keep their #219 form; signpost reports name their kind (ADR 0055). */
@@ -27,7 +31,7 @@ function useRouteEntries<D, E extends Entry>(profile: RouteProfileData | null, k
   const area = useMemo(() => profile ? placeArea(profile) : null, [profile])
   const query = area ? `${area.boxes}|${area.centre}` : null
   const [result, setResult] = useState<{ query: string } & Built<E> | null>(null)
-  const [failed, setFailed] = useState<{ query: string; message: string } | null>(null)
+  const [failed, setFailed] = useState<{ query: string; message: string; failures: number } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const none = useMemo<E[]>(() => [], [])
   useEffect(() => {
@@ -42,20 +46,28 @@ function useRouteEntries<D, E extends Entry>(profile: RouteProfileData | null, k
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return
       const message = error instanceof Error ? error.message : String(error)
-      setFailed({ query, message })
+      setFailed(previous => ({ query, message, failures: previous?.query === query ? previous.failures + 1 : 1 }))
       report(kind, { event: 'data_failed', message })
     })
     return () => controller.abort()
   }, [area, query, profile, attempt, kind, load, build])
   const ready = query !== null && result?.query === query ? result : null
   const status: PlaceDataStatus = !query ? 'unavailable' : ready ? 'ready' : failed?.query === query ? 'failed' : 'loading'
-  return { status, entries: ready?.entries ?? none, country: ready?.country ?? null,
+  // #225: ask again by itself after a failure (public servers are often briefly overloaded).
+  const failures = status === 'failed' ? failed!.failures : 0
+  useEffect(() => {
+    if (failures === 0) return
+    const timer = window.setTimeout(() => setAttempt(value => value + 1), retryDelayMs(failures))
+    return () => window.clearTimeout(timer)
+  }, [failures, query])
+  return { status, entries: ready?.entries ?? none, country: ready?.country ?? null, offline: ready?.offline ?? null,
     error: status === 'failed' ? failed!.message : null,
-    retry: () => { setFailed(null); setAttempt(value => value + 1) } }
+    retryInS: failures ? Math.round(retryDelayMs(failures) / 1000) : null,
+    retry: () => { setAttempt(value => value + 1) } }
 }
 
 const buildPlaces = (profile: RouteProfileData, data: Awaited<ReturnType<typeof loadPlaces>>): Built<PlaceEntry> =>
-  ({ entries: placeEntries(profile, data.places), count: data.places.length, country: data.country })
+  ({ entries: placeEntries(profile, data.places), count: data.places.length, country: data.country, offline: data.offline ?? null })
 const buildSignposts = (profile: RouteProfileData, data: Awaited<ReturnType<typeof loadSignposts>>): Built<SignpostEntry> =>
   ({ entries: signpostEntries(profile, data), count: data.length, country: null })
 

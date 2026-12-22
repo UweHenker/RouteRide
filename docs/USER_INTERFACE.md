@@ -176,6 +176,10 @@ Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortse
 
 Fährt die Strecke in einen Ort hinein, erscheint auf der Livekarte links neben dem Trainingspunkt 10 s lang das Ortsschild mit dem Ortsnamen, farbig und ohne Pfosten: in Deutschland gelb mit schwarzem Rand und schwarzer Schrift. Das gilt für jeden Ort, auch für Weiler. Die Ortsnamen kommen aus OpenStreetMap; dabei werden IP-Adresse und grobe Kartenbereiche (etwa 11 × 7 km) entlang der Strecke übermittelt, nicht die Streckendatei. Ohne Internet steht unter dem Höhenprofil „Ortsschilder nicht verfügbar“ mit „Ortsdaten erneut laden“; das Training läuft unverändert ([ADR 0049](adr/0049-ortsschilder.md)).
 
+## Ortsschilder und Wegweiser offline (#225, ADR 0056)
+
+Für Strecken in Deutschland und Frankreich liefert RouteRide die Ortsnamen und Straßenziele aus OpenStreetMap mit (Ordner `osm` im Installationsordner, mit Lizenzhinweis). Dann geht keine Anfrage an einen Ortsdienst; der Hinweis unter dem Höhenprofil nennt „mit RouteRide installiert“ und den Datenstand. Andere Strecken fragen wie bisher die Overpass-Server. Scheitert der Abruf, versucht RouteRide es selbst erneut (nach 30 s, 1 min, 2 min, danach alle 5 min); „Erneut laden“ bleibt. Im Protokoll steht `place_lookup` mit `outcome: "offline"` und beim Start `offline_osm` mit dem Datenstand ([ADR 0056](adr/0056-osm-daten-offline.md)).
+
 ## Wegweiser (#223, ADR 0055)
 
 100 m vor einer Kreuzung erscheint 10 s lang über dem Ortsschild ein Wegweiser mit dem Ziel der Straße, auf die die Strecke abbiegt: Pfeil, bis zu drei Ziele und die Straßennummer. In Deutschland ist er gelb mit schwarzer Schrift, an Autobahnen blau mit weißer Schrift. Die Ziele kommen aus OpenStreetMap (`destination`-Angaben an Straßen) über dieselben groben Kartenbereiche wie die Ortsnamen. Sie sind vor allem an großen Straßen erfasst, an vielen kleineren Kreuzungen fehlen sie. Ohne Daten steht unter dem Höhenprofil „Wegweiser nicht verfügbar“ mit „Wegweiser erneut laden“; das Training läuft unverändert ([ADR 0055](adr/0055-wegweiser.md)).

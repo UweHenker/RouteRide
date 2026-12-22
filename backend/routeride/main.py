@@ -26,6 +26,7 @@ from routeride.api.trainers import router as trainers_router
 from routeride.application.click import ClickService
 from routeride.application.history import HistoryService
 from routeride.application.library import RouteLibrary
+from routeride.application.offline_osm import open_offline_osm
 from routeride.application.places import PlaceLookup
 from routeride.application.settings import SettingsService
 from routeride.application.trainers import TrainerDiscovery
@@ -88,6 +89,7 @@ def create_app(
     bluetooth_enabled: bool = False,
     click_service: ClickService | None = None,
     log_dir: Path | None = None,
+    osm_data: Path | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="1.3.0", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
@@ -105,9 +107,19 @@ def create_app(
         trace=app.state.diagnostic_trace,
     )
     # Place names for the place-name signs; answers are kept next to the route library (ADR 0050).
+    # #225, ADR 0056: the MSI ships OpenStreetMap data for Germany and France (serve.py passes it).
+    offline, offline_error = open_offline_osm(osm_data)
+    if offline is not None:
+        app.state.diagnostic_trace.record(
+            "offline_osm", outcome="loaded", source_date=offline.info.source_date,
+            countries=offline.info.countries)
+    elif offline_error is not None:
+        app.state.diagnostic_trace.record("offline_osm", outcome="unavailable",
+                                          message=offline_error)
     app.state.places = PlaceLookup(
         (library_path or default_library_path()).parent / "places",
         trace=app.state.diagnostic_trace,
+        offline=offline,
     )
     app.add_middleware(DataMutationGuard, lock=asyncio.Lock())
     app.add_middleware(DiagnosticTraceMiddleware, trace=app.state.diagnostic_trace)

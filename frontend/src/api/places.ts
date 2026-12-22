@@ -1,11 +1,12 @@
 import { apiFetch } from './request'
-import { parsePlaces, type PlaceArea, type PlaceData } from '../features/placeSigns'
+import { parsePlaces, type OfflineSource, type PlaceArea, type PlaceData } from '../features/placeSigns'
 import { parseSignposts, type Signpost } from '../features/signposts'
 
 // Place names for the place-name signs (#194) come from OpenStreetMap through the RouteRide backend
 // (ADR 0050): it identifies itself, falls back to further Overpass servers and keeps answers on disk.
-// Only the coarse grid boxes of placeArea are sent, never the GPX file.
-// The backend tries up to three servers with 45 s each.
+// Only the coarse grid boxes of placeArea are sent, never the GPX file. Routes in Germany and France
+// are answered from OpenStreetMap data installed with RouteRide, without any request (ADR 0056).
+// Otherwise the backend tries up to three servers with 45 s each.
 export const PLACE_LOOKUP_TIMEOUT_MS = 150_000
 
 // Answers per area for this page: preparing the same route again asks the backend no second time.
@@ -25,11 +26,22 @@ async function lookup(path: string, area: PlaceArea, signal: AbortSignal | undef
   return response.json()
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+/** The backend marks answers from the installed OpenStreetMap data (#225, ADR 0056). */
+export function offlineSource(value: unknown): OfflineSource | null {
+  const source = typeof value === 'object' && value !== null ? (value as { routeride_source?: unknown }).routeride_source : null
+  if (typeof source !== 'object' || source === null) return null
+  const { kind, date, license } = source as { kind?: unknown; date?: unknown; license?: unknown }
+  return kind === 'offline' && typeof date === 'string' && DATE.test(date) && typeof license === 'string'
+    ? { date, license: license.slice(0, 80) } : null
+}
+
 export async function loadPlaces(area: PlaceArea, signal?: AbortSignal): Promise<PlaceData> {
   const key = `${area.boxes}|${area.centre}`
   const cached = cache.get(key)
   if (cached) return cached
-  const data = parsePlaces(await lookup('/api/v1/places', area, signal, 'Ortsdienst'))
+  const answer = await lookup('/api/v1/places', area, signal, 'Ortsdienst')
+  const data = { ...parsePlaces(answer), offline: offlineSource(answer) }
   cache.set(key, data)
   return data
 }

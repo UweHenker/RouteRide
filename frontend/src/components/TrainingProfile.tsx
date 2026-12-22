@@ -11,6 +11,7 @@ import { usePlaceEntries, usePlaceSign, useSignpost, useSignpostEntries } from '
 // values, gearbox) on the right. Without a session `fallback` takes the map's place. The layout is the same
 // in both cases, so `aside` stays mounted when a ride is prepared or ends (it holds e.g. the Zwift Click
 // connection). The profile shows the whole route or the next kilometre (#205); both only read the profile.
+const germanDate = (iso: string) => iso.split('-').reverse().join('.')
 const signed = (v: number, digits: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 export default function TrainingProfile({ session, stale, aside, fallback }: {
   session: TrainingSession | null; stale: boolean; aside?: ReactNode; fallback?: ReactNode
@@ -84,13 +85,18 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
         {' · '}<span className="legend-original">◆</span> Originalfahrt bei gleicher aktiver Trainingszeit (gelb)</p>
       {places.status === 'failed' ? <p className="hint place-sign-hint">Ortsschilder nicht verfügbar: Ortsdaten
         von OpenStreetMap konnten nicht geladen werden{places.error ? ` – ${places.error}` : ''}. Das Training läuft unverändert.
+        {places.retryInS !== null && ` Neuer Versuch automatisch in ${places.retryInS} s.`}
         {' '}<button type="button" className="secondary" onClick={places.retry}>Ortsdaten erneut laden</button></p>
+        : places.offline ? <p className="hint place-sign-hint">Ortsschilder und Wegweiser: Daten von OpenStreetMap
+        (© OpenStreetMap-Mitwirkende, ODbL), mit RouteRide installiert, Datenstand {germanDate(places.offline.date)}.
+        Es wird nichts übertragen. Wegweiser zeigen Straßenziele, soweit sie in OpenStreetMap erfasst sind.</p>
         : places.status !== 'unavailable' && <p className="hint place-sign-hint">Ortsschilder: Ortsnamen kommen aus
         OpenStreetMap (Overpass). Dabei werden IP-Adresse und grobe Kartenbereiche entlang der Strecke übermittelt,
         nicht die Streckendatei. Geladene Ortsdaten bleiben für spätere Fahrten gespeichert.{places.status === 'loading' ? ' Ortsdaten werden geladen …' : ''}
         {' '}Wegweiser zeigen Straßenziele, soweit sie in OpenStreetMap erfasst sind.</p>}
       {signposts.status === 'failed' && <p className="hint place-sign-hint">Wegweiser nicht verfügbar: Straßenziele
         von OpenStreetMap konnten nicht geladen werden{signposts.error ? ` – ${signposts.error}` : ''}. Das Training läuft unverändert.
+        {signposts.retryInS !== null && ` Neuer Versuch automatisch in ${signposts.retryInS} s.`}
         {' '}<button type="button" className="secondary" onClick={signposts.retry}>Wegweiser erneut laden</button></p>}
       {session.original.status !== 'available' && <p className="hint">
         {session.original.status === 'missing_time'
