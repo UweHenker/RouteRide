@@ -102,3 +102,45 @@ test('cockpit ride with MockTrainer: both themes, map focus, preview and control
   await expect(page.getByRole('button', { name: 'Training starten' })).toBeDisabled()
   expect(errors).toEqual([])
 })
+
+test('Inter comes from RouteRide itself with semibold values, medium labels and regular units (#229)', async ({ page }) => {
+  test.setTimeout(60_000)
+  const fontRequests: string[] = []
+  page.on('request', r => { if (r.resourceType() === 'font') fontRequests.push(r.url()) })
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/')
+  await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
+  await prepareInWindow(page)
+  await page.getByRole('button', { name: 'Training starten' }).click()
+  await expect(page.getByRole('list', { name: 'Sitzungsstatus' })).toContainText('Training läuft')
+  await page.evaluate(() => document.fonts.ready)
+  expect(await page.evaluate(() => document.fonts.check('600 48px "Inter Variable"'))).toBe(true)
+  expect(fontRequests.length).toBeGreaterThan(0)
+  for (const url of fontRequests) expect(new URL(url).hostname).toBe('127.0.0.1')
+  const style = (selector: string) => page.locator(selector).first().evaluate(el => {
+    const s = getComputedStyle(el)
+    return { family: s.fontFamily, weight: s.fontWeight, numeric: s.fontVariantNumeric }
+  })
+  for (const theme of ['light', 'dark']) {
+    if ((await page.evaluate(() => document.documentElement.dataset.theme)) !== theme) {
+      await page.getByRole('button', { name: 'Dunkles Design' }).click()
+    }
+    const value = await style('.live-metrics dd')
+    expect(value.family).toMatch(/^"Inter Variable"/)
+    expect(value.weight).toBe('600')
+    expect(value.numeric).toContain('tabular-nums')
+    expect((await style('.metric-gap dd')).weight).toBe('600')
+    expect((await style('.gear-number')).weight).toBe('600')
+    expect((await style('.gear-number')).numeric).toContain('tabular-nums')
+    expect((await style('.live-metrics dt')).weight).toBe('500')
+    expect((await style('.metric-unit')).weight).toBe('400')
+    expect((await style('.metric-average')).weight).toBe('400')
+  }
+  // The placeholder stays large and readable: the heart rate has no sensor in the MockTrainer.
+  const unknown = page.locator('.live-metrics > div').filter({ hasText: 'Herzfrequenz' }).locator('dd')
+  await expect(unknown).toHaveText('Unbekannt')
+  expect(parseFloat(await unknown.evaluate(el => getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(34)
+  await page.evaluate(() => scrollTo(0, 0))
+  await page.screenshot({ path: 'test-results/inter-dark-1920x1080.png' })
+})

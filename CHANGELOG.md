@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Oberfläche
+
+- Schlankere Typografie mit Inter: Werte halbfett, Kachelüberschriften mittel, Einheiten und Zusatzinfos normal; die Schrift wird mit RouteRide ausgeliefert und funktioniert offline (#229).
+
 ### Fahren
 
 - „Letzte Fahrt fortsetzen“ setzt auch nach einer Simulation an deren Endposition an; gemerkt werden nur Strecke und Endposition, kein Historieneintrag (#227).

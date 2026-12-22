@@ -92,7 +92,7 @@ npm run test:e2e
 E2E startet Backend und Frontend selbst; Ports 8000/5173 müssen frei sein. Nur lokale HTTP-Kommunikation, kein BLE. Tests decken Health-Vertrag, Fehlerantworten, UI-Laden, Wiederholen und echte Frontend/API-Verbindung ab. Windows-CI verwendet Python 3.12 und prüft getrennt Node 24.x (neuester Stand) und 26.8.1.
 
 ## Abhängigkeiten
-FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server; exakt gepinntes websockets 17.4: WebSocket-Protokollunterstützung für den Live-Datenstrom. pytest/httpx und Ruff: Backendtests/Lint. React/TypeScript/Vite: UI und lokaler Proxy. Vitest/Testing Library/jsdom: Komponententests; ESLint: statische Prüfung; Playwright: Browserintegration. Python-Abhängigkeiten in `backend/requirements.lock`, npm-Abhängigkeiten in `frontend/package-lock.json` fixiert. Updates bewusst auf einem Branch prüfen.
+FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server; exakt gepinntes websockets 17.4: WebSocket-Protokollunterstützung für den Live-Datenstrom. pytest/httpx und Ruff: Backendtests/Lint. React/TypeScript/Vite: UI und lokaler Proxy. `@fontsource-variable/inter`: Schrift Inter (SIL OFL 1.1) lokal ausgeliefert, damit sie offline verfügbar ist (#229). Vitest/Testing Library/jsdom: Komponententests; ESLint: statische Prüfung; Playwright: Browserintegration. Python-Abhängigkeiten in `backend/requirements.lock`, npm-Abhängigkeiten in `frontend/package-lock.json` fixiert. Updates bewusst auf einem Branch prüfen.
 
 ## Dokumentation und Arbeitsprozess
 - [Lastenheft](docs/LASTENHEFT.md)

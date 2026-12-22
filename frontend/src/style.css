@@ -1,7 +1,10 @@
 /* RouteRide Performance Cockpit (#202–#207, ADR 0051). All colours come from the semantic tokens below;
    the light scheme is the default, [data-theme="dark"] on <html> switches without a restart. */
 :root {
-  --font: "Segoe UI", "Inter", system-ui, -apple-system, Arial, sans-serif;
+  /* #229: Inter ships with RouteRide (@fontsource-variable/inter), so it is there offline too. */
+  --font: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  /* #229: values semibold, tile labels medium, units and extra information regular. */
+  --weight-value: 600; --weight-label: 500; --weight-detail: 400;
   --bg: #eef2f6; --surface: #ffffff; --surface-2: #f4f7fa; --surface-3: #e7ecf2;
   --border: #d3dbe4; --border-strong: #9aa8b7;
   --text: #0f172a; --text-muted: #4b5a6b; --text-faint: #6b7a8c;
@@ -89,20 +92,20 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .route-progress { display: flex; align-items: center; gap: 14px; margin: 10px 2px 14px; }
 .progress-track { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s linear; }
-.progress-text { font-size: 14px; font-weight: 700; min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.progress-text { font-size: 14px; font-weight: var(--weight-value); min-width: 4.5em; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Metrics: label above, large tabular number, small unit (#204). */
 .training-metrics { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; margin: 0; }
 .training-metrics > div { min-width: 0; }
-.training-metrics dt { color: var(--text-muted); font-size: 13px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; overflow-wrap: anywhere; min-width: 0; }
+.training-metrics dt { color: var(--text-muted); font-size: 13px; font-weight: var(--weight-label); letter-spacing: .8px; text-transform: uppercase; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; overflow-wrap: anywhere; min-width: 0; }
 /* Origin of a value next to its label: measured, computed, route or estimated (#204). Not part of the text content. */
-.main-metrics dt[data-source]::after { content: attr(data-source); font-size: 11px; font-weight: 500; letter-spacing: .2px; text-transform: none;
+.main-metrics dt[data-source]::after { content: attr(data-source); font-size: 11px; font-weight: var(--weight-detail); letter-spacing: .2px; text-transform: none;
   color: var(--text-faint); line-height: 18px; white-space: nowrap; font-style: italic; }
-.training-metrics dd { font-size: 26px; margin: 4px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.5px; overflow-wrap: anywhere; }
+.training-metrics dd { font-size: 26px; margin: 4px 0 0; font-weight: var(--weight-value); font-variant-numeric: tabular-nums; letter-spacing: -.5px; overflow-wrap: anywhere; }
 .metric-number { font-variant-numeric: tabular-nums; }
-.metric-unit { font-size: .55em; font-weight: 500; color: var(--text-muted); letter-spacing: 0; }
-.metric-strong { font-weight: 800; }
-.metric-average { display: block; font-size: 14px; font-weight: 500; color: var(--text-muted); letter-spacing: 0; margin-top: 2px; }
+.metric-unit { font-size: .55em; font-weight: var(--weight-detail); color: var(--text-muted); letter-spacing: 0; }
+.metric-strong { font-weight: var(--weight-value); }
+.metric-average { display: block; font-size: 14px; font-weight: var(--weight-detail); color: var(--text-muted); letter-spacing: 0; margin-top: 2px; }
 .metric-average abbr { text-decoration: none; }
 .live-metrics { margin-top: var(--gap); }
 .live-metrics > .metric-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
@@ -115,19 +118,19 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .comparison-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); margin-top: 8px; }
 .comparison-metrics > .metric-gap { grid-column: 1 / -1; }
 .comparison-metrics dd { font-size: 20px; }
-.comparison-metrics > div:not(.metric-gap) dt { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.comparison-metrics > div:not(.metric-gap) dt { text-transform: none; letter-spacing: 0; font-weight: var(--weight-label); }
 /* Wide card: the three values in one row, each column as wide as its label (no line break in the
    label), spread over the card. Narrower cards keep the wrapping grid above. */
 @container (min-width: 680px) {
   .comparison-metrics { grid-template-columns: repeat(3, max-content); justify-content: space-between; column-gap: 24px; }
   .comparison-metrics > div:not(.metric-gap) dt { white-space: nowrap; flex-direction: column; align-items: flex-start; }
 }
-.metric-gap dd { font-size: clamp(44px, 3.6vw, 64px); font-weight: 800; line-height: 1.05; letter-spacing: -1.5px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+.metric-gap dd { font-size: clamp(44px, 3.6vw, 64px); font-weight: var(--weight-value); line-height: 1.05; letter-spacing: -1.5px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
 .comparison-ahead .gap-value { color: var(--accent-text); } .comparison-behind .gap-value { color: var(--danger-text); }
-.comparison-label { display: inline-block; font-size: 16px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; }
+.comparison-label { display: inline-block; font-size: 16px; font-weight: var(--weight-detail); color: var(--text-muted); letter-spacing: 0; }
 .comparison-trend { display: inline-block; width: .6em; text-align: center; font-weight: 900; letter-spacing: 0; }
 .comparison-trend svg { display: inline-block; width: .6em; height: .6em; }
-.trend-text { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+.trend-text { font-size: 14px; font-weight: var(--weight-label); color: var(--text-muted); }
 .trend-improving { color: var(--accent-text); } .trend-worsening { color: var(--danger-text); }
 .comparison-missing { color: var(--text-muted); font-size: 15px; margin: 10px 0 0; }
 .gap-line { position: relative; height: 46px; margin: 10px 8px 0; }
@@ -160,7 +163,7 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .segmented button { min-height: 36px; padding: 4px 12px; border: 0; background: transparent; font-size: 14px; font-weight: 600; color: var(--text-muted); }
 .segmented button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); outline: 1px solid var(--border); }
 .profile-facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; margin: 0; padding: 8px 16px 12px; border-top: 1px solid var(--border); font-size: 14px; }
-.profile-facts > div { display: flex; gap: 8px; } .profile-facts dt { color: var(--text-muted); } .profile-facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.profile-facts > div { display: flex; gap: 8px; } .profile-facts dt { color: var(--text-muted); } .profile-facts dd { margin: 0; font-weight: var(--weight-value); font-variant-numeric: tabular-nums; }
 .ride-elevation .elevation-chart svg, .ride-route .elevation-chart svg { height: clamp(130px,17vh,200px); }
 .ride-route .empty-visuals { grid-template-columns: minmax(0,1fr); }
 .ride-route .empty-visuals > div:first-child { min-height: clamp(220px, calc(100vh - 600px), 600px); }
@@ -249,15 +252,15 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 /* Gearbox (#206): display only (ADR 0041). */
 .gear-display { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; line-height: 1.05; font-variant-numeric: tabular-nums; margin-top: 8px; }
 .gear-value, .auto-countdown { display: inline-flex; align-items: baseline; gap: 6px; }
-.gear-label, .gear-max { font-size: 20px; color: var(--text-muted); }
-.gear-number { font-size: 60px; font-weight: 800; color: var(--text); letter-spacing: -1px; }
+.gear-label, .gear-max { font-size: 20px; font-weight: var(--weight-detail); color: var(--text-muted); }
+.gear-number { font-size: 60px; font-weight: var(--weight-value); color: var(--text); letter-spacing: -1px; }
 .mode-badge { border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px; font-size: 14px; font-weight: 700; color: var(--text-muted); }
 .mode-badge.mode-auto { color: var(--accent-text); border-color: var(--accent); background: var(--accent-soft); }
 .gear-ladder { display: flex; gap: 3px; margin: 10px 0 8px; }
 .gear-step { flex: 1; height: 7px; border-radius: 3px; background: var(--surface-3); }
 .gear-step-on { background: var(--accent); }
 .gear-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; font-size: 15px; color: var(--text-muted); }
-.auto-countdown strong { font-size: 40px; font-weight: 800; color: var(--text); display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.auto-countdown strong { font-size: 40px; font-weight: var(--weight-value); color: var(--text); display: inline-block; min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
 .auto-countdown-hint { margin: 2px 0 0; font-size: 15px; color: var(--text-muted); }
 
 /* Trainer card (ADR 0026) */

@@ -30,3 +30,9 @@ Der Product Owner hat die alternative Oberfläche **RouteRide Performance Cockpi
 - Nur Frontend: keine Änderung an Backend, API, Schema, Fahrphysik, Lastpfad, Automatik oder Recorder. Die TrainingEngine bleibt einziger Schreiber.
 - Die Vergleichsfarben sind auf beide Schemata abgestimmt: `#16a34a` (Vorsprung), `#dc2626` (Rückstand), `#64748b` (neutral).
 - Prüfung mit Vitest und Playwright (MockTrainer), Screenshots in `docs/COCKPIT.md`. Hardwareabnahme bleibt separat (#9/#139).
+
+## Nachtrag 22. Dezember 2026 – Schlankere Typografie mit Inter (#229)
+
+Die großen Werte und die Ganganzeige wirkten zu schwer. Inter ist jetzt die bevorzugte Schrift (`--font`), ausgeliefert mit der Anwendung über das npm-Paket `@fontsource-variable/inter` 5.3.2 (SIL Open Font License 1.1, exakt im Lockfile fixiert). Eingebunden ist nur die Gewichtsachse (`wght.css`): eine variable WOFF2-Datei je Schriftsystem, der Browser lädt nur die benötigte (Latein etwa 48 KB, erweitertes Latein etwa 85 KB). Die Dateien liegen in `frontend/dist` und damit im MSI; ohne Internet wird nichts nachgeladen.
+
+Schriftgewichte als Tokens: `--weight-value: 600` für große Messwerte, Abstand zur Originalfahrt, Gangzahl und Countdown; `--weight-label: 500` für Kachelüberschriften und Trendtext; `--weight-detail: 400` für Einheiten, Durchschnitte, Herkunftshinweise und „Vorsprung/Rückstand“. Schriftgrößen und `tabular-nums` bleiben unverändert. Geprüft mit Playwright in hellem und dunklem Design (geladene Schrift nur vom eigenen Server, berechnete Gewichte, „Unbekannt“ mindestens 34 px).

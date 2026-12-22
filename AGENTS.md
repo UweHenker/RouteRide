@@ -128,3 +128,7 @@ Ortsschilder und Wegweiser offline: OSM-Daten für Deutschland und Frankreich (N
 
 „Letzte Fahrt fortsetzen“ setzte nach einer Simulation weit zurück an. Nutzerentscheidung: auch nach einer Simulation an deren Endposition; nur Strecke und Endposition in `last_simulation.json` merken, kein Historieneintrag, die jüngere Fahrt (echt oder simuliert) zählt. Simulation aus Datei legt die Strecke in der Bibliothek ab. Keine automatische Wiederaufnahme, Engine bleibt einziger Schreiber. ADR 0052/0048 Nachtrag. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
+## Aktueller Nutzerauftrag #229 (22. Dezember 2026)
+
+Schlankere Typografie im Performance Cockpit: Inter als bevorzugte Schrift, lokal ausgeliefert (offline), Gewichte 600 für große Werte/Abstand/Gangzahl, 500 für Kachelüberschriften, 400 für Einheiten und Zusatzinfos; Größenhierarchie und `tabular-nums` bleiben. Nur Darstellung. ADR 0051 Nachtrag. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe.
+
