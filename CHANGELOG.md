@@ -4,27 +4,24 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
-### Oberfläche
-
-- Schlankere Typografie mit Inter: Werte halbfett, Kachelüberschriften mittel, Einheiten und Zusatzinfos normal; die Schrift wird mit RouteRide ausgeliefert und funktioniert offline (#229).
+## [1.4.0] – 2026-12-22
 
 ### Fahren
 
+- Simulation ohne Trainer: Checkbox „Simulation ohne Trainer“ in der Steuerleiste; Start fährt die geladene Strecke mit einem virtuellen Fahrer im Zeitraffer 1×/2×/5×/10× ab, auch während der Fahrt umschaltbar. Simulationen werden nicht in der Historie gespeichert (#216, ADR 0052).
+- Simulation schaltet mit der Automatik; die Trittfrequenz des virtuellen Fahrers folgt aus Tempo und Gang statt fest 80 U/min (#216, ADR 0052 Nachtrag).
 - „Letzte Fahrt fortsetzen“ setzt auch nach einer Simulation an deren Endposition an; gemerkt werden nur Strecke und Endposition, kein Historieneintrag (#227).
 
 ### Ortsschilder und Wegweiser
 
+- Wegweiser: 100 m vor einer Kreuzung zeigt die Livekarte 10 s lang das Ziel der Straße, auf die die Strecke abbiegt, mit Pfeil und Straßennummer. In Deutschland gelb, an Autobahnen blau. Daten aus OpenStreetMap, soweit erfasst; Protokoll als `signpost_*` (#223, ADR 0055).
 - Ortsschilder und Wegweiser für Deutschland und Frankreich ohne Internet: Die OpenStreetMap-Daten werden mit dem MSI installiert (© OpenStreetMap-Mitwirkende, ODbL). Andere Strecken fragen weiter die Overpass-Server (#225, ADR 0056).
 - Scheitert der Abruf beim Ortsdienst, lädt RouteRide selbst erneut: nach 30 s, 1 min, 2 min, danach alle 5 min (#225).
 
-### Fahransicht
+### Oberfläche
 
-- Wegweiser: 100 m vor einer Kreuzung zeigt die Livekarte 10 s lang das Ziel der Straße, auf die die Strecke abbiegt, mit Pfeil und Straßennummer. In Deutschland gelb, an Autobahnen blau. Daten aus OpenStreetMap, soweit erfasst; Protokoll als `signpost_*` (#223, ADR 0055).
-
-### Fahren
-
-- Simulation ohne Trainer: Checkbox „Simulation ohne Trainer“ in der Steuerleiste; Start fährt die geladene Strecke mit einem virtuellen Fahrer im Zeitraffer 1×/2×/5×/10× ab, auch während der Fahrt umschaltbar. Simulationen werden nicht gespeichert (#216, ADR 0052).
-- Simulation schaltet mit der Automatik; die Trittfrequenz des virtuellen Fahrers folgt aus Tempo und Gang statt fest 80 U/min (#216, ADR 0052 Nachtrag).
+- Schlankere Typografie mit Inter: Werte halbfett, Kachelüberschriften mittel, Einheiten und Zusatzinfos normal; die Schrift wird mit RouteRide ausgeliefert und funktioniert offline (#229).
+- Vergleichskarte: Auf breiten Bildschirmen stehen die drei Werte unter dem Abstand ohne Zeilenumbruch in der Überschrift nebeneinander.
 
 ### Diagnose
 
@@ -35,6 +32,7 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 - Node.js 24 LTS ab 24.24.0 ersetzt Node.js 22 als Baseline für Entwicklung, Desktopstart aus dem Projektordner und MSI-Build; Node.js 26 ab 26.8.1 bleibt freigegeben. Das MSI-Programm braucht weiterhin kein Node.js (#221, ADR 0054).
 - GitHub Actions auf Versionen mit Node-24-Laufzeit: `checkout@v7`, `setup-python@v7`, `setup-node@v7`, `setup-dotnet@v6`, `upload-artifact@v7`, `download-artifact@v8` (#221).
 - Start- und Installationsprüfung fahren zusätzlich eine kurze Strecke mit dem MockTrainer (#221).
+- Neuer Workflow „OSM-Daten“ baut die Offline-Daten monatlich aus den Geofabrik-Auszügen mit `osmium` (#225).
 
 ## [1.3.0] – 2026-12-21
 
