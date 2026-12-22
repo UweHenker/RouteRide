@@ -33,3 +33,7 @@ Nach der Installation von 1.1.0 fehlte der Knopf. Die Fahrt war aus einer direkt
 - `POST /api/v1/sessions` (Fahrt aus einer Datei) legt die Datei jetzt in der Streckenbibliothek ab und verknüpft die Fahrt mit ihr. Gleiche Dateien werden über den Inhaltshash erkannt und nicht doppelt gespeichert. Ist die Bibliothek nicht verfügbar, startet die Fahrt wie bisher ohne Bibliotheksstrecke; der Fehler steht im Log (`route_keep_failed`). Damit entfällt für gefahrene Dateien das ausdrückliche Speichern aus RR-10.
 - Für ältere Fahrten ohne Bibliotheksstrecke sucht `GET /api/v1/history/resume` eine Bibliotheksstrecke mit gleichem Namen, genau einem Segment und gleicher Länge (±0,5 m). Wird dieselbe Datei gespeichert, lässt sich auch eine solche Fahrt fortsetzen.
 
+
+## Nachtrag 22. Dezember 2026 – auch nach einer Simulation (#227)
+
+Simulationen stehen nicht in der Historie; ihre Endposition wird getrennt gemerkt. „Letzte Fahrt fortsetzen“ nimmt die jüngere von letzter Historienfahrt und letzter Simulation ([ADR 0052](0052-simulation-ohne-trainer.md), Nachtrag).

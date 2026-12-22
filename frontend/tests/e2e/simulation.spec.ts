@@ -15,7 +15,6 @@ test('simulation rides the loaded GPX in time lapse to the finish without traine
   page.on('pageerror', error => errors.push(error.message))
   await page.setViewportSize({ width: 1366, height: 768 })
   const historyBefore = (await (await request.get('/api/v1/history')).json()).sessions.length
-  const routesBefore = (await (await request.get('/api/v1/routes')).json()).routes.length
   await page.goto('/')
   const dialog = await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
@@ -47,10 +46,11 @@ test('simulation rides the loaded GPX in time lapse to the finish without traine
   await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
   await expect(status).toContainText('Beendet', { timeout: 30_000 })
   await expect(page.getByText('Streckenziel erreicht.', { exact: true })).toBeVisible()
-  // Not recorded: no summary dialog, no history entry, no library entry, nothing to continue.
+  // Not recorded: no summary dialog, no history entry. At the finish there is nothing to continue (#227).
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect((await (await request.get('/api/v1/history')).json()).sessions).toHaveLength(historyBefore)
-  expect((await (await request.get('/api/v1/routes')).json()).routes).toHaveLength(routesBefore)
+  expect(await (await request.get('/api/v1/history/resume')).json()).toBeNull()
+  await expect(page.getByRole('button', { name: 'Letzte Fahrt fortsetzen' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Simulation starten' })).toBeEnabled()
   expect(errors).toEqual([])
 })
@@ -86,4 +86,30 @@ test('a simulation shows place-name signs and shifts with the automatic gearbox 
   expect(signSeen).toBe(true)
   expect(gears.size).toBeGreaterThan(1)
   expect(cadences.size).toBeGreaterThan(1)
+})
+
+test('"Letzte Fahrt fortsetzen" continues where a stopped simulation ended (#227)', async ({ page, request }) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto('/')
+  const dialog = await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/routeride-control-test.gpx'))
+  await expect(dialog.getByRole('button', { name: 'In Bibliothek speichern' })).toBeVisible()
+  await page.getByRole('button', { name: 'Zurück zum Training' }).click()
+  await page.getByRole('checkbox', { name: 'Simulation ohne Trainer' }).check()
+  await page.getByRole('combobox', { name: 'Zeitraffer' }).selectOption('5')
+  await page.getByRole('button', { name: 'Simulation starten' }).click()
+  await expect(page.getByRole('list', { name: 'Sitzungsstatus' })).toContainText('Training läuft')
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(120)
+  await page.getByRole('button', { name: 'Training beenden', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Training endgültig beenden' }).click()
+  await expect(page.getByRole('list', { name: 'Sitzungsstatus' })).toContainText('Beendet')
+  const ended = (await (await request.get('/api/v1/sessions/current')).json()).distance_m
+  const resume = await (await request.get('/api/v1/history/resume')).json()
+  expect(resume.position_m).toBeCloseTo(ended, 0)
+  const button = page.getByRole('button', { name: 'Letzte Fahrt fortsetzen' })
+  await expect(button).toBeEnabled()
+  await expect(button).toHaveAttribute('title', new RegExp(`ab km ${(ended / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} weiterfahren`))
+  await button.click()
+  await expect(page.getByText(/Fortsetzung der letzten Fahrt ab km/)).toBeVisible()
 })

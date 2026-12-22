@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Fahren
+
+- „Letzte Fahrt fortsetzen“ setzt auch nach einer Simulation an deren Endposition an; gemerkt werden nur Strecke und Endposition, kein Historieneintrag (#227).
+
 ### Ortsschilder und Wegweiser
 
 - Ortsschilder und Wegweiser für Deutschland und Frankreich ohne Internet: Die OpenStreetMap-Daten werden mit dem MSI installiert (© OpenStreetMap-Mitwirkende, ODbL). Andere Strecken fragen weiter die Overpass-Server (#225, ADR 0056).

@@ -1,6 +1,7 @@
 """Simulation without trainer in time lapse (#216, ADR 0052). No hardware, no network."""
 
 import asyncio
+import json
 import time
 import typing
 import uuid
@@ -153,14 +154,20 @@ def simulate(client, **params):
                        content=FIXTURE.read_bytes(), headers=HEADERS)
 
 
-def test_api_simulation_is_not_recorded_and_leaves_the_library_alone(client):
-    created = simulate(client, simulation_speed=5)
+CONTROL = Path(__file__).resolve().parents[2] / "fixtures/gpx/routeride-control-test.gpx"
+
+
+def test_api_simulation_is_not_recorded_but_can_be_continued(client):
+    created = client.post("/api/v1/sessions", params={
+        "track_index": 0, "segment_index": 0, "simulation": "true", "simulation_speed": 5},
+        content=CONTROL.read_bytes(), headers=HEADERS)
     assert created.status_code == 201, created.text
     body = created.json()
     assert body["simulation_speed"] == 5
     assert (body["trainer_type"], body["recording_status"]) == ("mock", "disabled")
-    assert body["route_id"] is None
-    assert client.get("/api/v1/routes").json()["routes"] == []
+    # #227: the route is kept like for a real ride, so the simulation can be continued.
+    routes = client.get("/api/v1/routes").json()["routes"]
+    assert [route["id"] for route in routes] == [body["route_id"]]
     session_id = body["id"]
     for _ in range(100):
         if client.get(f"/api/v1/sessions/{session_id}").json()["power_w"] is not None:
@@ -172,10 +179,15 @@ def test_api_simulation_is_not_recorded_and_leaves_the_library_alone(client):
     assert changed.status_code == 200 and changed.json()["simulation_speed"] == 10
     assert client.put(base + "/simulation-speed", json={"speed": 3}).status_code == 422
     assert client.post(f"/api/v1/sessions/{session_id}/save").status_code != 202
-    client.post(f"/api/v1/sessions/{session_id}/actions", json={"action": "stop"})
+    time.sleep(0.5)
+    stopped = client.post(base + "/actions", json={"action": "stop"}).json()
+    assert stopped["distance_m"] > 0
     assert client.get("/api/v1/history").json()["sessions"] == []
-    # Nothing to continue: "Letzte Fahrt fortsetzen" ignores simulations (no recording at all).
-    assert client.get("/api/v1/history/resume").json() is None
+    # "Letzte Fahrt fortsetzen" starts where the simulation stopped.
+    resume = client.get("/api/v1/history/resume").json()
+    assert resume["route_id"] == body["route_id"]
+    assert resume["history_id"] == session_id
+    assert resume["position_m"] == pytest.approx(stopped["distance_m"])
 
 
 def test_api_rejects_a_simulation_with_a_trainer_and_unknown_speeds(client):
@@ -264,3 +276,110 @@ def test_simulation_shifts_with_the_automatic_gearbox():
             await engine.close()
 
     asyncio.run(scenario())
+
+
+# --- #227: "Letzte Fahrt fortsetzen" after a simulation ---------------------------------------
+
+from test_route_resume import ORIGINAL, ride  # noqa: E402
+from test_sessions_api import session_client as session_client  # noqa: E402
+
+from routeride.application.last_simulation import (  # noqa: E402
+    LastSimulationStore,
+    simulation_status,
+)
+
+
+def record(**values):
+    return {"id": str(uuid.uuid4()), "route_id": None, "route_name": "Runde", "track_index": 0,
+            "segment_index": 0, "start_offset_m": 0.0, "length_m": 5000.0, "distance_m": 1200.0,
+            "status": "stopped", "ended_at": "2999-01-01T00:00:00.000000Z", **values}
+
+
+def test_simulation_status_follows_the_history_rules():
+    assert simulation_status("finished", "completed") == "completed"
+    assert simulation_status("finished", "stopped") == "stopped"
+    assert simulation_status("fault", "command_failed") == "fault"
+    assert simulation_status("disconnected", "connection_lost") == "interrupted"
+
+
+def test_store_keeps_only_route_and_end_and_reports_problems(tmp_path):
+    events = []
+    trace = type("T", (), {"record": lambda self, e, **d: events.append((e, d))})()
+    store = LastSimulationStore(tmp_path / "data" / "last_simulation.json", trace)
+    assert store.load() is None
+
+    async def finished_snapshot():
+        engine = create_simulation_engine(segment(0.05), "Runde", 10)
+        try:
+            await engine.prepare()
+            for _ in range(50):
+                if engine.snapshot().power_w is not None:
+                    break
+                await asyncio.sleep(0.02)
+            await engine.action("start")
+            await asyncio.sleep(0.3)
+            return await engine.action("stop")
+        finally:
+            await engine.close()
+
+    snapshot = asyncio.run(finished_snapshot())
+    store.save(snapshot)
+    saved = store.load()
+    assert saved["id"] == snapshot.id and saved["status"] == "stopped"
+    assert saved["distance_m"] == pytest.approx(snapshot.distance_m)
+    assert set(saved) == {"id", "route_id", "route_name", "track_index", "segment_index",
+                          "start_offset_m", "length_m", "distance_m", "status", "ended_at"}
+    assert events[-1][0] == "last_simulation_saved"
+    store.path.write_text("{broken", encoding="utf-8")
+    assert store.load() is None and events[-1][0] == "last_simulation_unreadable"
+    store.path.write_text(json.dumps({"id": "x"}), encoding="utf-8")
+    assert store.load() is None
+    blocked = LastSimulationStore(tmp_path / "file-not-dir" / "x.json", trace)
+    (tmp_path / "file-not-dir").write_text("", encoding="utf-8")
+    blocked.save(snapshot)
+    assert events[-1][0] == "last_simulation_failed"
+
+
+def test_engine_reports_the_end_of_a_simulation_once():
+    async def scenario():
+        engine = create_simulation_engine(segment(0.05), "Runde", 10)
+        ended = []
+        engine.configure_simulation_end(ended.append)
+        try:
+            await engine.prepare()
+            for _ in range(50):
+                if engine.snapshot().power_w is not None:
+                    break
+                await asyncio.sleep(0.02)
+            await engine.action("start")
+            await engine.action("pause")
+            assert ended == []
+            await engine.action("stop")
+            await engine.close()
+            assert [str(s.state) for s in ended] == ["finished"]
+        finally:
+            await engine.close()
+
+    asyncio.run(scenario())
+
+
+def test_resume_takes_the_newer_of_last_ride_and_last_simulation(session_client):
+    client, clocks, app = session_client
+    saved = client.post("/api/v1/routes/saved", content=ORIGINAL.read_bytes(),
+                        headers=HEADERS).json()["route"]
+    _, real = ride(client, clocks, app, {"route_id": saved["id"]})
+    store = app.state.last_simulation
+    # An older simulation does not replace the newer real ride.
+    store.path.write_text(json.dumps(record(route_id=saved["id"], distance_m=50.0,
+                                            ended_at="2000-01-01T00:00:00.000000Z")))
+    assert client.get("/api/v1/history/resume").json()["history_id"] == real["id"]
+    # A newer simulation does, also as a continued simulation with its start offset.
+    newer = record(route_id=saved["id"], start_offset_m=30.0, distance_m=20.0,
+                   length_m=saved["distance_m"] - 30.0)
+    store.path.write_text(json.dumps(newer))
+    resume = client.get("/api/v1/history/resume").json()
+    assert resume["history_id"] == newer["id"]
+    assert resume["position_m"] == pytest.approx(50.0)
+    # A simulation to the finish leaves nothing to continue, like a real ride.
+    store.path.write_text(json.dumps({**newer, "status": "completed"}))
+    assert client.get("/api/v1/history/resume").json() is None

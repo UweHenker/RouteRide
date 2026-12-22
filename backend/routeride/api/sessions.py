@@ -402,9 +402,9 @@ async def create_session(
             segment_index,
         )
         settings = await request.app.state.settings.get()
-        # ADR 0048: a ride from a file can only be continued if its route is kept. A simulation
-        # (#216) is never continued and leaves the library untouched.
-        route_id = None if simulation else await keep_route(request, bytes(payload))
+        # ADR 0048: a ride from a file can only be continued if its route is kept; since #227 a
+        # simulation can be continued too, so its route is kept as well (no history entry).
+        route_id = await keep_route(request, bytes(payload))
         return response(
             await manager(request).create(
                 segment,

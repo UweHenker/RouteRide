@@ -124,3 +124,7 @@ Wegweiser analog zu den Ortsschildern. Nutzerentscheidungen: Straßenwegweiser a
 
 Ortsschilder und Wegweiser offline: OSM-Daten für Deutschland und Frankreich (Nutzerentscheidung) aus den Geofabrik-Auszügen mit `osmium` filtern, als SQLite-Datei je 0,1°-Zelle im MSI ausliefern, im Backend vor Overpass abfragen; Online-Abruf als Rückfall mit automatischer Wiederholung (30 s, 1, 2, dann 5 min). ODbL-Hinweis und Datenstand sichtbar, Protokoll ohne Koordinaten. Karte bleibt online (Offline-Kacheln zurückgestellt). Nur Anzeige, kein Schemawechsel, Engine bleibt einziger Schreiber. ADR 0056. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
 
+## Aktueller Nutzerauftrag #227 (22. Dezember 2026)
+
+„Letzte Fahrt fortsetzen“ setzte nach einer Simulation weit zurück an. Nutzerentscheidung: auch nach einer Simulation an deren Endposition; nur Strecke und Endposition in `last_simulation.json` merken, kein Historieneintrag, die jüngere Fahrt (echt oder simuliert) zählt. Simulation aus Datei legt die Strecke in der Bibliothek ab. Keine automatische Wiederaufnahme, Engine bleibt einziger Schreiber. ADR 0052/0048 Nachtrag. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+

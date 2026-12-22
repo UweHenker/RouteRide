@@ -32,3 +32,11 @@ Nach der ersten Testfahrt meldete der Nutzer, dass die Simulation die ganze Zeit
 Jetzt fährt eine Simulation im Lastmodus `mock_gear` mit der **Automatik** wie eine echte Fahrt; der MockTrainer quittiert die Gangslast nur im Speicher. Der virtuelle Fahrer (`rider_inputs` in `domain/simulation.py`) tritt weiter 150 W, seine **Trittfrequenz folgt aus Tempo und Gang**: Tempo / (Übersetzung × Radumfang, Radius 0,35 m). Am Berg sinkt sie im schweren Gang, im Gefälle steigt sie. Über 120 U/min hört der virtuelle Fahrer auf zu treten und rollt (0 W, 0 U/min). Damit schaltet die Automatik nach ihren bestehenden Regeln; die Regeln selbst, Grenzen und der reale Trainerpfad bleiben unverändert.
 
 Ortsschilder erscheinen in der Simulation wie bei einer echten Fahrt, auch bei 10× (Playwright mit hinterlegten Ortsdaten). Voraussetzung sind Ortsdaten von OpenStreetMap; fehlen sie, nennt der Hinweis unter dem Höhenprofil den Grund.
+
+## Nachtrag 22. Dezember 2026 – „Letzte Fahrt fortsetzen“ nach einer Simulation (#227)
+
+Nach einer Simulation setzte „Letzte Fahrt fortsetzen“ weit zurück an, weil die Funktion nur die Trainingshistorie liest und Simulationen dort nicht stehen. Nutzerentscheidung: Die Funktion gilt auch nach einer Simulation; gemerkt werden nur Strecke und Endposition.
+
+- Endet eine Simulation (Beenden, Ziel, Fehler), schreibt `LastSimulationStore` (`application/last_simulation.py`) Strecke, Abschnitt, Startversatz, gefahrene Distanz, Status und Zeitpunkt in `last_simulation.json` im Datenordner; die nächste Simulation ersetzt die Datei. Keine Messwerte, keine Koordinaten, kein Historieneintrag, keine Bilanz.
+- `GET /api/v1/history/resume` vergleicht die jüngste Historienfahrt mit der letzten Simulation und nimmt die neuere. Es gelten die Regeln aus ADR 0048: am Ziel nichts fortzusetzen, Startversatz einer fortgesetzten Fahrt wird addiert.
+- Eine Simulation aus einer Datei legt die Strecke wie eine echte Fahrt in der Bibliothek ab (vorher: keine Ablage), damit sie fortgesetzt werden kann.
