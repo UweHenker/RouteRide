@@ -107,3 +107,7 @@ Nachtrag #194 (20. Dezember 2026, ADR 0050): Ortsdaten über das Backend (`GET /
 ## Aktueller Nutzerauftrag #216 (21. Dezember 2026)
 
 Simulationsmodus: Checkbox „Simulation ohne Trainer“; Start fährt die geladene Strecke mit virtuellem Fahrer auf dem MockTrainer ab, Zeitraffer 1×/2×/5×/10× (auch während der Fahrt), keine Speicherung in Historie/Bibliothek. Kein Bluetooth, keine Last, keine Änderung am realen Trainerpfad, Engine bleibt einziger Schreiber, vorbereitete echte Fahrt wird nie automatisch beendet. ADR 0052. Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #219 (22. Dezember 2026)
+
+Ortsschild erneut nicht gezeigt: Anzeige und verpasste Schilder für die Fehlersuche in die Logdatei aufnehmen. Geladene Ortsdaten mit Einfahrten in Streckenmetern, Abruffehler, angezeigtes Schild und verpasste Einfahrt mit Grund (Sprung, veraltete Daten, Daten zu spät) über `POST /api/v1/places/events`. Keine Ortsnamen oder Koordinaten im Log, keine Wirkung auf Session, Engine oder Trainer. ADR 0053. Ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.

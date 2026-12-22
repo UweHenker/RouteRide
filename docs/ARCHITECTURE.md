@@ -373,3 +373,6 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 
 `application/places.PlaceLookup` baut aus `PlaceArea` (geprüfte 0,1°-Rechtecke, Startzellenmitte) die Overpass-Abfrage, fragt nacheinander die Server aus `DEFAULT_ENDPOINTS` (oder `ROUTERIDE_OVERPASS_URLS`) mit eigener Kennung und hält Antworten unter `<Datenordner>/places/`. `GET /api/v1/places` liefert die Elemente oder 503 `place_service_unavailable` mit dem Ergebnis je Server. Das Frontend sendet nur `placeArea(profile)`; Prüfung und Auswertung der Antwort bleiben in `placeSigns.ts`.
 
+## 68. Ortsschilder im Protokoll (ADR 0053, #219)
+
+`usePlaceSigns.ts` meldet über `reportPlaceSignEvent` (`api/places.ts`) an `POST /api/v1/places/events`: geladene Ortsdaten mit Einfahrten in Streckenmetern, gescheiterten Abruf, angezeigtes Schild und verpasste Einfahrt mit Grund (`jump`, `stale`, `data_late`; `passedEntries` in `placeSigns.ts`). `api/places.PlaceSignEvent` prüft feste Ereignisse, Pflichtfelder und Grenzen; `DiagnosticTrace` schreibt sie als `place_sign_*` in die Logdatei. Keine Ortsnamen, keine Koordinaten; Session, Engine und Trainer bleiben unberührt.

@@ -132,7 +132,7 @@ Bergab gibt ein schwerer Gang spürbar Last; wer tritt, wird schneller als beim 
 
 ## Logdatei (ADR 0031)
 
-Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; die Trainerdiagnose nennt den Dateinamen. Die Automatik schaltet einen Gang pro Schritt und unter 100 W ab 85 U/min nach 5 s schwerer ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
+Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; die Trainerdiagnose nennt den Dateinamen. Für die Ortsschilder stehen dort `place_lookup` (Abruf beim Ortsdienst), `place_sign_data` (geladene Orte und erwartete Einfahrten in Streckenmetern), `place_sign_shown` und `place_sign_missed` mit Grund `jump`, `stale` oder `data_late` ([ADR 0053](adr/0053-ortsschilder-im-protokoll.md)). Die Automatik schaltet einen Gang pro Schritt und unter 100 W ab 85 U/min nach 5 s schwerer ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
 
 ## Schaltkennlinie und Start beim Lostreten (ADR 0038)
 

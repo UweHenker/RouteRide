@@ -5,7 +5,7 @@ import { crossedEntry, MAX_FRAME_STEP_M, parsePlaces, placeArea, placeEntries, P
 import type { RouteProfileData } from '../src/api/routes'
 import TrainingProfile from '../src/components/TrainingProfile'
 import { trainingProfile } from '../src/api/sessions'
-import { loadPlaces } from '../src/api/places'
+import { loadPlaces, reportPlaceSignEvent } from '../src/api/places'
 import { runningSession } from './trainingFixture'
 
 vi.mock('../src/api/sessions', () => ({ trainingProfile: vi.fn() }))
@@ -175,5 +175,72 @@ describe('place-name sign on the live map (#194)', () => {
     await act(async () => { await Promise.resolve() })
     expect(loadPlaces).toHaveBeenCalledTimes(2)
     expect(screen.queryByText(/Ortsschilder nicht verfügbar/)).toBeNull()
+  })
+})
+
+describe('place-name signs in the log file (#219)', () => {
+  const route = northRoute(2_000)
+  // Musterdorf: village centre 1,000 m along the route, radius 600 m. The edge lies at 400 m; the first
+  // route sample inside it (every SAMPLE_STEP_M = 25 m) is at 425 m.
+  const ENTRY_M = 425
+  beforeEach(() => {
+    vi.mocked(trainingProfile).mockReset().mockResolvedValue(route)
+    vi.mocked(loadPlaces).mockReset().mockResolvedValue({ places: [placeAt('Musterdorf', 'village', 1_000)], country: 'DE' })
+    vi.mocked(reportPlaceSignEvent).mockReset()
+  })
+  const at = (distance_m: number) => ({ ...runningSession, length_m: 2_000, distance_m, remaining_m: 2_000 - distance_m })
+  const reports = () => vi.mocked(reportPlaceSignEvent).mock.calls.map(([report]) => report)
+  async function ready(distance_m: number) {
+    const view = render(<TrainingProfile session={at(distance_m)} stale={false} />)
+    await screen.findByRole('img', { name: /Live-Höhenprofil/ })
+    await act(async () => { await Promise.resolve() })
+    return view
+  }
+
+  it('logs the loaded data with the expected entries and every sign shown, without the place name', async () => {
+    const { rerender } = await ready(350)
+    expect(reports()).toEqual([{ event: 'data', places: 1, entries: 1, entries_m: [ENTRY_M], country: 'DE' }])
+    rerender(<TrainingProfile session={at(380)} stale={false} />)
+    rerender(<TrainingProfile session={at(440)} stale={false} />)
+    expect(screen.getByRole('status', { name: 'Ortseinfahrt: Musterdorf' })).toBeInTheDocument()
+    expect(reports().slice(1)).toEqual([{ event: 'shown', entry_m: ENTRY_M, position_m: 440 }])
+    expect(JSON.stringify(reports())).not.toContain('Musterdorf')
+  })
+  it('logs an entry skipped by a position jump', async () => {
+    const { rerender } = await ready(350)
+    rerender(<TrainingProfile session={at(350 + MAX_FRAME_STEP_M + 50)} stale={false} />)
+    expect(screen.queryByRole('status', { name: /Ortseinfahrt/ })).toBeNull()
+    expect(reports().slice(1)).toEqual([{ event: 'missed', reason: 'jump', entry_m: ENTRY_M,
+      position_m: 350 + MAX_FRAME_STEP_M + 50, from_m: 350 }])
+  })
+  it('logs an entry passed while the live data were stale', async () => {
+    const { rerender } = await ready(350)
+    rerender(<TrainingProfile session={at(380)} stale />)
+    rerender(<TrainingProfile session={at(450)} stale={false} />)
+    expect(screen.queryByRole('status', { name: /Ortseinfahrt/ })).toBeNull()
+    expect(reports().slice(1)).toEqual([{ event: 'missed', reason: 'stale', entry_m: ENTRY_M, position_m: 450, from_m: 350 }])
+  })
+  it('logs an entry passed before the place data arrived', async () => {
+    let answer: (data: { places: Place[]; country: string | null }) => void = () => {}
+    vi.mocked(loadPlaces).mockReturnValueOnce(new Promise(resolve => { answer = resolve }))
+    const { rerender } = await ready(350)
+    rerender(<TrainingProfile session={at(380)} stale={false} />)
+    rerender(<TrainingProfile session={at(450)} stale={false} />)
+    expect(reports()).toEqual([])
+    await act(async () => { answer({ places: [placeAt('Musterdorf', 'village', 1_000)], country: 'DE' }) })
+    expect(reports()).toEqual([
+      { event: 'data', places: 1, entries: 1, entries_m: [ENTRY_M], country: 'DE' },
+      { event: 'missed', reason: 'data_late', entry_m: ENTRY_M, position_m: 450, from_m: 350 }])
+  })
+  it('logs no missed sign when the view opens inside the place', async () => {
+    const { rerender } = await ready(450)
+    rerender(<TrainingProfile session={at(470)} stale={false} />)
+    expect(reports().map(report => report.event)).toEqual(['data'])
+  })
+  it('logs a failed place lookup with its reason', async () => {
+    vi.mocked(loadPlaces).mockRejectedValueOnce(new Error('Ortsdienst nicht erreichbar (overpass-api.de: HTTP 504)'))
+    render(<TrainingProfile session={at(380)} stale={false} />)
+    await screen.findByRole('button', { name: 'Ortsdaten erneut laden' })
+    expect(reports()).toEqual([{ event: 'data_failed', message: 'Ortsdienst nicht erreichbar (overpass-api.de: HTTP 504)' }])
   })
 })
