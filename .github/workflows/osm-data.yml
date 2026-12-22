@@ -56,14 +56,27 @@ jobs:
           rm -rf extracts
       - name: Daten prüfen
         run: |
-          python3 - <<'PY'
-          import sqlite3
-          db = sqlite3.connect("file:osm-out/routeride-osm.sqlite3?mode=ro", uri=True)
-          meta = dict(db.execute("SELECT key, value FROM meta"))
-          places = db.execute("SELECT COUNT(*) FROM elements WHERE kind = 'places'").fetchone()[0]
-          roads = db.execute("SELECT COUNT(*) FROM elements WHERE kind = 'signposts'").fetchone()[0]
-          print(meta, places, roads)
-          assert meta["countries"] == "DE,FR" and places > 50_000 and roads > 1_000
+          PYTHONPATH=backend python3 - <<'PY'
+          import json
+          from pathlib import Path
+          from types import SimpleNamespace
+          from routeride.application.offline_osm import OfflineOsm
+
+          offline = OfflineOsm(Path("osm-out/routeride-osm.sqlite3"))
+          print(offline.info)
+          assert offline.info.countries == "DE,FR"
+          # Frankfurt am Main and Paris: both covered, with their cities, country and some signposts.
+          for box, centre, city, country in [((50.1, 8.6, 50.2, 8.7), (50.15, 8.65), "Frankfurt am Main", "DE"),
+                                             ((48.8, 2.3, 48.9, 2.4), (48.85, 2.35), "Paris", "FR")]:
+              area = SimpleNamespace(boxes=(box,), centre=centre)
+              assert offline.covers(area), city
+              places = json.loads(offline.answer(area, "places"))["elements"]
+              names = {e["tags"].get("name") for e in places if e["type"] != "area"}
+              assert city in names, (city, sorted(names)[:20])
+              assert {"type": "area", "id": 0, "tags": {"ISO3166-1": country}} in places
+              signposts = json.loads(offline.answer(area, "signposts"))["elements"]
+              print(city, len(places), "Orte,", len(signposts), "Wegweiser-Straßen")
+              assert signposts
           PY
           ls -l osm-out
       - uses: actions/upload-artifact@v7
