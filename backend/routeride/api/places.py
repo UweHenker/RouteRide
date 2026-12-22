@@ -29,6 +29,8 @@ class PlaceSignEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event: Literal["data", "data_failed", "shown", "missed"]
+    # Place-name signs (#219) or road signposts (ADR 0055); each has its own log events.
+    kind: Literal["place", "signpost"] = "place"
     places: int | None = Field(default=None, ge=0, le=MAX_PLACES)
     entries: int | None = Field(default=None, ge=0, le=MAX_PLACES)
     entries_m: list[int] | None = Field(default=None, max_length=MAX_LOGGED_ENTRIES)
@@ -56,7 +58,7 @@ class PlaceSignEvent(BaseModel):
         return self
 
     def details(self) -> dict[str, TraceValue]:
-        values = self.model_dump(exclude={"event", "entries_m"}, exclude_none=True)
+        values = self.model_dump(exclude={"event", "kind", "entries_m"}, exclude_none=True)
         if self.entries_m is not None:
             # Trace values are scalars: the entry positions become one comma-separated field.
             values["entries_m"] = ",".join(str(value) for value in self.entries_m)
@@ -81,7 +83,27 @@ async def places(request: Request, boxes: str = Query(max_length=12_000),
     return Response(content=body, media_type="application/json")
 
 
+@router.get("/signposts")
+async def signposts(request: Request, boxes: str = Query(max_length=12_000),
+                    centre: str = Query(max_length=20)) -> Response:
+    """Roads with destination tags along the route for road signposts (ADR 0055). GET only."""
+    try:
+        area = PlaceArea.parse(boxes, centre)
+    except InvalidPlaceArea as error:
+        return JSONResponse(status_code=422, content={
+            "detail": {"code": "invalid_place_area", "message": str(error)}})
+    try:
+        body = await request.app.state.places.lookup(area, "signposts")
+    except PlaceServiceUnavailable as error:
+        return JSONResponse(status_code=503, content={"detail": {
+            "code": "place_service_unavailable",
+            "message": f"Kartendienst nicht erreichbar ({error}).",
+        }})
+    return Response(content=body, media_type="application/json")
+
+
 @router.post("/places/events", status_code=204)
 async def place_sign_event(request: Request, report: PlaceSignEvent) -> Response:
-    request.app.state.diagnostic_trace.record(f"place_sign_{report.event}", **report.details())
+    prefix = "place_sign" if report.kind == "place" else "signpost"
+    request.app.state.diagnostic_trace.record(f"{prefix}_{report.event}", **report.details())
     return Response(status_code=204)

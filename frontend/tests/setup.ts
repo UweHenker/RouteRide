@@ -13,4 +13,5 @@ HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
 
 // No test asks the backend for places (#194); tests that need places set an answer.
 vi.mock('../src/api/places', () => ({ loadPlaces: vi.fn(() => Promise.resolve({ places: [], country: null })),
+  loadSignposts: vi.fn(() => Promise.resolve([])),
   clearPlaceCache: vi.fn(), reportPlaceSignEvent: vi.fn(), PLACE_LOOKUP_TIMEOUT_MS: 150_000 }))

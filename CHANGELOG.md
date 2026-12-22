@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Fahransicht
+
+- Wegweiser: 100 m vor einer Kreuzung zeigt die Livekarte 10 s lang das Ziel der Straße, auf die die Strecke abbiegt, mit Pfeil und Straßennummer. In Deutschland gelb, an Autobahnen blau. Daten aus OpenStreetMap, soweit erfasst; Protokoll als `signpost_*` (#223, ADR 0055).
+
 ### Fahren
 
 - Simulation ohne Trainer: Checkbox „Simulation ohne Trainer“ in der Steuerleiste; Start fährt die geladene Strecke mit einem virtuellen Fahrer im Zeitraffer 1×/2×/5×/10× ab, auch während der Fahrt umschaltbar. Simulationen werden nicht gespeichert (#216, ADR 0052).

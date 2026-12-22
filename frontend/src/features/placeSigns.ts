@@ -253,15 +253,15 @@ export function placeEntries(profile: RouteProfileData, places: Place[]): PlaceE
 export const MAX_FRAME_STEP_M = 300
 
 /** The last place entered between two consecutive live distances, if any. */
-export function crossedEntry(entries: PlaceEntry[], from_m: number, to_m: number): PlaceEntry | null {
+export function crossedEntry<E extends { distance_m: number }>(entries: E[], from_m: number, to_m: number): E | null {
   if (!(to_m > from_m) || to_m - from_m > MAX_FRAME_STEP_M) return null
-  let found: PlaceEntry | null = null
+  let found: E | null = null
   for (const entry of entries) if (entry.distance_m > from_m && entry.distance_m <= to_m) found = entry
   return found
 }
 
 /** Every place entered on the way from from_m (exclusive) to to_m (inclusive), in route order (#219). */
-export function passedEntries(entries: PlaceEntry[], from_m: number, to_m: number): PlaceEntry[] {
+export function passedEntries<E extends { distance_m: number }>(entries: E[], from_m: number, to_m: number): E[] {
   return to_m > from_m ? entries.filter(entry => entry.distance_m > from_m && entry.distance_m <= to_m) : []
 }
 

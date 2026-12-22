@@ -90,7 +90,12 @@ describe('session elevation profile', () => {
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(340)
     const { container, rerender } = render(<TrainingProfile session={recordedSession} stale={false} />)
     await screen.findByRole('img', { name: /Live-Höhenprofil/ })
-    const map = container.querySelector('.leaflet-container')
+    // Leaflet sets up the map in an effect; on a busy CI runner that can follow the profile (#223).
+    const map = await waitFor(() => {
+      const found = container.querySelector('.leaflet-container')
+      expect(found).not.toBeNull()
+      return found
+    })
     const gold = container.querySelector('.route-map-live')?.getAttribute('d')
     const blue = container.querySelector('.route-map-original')?.getAttribute('style')
     const profileBlue = container.querySelector('.original-profile-marker')?.getAttribute('x')

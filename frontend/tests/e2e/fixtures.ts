@@ -12,6 +12,9 @@ export const test = base.extend({
     // no places by default. Tests that need places override this.
     await context.route('**/api/v1/places?**', route => route.fulfill({
       contentType: 'application/json', body: JSON.stringify({ elements: [] }) }))
+    // Road signposts (ADR 0055) likewise: no signposted roads by default.
+    await context.route('**/api/v1/signposts?**', route => route.fulfill({
+      contentType: 'application/json', body: JSON.stringify({ elements: [] }) }))
     await runContext(context)
   },
 })

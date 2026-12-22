@@ -19,6 +19,7 @@ import urllib.request
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from routeride.build_info import program_version
 from routeride.diagnostic_trace import DiagnosticTrace
@@ -37,6 +38,9 @@ MAX_BOXES = 400
 MAX_BOX_AREA_DEG2 = 4.0
 MAX_CACHE_FILES = 300
 PLACE_KINDS = ("city", "town", "village", "hamlet")
+# Road signposts (ADR 0055): destinations are tagged on the first way after a junction.
+SIGNPOST_KEYS = ("destination", "destination:forward", "destination:backward")
+LookupKind = Literal["places", "signposts"]
 
 BOX = re.compile(r"-?\d{1,3}\.\d,-?\d{1,3}\.\d,-?\d{1,3}\.\d,-?\d{1,3}\.\d")
 CENTRE = re.compile(r"-?\d{1,2}\.\d{2},-?\d{1,3}\.\d{2}")
@@ -90,6 +94,18 @@ class PlaceArea:
         lines += [");", "out geom;", f"is_in({latitude:.2f},{longitude:.2f})->.a;",
                   'area.a["ISO3166-1"]["admin_level"="2"];', "out tags;"]
         return "\n".join(lines)
+
+    def signpost_query(self) -> str:
+        """Roads with destination tags inside the boxes, with geometry (ADR 0055)."""
+        lines = [f"[out:json][timeout:{QUERY_TIMEOUT_S}];", "("]
+        for south, west, north, east in self.boxes:
+            box = f"{south:.1f},{west:.1f},{north:.1f},{east:.1f}"
+            lines += [f'way["highway"]["{key}"]({box});' for key in SIGNPOST_KEYS]
+        lines += [");", "out tags geom;"]
+        return "\n".join(lines)
+
+    def query_for(self, kind: LookupKind) -> str:
+        return self.query() if kind == "places" else self.signpost_query()
 
 
 Fetch = Callable[[str, str], bytes]
@@ -182,10 +198,11 @@ class PlaceLookup:
         else:
             self._locks[key] = (lock, users - 1)
 
-    async def _cached(self, area: PlaceArea, path: Path) -> bytes | None:
+    async def _cached(self, area: PlaceArea, path: Path, kind: LookupKind) -> bytes | None:
         cached = await asyncio.to_thread(self._read_cache, path)
         if cached is not None:
-            self._record("place_lookup", outcome="Zwischenspeicher", boxes=len(area.boxes))
+            self._record("place_lookup", kind=kind, outcome="Zwischenspeicher",
+                         boxes=len(area.boxes))
         return cached
 
     def _write_cache(self, path: Path, body: bytes) -> None:
@@ -204,23 +221,25 @@ class PlaceLookup:
         if self.trace is not None:
             self.trace.record(event, **details)
 
-    async def lookup(self, area: PlaceArea) -> bytes:
-        query = area.query()
+    async def lookup(self, area: PlaceArea, kind: LookupKind = "places") -> bytes:
+        """Places (#194) or road signposts (ADR 0055); each query has its own cache file."""
+        query = area.query_for(kind)
         path = self._cache_file(query)
-        cached = await self._cached(area, path)
+        cached = await self._cached(area, path, kind)
         if cached is not None:
             return cached
         try:
             async with self._acquire(path.name):
                 # A parallel request for the same route may have filled the cache meanwhile.
-                cached = await self._cached(area, path)
+                cached = await self._cached(area, path, kind)
                 if cached is not None:
                     return cached
-                return await self._ask_servers(area, query, path)
+                return await self._ask_servers(area, query, path, kind)
         finally:
             self._release(path.name)
 
-    async def _ask_servers(self, area: PlaceArea, query: str, path: Path) -> bytes:
+    async def _ask_servers(self, area: PlaceArea, query: str, path: Path,
+                           kind: LookupKind) -> bytes:
         failures: list[str] = []
         endpoints = self._endpoints if self._endpoints is not None else configured_endpoints()
         for endpoint in endpoints:
@@ -230,10 +249,11 @@ class PlaceLookup:
                 body = usable_answer(await asyncio.to_thread(self.fetch, endpoint, query))
             except Exception as error:  # noqa: BLE001 - every failure is reported below
                 failures.append(f"{host}: {outcome(error)}")
-                self._record("place_lookup", server=host, outcome=outcome(error),
+                self._record("place_lookup", kind=kind, server=host, outcome=outcome(error),
                              elapsed_ms=round((time.monotonic() - started) * 1000))
                 continue
-            self._record("place_lookup", server=host, outcome="ok", boxes=len(area.boxes),
+            self._record("place_lookup", kind=kind, server=host, outcome="ok",
+                         boxes=len(area.boxes),
                          elapsed_ms=round((time.monotonic() - started) * 1000))
             await asyncio.to_thread(self._write_cache, path, body)
             return body

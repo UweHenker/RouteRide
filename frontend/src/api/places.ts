@@ -1,5 +1,6 @@
 import { apiFetch } from './request'
 import { parsePlaces, type PlaceArea, type PlaceData } from '../features/placeSigns'
+import { parseSignposts, type Signpost } from '../features/signposts'
 
 // Place names for the place-name signs (#194) come from OpenStreetMap through the RouteRide backend
 // (ADR 0050): it identifies itself, falls back to further Overpass servers and keeps answers on disk.
@@ -10,35 +11,54 @@ export const PLACE_LOOKUP_TIMEOUT_MS = 150_000
 // Answers per area for this page: preparing the same route again asks the backend no second time.
 const cache = new Map<string, PlaceData>()
 
-export async function loadPlaces(area: PlaceArea, signal?: AbortSignal): Promise<PlaceData> {
-  const key = `${area.boxes}|${area.centre}`
-  const cached = cache.get(key)
-  if (cached) return cached
+const signpostCache = new Map<string, Signpost[]>()
+
+async function lookup(path: string, area: PlaceArea, signal: AbortSignal | undefined, service: string): Promise<unknown> {
   const timeout = AbortSignal.timeout(PLACE_LOOKUP_TIMEOUT_MS)
-  const response = await apiFetch('/api/v1/places?' + new URLSearchParams({ boxes: area.boxes, centre: area.centre }),
+  const response = await apiFetch(path + '?' + new URLSearchParams({ boxes: area.boxes, centre: area.centre }),
     { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null)
     const detail = typeof body === 'object' && body !== null ? (body as { detail?: { message?: unknown } }).detail : undefined
-    throw new Error(typeof detail?.message === 'string' ? detail.message : `Ortsdienst antwortet mit ${response.status}.`)
+    throw new Error(typeof detail?.message === 'string' ? detail.message : `${service} antwortet mit ${response.status}.`)
   }
-  const data = parsePlaces(await response.json())
+  return response.json()
+}
+
+export async function loadPlaces(area: PlaceArea, signal?: AbortSignal): Promise<PlaceData> {
+  const key = `${area.boxes}|${area.centre}`
+  const cached = cache.get(key)
+  if (cached) return cached
+  const data = parsePlaces(await lookup('/api/v1/places', area, signal, 'Ortsdienst'))
   cache.set(key, data)
   return data
 }
 
+/** Roads with destination tags along the route for the road signposts (ADR 0055), same coarse boxes. */
+export async function loadSignposts(area: PlaceArea, signal?: AbortSignal): Promise<Signpost[]> {
+  const key = `${area.boxes}|${area.centre}`
+  const cached = signpostCache.get(key)
+  if (cached) return cached
+  const data = parseSignposts(await lookup('/api/v1/signposts', area, signal, 'Kartendienst'))
+  signpostCache.set(key, data)
+  return data
+}
+
 /** Tests only: forget cached answers. */
-export function clearPlaceCache() { cache.clear() }
+export function clearPlaceCache() { cache.clear(); signpostCache.clear() }
 
 /**
  * What the frontend did with the place data, for the local log file (#219, ADR 0053): data loaded or
  * failed, sign shown or missed. Only counts and metres along the route, never coordinates or place names.
  */
-export type PlaceSignEvent =
+export type SignKind = 'place' | 'signpost'
+type SignEvent =
   | { event: 'data'; places: number; entries: number; entries_m: number[]; country: string | null }
   | { event: 'data_failed'; message: string }
   | { event: 'shown'; entry_m: number; position_m: number }
   | { event: 'missed'; entry_m: number; position_m: number; from_m: number; reason: 'jump' | 'stale' | 'data_late' }
+/** kind: place-name sign (#219) or road signpost (ADR 0055); missing means a place-name sign. */
+export type PlaceSignEvent = SignEvent & { kind?: SignKind }
 
 /** The backend accepts at most this many entry positions and messages of this length. */
 export const MAX_LOGGED_ENTRIES = 200

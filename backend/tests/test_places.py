@@ -16,6 +16,7 @@ from routeride.application.places import (
     PlaceServiceUnavailable,
     user_agent,
 )
+from routeride.diagnostic_trace import DiagnosticTrace
 from routeride.main import create_app
 
 ANSWER = {"elements": [
@@ -254,3 +255,84 @@ def test_place_sign_events_reject_incomplete_or_unknown_reports(tmp_path, report
         assert client.post("/api/v1/places/events", json=report).status_code == 422
     assert not [e for e in app.state.diagnostic_trace.snapshot()["events"]
                 if e["event"].startswith("place_sign_")]
+
+
+SIGNPOST_ANSWER = {"elements": [
+    {"type": "way", "id": 1,
+     "tags": {"highway": "secondary", "destination:forward": "Mainz;Wiesbaden"},
+     "geometry": [{"lat": 50.1, "lon": 8.2}, {"lat": 50.101, "lon": 8.2}]},
+]}
+
+
+def test_signpost_query_asks_for_roads_with_destinations_in_the_same_boxes_only():
+    """ADR 0055: road signposts come from destination tags of the way after a junction."""
+    query = AREA.signpost_query()
+    assert 'way["highway"]["destination"](49.9,8.1,50.2,8.4);' in query
+    assert 'way["highway"]["destination:forward"](49.9,8.1,50.2,8.4);' in query
+    assert 'way["highway"]["destination:backward"](49.9,8.1,50.2,8.4);' in query
+    assert query.endswith("out tags geom;")
+    # No place lookup and no country lookup: only the coarse boxes travel.
+    assert "place" not in query and "is_in" not in query
+    assert AREA.query_for("places") == AREA.query()
+    assert AREA.query_for("signposts") == query
+
+
+def test_signposts_and_places_have_their_own_cache_and_log_kind(tmp_path):
+    trace = DiagnosticTrace()
+    answers = {"signposts": SIGNPOST_ANSWER, "places": ANSWER}
+    asked: list[str] = []
+
+    def fetch(endpoint: str, query: str) -> bytes:
+        kind = "signposts" if "destination" in query else "places"
+        asked.append(kind)
+        return json.dumps(answers[kind]).encode()
+
+    lookup = PlaceLookup(tmp_path / "places", trace=trace, fetch=fetch,
+                         endpoints=["https://one/api"])
+    signposts = json.loads(asyncio.run(lookup.lookup(AREA, "signposts")))
+    places = json.loads(asyncio.run(lookup.lookup(AREA)))
+    assert signposts["elements"][0]["tags"]["destination:forward"] == "Mainz;Wiesbaden"
+    assert places["elements"][0]["tags"]["name"] == "Musterdorf"
+    assert asyncio.run(lookup.lookup(AREA, "signposts")) == json.dumps(
+        SIGNPOST_ANSWER, separators=(",", ":")).encode()
+    assert asked == ["signposts", "places"]
+    assert len(list((tmp_path / "places").glob("*.json"))) == 2
+    kinds = [(e["kind"], e["outcome"]) for e in trace.snapshot()["events"]
+             if e["event"] == "place_lookup"]
+    assert kinds == [("signposts", "ok"), ("places", "ok"), ("signposts", "Zwischenspeicher")]
+
+
+def test_api_answers_signposts_and_reports_failures(tmp_path):
+    app = create_app(library_path=tmp_path / "routes.sqlite3")
+    with TestClient(app) as client:
+        failed = client.get("/api/v1/signposts", params=PARAMS)
+        assert failed.status_code == 503
+        assert failed.json()["detail"]["code"] == "place_service_unavailable"
+        assert "kein Ortsdienst" in failed.json()["detail"]["message"]
+        invalid = client.get("/api/v1/signposts", params={"boxes": "x", "centre": "50.05,8.25"})
+        assert invalid.status_code == 422
+        app.state.places.fetch = lambda endpoint, query: json.dumps(SIGNPOST_ANSWER).encode()
+        app.state.places._endpoints = ("https://example.invalid/api",)
+        ok = client.get("/api/v1/signposts", params=PARAMS)
+        assert ok.status_code == 200
+        assert ok.json()["elements"][0]["tags"]["highway"] == "secondary"
+
+
+def test_signpost_events_have_their_own_names_without_destinations(tmp_path):
+    app = create_app(library_path=tmp_path / "routes.sqlite3")
+    with TestClient(app) as client:
+        for report in [
+            {"event": "data", "kind": "signpost", "places": 12, "entries": 2,
+             "entries_m": [880, 4120]},
+            {"event": "shown", "kind": "signpost", "entry_m": 880, "position_m": 884},
+            {"event": "missed", "kind": "signpost", "entry_m": 4120, "position_m": 4500,
+             "from_m": 4100, "reason": "jump"},
+        ]:
+            assert client.post("/api/v1/places/events", json=report).status_code == 204
+        assert client.post("/api/v1/places/events",
+                           json={"event": "shown", "kind": "road", "entry_m": 1,
+                                 "position_m": 1}).status_code == 422
+    events = [e for e in app.state.diagnostic_trace.snapshot()["events"]
+              if e["event"].startswith(("signpost_", "place_sign_"))]
+    assert [e["event"] for e in events] == ["signpost_data", "signpost_shown", "signpost_missed"]
+    assert all("kind" not in e for e in events)
