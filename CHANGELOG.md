@@ -4,18 +4,20 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
-### Entwicklung und Build
+## [1.4.1] – 2026-12-22
 
-- Der Workflow „OSM-Daten“ läuft zusätzlich auf `main` (bei Datenänderungen und monatlich), damit PR-Branches den Zwischenspeicher nutzen und Test-MSIs nicht bei jedem neuen Branch von Geofabrik abhängen (#234).
+### Aufzeichnung und Speicher
+
+- Kurze Sperren der lokalen Datenbank (zum Beispiel durch einen Virenscanner) führen nicht mehr zu „Streckenbibliothek vorübergehend nicht verfügbar“ oder zum Abbruch der Aufzeichnung: RouteRide wartet bis zu 10 s statt 3 s auf die Sperre (#232).
 
 ### Oberfläche
 
 - Leistung, Ø Leistung, Trittfrequenz und Höhe stehen in den Kacheln ohne Nachkommastelle; Geschwindigkeit und Steigung behalten eine.
 - Vergleichslinie: Die Strecke zwischen „Original“ und „Du“ ist bei Vorsprung grün wie der Punkt „Du“, bei Rückstand rot wie der Trainingspunkt auf Karte und Profil.
 
-### Aufzeichnung und Speicher
+### Entwicklung und Build
 
-- Kurze Sperren der lokalen Datenbank (zum Beispiel durch einen Virenscanner) führen nicht mehr zu „Streckenbibliothek vorübergehend nicht verfügbar“ oder zum Abbruch der Aufzeichnung: RouteRide wartet bis zu 10 s statt 3 s auf die Sperre (#232).
+- Der Workflow „OSM-Daten“ läuft zusätzlich auf `main` (bei Datenänderungen und monatlich), damit PR-Branches den Zwischenspeicher nutzen und Test-MSIs nicht bei jedem neuen Branch von Geofabrik abhängen (#234).
 
 ## [1.4.0] – 2026-12-22
 
