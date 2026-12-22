@@ -3,10 +3,23 @@ name: OSM-Daten
 # #225, ADR 0056: OpenStreetMap data for place-name signs and road signposts in Germany and France,
 # filtered from the Geofabrik extracts and shipped with the MSI. Built at most once per month
 # (cache); the MSI workflows call this workflow and take the file as an artifact.
+#
+# #234: GitHub shares a cache only within one branch or tag and from the default branch. Running
+# here on main as well (on data changes and once a month) keeps the month's cache on main, so PR
+# branches read it instead of downloading the Geofabrik extracts again.
 
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/osm/build_offline_osm.py'
+      - 'backend/routeride/domain/offline_osm.py'
+      - '.github/workflows/osm-data.yml'
+  schedule:
+    # Early on the 1st of each month (UTC), when the month in the cache key changes.
+    - cron: '17 2 1 * *'
 
 permissions:
   contents: read

@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Entwicklung und Build
+
+- Der Workflow „OSM-Daten“ läuft zusätzlich auf `main` (bei Datenänderungen und monatlich), damit PR-Branches den Zwischenspeicher nutzen und Test-MSIs nicht bei jedem neuen Branch von Geofabrik abhängen (#234).
+
 ### Oberfläche
 
 - Leistung, Ø Leistung, Trittfrequenz und Höhe stehen in den Kacheln ohne Nachkommastelle; Geschwindigkeit und Steigung behalten eine.
