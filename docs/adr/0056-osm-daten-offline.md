@@ -28,3 +28,7 @@ Ortsschilder und Wegweiser kamen bisher ausschließlich von öffentlichen Overpa
 - Strecken in Deutschland und Frankreich senden keine Kartenbereiche mehr an Overpass. Die Kartenkacheln kommen weiter von OpenStreetMap.
 - Ohne Datei (Entwicklung, Tests) verhält sich RouteRide wie bisher.
 - Kein Eingriff in Training, Last, Physik oder Recorder; kein Schemawechsel der Nutzerdaten.
+
+## Nachtrag 22. Dezember 2026 – Zwischenspeicher auf main (#234)
+
+GitHub Actions teilt einen Cache nur innerhalb desselben Branches oder Tags und vom Standardbranch aus. Bisher lief „OSM-Daten“ nur in PRs und Releases, sodass jeder neue PR-Branch die Geofabrik-Auszüge erneut lud; bei einem Geofabrik-Ausfall gab es kein Test-MSI. Der Workflow läuft deshalb zusätzlich auf `main`: bei Pushes, die Build-Skript, Datenformat oder Workflow ändern, und am 1. jedes Monats um 02:17 UTC. Der Cache-Schlüssel (Formatversion, Monat, Hash von Skript und Format) bleibt unverändert.
