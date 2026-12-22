@@ -7,7 +7,7 @@ Mock-Lastwerte und bestätigter Mock-Stop belegen keine physische Trainerwirkung
 
 ## Reproduzierbare Software-Abnahme
 
-Python 3.12 und Node 22 gemäß [Installation](../README.md) verwenden. Alle Tests benutzen
+Python 3.12 und Node 24 gemäß [Installation](../README.md) verwenden. Alle Tests benutzen
 temporäre Datenbanken und synthetische GPX-Daten; die persönliche Bibliothek bleibt erhalten.
 Kein Test sucht Bluetooth-Geräte oder steuert Hardware. OSM-Kacheln werden im Browser
 durch lokale Testantworten ersetzt; die Anwendung selbst lädt OSM weiterhin automatisch.
@@ -35,7 +35,7 @@ npm run test:acceptance
 
 ```sh
 # Mac: Python aus der Projekt-venv für die Testserver
-export PATH="$(cd ../.venv/bin && pwd):$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(cd ../.venv/bin && pwd):$(brew --prefix node@24)/bin:$PATH"
 npx playwright install chromium
 npm run test:acceptance
 ```

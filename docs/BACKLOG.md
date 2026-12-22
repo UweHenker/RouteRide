@@ -118,6 +118,11 @@ Nach Ablehnung/Verschiebung von freien Abschnitten, Zeitabstand und Fotos wurde 
 ## Beauftragt: Erste Trainerfahrt vorbereiten (#79)
 Explizite Bluetoothauswahl im Doppelklickstarter, passiver Fähigkeits-/Leistungsbereichscheck und geführter begrenzter Leistungstest mit Einmalfreigabe, Watchdog, Stop/Trennen. Vor Lieferung ausschließlich Fake-/Softwareprüfungen. [Ablauf](FIRST_TRAINER_RIDE.md), [ADR 0014](adr/0014-first-trainer-ride.md). #9 und #23 Phase B bleiben für echte Geräte-/Strecken-/Cog-Steuerung offen.
 
+## Beauftragt: Node.js 24 LTS als Baseline (#221)
+Node 22 durch Node 24 ab 24.24.0 ersetzt; Node 26 ab 26.8.1 bleibt (#81). Engines, Starter und
+MSI-Buildskript prüfen dieselben Linien, Workflows bauen mit 24.x, Actions auf Node-24-Laufzeit,
+Startprüfung mit MockTrainer-Fahrt ([ADR 0054](adr/0054-node-24-baseline.md)). Keine Hardwaretests.
+
 ## Beauftragt: Node.js 26 (#81)
 Vorhandenes Windows-Node 26.8.1 zusätzlich zur Node-22-Baseline prüfen.
 Launcher und npm-Engines konsistent, Windows-CI für beide Linien,

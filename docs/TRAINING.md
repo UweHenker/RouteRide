@@ -38,12 +38,12 @@ Mac: dieselben Git-Schritte; Backend im Ordner backend mit:
 Frontend im zweiten Terminal im Ordner frontend:
 
 ~~~sh
-export PATH="$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(brew --prefix node@24)/bin:$PATH"
 npm ci
 npm run dev
 ~~~
 
-Voraussetzung ist die vorhandene Python-3.12-venv aus dem README; Node 22 bleibt Projektbaseline. Nach Merge statt des Feature-Branches main verwenden und aktualisieren. Beide Serverfenster offen lassen. [RouteRide öffnen](http://127.0.0.1:5173) und die Seite aktualisieren.
+Voraussetzung ist die vorhandene Python-3.12-venv aus dem README; Node 24 ist Projektbaseline. Nach Merge statt des Feature-Branches main verwenden und aktualisieren. Beide Serverfenster offen lassen. [RouteRide öffnen](http://127.0.0.1:5173) und die Seite aktualisieren.
 
 1. Oben fixtures/gpx/synthetic-training.gpx einlesen (ca. 100 m, flach, rein synthetisch).
 2. Im Bereich **GPX-Training mit MockTrainer** den Trainingsabschnitt wählen und **Mock-Training vorbereiten** drücken.

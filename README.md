@@ -34,7 +34,7 @@ Das [Performance Cockpit](docs/COCKPIT.md) (#202–#208, [ADR 0051](docs/adr/005
 RR-MOCK-INPUT (#63) ergänzt [regelbare Mock-Leistung/Kadenz](docs/MOCK_INPUTS.md) im eigenen Menüfenster: Anfahren, Ausrollen und Aufholen ohne Trainer. Änderungen wirken über den regulären Telemetrietakt; Pause/Quellen-/Controllerregeln bleiben. Drei Hauptdistanzen zeigen eine, der Abstand zwei Nachkommastellen; Rechen- und Exportgenauigkeit bleibt erhalten.
 
 ## Voraussetzungen und Installation
-Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 22 ab 22.22.2 oder Node.js 26 ab 26.8.1** inklusive npm. Node 22 bleibt die Baseline (`.node-version`); Node 26 wird zusätzlich unterstützt. Andere Hauptversionen sind nicht freigegeben. [Versionsprüfung und Tests](docs/NODE_SUPPORT.md). In PowerShell:
+Windows 11, Git, **Python 3.12** (mit Python Launcher) und **Node.js 24 LTS ab 24.24.0 oder Node.js 26 ab 26.8.1** inklusive npm. Node 24 ist die Baseline (`.node-version`); Node 26 wird zusätzlich unterstützt. Node 22 und andere Hauptversionen sind nicht freigegeben. Node.js wird nur zum Bauen der Oberfläche gebraucht; das installierte MSI-Programm kommt ohne Node.js aus. [Versionsprüfung und Tests](docs/NODE_SUPPORT.md). In PowerShell:
 
 ```powershell
 git clone https://github.com/UweHenker/RouteRide.git
@@ -89,7 +89,7 @@ $env:Path = "$((Resolve-Path ../.venv/Scripts).Path);$env:Path"
 npm run test:e2e
 ```
 
-E2E startet Backend und Frontend selbst; Ports 8000/5173 müssen frei sein. Nur lokale HTTP-Kommunikation, kein BLE. Tests decken Health-Vertrag, Fehlerantworten, UI-Laden, Wiederholen und echte Frontend/API-Verbindung ab. Windows-CI verwendet Python 3.12 und prüft getrennt Node 22.23.5 und 26.8.1.
+E2E startet Backend und Frontend selbst; Ports 8000/5173 müssen frei sein. Nur lokale HTTP-Kommunikation, kein BLE. Tests decken Health-Vertrag, Fehlerantworten, UI-Laden, Wiederholen und echte Frontend/API-Verbindung ab. Windows-CI verwendet Python 3.12 und prüft getrennt Node 24.x (neuester Stand) und 26.8.1.
 
 ## Abhängigkeiten
 FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server; exakt gepinntes websockets 17.4: WebSocket-Protokollunterstützung für den Live-Datenstrom. pytest/httpx und Ruff: Backendtests/Lint. React/TypeScript/Vite: UI und lokaler Proxy. Vitest/Testing Library/jsdom: Komponententests; ESLint: statische Prüfung; Playwright: Browserintegration. Python-Abhängigkeiten in `backend/requirements.lock`, npm-Abhängigkeiten in `frontend/package-lock.json` fixiert. Updates bewusst auf einem Branch prüfen.
@@ -104,7 +104,7 @@ FastAPI/Pydantic: typisierter API-Vertrag; Uvicorn: lokaler ASGI-Server; exakt g
 Planung und Arbeitsprotokoll stehen in GitHub Issues. Implementierung und Qualitätssicherung übernimmt ChatGPT; OpenCode ist nicht erforderlich. Änderungen über Feature-Branch und Pull Request; Merge erst nach Freigabe.
 
 ## Dependency-Updates
-Python 3.12 beibehalten; Node 22 als Baseline und Node 26 als zusätzliche unterstützte Linie prüfen. Direkte Versionen in `pyproject.toml`, `requirements.in` bzw. `package.json` bewusst ändern; Lockfiles danach regenerieren:
+Python 3.12 beibehalten; Node 24 als Baseline und Node 26 als zusätzliche unterstützte Linie prüfen. Direkte Versionen in `pyproject.toml`, `requirements.in` bzw. `package.json` bewusst ändern; Lockfiles danach regenerieren:
 
 ```powershell
 cd backend

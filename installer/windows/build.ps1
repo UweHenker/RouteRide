@@ -13,6 +13,16 @@ $work = Join-Path ([IO.Path]::GetTempPath()) "RouteRide-build-$([guid]::NewGuid(
 $payload = Join-Path $work 'payload'
 $runtime = Join-Path $payload 'runtime'
 
+# Same Node lines as frontend/package.json "engines" and scripts/start.py (#221). npm ci only warns
+# about engines, so the build stops here instead of producing an MSI with an unsupported Node.
+$nodeVersion = (node --version).Trim()
+if ($nodeVersion -notmatch '^v(\d+)\.(\d+)\.(\d+)$') { throw "Unbekannte Node-Version: $nodeVersion" }
+$node = [version]"$($Matches[1]).$($Matches[2]).$($Matches[3])"
+if (-not (($node.Major -eq 24 -and $node -ge [version]'24.24.0') -or ($node.Major -eq 26 -and $node -ge [version]'26.8.1'))) {
+    throw "Node.js $nodeVersion wird nicht unterstützt. Bitte Node.js 24 ab 24.24.0 oder 26 ab 26.8.1 verwenden."
+}
+Write-Host "Node.js $nodeVersion"
+
 New-Item -ItemType Directory -Path $runtime, "$payload\scripts", "$payload\frontend" | Out-Null
 try {
     $oldBuildVersion = $env:VITE_ROUTERIDE_VERSION

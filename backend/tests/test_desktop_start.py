@@ -60,7 +60,7 @@ def test_build_fingerprint_and_missing_dependencies(tmp_path, monkeypatch):
         launcher.ensure_frontend(tmp_path)
     monkeypatch.setattr(launcher.shutil, "which", lambda name: name)
     monkeypatch.setattr(
-        launcher.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="v22.23.5")
+        launcher.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="v24.24.0")
     )
     with pytest.raises(launcher.StartError, match="npm ci"):
         launcher.ensure_frontend(tmp_path)
@@ -113,7 +113,7 @@ def test_bluetooth_dependency_and_bad_selection_fail_without_scan_or_install(mon
     spawn.assert_not_called()
 
 
-@pytest.mark.parametrize("version", ["v22.22.2", "v22.23.5", "v26.8.1", "v26.13.1\n"])
+@pytest.mark.parametrize("version", ["v24.24.0", "v24.25.3", "v26.8.1", "v26.13.1\n"])
 def test_supported_node_builds_frontend(tmp_path, monkeypatch, version):
     frontend = tmp_path / "frontend"
     (frontend / "src").mkdir(parents=True)
@@ -130,7 +130,9 @@ def test_supported_node_builds_frontend(tmp_path, monkeypatch, version):
 
 
 @pytest.mark.parametrize("version", [
-    "v22.22.1", "v20.20.0", "v24.22.3", "v25.0.0", "v26.8.0", "v27.0.0",
+    # Node 22 is no longer supported (#221); 24.23.0 predates the December 2026 security release.
+    "v22.24.0", "v22.22.2", "v24.23.0", "v24.0.0", "v20.20.0", "v25.0.0", "v26.8.0", "v27.0.0",
+    "v24.24.0-rc.1",
     "v26.8.1-rc.1", "v26.8.1+custom", "invalid", "v26.8", "", "v26.x.1",
 ])
 def test_unsupported_or_malformed_node_does_not_build(tmp_path, monkeypatch, version):
@@ -140,7 +142,7 @@ def test_unsupported_or_malformed_node_does_not_build(tmp_path, monkeypatch, ver
     monkeypatch.setattr(launcher.shutil, "which", lambda name: name)
     run = Mock(return_value=SimpleNamespace(stdout=version))
     monkeypatch.setattr(launcher.subprocess, "run", run)
-    with pytest.raises(launcher.StartError, match="26 ab 26.8.1"):
+    with pytest.raises(launcher.StartError, match="24 ab 24.24.0 oder 26 ab 26.8.1"):
         launcher.ensure_frontend(tmp_path)
     assert run.call_count == 1
     assert not (frontend / "dist/.routeride-source").exists()

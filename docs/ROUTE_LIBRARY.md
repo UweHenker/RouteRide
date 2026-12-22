@@ -2,7 +2,7 @@
 
 ## Auf dem Mac starten
 
-Voraussetzung: Homebrew mit Python 3.12 und Node 22 sowie das vorhandene Repository unter `~/src/RouteRide`. Bereits laufende Backend-/Frontend-Terminals vorher mit **Ctrl+C** beenden.
+Voraussetzung: Homebrew mit Python 3.12 und Node 24 sowie das vorhandene Repository unter `~/src/RouteRide`. Bereits laufende Backend-/Frontend-Terminals vorher mit **Ctrl+C** beenden.
 
 Terminal 1:
 
@@ -23,7 +23,7 @@ Terminal 2:
 
 ```sh
 eval "$(/opt/homebrew/bin/brew shellenv)"
-export PATH="$(brew --prefix node@22)/bin:$PATH"
+export PATH="$(brew --prefix node@24)/bin:$PATH"
 cd ~/src/RouteRide/frontend
 npm ci
 npm run dev
@@ -44,7 +44,7 @@ cd backend
 ..\.venv\Scripts\python.exe -m uvicorn routeride.main:app --host 127.0.0.1 --port 8000
 ```
 
-Zweites PowerShell-Fenster im Repository: `cd frontend`, `npm.cmd ci`, `npm.cmd run dev`. Node 22 und Python 3.12 bleiben verbindlich.
+Zweites PowerShell-Fenster im Repository: `cd frontend`, `npm.cmd ci`, `npm.cmd run dev`. Node 24 und Python 3.12 sind verbindlich.
 
 ## Ausprobieren
 
