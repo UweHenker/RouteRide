@@ -103,7 +103,7 @@ test('cockpit ride with MockTrainer: both themes, map focus, preview and control
   expect(errors).toEqual([])
 })
 
-test('Inter comes from RouteRide itself with semibold values, medium labels and regular units (#229)', async ({ page, request }) => {
+test('Inter comes from RouteRide itself with semibold values, medium labels and regular units (#229)', async ({ page }) => {
   test.setTimeout(60_000)
   const fontRequests: string[] = []
   page.on('request', r => { if (r.resourceType() === 'font') fontRequests.push(r.url()) })
