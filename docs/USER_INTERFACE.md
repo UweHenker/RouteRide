@@ -132,7 +132,7 @@ Bergab gibt ein schwerer Gang spürbar Last; wer tritt, wird schneller als beim 
 
 ## Logdatei (ADR 0031)
 
-Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; die Trainerdiagnose nennt den Dateinamen. Für die Ortsschilder stehen dort `place_lookup` (Abruf beim Ortsdienst), `place_sign_data` (geladene Orte und erwartete Einfahrten in Streckenmetern), `place_sign_shown` und `place_sign_missed` mit Grund `jump`, `stale` oder `data_late` ([ADR 0053](adr/0053-ortsschilder-im-protokoll.md)). Die Automatik schaltet einen Gang pro Schritt und unter 100 W ab 85 U/min nach 5 s schwerer ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
+Jede Sitzung schreibt `%LOCALAPPDATA%\RouteRide\logs\routeride-<Zeit>.jsonl`; die Trainerdiagnose nennt den Dateinamen. Für die Ortsschilder stehen dort `place_lookup` (Abruf beim Ortsdienst), `place_sign_data` (geladene Orte und erwartete Einfahrten in Streckenmetern), `place_sign_shown` und `place_sign_missed` mit Grund `jump`, `stale` oder `data_late` ([ADR 0053](adr/0053-ortsschilder-im-protokoll.md)). Für Wegweiser gelten dieselben Ereignisse als `signpost_data`, `signpost_shown` und `signpost_missed`; `place_lookup` nennt mit `kind` die Abfrage ([ADR 0055](adr/0055-wegweiser.md)). Die Automatik schaltet einen Gang pro Schritt und unter 100 W ab 85 U/min nach 5 s schwerer ([ADR 0031](adr/0031-erste-fahrt-automatik-und-logdatei.md)).
 
 ## Schaltkennlinie und Start beim Lostreten (ADR 0038)
 
@@ -175,5 +175,9 @@ Endete die letzte Fahrt vor dem Ziel, steht im Hauptmenü „Letzte Fahrt fortse
 ## Ortsschilder (#194, ADR 0049)
 
 Fährt die Strecke in einen Ort hinein, erscheint auf der Livekarte links neben dem Trainingspunkt 10 s lang das Ortsschild mit dem Ortsnamen, farbig und ohne Pfosten: in Deutschland gelb mit schwarzem Rand und schwarzer Schrift. Das gilt für jeden Ort, auch für Weiler. Die Ortsnamen kommen aus OpenStreetMap; dabei werden IP-Adresse und grobe Kartenbereiche (etwa 11 × 7 km) entlang der Strecke übermittelt, nicht die Streckendatei. Ohne Internet steht unter dem Höhenprofil „Ortsschilder nicht verfügbar“ mit „Ortsdaten erneut laden“; das Training läuft unverändert ([ADR 0049](adr/0049-ortsschilder.md)).
+
+## Wegweiser (#223, ADR 0055)
+
+100 m vor einer Kreuzung erscheint 10 s lang über dem Ortsschild ein Wegweiser mit dem Ziel der Straße, auf die die Strecke abbiegt: Pfeil, bis zu drei Ziele und die Straßennummer. In Deutschland ist er gelb mit schwarzer Schrift, an Autobahnen blau mit weißer Schrift. Die Ziele kommen aus OpenStreetMap (`destination`-Angaben an Straßen) über dieselben groben Kartenbereiche wie die Ortsnamen. Sie sind vor allem an großen Straßen erfasst, an vielen kleineren Kreuzungen fehlen sie. Ohne Daten steht unter dem Höhenprofil „Wegweiser nicht verfügbar“ mit „Wegweiser erneut laden“; das Training läuft unverändert ([ADR 0055](adr/0055-wegweiser.md)).
 
 Seit ADR 0050 lädt RouteRide die Ortsdaten über das eigene Backend, weicht bei einem überlasteten Server auf weitere OpenStreetMap-Server aus und speichert die Ortsdaten einer Strecke, sodass sie später auch ohne Internet verfügbar sind. Scheitert das Laden, nennt der Hinweis den Grund ([ADR 0050](adr/0050-ortsdaten-ueber-backend.md)).

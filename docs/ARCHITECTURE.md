@@ -380,3 +380,7 @@ Nach dem Reset des linken Click-Teils verbindet `ClickService._rejoin()` ihn dir
 ## 69. Node.js 24 LTS als Baseline (ADR 0054, #221)
 
 Node.js baut nur die Oberfläche; das MSI liefert `frontend/dist` und ein eingebettetes Python, kein Node.js. Freigegeben sind Node 24 ab 24.24.0 (Baseline, `.node-version`) und Node 26 ab 26.8.1 (#81), gleich in npm-Engines, `scripts/start.py` und `installer/windows/build.ps1`. Workflows bauen mit `setup-node@v7` und `24.x` (`check-latest`), alle Actions laufen auf der Node-24-Laufzeit. `scripts/check_desktop_start.py` fährt nach dem Start eine kurze MockTrainer-Strecke, auch für das installierte MSI.
+
+## 70. Wegweiser (ADR 0055, #223)
+
+`PlaceArea.signpost_query()` fragt Straßen mit `destination`, `destination:forward` oder `destination:backward` in denselben 0,1°-Rechtecken ab; `PlaceLookup.lookup(area, "signposts")` nutzt Ausweichserver und Zwischenspeicher der Ortsdaten, `GET /api/v1/signposts` liefert die Elemente. `features/signposts.ts` prüft die Antwort (`parseSignposts`) und findet die Kreuzungen, an denen die Strecke der beschilderten Straße folgt (`signpostEntries`, Pfeil aus der Richtungsänderung, 2 km ohne Wiederholung). `usePlaceSigns.ts` lädt und zeigt Ortsschilder und Wegweiser mit denselben Hooks; `SignpostSign` steht 100 m vor der Kreuzung für 10 s über dem Ortsschild. Protokoll als `signpost_*` über `POST /api/v1/places/events` mit `kind=signpost`.

@@ -115,3 +115,7 @@ Ortsschild erneut nicht gezeigt: Anzeige und verpasste Schilder für die Fehlers
 ## Aktueller Nutzerauftrag #221 (22. Dezember 2026)
 
 Für das nächste Release von Node.js 22 auf Node.js 24 LTS umstellen: Projektkonfiguration, Workflows, lokale Build- und Startskripte, Installationsanleitung. Mindestversion 24.24.0 (Sicherheitsrelease 9. Dezember 2026), Node 26 ab 26.8.1 bleibt (#81). `setup-node` mit `24.x`; `checkout`, `setup-dotnet`, `setup-node`, `setup-python`, `upload-artifact` (und `download-artifact`) auf Versionen mit Node-24-Laufzeit. MSI/ZIP liefern kein Node.js. Tests und Paketbuild mit Node 24, Start aus dem MSI mit MockTrainer. ADR 0054. Python und Abhängigkeiten unverändert, ein Featurebranch, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #223 (22. Dezember 2026)
+
+Wegweiser analog zu den Ortsschildern. Nutzerentscheidungen: Straßenwegweiser aus OSM-`destination`-Tags, nur Ziel in Fahrtrichtung mit Pfeil und Straßennummer, 100 m vor der Kreuzung für 10 s, national gestaltet (DE gelb, Autobahn blau). Daten über `GET /api/v1/signposts` mit den Rastern, Servern und dem Zwischenspeicher der Ortsdaten; Fehlerhinweis mit Wiederholen; Protokoll `signpost_*` ohne Ziele/Koordinaten. Nur Anzeige, kein Schemawechsel, Engine bleibt einziger Schreiber. Rad-/Wanderwegweiser zurückgestellt. ADR 0055. Ein Featurebranch, neues MSI, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.

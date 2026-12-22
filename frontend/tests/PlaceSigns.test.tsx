@@ -189,7 +189,9 @@ describe('place-name signs in the log file (#219)', () => {
     vi.mocked(reportPlaceSignEvent).mockReset()
   })
   const at = (distance_m: number) => ({ ...runningSession, length_m: 2_000, distance_m, remaining_m: 2_000 - distance_m })
+  // Place-name reports only; signpost reports carry kind 'signpost' (ADR 0055).
   const reports = () => vi.mocked(reportPlaceSignEvent).mock.calls.map(([report]) => report)
+    .filter(report => report.kind === undefined)
   async function ready(distance_m: number) {
     const view = render(<TrainingProfile session={at(distance_m)} stale={false} />)
     await screen.findByRole('img', { name: /Live-Höhenprofil/ })

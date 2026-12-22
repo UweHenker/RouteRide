@@ -5,7 +5,7 @@ import type { RouteProfileData } from '../api/routes'
 import ElevationProfile from './ElevationProfile'
 import RouteMap from './RouteMap'
 import { comparisonAppearance, comparisonState } from '../features/comparisonAppearance'
-import { usePlaceEntries, usePlaceSign } from '../features/usePlaceSigns'
+import { usePlaceEntries, usePlaceSign, useSignpost, useSignpostEntries } from '../features/usePlaceSigns'
 
 // Performance cockpit (#203, ADR 0051): map and elevation profile on the left, `aside` (comparison, live
 // values, gearbox) on the right. Without a session `fallback` takes the map's place. The layout is the same
@@ -31,6 +31,9 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
   const profile = session && loaded?.id === id ? loaded.profile : null
   const places = usePlaceEntries(profile)
   const sign = usePlaceSign(places.entries, places.country, session && !stale ? session.distance_m : undefined)
+  const signposts = useSignpostEntries(profile)
+  const shownSignpost = useSignpost(signposts.entries, session && !stale ? session.distance_m : undefined)
+  const signpost = shownSignpost ? { ...shownSignpost, country: places.country } : null
   const reference = session && !stale && session.original.status === 'available' ? session.original : null
   const state = session ? comparisonState(session, stale) : 'unavailable'
   const appearance = comparisonAppearance[state]
@@ -49,7 +52,7 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
     <div className="ride-route">
     {profile && session ? <div className="route-visuals">
       <RouteMap profile={profile} live comparisonState={state} position={stale ? undefined : session}
-        distance_m={stale ? undefined : session.distance_m} sign={sign}
+        distance_m={stale ? undefined : session.distance_m} sign={sign} signpost={signpost}
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
       </div> : status}
@@ -84,7 +87,11 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
         {' '}<button type="button" className="secondary" onClick={places.retry}>Ortsdaten erneut laden</button></p>
         : places.status !== 'unavailable' && <p className="hint place-sign-hint">Ortsschilder: Ortsnamen kommen aus
         OpenStreetMap (Overpass). Dabei werden IP-Adresse und grobe Kartenbereiche entlang der Strecke übermittelt,
-        nicht die Streckendatei. Geladene Ortsdaten bleiben für spätere Fahrten gespeichert.{places.status === 'loading' ? ' Ortsdaten werden geladen …' : ''}</p>}
+        nicht die Streckendatei. Geladene Ortsdaten bleiben für spätere Fahrten gespeichert.{places.status === 'loading' ? ' Ortsdaten werden geladen …' : ''}
+        {' '}Wegweiser zeigen Straßenziele, soweit sie in OpenStreetMap erfasst sind.</p>}
+      {signposts.status === 'failed' && <p className="hint place-sign-hint">Wegweiser nicht verfügbar: Straßenziele
+        von OpenStreetMap konnten nicht geladen werden{signposts.error ? ` – ${signposts.error}` : ''}. Das Training läuft unverändert.
+        {' '}<button type="button" className="secondary" onClick={signposts.retry}>Wegweiser erneut laden</button></p>}
       {session.original.status !== 'available' && <p className="hint">
         {session.original.status === 'missing_time'
           ? 'Originalfahrt nicht vergleichbar: GPX-Zeitstempel fehlen.'

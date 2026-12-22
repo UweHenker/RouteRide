@@ -250,3 +250,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Letzte Fahrt an ihrer Endposition fortsetzen; Distanz, Zeit und Durchschnitte beginnen bei null (Nutzerwunsch 20. Dezember 2026, [ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)). Probefahrt offen.
 - Ortsschild beim Hineinfahren in jeden Ort, 10 s links neben dem Track, nationale Gestaltung, Orte aus OpenStreetMap entlang eines groben Rasters (#194, [ADR 0049](adr/0049-ortsschilder.md)). Probefahrt offen.
 - Ortsschilder im Protokoll: geladene Ortsdaten, angezeigte und verpasste Schilder mit Grund in der Logdatei (#219, [ADR 0053](adr/0053-ortsschilder-im-protokoll.md)). Auswertung nach der nächsten Fahrt offen.
+- Wegweiser: Ziel der Straße, auf die die Strecke abbiegt, 100 m vor der Kreuzung für 10 s, national gestaltet, aus OSM-`destination`-Tags (#223, [ADR 0055](adr/0055-wegweiser.md)). Probefahrt offen; Rad-/Wanderwegweiser zurückgestellt.
