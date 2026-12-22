@@ -237,6 +237,8 @@ class TrainingEngine:
         self._physical_gears = trainer_type == "ble_gear"
         self._clock = clock
         self._simulation_clock = simulation_clock
+        # #227: told where a simulation ended, for "Letzte Fahrt fortsetzen".
+        self._simulation_ended: Callable[[SessionSnapshot], None] | None = None
         self._parameters = parameters
         self._sample_timeout_s = sample_timeout_s
         self._command_timeout_s = command_timeout_s
@@ -444,8 +446,13 @@ class TrainingEngine:
         if self._history is not None:
             self._history.capture(self.snapshot(), kind)
 
+    def configure_simulation_end(self, callback: Callable[["SessionSnapshot"], None]) -> None:
+        self._simulation_ended = callback
+
     def _commit(self, state: TrainingState) -> None:
         changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
+        ended = (self._simulation_ended is not None and state.phase in TERMINAL_PHASES
+                 and self._state.phase not in TERMINAL_PHASES)
         self._state = state
         if changed:
             trace_event("training_state", mode=self._trainer_type, state=str(state.phase),
@@ -462,6 +469,8 @@ class TrainingEngine:
             )
 
         self._record("state" if changed else "telemetry")
+        if ended and self._simulation_ended is not None:
+            self._simulation_ended(self.snapshot())
 
     def diagnostics(self) -> dict[str, object]:
         """Read cached state only; never poll the adapter or expose route/device identifiers."""
@@ -1157,6 +1166,8 @@ class SessionManager:
         self._factory = factory
         self.click_status: Callable[[], str] = lambda: "not_integrated"
         self.history: HistoryService | None = None
+        # #227: remembers the end of the last simulation (set by the app).
+        self.simulation_ended: Callable[[SessionSnapshot], None] | None = None
         self._lock = asyncio.Lock()
         self._closed = False
 
@@ -1202,6 +1213,8 @@ class SessionManager:
             # #216: a simulation is never recorded (no history, no "continue last ride").
             if self.history is not None and record:
                 engine.configure_history(self.history.recorder())
+            if engine.simulation and self.simulation_ended is not None:
+                engine.configure_simulation_end(self.simulation_ended)
             if settings is not None:
                 engine.configure_settings(settings)
             if route_id is not None:

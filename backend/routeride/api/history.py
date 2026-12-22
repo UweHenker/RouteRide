@@ -147,9 +147,12 @@ async def resume_last_ride(request: Request) -> ResumeResponse | None:
     service = request.app.state.history
     await service.flush()
     rows, _ = await service.call(service.repository.list, 1, 0)
-    if not rows:
+    # #227: a simulation is not in the history; its end is kept apart. The newer ride counts.
+    simulation = request.app.state.last_simulation.load()
+    candidates = [*rows[:1], *([simulation] if simulation is not None else [])]
+    if not candidates:
         return None
-    summary = rows[0]
+    summary = max(candidates, key=lambda c: str(c.get("ended_at") or c.get("updated_at") or ""))
     if summary.get("route_id") is None:
         # Older rides from a file kept no library route: use the same file once it is in the
         # library (same name, one segment, same length).

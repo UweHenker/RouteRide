@@ -25,6 +25,7 @@ from routeride.api.settings import router as settings_router
 from routeride.api.trainers import router as trainers_router
 from routeride.application.click import ClickService
 from routeride.application.history import HistoryService
+from routeride.application.last_simulation import LastSimulationStore
 from routeride.application.library import RouteLibrary
 from routeride.application.offline_osm import open_offline_osm
 from routeride.application.places import PlaceLookup
@@ -54,6 +55,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.backups = BackupRepository(repository)
     app.state.settings = SettingsService(SQLiteSettingsRepository(repository))
     training = app.state.training_override or SessionManager()
+    # #227: "Letzte Fahrt fortsetzen" also after a simulation (only route and end position).
+    training.simulation_ended = app.state.last_simulation.save
     history = HistoryService(SQLiteHistoryRepository(repository))
     await history.start()
     app.state.history = history
@@ -116,6 +119,10 @@ def create_app(
     elif offline_error is not None:
         app.state.diagnostic_trace.record("offline_osm", outcome="unavailable",
                                           message=offline_error)
+    app.state.last_simulation = LastSimulationStore(
+        (library_path or default_library_path()).parent / "last_simulation.json",
+        trace=app.state.diagnostic_trace,
+    )
     app.state.places = PlaceLookup(
         (library_path or default_library_path()).parent / "places",
         trace=app.state.diagnostic_trace,
