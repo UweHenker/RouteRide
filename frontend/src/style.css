@@ -110,12 +110,18 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .live-metrics .metric-strong .metric-number { color: var(--accent-text); }
 
 /* Comparison with the original ride (#204). */
-.cockpit-comparison { border-left: 5px solid var(--neutral); }
+.cockpit-comparison { border-left: 5px solid var(--neutral); container-type: inline-size; }
 .comparison-ahead { border-left-color: var(--accent); } .comparison-behind { border-left-color: var(--danger); }
 .comparison-metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); margin-top: 8px; }
 .comparison-metrics > .metric-gap { grid-column: 1 / -1; }
 .comparison-metrics dd { font-size: 20px; }
 .comparison-metrics > div:not(.metric-gap) dt { text-transform: none; letter-spacing: 0; font-weight: 600; }
+/* Wide card: the three values in one row, each column as wide as its label (no line break in the
+   label), spread over the card. Narrower cards keep the wrapping grid above. */
+@container (min-width: 680px) {
+  .comparison-metrics { grid-template-columns: repeat(3, max-content); justify-content: space-between; column-gap: 24px; }
+  .comparison-metrics > div:not(.metric-gap) dt { white-space: nowrap; flex-direction: column; align-items: flex-start; }
+}
 .metric-gap dd { font-size: clamp(44px, 3.6vw, 64px); font-weight: 800; line-height: 1.05; letter-spacing: -1.5px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
 .comparison-ahead .gap-value { color: var(--accent-text); } .comparison-behind .gap-value { color: var(--danger-text); }
 .comparison-label { display: inline-block; font-size: 16px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; }
