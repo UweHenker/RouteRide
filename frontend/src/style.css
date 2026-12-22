@@ -11,6 +11,7 @@
   --accent: #16a34a; --accent-text: #166534; --accent-soft: #dcfce7; --on-accent: #052e16;
   --original: #facc15; --original-edge: #725500; --original-text: #8a6500;
   --danger: #dc2626; --danger-text: #b91c1c; --danger-soft: #fee2e2;
+  --comparison-behind: #dc2626; /* = comparisonAppearance.behind, the map's training point */
   --warn: #d97706; --warn-text: #92400e; --warn-soft: #fef3c7;
   --neutral: #64748b;
   --route-line: #334155; --ridden: #16a34a;
@@ -135,6 +136,9 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .comparison-missing { color: var(--text-muted); font-size: 15px; margin: 10px 0 0; }
 .gap-line { position: relative; height: 46px; margin: 10px 8px 0; }
 .gap-track { position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 4px; background: var(--surface-3); }
+.gap-span { position: absolute; top: 11px; height: 6px; border-radius: 6px; transition: left .6s linear, width .6s linear; }
+/* Ahead: the green of the "Du" dot; behind: the red of the training point on the map and profile. */
+.gap-span-ahead { background: var(--accent); } .gap-span-behind { background: var(--comparison-behind); }
 .gap-marker { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; transition: left .6s linear; }
 .gap-shape { width: 18px; height: 18px; display: block; margin-top: 5px; }
 .gap-training .gap-shape { border-radius: 50%; background: var(--accent); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--accent); width: 20px; height: 20px; margin-top: 4px; }

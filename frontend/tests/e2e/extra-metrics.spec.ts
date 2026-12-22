@@ -18,8 +18,8 @@ test('third metric column shows FTMS sensors and original power estimate, with r
     await page.getByRole('button', { name: 'Training vorbereiten', exact: true }).click()
     await expect(dialog).toHaveCount(0)
     const field = (label: string) => page.locator('.main-metrics > div').filter({ has: page.locator('dt', { hasText: new RegExp('^' + label.replace(/[()]/g, '\\$&') + '$') }) })
-    await expect(field('Trittfrequenz').locator('dd')).toHaveText('80,0 U/min')
-    await expect(field('Leistung').locator('dd')).toHaveText('150,0 W')
+    await expect(field('Trittfrequenz').locator('dd')).toHaveText('80 U/min')
+    await expect(field('Leistung').locator('dd')).toHaveText('150 W')
     await expect(field('Herzfrequenz').locator('dd')).toHaveText('120,0 bpm')
     await expect(field('Originalleistung (geschätzt)').locator('dd')).toHaveText(/^≈ \d+ W$/)
     // #204: sensors in the value tiles right of the map, the estimate in the comparison card above them.
