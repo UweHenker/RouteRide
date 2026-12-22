@@ -260,6 +260,11 @@ export function crossedEntry(entries: PlaceEntry[], from_m: number, to_m: number
   return found
 }
 
+/** Every place entered on the way from from_m (exclusive) to to_m (inclusive), in route order (#219). */
+export function passedEntries(entries: PlaceEntry[], from_m: number, to_m: number): PlaceEntry[] {
+  return to_m > from_m ? entries.filter(entry => entry.distance_m > from_m && entry.distance_m <= to_m) : []
+}
+
 /** How long a sign stays visible after entering the place (#194). */
 export const SIGN_VISIBLE_MS = 10_000
 

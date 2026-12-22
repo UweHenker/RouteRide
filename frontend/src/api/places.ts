@@ -29,3 +29,39 @@ export async function loadPlaces(area: PlaceArea, signal?: AbortSignal): Promise
 
 /** Tests only: forget cached answers. */
 export function clearPlaceCache() { cache.clear() }
+
+/**
+ * What the frontend did with the place data, for the local log file (#219, ADR 0053): data loaded or
+ * failed, sign shown or missed. Only counts and metres along the route, never coordinates or place names.
+ */
+export type PlaceSignEvent =
+  | { event: 'data'; places: number; entries: number; entries_m: number[]; country: string | null }
+  | { event: 'data_failed'; message: string }
+  | { event: 'shown'; entry_m: number; position_m: number }
+  | { event: 'missed'; entry_m: number; position_m: number; from_m: number; reason: 'jump' | 'stale' | 'data_late' }
+
+/** The backend accepts at most this many entry positions and messages of this length. */
+export const MAX_LOGGED_ENTRIES = 200
+export const MAX_LOGGED_MESSAGE_LENGTH = 300
+
+const metres = (value: number) => Math.max(0, Math.round(value))
+
+/** The report as the backend expects it: whole metres, bounded lists and texts. */
+export function placeSignReport(report: PlaceSignEvent): Record<string, unknown> {
+  switch (report.event) {
+    case 'data': return { ...report, country: report.country ?? undefined,
+      entries_m: report.entries_m.slice(0, MAX_LOGGED_ENTRIES).map(metres) }
+    case 'data_failed': return { ...report, message: report.message.slice(0, MAX_LOGGED_MESSAGE_LENGTH) }
+    case 'shown': return { ...report, entry_m: metres(report.entry_m), position_m: metres(report.position_m) }
+    case 'missed': return { ...report, entry_m: metres(report.entry_m), position_m: metres(report.position_m),
+      from_m: metres(report.from_m) }
+  }
+}
+
+/** Fire and forget: a lost log entry must never disturb the ride, but it is not hidden either. */
+export function reportPlaceSignEvent(report: PlaceSignEvent): void {
+  apiFetch('/api/v1/places/events', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(placeSignReport(report)) })
+    .then(response => { if (!response.ok) console.warn(`Ortsschild-Protokoll: Antwort ${response.status}`) })
+    .catch((error: unknown) => console.warn('Ortsschild-Protokoll nicht geschrieben', error))
+}

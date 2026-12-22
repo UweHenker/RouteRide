@@ -206,3 +206,51 @@ def test_default_servers_are_in_the_eu_only(monkeypatch):
     assert not any("mail.ru" in url for url in DEFAULT_ENDPOINTS)
     assert [url.split("/")[2] for url in DEFAULT_ENDPOINTS] == [
         "overpass-api.de", "overpass.private.coffee"]
+
+
+def test_place_sign_events_go_to_the_log_without_names_or_coordinates(tmp_path):
+    """#219: what the frontend did with the place data stands in the log file."""
+    app = create_app(library_path=tmp_path / "routes.sqlite3")
+    with TestClient(app) as client:
+        reports = [
+            {"event": "data", "places": 7, "entries": 3, "entries_m": [420, 2310, 5980],
+             "country": "DE", "position_m": 0},
+            {"event": "shown", "entry_m": 420, "position_m": 431},
+            {"event": "missed", "entry_m": 2310, "position_m": 2900, "from_m": 2290,
+             "reason": "jump"},
+            {"event": "data_failed",
+             "message": "Ortsdienst nicht erreichbar (overpass-api.de: HTTP 504)."},
+        ]
+        for report in reports:
+            assert client.post("/api/v1/places/events", json=report).status_code == 204
+    events = [e for e in app.state.diagnostic_trace.snapshot()["events"]
+              if e["event"].startswith("place_sign_")]
+    assert [e["event"] for e in events] == [
+        "place_sign_data", "place_sign_shown", "place_sign_missed", "place_sign_data_failed"]
+    first = events[0]
+    assert (first["places"], first["entries"], first["entries_m"], first["country"]) == (
+        7, 3, "420,2310,5980", "DE")
+    assert (events[2]["reason"], events[2]["from_m"], events[2]["entry_m"]) == ("jump", 2290, 2310)
+    assert "HTTP 504" in events[3]["message"]
+    # Absent optional fields are not written as null.
+    assert "reason" not in events[1]
+
+
+@pytest.mark.parametrize("report", [
+    {"event": "unknown"},
+    {"event": "shown", "entry_m": 420},
+    {"event": "missed", "entry_m": 420, "position_m": 500},
+    {"event": "missed", "entry_m": 420, "position_m": 500, "reason": "guess"},
+    {"event": "data", "places": 1, "entries": 1, "entries_m": [-5]},
+    {"event": "data", "places": 1, "entries": 1, "entries_m": list(range(201))},
+    {"event": "data", "places": 1, "entries": 1, "entries_m": [1], "country": "Deutschland"},
+    {"event": "data_failed", "message": "x" * 301},
+    {"event": "shown", "entry_m": 420, "position_m": 431, "latitude_deg": 50.1},
+    {"event": "shown", "entry_m": 420, "position_m": 431, "name": "Musterdorf"},
+])
+def test_place_sign_events_reject_incomplete_or_unknown_reports(tmp_path, report):
+    app = create_app(library_path=tmp_path / "routes.sqlite3")
+    with TestClient(app) as client:
+        assert client.post("/api/v1/places/events", json=report).status_code == 422
+    assert not [e for e in app.state.diagnostic_trace.snapshot()["events"]
+                if e["event"].startswith("place_sign_")]
