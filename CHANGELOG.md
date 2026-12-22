@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Oberfläche
+
+- Leistung, Ø Leistung, Trittfrequenz und Höhe stehen in den Kacheln ohne Nachkommastelle; Geschwindigkeit und Steigung behalten eine.
+- Vergleichslinie: Die Strecke zwischen „Original“ und „Du“ ist bei Vorsprung grün wie der Punkt „Du“, bei Rückstand rot wie der Trainingspunkt auf Karte und Profil.
+
+### Aufzeichnung und Speicher
+
+- Kurze Sperren der lokalen Datenbank (zum Beispiel durch einen Virenscanner) führen nicht mehr zu „Streckenbibliothek vorübergehend nicht verfügbar“ oder zum Abbruch der Aufzeichnung: RouteRide wartet bis zu 10 s statt 3 s auf die Sperre (#232).
+
 ## [1.4.0] – 2026-12-22
 
 ### Fahren

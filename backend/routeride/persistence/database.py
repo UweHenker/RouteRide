@@ -7,6 +7,11 @@ from pathlib import Path
 
 from routeride.domain.library import LibraryUnavailable
 
+# How long a connection waits for another connection's lock before giving up (#232). A single
+# failed history write ends the session's recording, so a short lock on a slow disk (virus
+# scanner on the journal file) must not fail it; a genuinely stuck file still fails visibly.
+SQLITE_BUSY_TIMEOUT_S = 10.0
+
 
 class SQLiteDatabase:
     def __init__(self, path: Path) -> None:
@@ -20,7 +25,9 @@ class SQLiteDatabase:
     def connection(self) -> Iterator[sqlite3.Connection]:
         connection = None
         try:
-            connection = sqlite3.connect(self.path, timeout=3, isolation_level=None)
+            connection = sqlite3.connect(
+                self.path, timeout=SQLITE_BUSY_TIMEOUT_S, isolation_level=None
+            )
             connection.row_factory = sqlite3.Row
             connection.execute("PRAGMA foreign_keys = ON")
             yield connection

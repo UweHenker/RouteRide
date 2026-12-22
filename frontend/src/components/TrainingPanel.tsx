@@ -49,7 +49,9 @@ const messages: Record<string, string> = {
   disconnect_failed: 'Trennen wurde nicht bestätigt. Training im Fehlerzustand.',
   action_cancelled: 'Trainingsaktion abgebrochen. Training wurde angehalten.',
 }
-const format = (v: number) => v.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const format = (v: number, digits = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+// Power, cadence and elevation as whole numbers in the cockpit tiles; speed and grade keep one decimal.
+const WHOLE = 0
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
 const arrivalClock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
 // #204: gaps under 1 km in whole metres, from 1 km in kilometres with two decimals (#63).
@@ -229,12 +231,12 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const physicalGears = session?.trainer_type === 'ble_gear'
   const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason) : undefined
   const unavailable = dataStale || !session
-  const metric = (v: number | null | undefined, unit: string, sensor = false) =>
+  const metric = (v: number | null | undefined, unit: string, sensor = false, digits = 1) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt'
-      : <><span className="metric-number">{format(v)}</span> <span className="metric-unit">{unit}</span></>
+      : <><span className="metric-number">{format(v, digits)}</span> <span className="metric-unit">{unit}</span></>
   // #175/#188: the average stands below the current value in the same cell; it stays readable while values are missing.
-  const average = (v: number | null | undefined, unit: string, label: string) => unavailable || v === null || v === undefined ? null
-    : <span className="metric-average" title={label}> <abbr title={label} aria-label="Durchschnitt">Ø</abbr> {format(v)} {unit}</span>
+  const average = (v: number | null | undefined, unit: string, label: string, digits = 1) => unavailable || v === null || v === undefined ? null
+    : <span className="metric-average" title={label}> <abbr title={label} aria-label="Durchschnitt">Ø</abbr> {format(v, digits)} {unit}</span>
   // #189: wall-clock arrival from the expected remaining riding time.
   const arrival = unavailable ? 'Unbekannt' : session.remaining_m <= 0 ? 'Ziel erreicht'
     : session.expected_remaining_s === null || session.expected_remaining_s === undefined ? 'Unbekannt'
@@ -311,6 +313,9 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         </dl>
         {positions ? <div className="gap-line" role="img" aria-label={`Schematische Lage: ${delta! > 0 ? 'du liegst vor der Originalfahrt' : delta! < 0 ? 'du liegst hinter der Originalfahrt' : 'gleichauf mit der Originalfahrt'}`}>
           <span className="gap-track" />
+          {/* The stretch between the two markers: green when ahead, red when behind, like the gap value. */}
+          {delta !== 0 && <span className={`gap-span ${delta! > 0 ? 'gap-span-ahead' : 'gap-span-behind'}`} aria-hidden="true"
+            style={{ left: Math.min(positions.original_pct, positions.training_pct) + '%', width: Math.abs(positions.training_pct - positions.original_pct) + '%' }} />}
           <span className="gap-marker gap-original" style={{ left: positions.original_pct + '%' }}><span className="gap-shape" /><span className="gap-name">Original</span></span>
           <span className="gap-marker gap-training" style={{ left: positions.training_pct + '%' }}><span className="gap-shape" /><span className="gap-name">Du</span></span>
         </div> : <p className="comparison-missing">{unavailable ? 'Vergleich erst mit aktuellen Daten.' : session.original.status === 'available'
@@ -318,13 +323,13 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </section>
       <section className="cockpit-live" aria-label="Live-Werte">
       <dl className="training-metrics main-metrics live-metrics">
-        <div className="metric-tile"><dt data-source={measured}>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true)}</span>
-          {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn')}</dd></div>
+        <div className="metric-tile"><dt data-source={measured}>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true, WHOLE)}</span>
+          {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn', WHOLE)}</dd></div>
         <div className="metric-tile"><dt data-source="berechnet">Geschwindigkeit</dt><dd><span className="metric-strong">{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</span>
           {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
-        <div className="metric-tile"><dt data-source={measured}>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true)}</dd></div>
+        <div className="metric-tile"><dt data-source={measured}>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true, WHOLE)}</dd></div>
         <div className="metric-tile"><dt data-source="Strecke">Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
-        <div className="metric-tile"><dt data-source="Strecke">Höhe</dt><dd>{metric(session?.elevation_m, 'm')}</dd></div>
+        <div className="metric-tile"><dt data-source="Strecke">Höhe</dt><dd>{metric(session?.elevation_m, 'm', false, WHOLE)}</dd></div>
         <div className="metric-tile"><dt data-source={measured}>Herzfrequenz</dt><dd>{metric(session?.heart_rate_bpm, 'bpm', true)}</dd></div>
       </dl>
       </section>

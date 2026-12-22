@@ -128,10 +128,16 @@ describe('training controls', () => {
     await screen.findByText('Training läuft', { exact: true })
     const value = (label: string) => [...container.querySelectorAll('.main-metrics > div')]
       .find(el => el.querySelector('dt')?.textContent === label)!.querySelector('dd')!
-    expect(value('Trittfrequenz')).toHaveTextContent('80,0 U/min')
-    expect(value('Leistung')).toHaveTextContent('150,0 W')
+    expect(value('Trittfrequenz')).toHaveTextContent('80 U/min')
+    expect(value('Leistung')).toHaveTextContent('150 W')
     expect(value('Herzfrequenz')).toHaveTextContent('123,0 bpm')
     expect(value('Originalleistung (geschätzt)')).toHaveTextContent('≈ 182 W')
+    await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, power_w: 149.6, cadence_rpm: 64.1, elevation_m: 312.9, grade_pct: 8.14 }) })
+    // Power, cadence and elevation as whole numbers; grade keeps one decimal.
+    expect(value('Leistung')).toHaveTextContent(/^150 W/)
+    expect(value('Trittfrequenz')).toHaveTextContent('64 U/min')
+    expect(value('Höhe')).toHaveTextContent('313 m')
+    expect(value('Steigung')).toHaveTextContent('8,1 %')
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, heart_rate_bpm: null, original_power_w: null }) })
     expect(value('Herzfrequenz')).toHaveTextContent('Unbekannt')
     expect(value('Originalleistung (geschätzt)')).toHaveTextContent('Unbekannt')
@@ -148,9 +154,9 @@ describe('training controls', () => {
     const value = (label: string) => [...container.querySelectorAll('.main-metrics > div')]
       .find(el => el.querySelector('dt')?.textContent === label)!.querySelector('dd')!
     expect(value('Geschwindigkeit')).toHaveTextContent(/^14,4 km\/h Ø 25,1 km\/h$/)
-    expect(value('Leistung')).toHaveTextContent(/^150,0 W Ø 165,0 W$/)
+    expect(value('Leistung')).toHaveTextContent(/^150 W Ø 165 W$/)
     for (const label of ['Geschwindigkeit', 'Leistung']) {
-      expect(value(label).querySelector('.metric-strong')).toHaveTextContent(/^\d+,\d (km\/h|W)$/)
+      expect(value(label).querySelector('.metric-strong')).toHaveTextContent(/^\d+(,\d)? (km\/h|W)$/)
       expect(value(label).querySelector('.metric-strong .metric-average')).toBeNull()
       expect(value(label).querySelector(':scope > .metric-average')).toHaveTextContent(/^Ø /)
     }
@@ -160,7 +166,7 @@ describe('training controls', () => {
     expect(container.querySelectorAll('.main-metrics > div')).toHaveLength(14)
     // Power missing for a moment: the current value is unknown, the average stays.
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, power_w: null, average_speed_mps: null }) })
-    expect(value('Leistung')).toHaveTextContent(/^Unbekannt Ø 165,0 W$/)
+    expect(value('Leistung')).toHaveTextContent(/^Unbekannt Ø 165 W$/)
     expect(value('Geschwindigkeit')).toHaveTextContent(/^14,4 km\/h$/)
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
     expect(value('Leistung')).toHaveTextContent(/^Unbekannt$/)
@@ -234,6 +240,25 @@ describe('training controls', () => {
     await act(async () => { emit({ ...first, distance_m: 35, elapsed_s: 13 }) })
     expect(gap.querySelector('.comparison-trend')).toHaveAccessibleName('Trend noch nicht verfügbar')
     expect(document.querySelectorAll('.main-metrics > div')).toHaveLength(14)
+  })
+  it('colours the stretch between Original and Du green when ahead and red when behind', async () => {
+    const first = { ...runningSession, distance_m: 724, elapsed_s: 10,
+      original: { ...runningSession.original, status: 'available' as const, distance_m: 0 } }
+    vi.mocked(currentSession).mockResolvedValue(first)
+    const { container } = render(<Panel candidate={null} />)
+    await screen.findByText('Training läuft', { exact: true })
+    const left = (selector: string) => parseFloat((container.querySelector(selector) as HTMLElement).style.left)
+    const span = () => container.querySelector('.gap-span') as HTMLElement | null
+    expect(span()).toHaveClass('gap-span-ahead')
+    expect(parseFloat(span()!.style.left)).toBeCloseTo(left('.gap-original'))
+    expect(parseFloat(span()!.style.left) + parseFloat(span()!.style.width)).toBeCloseTo(left('.gap-training'))
+    const emit = vi.mocked(subscribeLive).mock.calls[0][0]
+    await act(async () => { emit({ ...first, distance_m: 100, original: { ...first.original, distance_m: 400 }, elapsed_s: 11 }) })
+    expect(span()).toHaveClass('gap-span-behind')
+    expect(parseFloat(span()!.style.left)).toBeCloseTo(left('.gap-training'))
+    expect(parseFloat(span()!.style.left) + parseFloat(span()!.style.width)).toBeCloseTo(left('.gap-original'))
+    await act(async () => { emit({ ...first, distance_m: 400, original: { ...first.original, distance_m: 400 }, elapsed_s: 12 }) })
+    expect(span()).toBeNull()
   })
   it('shows the gear without on-screen shift buttons (#173)', async () => {
     vi.mocked(currentSession).mockResolvedValue(readySession)
@@ -344,7 +369,7 @@ describe('training controls', () => {
     await screen.findByText('Training läuft', { exact: true })
     const value = (label: string) => [...container.querySelectorAll('dl > div')]
       .find(el => el.querySelector('dt')?.textContent === label)?.querySelector('dd')?.textContent
-    expect(value('Leistung')).toBe('0,0 W')
+    expect(value('Leistung')).toBe('0 W')
     expect(value('Trittfrequenz')).toBe('Unbekannt')
     expect(value('Geschwindigkeit')).toBe('14,4 km/h')
   })
