@@ -14,6 +14,8 @@ Releases erstellt der Workflow [Release](../.github/workflows/release.yml), soba
    git push origin v1.0.0
    ```
 
+   Ohne Git geht es auch im Browser: unter **Releases → Draft a new release** das neue Tag `vX.Y.Z` mit Ziel `main` anlegen und veröffentlichen (oder als Entwurf speichern). Der Workflow übernimmt dieses Release, hängt MSI und `SHA256SUMS.txt` an, setzt Titel und Text aus dem Änderungsprotokoll und veröffentlicht einen Entwurf (#240). Löschen ist nicht nötig.
+
 4. Workflow **Release** abwarten. Er bricht ab, wenn Tag, `pyproject.toml`, `package.json` und Änderungsprotokoll nicht zusammenpassen.
 5. Release unter **Releases** prüfen und die MSI herunterladen.
 

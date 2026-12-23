@@ -87,18 +87,9 @@ jobs:
         with:
           name: RouteRide-Windows-x64
           path: dist-msi
-      - name: Release mit MSI erstellen
+      - name: Release mit MSI erstellen oder vorhandenes übernehmen
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.package.outputs.version }}
-        run: |
-          awk -v v="$VERSION" '
-            $0 ~ "^## \\[" v "\\]" { on = 1; next }
-            on && /^## \[/ { exit }
-            on && !/^\[[^]]*\]: / { print }
-          ' CHANGELOG.md > notes.md
-          test -s notes.md
-          (cd dist-msi && sha256sum *.msi > SHA256SUMS.txt)
-          gh release create "$GITHUB_REF_NAME" dist-msi/*.msi dist-msi/SHA256SUMS.txt \
-            --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "RouteRide $VERSION" --notes-file notes.md
+        # #240: a release already made for the tag by hand is taken over instead of failing.
+        run: bash scripts/release/publish.sh "$GITHUB_REF_NAME" "$VERSION" dist-msi
