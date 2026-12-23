@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Entwicklung und Build
+
+- Release-Workflow: Ein beim Anlegen des Tags schon erstelltes GitHub-Release wird übernommen (MSI und Prüfsumme angehängt, Titel und Text aus dem Änderungsprotokoll) statt mit „existiert bereits“ abzubrechen (#240).
+
 ## [1.4.2] – 2026-12-23
 
 ### Oberfläche
