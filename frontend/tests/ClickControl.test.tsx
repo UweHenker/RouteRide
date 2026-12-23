@@ -143,3 +143,35 @@ test('applies a stored choice once at start', async () => {
   expect(await screen.findByRole('checkbox', { name: /„−“-Teil/ })).toBeChecked()
   expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/minus-refresh')).toHaveLength(1)
 })
+
+test('header pill: short state, connects on click and shows a failed search short with the full text as hint (#239)', async () => {
+  const fetch = vi.fn((url: string) => url === '/api/v1/click/connect'
+    ? json({ detail: { code: 'click_not_found', message: 'Kein Zwift Click gefunden. Eine Taste am Click drücken und erneut verbinden.' } }, 409)
+    : json(state('disconnected')))
+  vi.stubGlobal('fetch', fetch)
+  const { container } = render(<ClickControl pill />)
+  const chip = await screen.findByRole('button', { name: /Zwift Click: Nicht verbunden\. Zwift Click verbinden/ })
+  expect(chip).toHaveTextContent('Zwift Click Nicht verbundenVerbinden')
+  expect(container.querySelector('.status-chip')).toHaveClass('tone-neutral')
+  fireEvent.click(chip)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Kein Zwift Click gefunden. Eine Taste am Click drücken und erneut verbinden.')
+  expect(container.querySelector('.status-chip')).toHaveClass('tone-error')
+  expect(container.querySelector('.chip-value')).toHaveTextContent('Nicht gefunden')
+  expect(container.querySelector('.status-chip')).toHaveAttribute('title', 'Kein Zwift Click gefunden. Eine Taste am Click drücken und erneut verbinden.')
+  expect(container.querySelector('.error')).toBeNull()
+  // No second attempt on its own: only the one explicit click.
+  expect(fetch.mock.calls.filter(([url]) => url === '/api/v1/click/connect')).toHaveLength(1)
+})
+
+test('header pill: connected Click is a plain green status with parts and battery (#239)', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => json(state('connected', { parts: 1, battery_pct: 80 }))))
+  const { container, unmount } = render(<ClickControl pill />)
+  expect(await screen.findByRole('status')).toHaveTextContent('Zwift Click Verbunden · 1 Teil · 80 %')
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  expect(container.querySelector('.status-chip')).toHaveClass('tone-warn')
+  unmount()
+  vi.stubGlobal('fetch', vi.fn(() => json(state('connected', { parts: 2, battery_pct: 95 }))))
+  const second = render(<ClickControl pill />)
+  expect(await screen.findByRole('status')).toHaveTextContent('Zwift Click Verbunden · 95 %')
+  expect(second.container.querySelector('.status-chip')).toHaveClass('tone-ok')
+})

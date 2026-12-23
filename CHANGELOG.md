@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [1.4.2] – 2026-12-23
+
+### Oberfläche
+
+- Zwift Click als Statuschip oben rechts neben dem Trainer: kurzer Zustand mit Farbpunkt, Teile und Batterie; ein Klick verbindet, die vollständige Meldung steht im Tooltip. Der Block mit Knopf und rotem Meldungskasten im Hauptscreen entfällt (#239).
+- Vergleichskarte: Gefahrene Distanz, Ø Tempo und geschätzte Leistung der Originalfahrt stehen doppelt so groß (40 px auf breiter Karte); auf schmaler Karte so groß, dass „Unbekannt“ in eine Zeile passt (#237).
+
 ## [1.4.1] – 2026-12-22
 
 ### Aufzeichnung und Speicher
