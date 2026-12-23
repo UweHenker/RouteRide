@@ -73,6 +73,12 @@ a { color: var(--text); } p { margin: .7rem 0; } section { min-width: 0; }
 .tone-error .chip-dot { background: var(--danger); } .tone-error .chip-value { color: var(--danger-text); }
 span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-text); } span.tone-error { color: var(--danger-text); }
 .trainer-pill .chip-label { display: none; }
+/* #239: Zwift Click chip next to the trainer; when it can connect, the whole chip is the button. */
+.click-pill .status-chip { padding: 0; }
+.click-pill .chip-content, .click-pill .chip-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; }
+.click-pill .chip-button { border: 0; background: transparent; border-radius: 999px; min-height: 0; font: inherit; color: inherit; cursor: pointer; }
+.click-pill .chip-button:hover:not(:disabled) { background: var(--surface-2); }
+.click-pill .chip-action { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--border); color: var(--accent-text); font-weight: var(--weight-value); }
 
 /* Cards */
 .cockpit-card, .route-visuals > div, .dashboard-trainer { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }

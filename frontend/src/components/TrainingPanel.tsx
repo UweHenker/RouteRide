@@ -348,7 +348,6 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
             </select>
           </label>}
         </section>}
-        {quickStart && <ClickControl autoConnect compact />}
       {!quickStart && <TrainerSelection value={trainerId} disabled={busy || !!active}
         onChange={setTrainerId} onBusy={setTrainerBusy} usedSelection={usedTrainerId}  />}
       {candidate && !chosen && <p role="alert">Kein fahrbarer Abschnitt mit vollständigen Höhen gefunden.</p>}
@@ -381,6 +380,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </nav>
       <div className="header-tools">
         <ul className="status-chips trainer-pill" aria-label="Trainerverbindung"><Chip chip={trainer} /></ul>
+        {quickStart && <ClickControl autoConnect pill />}
         <button type="button" className="icon-button" aria-pressed={mapFocus} title={mapFocus ? 'Kartenfokus verlassen' : 'Kartenfokus'}
           onClick={() => setMapFocus(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true" className="tool-icon"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M14 4V20" /></svg>
           <span className="sr-only">Kartenfokus</span></button>

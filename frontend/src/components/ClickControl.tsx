@@ -24,9 +24,22 @@ const labels: Record<ClickState['status'], string> = {
   lost: 'Verbindung verloren',
 }
 
+// Short pill texts for the server's connect errors (the full message stays in the tooltip and the alert).
+const shortErrors: [RegExp, string][] = [
+  [/^Kein Zwift Click gefunden/, 'Nicht gefunden'],
+  [/nicht unterstützt/, 'Nicht kompatibel'],
+]
+const shortError = (message: string) => shortErrors.find(([pattern]) => pattern.test(message))?.[1] ?? 'Fehler'
+const pillTones: Record<ClickState['status'], 'ok' | 'warn' | 'error' | 'neutral'> = {
+  not_integrated: 'neutral', disconnected: 'neutral', connecting: 'warn', connected: 'ok', incompatible: 'error', lost: 'error',
+}
+
 /** Zwift Click as the only manual gear input (ADR 0022, ADR 0041); without it only the automatic shifts.
- * With autoConnect the Click is searched and connected once when RouteRide starts. */
-export default function ClickControl({ autoConnect = false, compact = false }: { autoConnect?: boolean; compact?: boolean }) {
+ * With autoConnect the Click is searched and connected once when RouteRide starts.
+ * pill: a status chip in the header next to the trainer; a click on it connects when needed. */
+export default function ClickControl({ autoConnect = false, compact = false, pill = false }: {
+  autoConnect?: boolean; compact?: boolean; pill?: boolean
+}) {
   const tried = useRef(false)
   const [state, setState] = useState<ClickState | null>(null)
   // Error of an explicit action (connect/disconnect): stays until the next action.
@@ -85,6 +98,26 @@ export default function ClickControl({ autoConnect = false, compact = false }: {
   const onePart = connected && state.parts === 1
   const onePartHint = onePart && <p className="hint click-one-part">
     Nur ein Teil verbunden: Die Tasten kommen dann oft nicht an. Drücke kurz eine Taste an jedem Teil, RouteRide verbindet den zweiten Teil automatisch.</p>
+  // #239: header chip like the trainer's; a click connects, the full message is the tooltip.
+  if (pill) {
+    const canConnect = !connected && state.status !== 'connecting'
+    const tone = message ? 'error' : onePart ? 'warn' : pillTones[state.status]
+    const value = message ? shortError(message) : state.status === 'connecting' ? 'Verbindet …'
+      : `${labels[state.status]}${connected ? (state.parts === 1 ? ' · 1 Teil' : '') + (state.battery_pct !== null ? ` · ${state.battery_pct} %` : '') : ''}`
+    const hint = message ?? (onePart ? 'Nur ein Teil verbunden: Drücke kurz eine Taste an jedem Teil.'
+      : canConnect ? 'Vor dem Verbinden eine Taste am Click drücken. Ohne Click schaltet nur die Automatik.' : undefined)
+    const content = <><span className="chip-dot" aria-hidden="true" /><span className="chip-label">Zwift Click</span> <span className="chip-value">{value}</span></>
+    return <ul className="status-chips click-pill" aria-label="Zwift Click">
+      <li className={`status-chip tone-${tone}`} title={hint}>
+        {canConnect
+          ? <button type="button" className="chip-button" disabled={busy} onClick={() => { void run(connectClick) }}
+            aria-label={`Zwift Click: ${value}. ${state.status === 'lost' ? 'Zwift Click erneut verbinden' : 'Zwift Click verbinden'}`}>
+            {content}<span className="chip-action">{busy ? 'Sucht …' : 'Verbinden'}</span></button>
+          : <span role="status" className="chip-content">{content}</span>}
+      </li>
+      {message && <li className="sr-only" role="alert">{message}</li>}
+    </ul>
+  }
   // Compact: one status line on the main screen; a button only when the Click needs connecting.
   if (compact) return <section className="click-control click-compact" aria-label="Zwift Click">
     <p role="status">Zwift Click: {labels[state.status]}{parts}{battery}</p>
