@@ -144,3 +144,31 @@ test('Inter comes from RouteRide itself with semibold values, medium labels and 
   await page.evaluate(() => scrollTo(0, 0))
   await page.screenshot({ path: 'test-results/inter-dark-1920x1080.png' })
 })
+
+test('comparison values below the gap are twice as large on a wide card and still fit a narrow one (#237)', async ({ page }) => {
+  test.setTimeout(60_000)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  await page.goto('/')
+  await openImport(page)
+  await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-original-ride.gpx'))
+  await prepareInWindow(page)
+  const values = page.locator('.comparison-metrics > div:not(.metric-gap) dd')
+  await expect(values).toHaveCount(3)
+  // "Unbekannt" (no pace before the start) is the widest text these cells show.
+  await expect(values.nth(1)).toHaveText('Unbekannt')
+  for (const [width, height, minimum] of [[1920, 1080, 40], [1366, 768, 24]] as const) {
+    await page.setViewportSize({ width, height })
+    for (const dd of await values.all()) {
+      const box = await dd.evaluate(el => {
+        const style = getComputedStyle(el)
+        return { size: parseFloat(style.fontSize), lines: Math.round(el.getBoundingClientRect().height / parseFloat(style.lineHeight)),
+          overflow: el.scrollWidth > el.clientWidth + 1 }
+      })
+      expect(box.size).toBeGreaterThanOrEqual(minimum)
+      expect(box.size).toBeLessThanOrEqual(40)
+      expect(box.lines, (await dd.textContent()) ?? '').toBe(1)
+      expect(box.overflow).toBe(false)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  }
+})

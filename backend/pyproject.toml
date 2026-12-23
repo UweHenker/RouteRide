@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "routeride"
-version = "1.4.1"
+version = "1.4.2"
 description = "Local RouteRide API"
 requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi==0.165.0", "uvicorn==0.54.0", "defusedxml==0.7.1", "websockets==17.4", "fitdecode==0.11.0", "garmin-fit-sdk==21.222.0"]

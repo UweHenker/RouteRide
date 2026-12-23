@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [1.4.2] – 2026-12-23
+
+### Oberfläche
+
+- Vergleichskarte: Gefahrene Distanz, Ø Tempo und geschätzte Leistung der Originalfahrt stehen doppelt so groß (40 px auf breiter Karte); auf schmaler Karte so groß, dass „Unbekannt“ in eine Zeile passt (#237).
+
 ## [1.4.1] – 2026-12-22
 
 ### Aufzeichnung und Speicher
