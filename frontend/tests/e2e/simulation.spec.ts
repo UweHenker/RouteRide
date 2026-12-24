@@ -100,7 +100,8 @@ test('"Letzte Fahrt fortsetzen" continues where a stopped simulation ended (#227
   await page.getByRole('combobox', { name: 'Zeitraffer' }).selectOption('5')
   await page.getByRole('button', { name: 'Simulation starten' }).click()
   await expect(page.getByRole('list', { name: 'Sitzungsstatus' })).toContainText('Training läuft')
-  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(120)
+  // The virtual rider covers 120 m in a few seconds at 5×; a slow CI runner needs longer, so wait up to 20 s.
+  await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m, { timeout: 20_000 }).toBeGreaterThan(120)
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click()
   await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Training endgültig beenden' }).click()
   await expect(page.getByRole('list', { name: 'Sitzungsstatus' })).toContainText('Beendet')
