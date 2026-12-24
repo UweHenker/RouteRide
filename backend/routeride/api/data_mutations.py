@@ -1,10 +1,44 @@
 """Restore excludes all data responses; ordinary reads remain concurrent."""
 
 import asyncio
+import json
+import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+# #242: only POST /api/v1/sessions/{id}/actions can carry the Stop action.
+SESSION_ACTION_PATH = re.compile(r"/api/v1/sessions/[^/]+/actions")
+
+
+async def _is_stop_request(scope: Scope, receive: Receive) -> tuple[bool, Receive]:
+    """Reads the small JSON body of a session action once and replays it to the app."""
+    if scope["method"] != "POST" or SESSION_ACTION_PATH.fullmatch(scope["path"]) is None:
+        return False, receive
+    messages: list[Message] = []
+    body = b""
+    more = True
+    while more:
+        message = await receive()
+        messages.append(message)
+        if message["type"] != "http.request":
+            break
+        body += message.get("body", b"")
+        more = message.get("more_body", False)
+    pending = list(messages)
+
+    async def replay() -> Message:
+        if pending:
+            return pending.pop(0)
+        return await receive()
+
+    try:
+        parsed = json.loads(body)
+    except ValueError:
+        # Not a valid action body: the normal write path rejects it with 422.
+        return False, replay
+    return isinstance(parsed, dict) and parsed.get("action") == "stop", replay
 
 
 class DataGate:
@@ -62,9 +96,16 @@ class DataMutationGuard:
             async with self.gate.hold():
                 await self.app(scope, receive, send)
         elif scope["method"] not in {"GET", "HEAD", "OPTIONS"}:
-            async with self.lock:
-                async with self.gate.hold(exclusive=path == "/api/v1/backups/restore"):
+            stop, receive = await _is_stop_request(scope, receive)
+            if stop:
+                # #242, ADR 0016: Stop does not queue behind a pending write (e.g. Click connect).
+                # The shared gate still excludes a running restore; the engine stays the only writer.
+                async with self.gate.hold():
                     await self.app(scope, receive, send)
+            else:
+                async with self.lock:
+                    async with self.gate.hold(exclusive=path == "/api/v1/backups/restore"):
+                        await self.app(scope, receive, send)
         else:
             # Includes the complete streaming response; no mixed pre/post-restore CSV.
             async with self.gate.hold():
