@@ -99,7 +99,8 @@ class DataMutationGuard:
             stop, receive = await _is_stop_request(scope, receive)
             if stop:
                 # #242, ADR 0016: Stop does not queue behind a pending write (e.g. Click connect).
-                # The shared gate still excludes a running restore; the engine stays the only writer.
+                # The shared gate still excludes a running restore; the engine stays the only
+                # writer.
                 async with self.gate.hold():
                     await self.app(scope, receive, send)
             else:
