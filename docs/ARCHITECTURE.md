@@ -76,6 +76,8 @@ Standardmäßig localhost; Tablet-Modus explizit mit Authentisierung, restriktiv
 - https://opencode.ai/docs/
 
 ## 11. Virtuelle Gangschaltung (Cog/Click)
+
+> Der Zwift Click ist mit [ADR 0057](adr/0057-zwift-click-entfernt.md) entfernt; alle Angaben zum Click hier und in den Abschnitten 41 bis 62 sind historisch.
 - `Gearbox`: reine Domänenkomponente; 24 initiale, konfigurierbare monotone Übersetzungsstufen, begrenzter Gangindex, definierter Startgang; keine BLE-Abhängigkeit. Übersetzung als Kurbel-zu-virtuellem-Rad-Verhältnis; mechanische Übersetzung separat erfassen.
 - `ShiftInput`: UI und optional `ClickAdapter` liefern normalisierte Shift-Events. BLE-Discovery, Generation, Firmware, Dienste und Ereignisformat zunächst untersuchen. Entprellung, Duplikate, Long-Press und Disconnect testen; unbekannte Geräte nicht als kompatibel melden.
 - `LoadStrategy`: mechanische Kassette verwendet FTMS-Simulation; Cog benötigt gangabhängige Lastabbildung. Zunächst experimentell prüfen, ob eine standardisierte Widerstands- oder Leistungsregelung hinreichend stabil und realistisch ist. Proprietäre Erweiterungen nur nach dokumentierter Prüfung und ADR; keine angenommene Unterstützung.
@@ -260,7 +262,7 @@ Bestehende TrainingEngine/FTMSTrainer mit separatem endlichen Testplan, Wallcloc
 ## 40. Echte Streckenfahrt (ADR 0021)
 Die Testkanäle in TrainingEngine, CommissioningTrainer, TestGuideRecorder, die Testprogramme und ihre Bleak-Transporte sind entfernt. Bluetooth-Quellen ohne Laststeuerung (`ble`, simuliert `ble_test`) laufen über den lesenden `TelemetryTrainer`. Last wird nur noch im normalen Fahrbetrieb über `FTMSTrainer` gesendet. **Trainer prüfen** nutzt einen getrennten lesenden Ablauf ohne Control-Point-Schreibzugriff. [ADR 0021](adr/0021-echte-streckenfahrt.md).
 
-## 41. Zwift Click (ADR 0022)
+## 41. Zwift Click (ADR 0022) – entfernt mit ADR 0057
 
 `domain/click_protocol.py` dekodiert Tastenmeldungen (`0x23`, aktiv-niedrige Bits, „+“ = 12, „−“ = 8) und bildet mit `ShiftDetector` aus beiden Click-Teilen einen gemeinsamen Zustand; nur steigende Flanken schalten, der erste Zustand nach dem Verbinden ist Ausgangslage. `adapters/bleak_click.py` sucht Geräte mit Zwift-Kennung `0x094A` und Dienst `FC82` und sendet je Teil einmal `RideOn`. `application/click.py` (`ClickService`) verbindet nur auf ausdrückliche Anfrage (`POST /api/v1/click/connect`), meldet `click_status` und ruft für jeden Schritt `TrainingEngine.change_gear(direction, source="click")` auf, denselben Weg wie die Bildschirmtasten. Verbindungsverlust führt zu `lost`, ohne automatisches Wiederverbinden. Tests: `tests/test_click.py` mit Fake-Transport aus dem Mitschnitt; Laborwerkzeug `scripts/click_lab`.
 
@@ -389,3 +391,10 @@ Node.js baut nur die Oberfläche; das MSI liefert `frontend/dist` und ein eingeb
 
 `scripts/osm/build_offline_osm.py` filtert mit `osmium` Orte und Straßen mit Zielangaben aus den Geofabrik-Auszügen für Deutschland und Frankreich und schreibt `routeride-osm.sqlite3` (je Art und 0,1°-Zelle ein zlib-Block mit Overpass-Elementen, dazu `coverage` und `meta`). Gemeinsame, reine Logik in `domain/offline_osm.py` (Zellen, Umformung, Lochfüllung). Der Workflow `osm-data.yml` baut die Datei monatlich, `build.ps1 -OsmData` legt sie ins MSI (`osm\`), `start.py` übergibt sie mit `--osm-data`. `PlaceLookup.lookup()` fragt zuerst `OfflineOsm` (`application/offline_osm.py`), wenn alle Zellen abgedeckt sind, sonst die Overpass-Server. `useRouteEntries` lädt nach einem Fehlschlag selbst erneut (30 s, 1, 2, dann 5 min).
 
+## 72. WLAN-Transport (ADR 0061, #256)
+
+`adapters/dircon_transport.py` (`DirconTransport`) erfüllt `GattTransport` wie `BleakGearTransport`; `FTMSTrainer`, Lastmodell und Engine kennen den Unterschied nicht. `require_bounded_control` in `ftms_transport.py` begrenzt die Steuerbefehle für beide. `adapters/dircon_codec.py` enthält nur das Nachrichtenformat, `adapters/mdns.py` die einmalige DNS-SD-Suche. Trainerquelle `wifi_gear`; `GEAR_CONTROL_TYPES` fasst die Quellen mit gangabhängiger Last zusammen. `POST /api/v1/trainers/scan` nimmt dafür `address` an. Die Oberfläche speichert Verbindungsart und Adresse im Browser (`features/trainerConnection.ts`).
+
+## 73. Wachhalten, Kurvenzoom, Fahrttaste (ADR 0058–0060, #258–#261)
+
+`application/keep_awake.py` folgt den Zustandswechseln der Engine und ruft einen `PowerGuard` (`adapters/power_guard.py`: Windows, macOS); nur `serve.py` übergibt den echten, Tests und Entwicklungsstart nutzen keinen. `domain/tight_curves.py` liefert enge Kurven im Sessionprofil, `features/curveZoom.ts` leitet daraus die Zoomstufe ab. `features/primaryControl.ts` bestimmt Beschriftung und Aktion der Fahrttaste aus dem Sessionzustand.

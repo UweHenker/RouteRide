@@ -14,8 +14,9 @@ from starlette.concurrency import run_in_threadpool
 from routeride.adapters.gpx_import import GPXImportError
 from routeride.adapters.route_import import parse_route
 from routeride.api.gpx_upload import read_gpx_upload, reject
-from routeride.api.profile import ProfileResponse, profile_response
+from routeride.api.profile import ProfileResponse, TightCurveResponse, profile_response
 from routeride.api.routes import import_with_profile
+from routeride.application.keep_awake import KeepAwakeStatus
 from routeride.application.trainers import TrainerSelectionError
 from routeride.application.training import (
     SessionConflict,
@@ -36,6 +37,7 @@ from routeride.domain.route_profile import (
 )
 from routeride.domain.route_resume import trim_original, trim_segment
 from routeride.domain.simulation import InvalidSimulationSpeed, validate_speed
+from routeride.domain.tight_curves import tight_curves
 from routeride.domain.training import InvalidTransition, Phase, validate_segment
 
 
@@ -88,14 +90,11 @@ class GearResponse(BaseModel):
     ratios: tuple[float, ...]
     start_gear: int
     revision: int
-    input_source: Literal["ui", "click", "auto"] | None
+    input_source: Literal["ui", "auto"] | None
     min_gear: Literal[1]
     max_gear: Literal[24, 30]
     load_strategy: Literal["simulation", "mock_gear", "ftms_gear"]
     load_effective: bool
-    click_status: Literal[
-        "not_integrated", "disconnected", "connecting", "connected", "incompatible", "lost"
-    ]
     shift_mode: Literal["manual", "auto"]
     cadence_band: tuple[float, float]
     target_power_w: float
@@ -186,7 +185,8 @@ class SessionResponse(BaseModel):
     stop_confirmed: bool | None
     telemetry_ready: bool
     events: tuple[EventResponse, ...]
-    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear"] = "mock"
+    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear",
+                          "wifi_gear"] = "mock"
     mock_inputs: MockInputsResponse | None = None
     heart_rate_bpm: int | None = None
     original_power_w: float | None = None
@@ -195,6 +195,7 @@ class SessionResponse(BaseModel):
     expected_remaining_s: float | None = None
     start_offset_m: float = 0.0
     simulation_speed: SimulationSpeed | None = None
+    keep_awake: KeepAwakeStatus = "off"
     stored: Literal[False] = False
 
 
@@ -453,7 +454,7 @@ def session_profile(segment: SegmentProfile) -> ProfileResponse:
         for left, right in zip(heights, heights[1:], strict=False)
         if left is not None and right is not None
     )
-    return profile_response(
+    response = profile_response(
         RouteProfile(
             segment.distance_m,
             ascent,
@@ -463,6 +464,11 @@ def session_profile(segment: SegmentProfile) -> ProfileResponse:
             SMOOTHING_WINDOW_M,
         )
     )
+    response.tight_curves = [
+        TightCurveResponse(start_m=curve.start_m, apex_m=curve.apex_m, end_m=curve.end_m)
+        for curve in tight_curves(segment)
+    ]
+    return response
 
 
 @router.get("/{session_id}/profile", response_model=ProfileResponse)

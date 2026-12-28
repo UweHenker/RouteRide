@@ -51,7 +51,7 @@ test('keeps the selected load mode and never starts a mock ride when no KICKR is
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
   await page.getByRole('button', { name: 'Zurück zum Training' }).click()
   await expect(page.getByText(/KICKR CORE 809F nicht gefunden/).last()).toBeVisible()
-  await expect(page.locator('[data-control="play"]')).toBeDisabled()
+  await expect(page.locator('[data-control="primary"]')).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Trainer erneut suchen' })).toBeEnabled()
   await expect(page.getByRole('button', { name: 'Training vorbereiten', exact: true })).toHaveCount(0)
   await expect(page.getByText('Wird automatisch vorbereitet, sobald der Trainer bereit ist.')).toBeVisible()

@@ -1,16 +1,14 @@
 import type { TrainingSession } from '../api/sessions'
-import { clickChip } from '../features/cockpit'
 
 /** Virtual gearbox of the cockpit (#206, ADR 0023, ADR 0027, ADR 0051). Display only: shifting is done by
- * the automatic gearbox or the Zwift Click; there are no on-screen shift buttons (#173, ADR 0041). Gear,
- * gear count, ratio, mode and Click state come from the session state of the backend. */
+ * the automatic gearbox; there are no on-screen shift buttons (#173, ADR 0041) and
+ * no Zwift Click (#257, ADR 0057). Gear, gear count, ratio and mode come from the session state of the backend. */
 export default function GearControls({ session, stale }: { session: TrainingSession; stale: boolean }) {
   const gear = session.gear
   const auto = gear.shift_mode === 'auto'
   const high = gear.cadence_band[1]
   const resume = gear.auto_resume_s
   const countdown = !stale && !auto && resume !== null
-  const click = clickChip(session, stale)
   const steps = Array.from({ length: gear.max_gear }, (_, index) => index + 1)
   return <section className="gear-controls gear-shift cockpit-card" aria-labelledby="gear-title">
     <div className="card-heading">
@@ -30,7 +28,6 @@ export default function GearControls({ session, stale }: { session: TrainingSess
     </div>
     <div className="gear-footer">
       <span>{stale ? 'Übersetzung unbekannt' : `Übersetzung ≈ ${gear.ratio.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}</span>
-      <span className={`tone-${click.tone}`}>Zwift Click · {click.value}</span>
     </div>
     {countdown && <p className="auto-countdown-hint">früher bei über {high} U/min</p>}
   </section>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { downloadDiagnostics, getDiagnostics, type TrainerDiagnostics as Report } from '../api/diagnostics'
-import { trainerLabels } from '../api/trainers'
+import { controlsGearLoad, trainerLabels } from '../api/trainers'
 import { trainerPreparationMessage } from '../features/trainerPreparation'
 const stateLabels: Record<string, string> = { disconnected: 'Getrennt', connecting: 'Verbindet', ready: 'Bereit', running: 'Training läuft', paused: 'Pausiert', finished: 'Beendet', fault: 'Fehler' }
 export default function TrainerDiagnostics() {
@@ -31,15 +31,15 @@ export default function TrainerDiagnostics() {
           <div><dt>Trainer-Geschwindigkeit</dt><dd>{value(t.trainer_speed_mps === null ? null : t.trainer_speed_mps * 3.6, 'km/h')}</dd></div>
           <div><dt>Herzfrequenz</dt><dd>{value(t.heart_rate_bpm ?? null, 'bpm')}</dd></div>
           {t.power_range && <div><dt>Gemeldeter Leistungsbereich</dt><dd>{t.power_range.minimum_w}–{t.power_range.maximum_w} W · Raster {t.power_range.increment_w} W</dd></div>}
-          <div><dt>App-Modus</dt><dd>{t.capabilities ? t.capabilities.telemetry_only ? 'Nur Messwerte' : t.source === 'ble_gear' ? 'Gangabhängige FTMS-Leistungssteuerung' : t.source === 'ble_simulation' ? 'FTMS-Streckenlast' : 'Mock-Simulation' : 'Noch nicht ermittelt'}</dd></div>
+          <div><dt>App-Modus</dt><dd>{t.capabilities ? t.capabilities.telemetry_only ? 'Nur Messwerte' : controlsGearLoad(t.source) ? 'Gangabhängige FTMS-Leistungssteuerung' : t.source === 'ble_simulation' ? 'FTMS-Streckenlast' : 'Mock-Simulation' : 'Noch nicht ermittelt'}</dd></div>
         </dl>
-        <p>{trainerPreparationMessage(t.reason) ?? (t.reason === 'missing_power' ? 'Leistung fehlt. Verbindung und Trainer prüfen, danach ausdrücklich fortsetzen.'
-          : ['connection_lost', 'telemetry_lost'].includes(t.reason) ? 'Verbindung oder Datenempfang fehlgeschlagen. Bluetooth, Berechtigung und andere Trainer-Apps prüfen; danach eine neue Fahrt vorbereiten.'
+        <p>{trainerPreparationMessage(t.reason, t.source) ?? (t.reason === 'missing_power' ? 'Leistung fehlt. Verbindung und Trainer prüfen, danach ausdrücklich fortsetzen.'
+          : ['connection_lost', 'telemetry_lost'].includes(t.reason) ? 'Verbindung oder Datenempfang fehlgeschlagen. ' + (t.source === 'wifi_gear' ? 'WLAN von Trainer und PC' : 'Bluetooth, Berechtigung') + ' und andere Trainer-Apps prüfen; danach eine neue Fahrt vorbereiten.'
           : t.state === 'fault' ? 'Training wurde wegen eines Fehlers angehalten. Neue Fahrt ausdrücklich vorbereiten.'
           : 'Bei fehlenden Werten den Trainer bewegen und die Diagnose erneut aktualisieren. Es gibt keine automatische Wiederaufnahme.')}</p>
         <p>Statuscode: {t.reason} · Messwertgrenze: {value(t.sample_timeout_s, 's')}.</p>
         <p>Gemeldete FTMS-Fähigkeiten: {t.reported_features ? `Machine 0x${t.reported_features.machine_bits.toString(16).padStart(8, '0')} · Target 0x${t.reported_features.target_bits.toString(16).padStart(8, '0')}` : 'Nicht verfügbar (keine FTMS-Featuremeldung).'} Gemeldete Bits sind keine Freigabe zur Steuerung.</p>
-        <p>Reale Trainer-/Cog-/Click-Kompatibilität ist noch nicht geprüft.</p>
+        <p>Reale Trainer- und Cog-Kompatibilität ist noch nicht geprüft.</p>
       </>}
       {report.trace && <p>Der Download enthält das Ablaufprotokoll seit Programmstart mit {report.trace.events.length} Einträgen.
         {report.trace.discarded > 0 && ` Ältere Einträge verworfen: ${report.trace.discarded}.`}</p>}

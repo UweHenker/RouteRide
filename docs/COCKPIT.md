@@ -8,10 +8,10 @@ Das Cockpit ist die Trainingsoberfläche von RouteRide ([ADR 0051](adr/0051-perf
 - **Kartenfokus:** Symbol links daneben. Die Karte wird groß, Vergleich, Kernwerte und Steuerleiste bleiben sichtbar. Erneut klicken kehrt zum Cockpit zurück.
 - **Höhenprofil:** „Gesamt“ oder „Nächste 1 km“. Im Ausschnitt sind Anstiege ab 3 % gelb, ab 6 % rot markiert. Darunter: Höhe, Anstieg gesamt bzw. Höhenmeter des nächsten Kilometers, mittlere Steigung der nächsten 250 m.
 - **Vergleich:** Abstand zur Originalfahrt in m (ab 1 km in km), Trend, Ø Tempo der Originalfahrt, geschätzte Originalleistung und eine schematische Linie „Du“/„Original“. Ohne gültige Zeitstempel: „Kein Gegner“.
-- **Herkunft:** Neben jeder Beschriftung steht klein *gemessen*, *berechnet*, *Strecke* oder *geschätzt*.
-- **Getriebe:** Gang, Gangzahl, Stufenleiste, Übersetzung, Automatik/Manuell, Zwift-Click-Status. Geschaltet wird mit dem Click oder von der Automatik (ADR 0041).
+- **Herkunft:** Neben den Beschriftungen – außer in der ersten Zeile (Distanz, Restdistanz, Zeit, Ankunft) – steht klein *gemessen*, *berechnet*, *Strecke* oder *geschätzt*.
+- **Getriebe:** Gang, Gangzahl, Stufenleiste, Übersetzung, Automatik. Geschaltet wird nur von der Automatik (ADR 0041, ADR 0057).
 - **Simulation ohne Trainer (#216, [ADR 0052](adr/0052-simulation-ohne-trainer.md)):** Strecke laden, Checkbox „Simulation ohne Trainer“ markieren, Zeitraffer wählen (1×, 2×, 5×, 10×) und „Simulation starten“ drücken. Ein virtueller Fahrer fährt die Strecke ab; der Zeitraffer lässt sich während der Fahrt ändern. Es wird nichts gespeichert. Ist eine echte Fahrt vorbereitet, zuerst „Beenden“.
-- **Steuerleiste:** Starten/Fortsetzen, Pause, Beenden, Speichern; rechts Status der Fahrt, des Zwift Click und der Aufzeichnung.
+- **Steuerleiste:** eine Taste für Starten/Pause/Fortsetzen ([ADR 0058](adr/0058-eine-fahrttaste-grosse-kernwerte.md)), Beenden, Speichern; rechts Status der Fahrt und der Aufzeichnung.
 
 ## Automatisierte Prüfungen
 

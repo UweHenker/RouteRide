@@ -83,6 +83,7 @@ Der Widerstand stieg über etwa 6 s an. Rund 270 W bei 20 km/h und 4 % entsprech
 - Ein Sollwertsprung von +40 W braucht keine Rampe. Die Rampe von 5 W/s in RouteRide ist eine Vorsichtsmaßnahme und keine Anforderung des Trainers.
 - Bei Steigungssimulation schwankt die Leistung deutlich (±20 W). Das ist normal und kein Regelfehler.
 - Die Kopplung in Windows stört bleak nicht.
+- Geführter Stufentest über Bluetooth oder WLAN mit der Steuerung der App: [KICKR über WLAN](KICKR_WLAN.md#geführter-erg-test).
 - **Offen:** Vergleich FTMS-Leistung (`2AD2`) gegen Cycling Power (`2A63`), Verhalten unter 50 rpm, Machine Status (`2ADA`) während der Tests, ein Test auf dem Mac.
 
 ## Werkzeug benutzen

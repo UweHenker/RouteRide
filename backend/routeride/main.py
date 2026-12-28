@@ -11,7 +11,6 @@ from fastapi.staticfiles import StaticFiles
 
 from routeride.api.application import router as application_router
 from routeride.api.backups import router as backups_router
-from routeride.api.click import router as click_router
 from routeride.api.data_mutations import DataMutationGuard
 from routeride.api.diagnostic_trace import DiagnosticTraceMiddleware
 from routeride.api.health import router
@@ -23,8 +22,8 @@ from routeride.api.routes import router as routes_router
 from routeride.api.sessions import router as sessions_router
 from routeride.api.settings import router as settings_router
 from routeride.api.trainers import router as trainers_router
-from routeride.application.click import ClickService
 from routeride.application.history import HistoryService
+from routeride.application.keep_awake import KeepAwake, NoPowerGuard, PowerGuard
 from routeride.application.last_simulation import LastSimulationStore
 from routeride.application.library import RouteLibrary
 from routeride.application.offline_osm import open_offline_osm
@@ -57,26 +56,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     training = app.state.training_override or SessionManager()
     # #227: "Letzte Fahrt fortsetzen" also after a simulation (only route and end position).
     training.simulation_ended = app.state.last_simulation.save
+    training.keep_awake = app.state.keep_awake
     history = HistoryService(SQLiteHistoryRepository(repository))
     await history.start()
     app.state.history = history
     training.history = history
     app.state.training_sessions = training
-    click: ClickService = app.state.click
-    training.click_status = lambda: click.status
-
-    async def shift_from_click(direction: int) -> None:
-        engine = training.current
-        if engine is None:
-            raise LookupError("no training session")
-        await engine.change_gear(direction=direction, source="click")
-
-    click.shift_handler = shift_from_click
     try:
         yield
     finally:
         try:
-            await click.close()
             await training.close()
         finally:
             await history.close()
@@ -90,9 +79,9 @@ def create_app(
     shutdown_callback: Callable[[], None] | None = None,
     trainer_discovery: TrainerDiscovery | None = None,
     bluetooth_enabled: bool = False,
-    click_service: ClickService | None = None,
     log_dir: Path | None = None,
     osm_data: Path | None = None,
+    power_guard: PowerGuard | None = None,
 ) -> FastAPI:
     app = FastAPI(title="RouteRide", version="2.0.0", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
@@ -105,10 +94,6 @@ def create_app(
     app.state.diagnostic_trace = DiagnosticTrace(LogFile(log_dir) if log_dir else None)
     if log_dir:
         set_app_trace(app.state.diagnostic_trace)
-    app.state.click = click_service or ClickService(
-        bluetooth_enabled=app.state.trainer_discovery.bluetooth_enabled,
-        trace=app.state.diagnostic_trace,
-    )
     # Place names for the place-name signs; answers are kept next to the route library (ADR 0050).
     # #225, ADR 0056: the MSI ships OpenStreetMap data for Germany and France (serve.py passes it).
     offline, offline_error = open_offline_osm(osm_data)
@@ -119,6 +104,8 @@ def create_app(
     elif offline_error is not None:
         app.state.diagnostic_trace.record("offline_osm", outcome="unavailable",
                                           message=offline_error)
+    # #261, ADR 0060: serve.py passes the native request of Windows or macOS.
+    app.state.keep_awake = KeepAwake(power_guard or NoPowerGuard(), app.state.diagnostic_trace)
     app.state.last_simulation = LastSimulationStore(
         (library_path or default_library_path()).parent / "last_simulation.json",
         trace=app.state.diagnostic_trace,
@@ -223,7 +210,6 @@ def create_app(
     app.include_router(application_router)
     app.include_router(routes_router)
     app.include_router(trainers_router)
-    app.include_router(click_router)
     app.include_router(places_router)
     app.include_router(sessions_router)
     app.include_router(live_router)

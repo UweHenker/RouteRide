@@ -89,7 +89,7 @@ class DiagnosticTrace:
 
 
 active_trace: ContextVar[DiagnosticTrace | None] = ContextVar("diagnostic_trace", default=None)
-# The trace of the running app with a log file, for events outside a request (ride ticks, Click).
+# The trace of the running app with a log file, for events outside a request (ride ticks, signs).
 _app_trace: DiagnosticTrace | None = None
 
 

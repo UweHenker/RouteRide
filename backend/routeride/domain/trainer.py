@@ -5,6 +5,10 @@ from dataclasses import dataclass
 from math import isfinite
 from typing import Protocol
 
+# Trainer types whose load follows route and virtual gear by FTMS target power: over Bluetooth
+# and over WLAN (#256). Everything above the transport is the same for both.
+GEAR_CONTROL_TYPES = frozenset({"ble_gear", "wifi_gear"})
+
 
 class TrainerError(Exception):
     """Base class for adapter failures."""

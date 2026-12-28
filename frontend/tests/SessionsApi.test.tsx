@@ -11,7 +11,7 @@ describe('training API contract', () => {
     { ...readySession.gear, ratios: [1] }, { ...readySession.gear, ratio: 999 },
     { ...readySession.gear, ratios: Array(24).fill(1) }, { ...readySession.gear, revision: -1 },
     { ...readySession.gear, load_effective: true }, { ...readySession.gear, input_source: 'keyboard' },
-    { ...readySession.gear, click_status: 'paired' },
+    { ...readySession.gear, input_source: 'click' },
     { ...readySession.gear, max_gear: 30 }, { ...readySession.gear, max_gear: 25 },
   ])('rejects malformed gear snapshots', async gear => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response({ ...readySession, gear })))

@@ -17,6 +17,7 @@ from routeride.adapters.ftms_transport import (
     GattProfile,
     Notification,
     normalize_uuid,
+    require_bounded_control,
 )
 from routeride.diagnostic_trace import bluetooth_failure_details, trace_event
 
@@ -202,11 +203,6 @@ class BleakGearTransport(BleakReadTransport):
     notifiable = frozenset({BIKE_DATA, CONTROL_POINT})
 
     async def write_control(self, payload: bytes) -> None:
-        power = (
-            len(payload) == 3 and payload[0] == 0x05
-            and 0 <= int.from_bytes(payload[1:], "little", signed=True) <= 300
-        )
-        if not self.connected or not (power or payload in {b"\x00", b"\x07", b"\x08\x01"}):
-            raise PermissionError("Only bounded target power and start/stop are allowed")
+        require_bounded_control(payload, connected=self.connected)
         async with asyncio.timeout(3):
             await self._client.write_gatt_char(CONTROL_POINT, payload, response=True)

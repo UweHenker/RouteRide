@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteProfileData } from '../src/api/routes'
 import { aheadSummary, elevationAt, gradeClass, previewRange, riddenCoordinates } from '../src/features/profileWindow'
-import { clickChip, gapPositions, originalPaceKmh, progressPct, recordingChip, trainerChip } from '../src/features/cockpit'
+import { gapPositions, originalPaceKmh, progressPct, recordingChip, trainerChip } from '../src/features/cockpit'
 import useTheme, { applyTheme, initialTheme, THEME_KEY } from '../src/features/theme'
 import { mapGeometry } from '../src/features/mapGeometry'
 import { readySession, recordedSession, runningSession } from './trainingFixture'
@@ -92,10 +92,7 @@ describe('cockpit values (#204, #207)', () => {
     expect(trainerChip({ ...readySession, state: 'finished' }, false, null).value).toBe('Nicht verbunden')
     expect(trainerChip(readySession, true, null)).toMatchObject({ value: 'Zustand unbekannt', tone: 'warn' })
   })
-  it('shows Click and recording states as they are', () => {
-    const gear = readySession.gear
-    expect(clickChip({ ...readySession, gear: { ...gear, click_status: 'lost' } }, false)).toMatchObject({ value: 'Verbindung verloren', tone: 'error' })
-    expect(clickChip(readySession, true).value).toBe('Zustand unbekannt')
+  it('shows recording states as they are', () => {
     expect(recordingChip({ ...readySession, recording_status: 'error' }, false).tone).toBe('error')
     expect(recordingChip(null, false).value).toBe('—')
   })

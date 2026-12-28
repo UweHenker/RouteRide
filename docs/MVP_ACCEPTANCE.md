@@ -92,18 +92,17 @@ Erst nach Hardwarelieferung und ausdrücklicher Freigabe durchführen. Die aktue
 Bluetooth-Anbindung liest ausschließlich Telemetrie; sie kann die Punkte zu Laststeuerung
 und physischem Stop nicht erfüllen. Umsetzung und Validierung laufen separat über
 [#9](https://github.com/UweHenker/RouteRide/issues/9) und [#23 Phase B](https://github.com/UweHenker/RouteRide/issues/23).
-Click wird in [#20/#21](https://github.com/UweHenker/RouteRide/issues/20) gesondert bewertet.
+Der Zwift Click ist entfallen ([ADR 0057](adr/0057-zwift-click-entfernt.md)).
 
 | Prüfschritt | Zu dokumentieren | Tatsächliches Ergebnis |
 |---|---|---|
-| Testumgebung | Commit, Datum, Windows-/Bluetooth-Version, Trainer/Modell/Firmware, Cog und Click-Generation/Firmware | Offen – nicht durchgeführt |
+| Testumgebung | Commit, Datum, Windows-/Bluetooth-Version, Trainer/Modell/Firmware, Cog | Offen – nicht durchgeführt |
 | Reale Discovery/Telemetrie | OS-Berechtigung, Dienste/Features, Leistung/Kadenz/Geschwindigkeit und Messwertalter | Offen – nicht durchgeführt |
 | Freigegebener Steuerungsmodus | Tatsächliche Fähigkeiten/Grenzen, bestätigte Befehle, begründete Strategie | Offen – nicht durchgeführt |
 | Niedrige Last/Steigung | Kontrollierte Lastwechsel und erhaltene Streckentopografie, tatsächliche Wirkung | Offen – nicht durchgeführt |
 | Cog und UI-Gänge | Reproduzierbare Last je Gang, Übergänge, Anfahren, niedrige/fehlende Kadenz | Offen – nicht durchgeführt |
 | Pause/Stop/Funkunterbrechung | Befehlsantwort und physisches Verhalten getrennt; kein automatisches Wiederanfahren | Offen – nicht durchgeführt |
 | PC und echtes Tablet | Gleicher Zustand, ein Controller, HTTPS-Vertrauen, explizite Steuerübergabe | Offen – nicht durchgeführt |
-| Click | Generation/Protokoll/Lizenz, Duplikate/Abbruch, UI-Fallback; separat bewerten | Offen – nicht durchgeführt |
 | Nutzerabnahme | Name, Datum, verbleibende Mängel, ausdrückliche Freigabe | Offen |
 
 Quellen: [Lastenheft §4](LASTENHEFT.md#4-abnahme-des-mvp), [Backlog RR-13](BACKLOG.md),

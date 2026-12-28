@@ -29,7 +29,7 @@ def test_ride_ticks_shifts_and_errors_are_written_to_the_log_file(tmp_path):
         try:
             for _ in range(3):
                 await sample(engine, clock, cadence=85)
-            await engine.change_gear(direction=-1, source="click")
+            await engine.change_gear(direction=-1)
             await sample(engine, clock, cadence=85)
         finally:
             await engine.close()
@@ -47,8 +47,7 @@ def test_ride_ticks_shifts_and_errors_are_written_to_the_log_file(tmp_path):
     # ADR 0044: the look-ahead is logged every tick, also without a shift (even climb: 0).
     assert ticks[0]["grade_change_ahead_pct"] == 0.0
     shift = next(e for e in entries if e["event"] == "manual_shift")
-    assert (shift["source"], shift["gear_before"], shift["gear_after"], shift["changed"]) == (
-        "click", 10, 9, True)
+    assert (shift["gear_before"], shift["gear_after"], shift["changed"]) == (10, 9, True)
     # Ticks stay out of the bounded in-memory timeline.
     assert all(e["event"] != "ride_tick" for e in trace.snapshot()["events"])
     assert trace.snapshot()["log_file"] == log.path.name

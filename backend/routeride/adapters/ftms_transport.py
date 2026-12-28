@@ -12,6 +12,17 @@ BIKE_DATA = "00002ad2-0000-1000-8000-00805f9b34fb"
 CONTROL_POINT = "00002ad9-0000-1000-8000-00805f9b34fb"
 POWER_RANGE = "00002ad8-0000-1000-8000-00805f9b34fb"
 Notification = Callable[[bytes], None]
+MAX_CONTROL_POWER_W = 300
+
+
+def require_bounded_control(payload: bytes, *, connected: bool) -> None:
+    """The only commands any real transport may send: request control, start, stop, 0-300 W."""
+    power = (
+        len(payload) == 3 and payload[0] == 0x05
+        and 0 <= int.from_bytes(payload[1:], "little", signed=True) <= MAX_CONTROL_POWER_W
+    )
+    if not connected or not (power or payload in {b"\x00", b"\x07", b"\x08\x01"}):
+        raise PermissionError("Only bounded target power and start/stop are allowed")
 
 
 class FTMSLinkError(TrainerConnectionError):

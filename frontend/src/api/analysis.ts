@@ -1,5 +1,5 @@
 import { apiFetch } from './request'
-import type { TrainerKind } from './trainers'
+import { validTrainerKind, type TrainerKind } from './trainers'
 export interface RecordedMetric { average: number | null; measured_s: number; coverage_pct: number | null }
 export interface TrainingAnalysis {
   version: 1; session_id: string; last_sequence: number; trainer_type: TrainerKind
@@ -19,7 +19,7 @@ function validMetric(v: RecordedMetric | undefined, seconds: number): v is Recor
 export function validAnalysis(v: TrainingAnalysis, id: string): boolean {
   return !!v && v.version === 1 && v.session_id === id && Number.isInteger(v.last_sequence)
     && v.last_sequence >= 1 && v.last_sequence <= 100000
-    && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(v.trainer_type)
+    && validTrainerKind(v.trainer_type)
     && ['completed', 'stopped', 'fault', 'interrupted', 'recording_error'].includes(v.status)
     && typeof v.recording_incomplete === 'boolean' && nonnegative(v.active_s)
     && nonnegative(v.distance_m) && (v.ascent_m === null || nonnegative(v.ascent_m))

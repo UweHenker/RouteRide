@@ -73,9 +73,9 @@ def test_manual_gear_has_priority_for_10_s_then_automatic_decides_at_once():
         engine, _, clock = await climb(200)
         try:
             await sample(engine, clock, cadence=85)
-            await engine.change_gear(direction=1, source="click")
+            await engine.change_gear(direction=1)
             gear = engine.snapshot().gear
-            assert (gear.number, gear.shift_mode, gear.input_source) == (11, "manual", "click")
+            assert (gear.number, gear.shift_mode, gear.input_source) == (11, "manual", "ui")
             assert gear.auto_resume_s == 10.0
             # 65 rpm would shift lighter in automatic mode, but the manual gear has priority.
             for _ in range(9):

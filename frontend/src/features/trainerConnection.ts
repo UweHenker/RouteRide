@@ -1,0 +1,47 @@
+import type { TrainerChoice } from '../api/trainers'
+
+/** How RouteRide reaches the KICKR (#256, ADR 0061); stored per browser like the colour scheme. */
+export type Connection = 'bluetooth' | 'wifi'
+export const CONNECTION_KEY = 'routeride.trainer.connection'
+export const ADDRESS_KEY = 'routeride.trainer.wifiAddress'
+
+function read(key: string): string | null {
+  try { return window.localStorage.getItem(key) } catch { return null }
+}
+function write(key: string, value: string): boolean {
+  try { window.localStorage.setItem(key, value); return true } catch { return false }
+}
+
+/** IPv4 address in its usual form; whether it belongs to the home network is checked by the backend. */
+export function validAddress(value: string): boolean {
+  const parts = value.split('.')
+  return parts.length === 4 && parts.every(part => /^\d{1,3}$/.test(part) && Number(part) <= 255 && String(Number(part)) === part)
+}
+
+export const storedConnection = (): Connection => read(CONNECTION_KEY) === 'wifi' ? 'wifi' : 'bluetooth'
+export const storeConnection = (connection: Connection) => write(CONNECTION_KEY, connection)
+/** Address typed by the rider; empty: search the network. */
+export function storedAddress(): string {
+  const value = read(ADDRESS_KEY) ?? ''
+  return validAddress(value) ? value : ''
+}
+export const storeAddress = (address: string) => write(ADDRESS_KEY, address)
+
+const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** The trainer to prepare without a question. Over WLAN the name may be written differently
+ * ("KICKR-CORE-809F"), and a single trainer in the own network is the right one. */
+export function matchingTrainers(devices: TrainerChoice[], preferred: string | null, mode: TrainerChoice['kind']): TrainerChoice[] {
+  if (!preferred || mode === 'ble_test') return devices
+  if (mode !== 'wifi_gear') return devices.filter(device => device.name === preferred)
+  const named = devices.filter(device => plain(device.name) === plain(preferred))
+  return named.length ? named : devices
+}
+
+export function searchFailure(found: number, name: string, mode: TrainerChoice['kind']): string {
+  if (found > 0) return mode === 'wifi_gear' ? 'Mehrere Trainer im WLAN gefunden. Bitte den Trainer wählen.'
+    : `Mehrere Geräte heißen ${name}. Bitte den Trainer manuell wählen.`
+  return mode === 'wifi_gear'
+    ? `${name} im WLAN nicht gefunden. Trainer einschalten und in der Wahoo-App mit demselben Netz verbinden; sonst seine IP-Adresse unter Einstellungen → Trainer eintragen.`
+    : `${name} nicht gefunden. Trainer einschalten und erneut suchen.`
+}

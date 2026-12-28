@@ -33,7 +33,7 @@ describe('session elevation profile', () => {
     expect(container.querySelector('.ride-route')!.contains(elevation)).toBe(true)
     expect(elevation.querySelector('.elevation-chart')).not.toBeNull()
   })
-  it('keeps the controls mounted when a ride is prepared and ends (e.g. the Zwift Click connection)', async () => {
+  it('keeps the controls mounted when a ride is prepared and ends', async () => {
     const aside = <button>Steuerung</button>
     const { rerender } = render(<TrainingProfile session={null} stale={false} aside={aside}
       fallback={<p>Strecke wählen</p>} />)
@@ -61,6 +61,7 @@ describe('session elevation profile', () => {
     const { container } = render(<TrainingProfile session={runningSession} stale={false} />)
     await screen.findByRole('img', { name: /Live-Höhenprofil/ })
     const chart = container.querySelector('.elevation-chart svg')!
+    await waitFor(() => expect(callback).toBeDefined()) // the observer starts in an effect after the first paint
     act(() => callback?.([{ target: chart, contentRect: { width: 1800, height: 200 } } as unknown as ResizeObserverEntry], {} as ResizeObserver))
     expect(chart.getAttribute('viewBox')).toBe('0 0 1800 200')
     expect(container.querySelector('.profile-axis')?.getAttribute('d')).toContain('H1755')

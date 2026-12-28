@@ -6,11 +6,12 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 
 ## Hauptmenü
 
-- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Beim KICKR-Schnellstart öffnet RouteRide diesen Dialog beim Start von selbst, während Trainer und Zwift Click gesucht werden. Datei auswählen oder Bibliotheksstrecke wählen; RouteRide liest sie ein, nimmt den **längsten fahrbaren Abschnitt** (keine Abschnittswahl) und bereitet die Fahrt automatisch vor, sobald der Trainer gefunden ist. Bei manueller Mock-/Testtrainerwahl steht **Training vorbereiten** rechts unten ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
+- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Beim KICKR-Schnellstart öffnet RouteRide diesen Dialog beim Start von selbst, während der Trainer gesucht wird. Datei auswählen oder Bibliotheksstrecke wählen; RouteRide liest sie ein, nimmt den **längsten fahrbaren Abschnitt** (keine Abschnittswahl) und bereitet die Fahrt automatisch vor, sobald der Trainer gefunden ist. Bei manueller Mock-/Testtrainerwahl steht **Training vorbereiten** rechts unten ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
 - **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
 - **Einstellungen** öffnet ein eigenes Dialogfenster mit Datensicherung, **Fahrer- und Fahrradgewicht** und **Trainerdiagnose und Bericht**. Werte ausdrücklich speichern; sie gelten ab der nächsten Vorbereitung. Lastmodus, Getriebekonfiguration, Rollwiderstand, Steigungsfaktor und technische Anzeigen sind entfernt ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
-- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide hält etwa **85 U/min** und schaltet nach 2 s unter 70 U/min leichter bzw. über 92 U/min schwerer ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)); die Leistung macht die Automatik zurückhaltender oder schneller. Wer selbst schaltet („+“/„−“ oder Zwift Click), fährt **Manuell**; nach 10 s ohne Schalten – oder früher nach 2 s über 92 U/min – übernimmt die Automatik wieder und entscheidet sofort anhand der aktuellen Trittfrequenz. Der Countdown steht groß unter dem Gang ([ADR 0023](adr/0023-automatikgetriebe.md), [ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
-- **Trainereinstellungen → Zwift Click** verbindet sich im Schnellstart beim Start einmal automatisch; sonst per Knopf. „+“ schaltet einen Gang schwerer, „−“ einen leichter; Status und Batterie werden angezeigt. Ohne Click schaltet nur die Automatik; Bildschirmtasten gibt es nicht mehr (#173, [ADR 0041](adr/0041-nur-lokale-bedienung.md)) ([ADR 0022](adr/0022-zwift-click-gangwechsel.md)) Ist nur ein Teil verbunden, erscheint ein Hinweis; RouteRide sucht den zweiten Teil im Hintergrund und verbindet ihn, sobald eine Taste daran gedrückt wird ([ADR 0034](adr/0034-click-zweiten-teil-nachverbinden.md)). Den linken Teil („−“) startet RouteRide alle 40 s kurz neu, weil er sonst nach etwa einer Minute keine Tasten mehr sendet; in den wenigen Sekunden dazwischen schalten Bildschirmtaste und Automatik ([ADR 0036](adr/0036-click-linker-teil-neustart.md)).
+- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide hält etwa **85 U/min** und schaltet nach 2 s unter 70 U/min leichter bzw. über 92 U/min schwerer ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)); die Leistung macht die Automatik zurückhaltender oder schneller. Selbst schalten entfällt (#257) ([ADR 0023](adr/0023-automatikgetriebe.md), [ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
+- **Einstellungen → Trainer → Verbindung zum Trainer** wählt Bluetooth oder WLAN und nimmt bei Bedarf die IP-Adresse des KICKR auf ([KICKR über WLAN](KICKR_WLAN.md)).
+- **Einstellungen → Karte** schaltet das Heranzoomen vor engen Kurven ein und aus.
 - **Einstellungen → Trainerdiagnose und Bericht** zeigt den Trainerzustand und lädt den technischen Bericht herunter. Entwicklerwerkzeuge (Trainer prüfen, Mock-Trainer, Fahrphysik, Testwerkzeuge) sind entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)).
 - **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
 
@@ -116,7 +117,7 @@ Die frühere Hinweisbox über den Messwerten entfällt; warum der Start gesperrt
 
 ## Trainerstatus (ADR 0026)
 
-Rechts unter der Gangwahl steht nur noch eine Statuszeile für Trainer und Zwift Click. Bedienelemente erscheinen nur bei Problemen (Trainer erneut suchen, Gerät wählen, Click verbinden). Die **Trainereinstellung** und „Zwift Click trennen“ stehen unter **Einstellungen → Trainer** ([ADR 0026](adr/0026-trainerstatus.md)). Die älteren Abschnitte zu „Trainereinstellungen auf dem Hauptscreen“ beschreiben die Modi weiterhin, die Auswahl liegt aber dort.
+Rechts unter der Gangwahl steht nur noch eine Statuszeile für den Trainer. Bedienelemente erscheinen nur bei Problemen (Trainer erneut suchen, Gerät wählen). Die **Trainereinstellung** steht unter **Einstellungen → Trainer** ([ADR 0026](adr/0026-trainerstatus.md)). Die älteren Abschnitte zu „Trainereinstellungen auf dem Hauptscreen“ beschreiben die Modi weiterhin, die Auswahl liegt aber dort.
 
 ## 30 Gänge (ADR 0027)
 
@@ -156,7 +157,7 @@ Tritt man unter 55 U/min mit mindestens 100 W, schaltet die Automatik nach 1 s b
 
 - Unten im Hauptbildschirm stehen nur noch die Version und keine Zeile „Backend erreichbar“, kein „Erneut prüfen“ und kein Link zur iPhone-Fernsteuerung.
 - Ist das Backend beim Start nicht erreichbar oder fällt es während der Nutzung länger als etwa 10 s aus, erscheint der Dialog **„RouteRide-Backend nicht erreichbar“**. Er erklärt den Neustart über das Startmenü. **Erneut verbinden** prüft noch einmal; **Schließen** lässt eine kleine Meldung oben stehen. Eine Fahrt wird nicht automatisch fortgesetzt.
-- Die Gangtasten „−“/„+“ entfallen. Die Gangzeile zeigt z. B. „Manuell · Gang 12 / 30 · Automatik in 7 s“; darunter „früher bei über 95 U/min“. Selbst geschaltet wird nur mit dem Zwift Click.
+- Die Gangtasten „−“/„+“ entfallen. Es schaltet nur die Automatik.
 
 ## Schlankere Fahransicht (19. Dezember 2026)
 
@@ -185,3 +186,10 @@ Für Strecken in Deutschland und Frankreich liefert RouteRide die Ortsnamen und 
 100 m vor einer Kreuzung erscheint 10 s lang über dem Ortsschild ein Wegweiser mit dem Ziel der Straße, auf die die Strecke abbiegt: Pfeil, bis zu drei Ziele und die Straßennummer. In Deutschland ist er gelb mit schwarzer Schrift, an Autobahnen blau mit weißer Schrift. Die Ziele kommen aus OpenStreetMap (`destination`-Angaben an Straßen) über dieselben groben Kartenbereiche wie die Ortsnamen. Sie sind vor allem an großen Straßen erfasst, an vielen kleineren Kreuzungen fehlen sie. Ohne Daten steht unter dem Höhenprofil „Wegweiser nicht verfügbar“ mit „Wegweiser erneut laden“; das Training läuft unverändert ([ADR 0055](adr/0055-wegweiser.md)).
 
 Seit ADR 0050 lädt RouteRide die Ortsdaten über das eigene Backend, weicht bei einem überlasteten Server auf weitere OpenStreetMap-Server aus und speichert die Ortsdaten einer Strecke, sodass sie später auch ohne Internet verfügbar sind. Scheitert das Laden, nennt der Hinweis den Grund ([ADR 0050](adr/0050-ortsdaten-ueber-backend.md)).
+
+## Eine Fahrttaste, große Kernwerte, Kurvenzoom, wacher Bildschirm (#258–#261)
+
+- **Fahrttaste:** Eine Taste an fester Stelle zeigt je nach Zustand „Start“, „Pause“ oder „Fortsetzen“. Direkt nach einem Wechsel reagiert sie eine halbe Sekunde nicht, damit ein Doppelklick nicht gleich wieder pausiert ([ADR 0058](adr/0058-eine-fahrttaste-grosse-kernwerte.md)).
+- **Kernwerte:** Die Zahlen der ersten Dashboard-Zeile sind größer, Einheiten kleiner. Die Größe folgt der verfügbaren Breite.
+- **Kurvenzoom:** Etwa 100 m vor einer engen Kurve zoomt die Karte eine Stufe heran, etwa 30 m davor eine zweite, danach zurück. Wer selbst zoomt, behält seine Ansicht bis nach der Kurve ([ADR 0059](adr/0059-kurvenzoom.md)).
+- **Wacher Bildschirm:** Während einer laufenden oder pausierten Fahrt schalten Bildschirm und PC nicht wegen Untätigkeit ab. Gelingt das nicht, erscheint ein Hinweis ([ADR 0060](adr/0060-bildschirm-wachhalten.md)).

@@ -1,4 +1,4 @@
-import type { TrainerKind } from './trainers'
+import { validTrainerKind, type TrainerKind } from './trainers'
 import { apiFetch } from './request'
 import { validRouteId } from './library'
 import { validSettings, type TrainingSettings } from './settings'
@@ -38,7 +38,7 @@ export function validHistory(value: unknown): value is HistorySession {
   const v = value as Record<string, unknown>
   const g = v.gearbox as HistorySession['gearbox'] | undefined
   return validRouteId(v.id) && (v.route_id === null || validRouteId(v.route_id))
-    && typeof v.route_name === 'string' && v.route_name.length <= 200 && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(String(v.trainer_type))
+    && typeof v.route_name === 'string' && v.route_name.length <= 200 && validTrainerKind(v.trainer_type)
     && integer(v.track_index) && integer(v.segment_index) && positive(v.length_m)
     && validSettings(v.settings) && !!g && Array.isArray(g.ratios) && (g.ratios.length === 24 || g.ratios.length === 30)
     && g.ratios.every((r, i, all) => positive(r) && r > 0 && (i === 0 || r >= all[i - 1]))

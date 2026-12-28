@@ -65,7 +65,7 @@ def test_gear_selection_configuration_and_live_reload_contract(session_client) -
         {"number": 31},
         {"number": 0},
         {"direction": 1, "number": 12},
-        {"number": 12, "source": "click"},
+        {"number": 12, "source": "ui"},
     ],
 )
 def test_bad_gear_commands_are_safe_and_do_not_change_state(session_client, data) -> None:
