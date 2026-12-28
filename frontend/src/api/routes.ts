@@ -16,6 +16,24 @@ export interface ProfileSegment {
   points: ProfilePoint[]
 }
 
+/** Tight curve of the prepared route, distances from its start (#259). */
+export interface TightCurve { start_m: number; apex_m: number; end_m: number }
+// 5 m steps on a route of a few hundred kilometres never give more.
+const MAX_TIGHT_CURVES = 20_000
+
+function validCurves(value: unknown, length: number): boolean {
+  if (!Array.isArray(value) || value.length > MAX_TIGHT_CURVES) return false
+  let previous = 0
+  return value.every((item: unknown) => {
+    if (typeof item !== 'object' || item === null) return false
+    const c = item as Record<string, unknown>
+    if (!finite(c.start_m) || !finite(c.apex_m) || !finite(c.end_m) || c.start_m < previous
+      || c.apex_m < c.start_m || c.end_m < c.apex_m || c.end_m > length + 5) return false
+    previous = c.start_m
+    return true
+  })
+}
+
 export interface RouteProfileData {
   distance_m: number
   ascent_m: number | null
@@ -23,6 +41,8 @@ export interface RouteProfileData {
   smoothing_window_m: number
   preview_limited: boolean
   segments: ProfileSegment[]
+  /** Only in the profile of a prepared ride. */
+  tight_curves?: TightCurve[]
 }
 
 function finite(value: unknown): value is number {
@@ -36,7 +56,8 @@ export function validProfile(value: unknown): value is RouteProfileData {
     || !(p.ascent_m === null || (finite(p.ascent_m) && p.ascent_m >= 0))
     || typeof p.ascent_complete !== 'boolean' || typeof p.preview_limited !== 'boolean'
     || !finite(p.smoothing_window_m) || p.smoothing_window_m <= 0
-    || !Array.isArray(p.segments) || p.segments.length > 100) return false
+    || !Array.isArray(p.segments) || p.segments.length > 100
+    || !(p.tight_curves === undefined || validCurves(p.tight_curves, p.distance_m))) return false
   let count = 0
   return p.segments.every((segment: unknown) => {
     if (typeof segment !== 'object' || segment === null) return false

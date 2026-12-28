@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import type { RouteProfileData } from '../api/routes'
@@ -6,6 +6,7 @@ import { mapGeometry } from '../features/mapGeometry'
 import type { MapPosition } from '../api/sessions'
 import { comparisonAppearance, type ComparisonState } from '../features/comparisonAppearance'
 import { routeBearing, turnToward } from '../features/mapBearing'
+import { nextCurveZoom, targetZoom, type CurveZoomState } from '../features/curveZoom'
 import { riddenCoordinates } from '../features/profileWindow'
 import PlaceSign from './PlaceSign'
 import SignpostSign from './SignpostSign'
@@ -66,7 +67,15 @@ const RotatableTileLayer = L.TileLayer.extend({
   },
 }) as unknown as new (url: string, options: L.TileLayerOptions & { coverRotation?: boolean }) => L.TileLayer
 
-export default function RouteMap({ profile, selected = -1, position, distance_m, comparison, live = false, comparisonState = 'unavailable', sign, signpost }: {
+// #259: one curve zoom step takes this long. The map keeps its tiles meanwhile and scales them.
+const CURVE_ZOOM_MS = 900
+interface MovingMap { _moveStart(zoomChanged: boolean, noMoveStart: boolean): void
+  _move(center: L.LatLng, zoom: number, data?: { flyTo: boolean }): void; _moveEnd(zoomChanged: boolean): void }
+const reducedMotion = () => typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export type RidePhase = 'riding' | 'paused' | 'over'
+
+export default function RouteMap({ profile, selected = -1, position, distance_m, comparison, live = false, comparisonState = 'unavailable', sign, signpost, curveZoom = false, phase = 'over', speed_mps = 0 }: {
   profile: RouteProfileData; selected?: number; position?: MapPosition;
   /** Place-name sign of the place just entered, left of the live point (#194). */
   sign?: { name: string; country: string | null; key: number } | null;
@@ -74,6 +83,8 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
   signpost?: { entry: SignpostEntry; country: string | null; key: number } | null;
   /** Route distance of the live position; turns the live map into the direction of travel (#167). */
   distance_m?: number;
+  /** #259: zoom in at tight curves of the live map; `speed_mps` is the speed on the map (time lapse included). */
+  curveZoom?: boolean; phase?: RidePhase; speed_mps?: number;
   comparison?: MapPosition; live?: boolean; comparisonState?: ComparisonState
 }) {
   const geometry = useMemo(() => ({ ...mapGeometry(profile), live }), [profile, live])
@@ -95,6 +106,39 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
   const angle = useRef<number | null>(null)
   const turnedAt = useRef(0)
   const turnedHeadingUp = useRef(headingUp)
+  const curve = useRef<CurveZoomState | null>(null)
+  // The running curve zoom: its goal and the animation frame.
+  const flight = useRef<{ zoom: number; frame: number } | null>(null)
+  const ownMove = useRef(false)
+
+  /** Zoom around the live point, which stays in its place; new positions are followed meanwhile. */
+  const flyToZoom = useCallback((zoom: number) => {
+    const instance = map.current
+    if (!instance || flight.current?.zoom === zoom || (!flight.current && instance.getZoom() === zoom)) return
+    // Leaflet 1.9.4 (pinned): the same internal calls as its flyTo, but with a moving target.
+    const mover = instance as unknown as MovingMap
+    const own = (move: () => void) => { ownMove.current = true; try { move() } finally { ownMove.current = false } }
+    const from = instance.getZoom()
+    const centre = (at: number) => followPoint.current ? liveCenter(instance, followPoint.current, at) : instance.getCenter()
+    if (flight.current) cancelAnimationFrame(flight.current.frame)
+    else own(() => mover._moveStart(true, false))
+    const finish = () => {
+      flight.current = null
+      own(() => { mover._move(centre(zoom), zoom); mover._moveEnd(true) })
+    }
+    const goal = { zoom, frame: 0 }
+    flight.current = goal
+    if (reducedMotion()) { finish(); return }
+    const started = performance.now()
+    const step = () => {
+      const t = Math.min(1, (performance.now() - started) / CURVE_ZOOM_MS)
+      if (t >= 1) { finish(); return }
+      const at = from + (zoom - from) * t * t * (3 - 2 * t)
+      own(() => mover._move(centre(at), at, { flyTo: true }))
+      goal.frame = requestAnimationFrame(step)
+    }
+    goal.frame = requestAnimationFrame(step)
+  }, [])
 
   useEffect(() => {
     if (!container.current || geometry.points.length === 0) return
@@ -149,6 +193,12 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
       instance.setView(geometry.points[0], startZoom(instance, geometry.points[0]))
     }
     initialTrainingScale.current = live && !geometry.polar
+    instance.on('zoomstart', () => {
+      if (ownMove.current) return
+      // Buttons, double click and pinch win: this curve keeps the zoom the rider chose (#259).
+      if (flight.current) { cancelAnimationFrame(flight.current.frame); flight.current = null }
+      if (curve.current) curve.current = { ...curve.current, suspended: true }
+    })
     instance.on('zoomend', () => {
       initialTrainingScale.current = false
       // Zooming happens around the map centre; put the live point back into the lower third.
@@ -166,13 +216,15 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
         instance.panTo(live && followPoint.current ? liveCenter(instance, followPoint.current) : geometry.points[0], { animate: false })
         needsInitialCenter = false
       }
-      if (live && followPoint.current) instance.panTo(liveCenter(instance, followPoint.current), { animate: false })
+      if (live && followPoint.current && !flight.current) instance.panTo(liveCenter(instance, followPoint.current), { animate: false })
     }
     const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
     observer?.observe(container.current)
     window.addEventListener('resize', resize)
     return () => {
       observer?.disconnect()
+      if (flight.current) cancelAnimationFrame(flight.current.frame)
+      flight.current = null; curve.current = null
       window.removeEventListener('resize', resize)
       tiles.current?.off('tileerror')
       tiles.current = null; marker.current = null; ridden.current = null; originalMarker.current = null; map.current = null; followPoint.current = null
@@ -199,7 +251,7 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
           initialTrainingScale.current = false
           const zoom = startZoom(map.current, point)
           map.current.setView(liveCenter(map.current, point, zoom), zoom, { animate: false })
-        } else {
+        } else if (!flight.current) {
           map.current.panTo(liveCenter(map.current, point), { animate: false })
         }
       }
@@ -209,6 +261,27 @@ export default function RouteMap({ profile, selected = -1, position, distance_m,
     if (comparison) originalMarker.current?.setLatLng(align(comparison)).setOpacity(1)
     else originalMarker.current?.setOpacity(0)
   }, [geometry, selected, position, comparison, live, comparisonState])
+
+  // #259: after the effect above, so the map already follows the new position.
+  useEffect(() => {
+    const instance = map.current
+    if (!instance || !rotatable) return
+    if (!curveZoom || phase === 'over') {
+      const before = curve.current
+      curve.current = null
+      if (before && !before.suspended) flyToZoom(before.base)
+      return
+    }
+    // A pause or missing data changes nothing; the ride continues with the same state.
+    if (phase === 'paused' || distance_m === undefined || !position) return
+    const before = curve.current
+    // While a zoom is running its goal counts, not the level in between.
+    const zoom = flight.current?.zoom ?? instance.getZoom()
+    const next = nextCurveZoom(before, profile.tight_curves ?? [], distance_m, speed_mps, before && !before.suspended ? before.base : zoom)
+    curve.current = next
+    if (next) { if (!next.suspended) flyToZoom(targetZoom(next, MAX_ZOOM)) }
+    else if (before && !before.suspended) flyToZoom(before.base)
+  }, [profile, position, distance_m, speed_mps, curveZoom, phase, rotatable, geometry, flyToZoom])
 
   useEffect(() => {
     ridden.current?.setLatLngs(live && distance_m !== undefined

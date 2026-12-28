@@ -1,7 +1,7 @@
 # RouteRide – Initialer Product Backlog
 Version 0.2 | Hardware-Spike wird nach RR-02 vorgezogen; übrige P0-Stories können parallel vorbereitet werden. Story Points bewusst noch nicht geschätzt.
 
-Der [Entwicklungsplan #1](https://github.com/UweHenker/RouteRide/issues/1) führt den aktuellen Stand. Als Nächstes folgen die Windows-Schnellstartprüfung (#94) und FTMS-Hardwarevalidierung (#9). Die reale gangabhängige Last (#23 Phase B) und MVP-Abnahme (#14) bauen darauf auf. Zwift Click (#20/#21) bleibt ein eigener Arbeitsstrang, ANT+ (#18) eine spätere Erweiterung.
+Der [Entwicklungsplan #1](https://github.com/UweHenker/RouteRide/issues/1) führt den aktuellen Stand. Als Nächstes folgen die Windows-Schnellstartprüfung (#94) und FTMS-Hardwarevalidierung (#9). Die reale gangabhängige Last (#23 Phase B) und MVP-Abnahme (#14) bauen darauf auf. Der Zwift Click ist entfallen (#257, [ADR 0057](adr/0057-zwift-click-entfernt.md)), ANT+ (#18) bleibt eine spätere Erweiterung.
 
 | ID | Prio | Story / Ergebnis | Abnahmekriterien | Abhängigkeit |
 |---|---|---|---|---|
@@ -190,7 +190,7 @@ Nutzerentscheidungen: echte Strecken im Modus „Virtuelle Schaltung mit Trainer
 - Grenzen 300 W / 45 Nm unverändert. Keine automatische Wiederaufnahme.
 - Gerätefahrt durch den Nutzer: Strecke mit Anstieg bis 10 %, Gangwechsel, Ausrollen. Das Ergebnis wird mit Modell und Firmware dokumentiert.
 
-## In Arbeit: Gangwechsel mit Zwift Click (18. Dezember 2026, ADR 0022)
+## Entfallen mit ADR 0057: Gangwechsel mit Zwift Click (18. Dezember 2026, ADR 0022)
 
 Umsetzung von VS-01/VS-02 und Lastenheft F19. Grundlage: [Laborbefund](ZWIFT_CLICK_LAB.md), Details: [ADR 0022](adr/0022-zwift-click-gangwechsel.md).
 
@@ -252,3 +252,8 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Ortsschilder im Protokoll: geladene Ortsdaten, angezeigte und verpasste Schilder mit Grund in der Logdatei (#219, [ADR 0053](adr/0053-ortsschilder-im-protokoll.md)). Auswertung nach der nächsten Fahrt offen.
 - Wegweiser: Ziel der Straße, auf die die Strecke abbiegt, 100 m vor der Kreuzung für 10 s, national gestaltet, aus OSM-`destination`-Tags (#223, [ADR 0055](adr/0055-wegweiser.md)). Probefahrt offen; Rad-/Wanderwegweiser zurückgestellt.
 - Ortsschilder und Wegweiser offline: OSM-Daten für Deutschland und Frankreich im MSI, Online-Abruf als Rückfall mit automatischer Wiederholung (#225, [ADR 0056](adr/0056-osm-daten-offline.md)). Offline-Kartenkacheln zurückgestellt.
+- KICKR CORE 2 über WLAN mit Suche oder fester IP-Adresse und geführtem ERG-Test (#256, [ADR 0061](adr/0061-kickr-ueber-wlan.md)). Offen: alles mit echtem KICKR, Windows 11 und macOS ([Testliste](KICKR_WLAN.md#testergebnisse)).
+- Zwift Click entfernt (#257, [ADR 0057](adr/0057-zwift-click-entfernt.md)).
+- Eine Fahrttaste und größere Kernwerte (#258, #260, [ADR 0058](adr/0058-eine-fahrttaste-grosse-kernwerte.md)).
+- Zweistufiger Kurvenzoom (#259, [ADR 0059](adr/0059-kurvenzoom.md)). Probefahrt zur Feinabstimmung offen.
+- Bildschirm und PC wachhalten (#261, [ADR 0060](adr/0060-bildschirm-wachhalten.md)). Offen: Windows 11 mit Bildschirmschoner, macOS.

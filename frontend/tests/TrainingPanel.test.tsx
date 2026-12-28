@@ -183,7 +183,7 @@ describe('training controls', () => {
       const cells = [...container.querySelectorAll('.main-metrics > div')]
       const index = cells.findIndex(el => el.querySelector('dt')?.textContent === 'Erwartete Ankunft')
       expect(cells[index - 1].querySelector('dt')).toHaveTextContent('Trainingszeit')
-      expect(cells[index].querySelector('dt')).toHaveAttribute('data-source', 'geschätzt')
+      expect(cells[index].querySelector('dt')).not.toHaveAttribute('data-source')
       expect(cells[index]).toHaveClass('metric-arrival')
       const value = () => cells[index].querySelector('dd')!
       expect(value()).toHaveTextContent(/^14:30 Uhr$/)
@@ -299,7 +299,7 @@ describe('training controls', () => {
     expect(await screen.findByText('Training läuft', { exact: true })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Pause' }))
     expect(await screen.findByText('Pausiert', { exact: true })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Fortsetzen' })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fortsetzen' })).toHaveAttribute('aria-disabled', 'false'))
     expect(prepareTraining).not.toHaveBeenCalled()
   })
 
@@ -382,7 +382,7 @@ describe('training controls', () => {
     expect(screen.getByText('Daten nicht aktuell')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pause' })).toBeEnabled()
     expect(screen.getByRole('button', { name: 'Training beenden' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Training starten' })).not.toBeInTheDocument()
     expect(screen.getAllByText('Unbekannt').length).toBeGreaterThan(4)
     expect(screen.getByRole('progressbar', { name: 'Streckenfortschritt' })).toHaveAttribute('aria-valuetext', 'Unbekannt')
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0](pausedSession) })

@@ -54,7 +54,7 @@ Dies bereitet den realen Control-Point-Pfad vor, gibt aber KEINE reale Strecken-
 Die bestehende FTMS-Simulationsimplementierung und das Mock-Lastmodell bleiben für deren Softwaretests
 erhalten. Der normale Bluetooth-Streckenmodus liest weiterhin Messwerte.
 Erster echter Versuch, Firmware/Fähigkeiten, konkrete Leistung/Stopwirkung und Funkabbruch sind
-in #9 zu dokumentieren; dynamische Cog-Last und Click folgen separat in #23 Phase B/#20/#21.
+in #9 zu dokumentieren; dynamische Cog-Last folgt separat in #23 Phase B.
 Die Testwerte ersetzen keine bestätigten Grenzen des tatsächlichen Geräts.
 
 ## Technischer Vertrag

@@ -1,10 +1,13 @@
 import { startPermission } from '../features/startPermission'
+import { CONTROL_SETTLE_MS, primaryControl } from '../features/primaryControl'
 import MediaIcon from './MediaIcon'
 import TrainingAnalysis from './TrainingAnalysis'
 import DataBackup from './DataBackup'
 import TrainerDiagnostics from './TrainerDiagnostics'
 import TrainerSelection from './TrainerSelection'
-import { preferredTrainer, recordTrainerInteraction, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
+import TrainerConnection from './TrainerConnection'
+import { matchingTrainers, searchFailure, storeAddress, storeConnection, storedAddress, storedConnection, type Connection } from '../features/trainerConnection'
+import { controlsGearLoad, preferredTrainer, recordTrainerInteraction, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
 import useTrainingController, { type TrainingCandidate } from '../features/useTrainingController'
@@ -15,13 +18,14 @@ import { SIMULATION_SPEEDS, setSimulationSpeed, type SimulationSpeed } from '../
 import { APPLICATION_EXITED_EVENT } from '../features/backendWatch'
 import TrainingProfile from './TrainingProfile'
 import { programVersion } from '../features/programVersion'
+import useWakeLock from '../features/useWakeLock'
 import useNow from '../features/useNow'
+import { storeCurveZoom, storedCurveZoom } from '../features/curveZoom'
 import useTheme from '../features/theme'
-import { clickChip, gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip } from '../features/cockpit'
+import { gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip } from '../features/cockpit'
 import RouteRideLogo from './RouteRideLogo'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
-import ClickControl from './ClickControl'
 import GearControls from './GearControls'
 import TrainingSettings from './TrainingSettings'
 import WindowDialog from './WindowDialog'
@@ -53,7 +57,7 @@ const format = (v: number, digits = 1) => v.toLocaleString('de-DE', { minimumFra
 // Power, cadence and elevation as whole numbers in the cockpit tiles; speed and grade keep one decimal.
 const WHOLE = 0
 const kilometres = (m: number, digits = 3) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' km'
-const arrivalClock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr'
+const arrivalClock = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
 // #204: gaps under 1 km in whole metres, from 1 km in kilometres with two decimals (#63).
 const gapText = (delta: number) => (delta > 0 ? '+' : delta < 0 ? '−' : '') + (Math.abs(delta) < 1000
   ? Math.round(Math.abs(delta)).toLocaleString('de-DE') + ' m' : kilometres(Math.abs(delta), 2))
@@ -72,8 +76,12 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const [trainerBusy, setTrainerBusy] = useState(false)
   const [preferred, setPreferred] = useState<string | null>(null)
   const [manual, setManual] = useState(false)
-  const [scanMode, setScanMode] = useState<TrainerChoice['kind']>('ble_gear')
-  const [explicitMode, setExplicitMode] = useState(false)
+  // #256: the stored connection decides what is searched; WLAN needs neither Bluetooth nor a trainer name.
+  const [connection, setConnection] = useState<Connection>(storedConnection)
+  const [address, setAddress] = useState(storedAddress)
+  const [connectionKept, setConnectionKept] = useState(true)
+  const [scanMode, setScanMode] = useState<TrainerChoice['kind']>(() => storedConnection() === 'wifi' ? 'wifi_gear' : 'ble_gear')
+  const [explicitMode, setExplicitMode] = useState(() => storedConnection() === 'wifi')
   const [search, setSearch] = useState<{
     id: string | null; foundAt: number; devices: TrainerChoice[]; error?: string
   } | null>(null)
@@ -91,11 +99,19 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const { theme, choose: chooseTheme, persisted: themePersisted } = useTheme()
   // #203: map focus enlarges the map; comparison, controls and status stay visible.
   const [mapFocus, setMapFocus] = useState(false)
+  // #259: map setting, kept in this browser.
+  const [curveZoom, setCurveZoom] = useState(storedCurveZoom)
+  const [curveZoomKept, setCurveZoomKept] = useState(true)
   // #216, ADR 0052: with the box ticked, Start rides the loaded route as a simulation without trainer.
   const [simulate, setSimulate] = useState(false)
   const [simulationSpeed, setSpeed] = useState<SimulationSpeed>(5)
   const [pendingStart, setPendingStart] = useState<string | null>(null)
   const [speedError, setSpeedError] = useState<string | null>(null)
+  const [settling, setSettling] = useState(false)
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(settleTimer.current), [])
+  // #261: from the start to the end of the ride, pauses included; the backend asks the operating system.
+  const wakeLock = useWakeLock(session?.state === 'running' || session?.state === 'paused')
   const simulationActive = !!active && !!session?.simulation_speed
   const realActive = !!active && !session?.simulation_speed
   // After preparing, the simulation starts at once with the first sample of the virtual rider.
@@ -141,7 +157,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   }, [])
 
   const canSearch = quickStart && !simulate && !active && session !== undefined && !dataStale
-  // Issue: open the route import right after start, while trainer and Click are searched.
+  // Issue: open the route import right after start, while the trainer is searched.
   const importOpened = useRef(false)
   useEffect(() => {
     if (!quickStart || session === undefined || active || candidate || importOpened.current) return
@@ -154,16 +170,13 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   useEffect(() => {
     if (!canSearch) return
     const controller = new AbortController()
-    void scanTrainers(scanMode, controller.signal).then(devices => {
+    void scanTrainers(scanMode, controller.signal, scanMode === 'wifi_gear' ? address : undefined).then(devices => {
       if (controller.signal.aborted) return
-      const matches = preferred && scanMode !== 'ble_test'
-        ? devices.filter(device => device.name === preferred) : devices
+      const matches = matchingTrainers(devices, preferred, scanMode)
       setSearch({
         id: matches.length === 1 ? matches[0].id : null,
         foundAt: performance.now(), devices,
-        error: matches.length === 1 ? undefined : matches.length === 0
-          ? `${preferred ?? 'Trainer'} nicht gefunden. Trainer einschalten und erneut suchen.`
-          : `Mehrere Geräte heißen ${preferred}. Bitte den Trainer manuell wählen.`,
+        error: matches.length === 1 ? undefined : searchFailure(matches.length, preferred ?? 'Trainer', scanMode),
       })
     }).catch(error => {
       if (controller.signal.aborted) return
@@ -171,7 +184,21 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         error: error instanceof Error ? error.message : 'Trainersuche fehlgeschlagen.' })
     })
     return () => controller.abort()
-  }, [canSearch, preferred, scanMode, searchRevision])
+  }, [canSearch, preferred, scanMode, searchRevision, address])
+
+  /** Explicit choice in the settings: search at once, prepare a loaded route only on request. */
+  function searchWith(mode: TrainerChoice['kind']) {
+    setTrainerId(null)
+    attempted.current = candidate
+    setPrepareFailed(candidate) // Shows the prepare button for a route that is already loaded.
+    retried.current = null
+    setSearch(null)
+    setManual(false)
+    setExplicitMode(true)
+    setScanMode(mode)
+    setSearchRevision(value => value + 1)
+    recordTrainerInteraction('quick_selected', mode)
+  }
 
   function searchAgain() {
     attempted.current = null
@@ -191,7 +218,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       if (state?.state === 'ready') {
         setSearch(null)
         setWindow(null)
-      } else if (retried.current !== candidate && (!state || state.reason === 'connection_failed' || state.reason.startsWith('ftms_link_') || state.reason === 'ftms_feature_read_failed')) {
+      } else if (retried.current !== candidate && (!state || state.reason === 'connection_failed' || state.reason.startsWith('ftms_link_') || state.reason.startsWith('dircon_') || state.reason === 'ftms_feature_read_failed')) {
         retried.current = candidate
         searchAgain()
       } else {
@@ -228,8 +255,9 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     {!ended && <p>Der separat gestartete Entwicklungsserver läuft noch. Beende ihn im Terminal mit Ctrl+C.</p>}</section>
   const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
     && !['disabled', 'not_started'].includes(session.recording_status)
-  const physicalGears = session?.trainer_type === 'ble_gear'
-  const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason) : undefined
+  const physicalGears = controlsGearLoad(session?.trainer_type)
+  const wireless = scanMode === 'wifi_gear' ? 'WLAN' : 'Bluetooth'
+  const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason, session.trainer_type) : undefined
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false, digits = 1) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt'
@@ -240,7 +268,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   // #189: wall-clock arrival from the expected remaining riding time.
   const arrival = unavailable ? 'Unbekannt' : session.remaining_m <= 0 ? 'Ziel erreicht'
     : session.expected_remaining_s === null || session.expected_remaining_s === undefined ? 'Unbekannt'
-      : arrivalClock(now + session.expected_remaining_s * 1000 / (session.simulation_speed ?? 1))
+      : <><span className="metric-number">{arrivalClock(now + session.expected_remaining_s * 1000 / (session.simulation_speed ?? 1))}</span> <span className="metric-unit">Uhr</span></>
   const original = !dataStale && session?.original.status === 'available' ? session.original.distance_m : null
   const delta = original !== null && original !== undefined && session ? session.distance_m - original : null
   const distance = (v: number | null | undefined) => unavailable || v === null || v === undefined ? 'Unbekannt'
@@ -251,7 +279,8 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const pace = originalPaceKmh(session, dataStale)
   const positions = delta === null ? null : gapPositions(delta)
   const comparing = !unavailable && session.original.status === 'available'
-  const searching = quickStart && !active ? (search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : null
+  // The header has room for the first sentence; the trainer card shows the whole advice.
+  const searching = quickStart && !active ? (search?.error?.split(/(?<=\.) /)[0] ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : null
   const trainer = trainerChip(session, dataStale, searching)
   const phase: StatusChip = { label: 'Fahrt', value: dataStale ? 'Daten nicht aktuell' : session ? labels[session.state] : session === null ? 'Noch kein Training' : 'Wird geladen …',
     tone: dataStale ? 'warn' : session ? phaseTones[session.state] : 'neutral' }
@@ -271,6 +300,20 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     if (!simulationActive || !session) return
     try { feed.publish(await setSimulationSpeed(session.id, speed, AbortSignal.timeout(10000))) }
     catch (e) { setSpeedError(e instanceof Error ? e.message : 'Geschwindigkeit nicht geändert.') }
+  }
+  // #258: action, label and permission of the single control follow from the actual ride state.
+  const primary = primaryControl({ session, start, simulationStart, canSimulate, hasRoute: !!candidate, busy, exiting })
+  function runPrimary() {
+    if (!primary.enabled || settling) return
+    const run = primary.action === 'simulate' ? startSimulation() : command(primary.action)
+    // The button changes its meaning as soon as the ride state changes: the second click of a double
+    // click must not pause a ride that has just started. The lock is aria-disabled, which keeps the
+    // keyboard focus on the button.
+    setSettling(true)
+    void run.finally(() => {
+      clearTimeout(settleTimer.current)
+      settleTimer.current = setTimeout(() => setSettling(false), CONTROL_SETTLE_MS)
+    })
   }
   const canPrepare = !trainerBusy && !busy && !active && !dataStale && session !== undefined
     && (quickStart ? !!search?.id : trainerId !== undefined) && !!chosen?.trainable
@@ -335,10 +378,10 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </section>
       {session && <GearControls session={session} stale={dataStale} />}
       <section className="dashboard-trainer" aria-label="Trainerstatus">
-        {quickStart && !active && <section aria-label="Bluetooth-Trainersuche">
+        {quickStart && !active && <section aria-label={`${wireless}-Trainersuche`}>
           <p role="status">{search?.error ?? (search?.id ? (search.devices.find(device => device.id === search.id)?.name ?? 'Trainer') + ' bereit.' : (preferred ?? 'Trainer') + ' wird gesucht …')}</p>
           {search && !search.id && <button disabled={busy} onClick={() => { retried.current = null; searchAgain() }}>Trainer erneut suchen</button>}
-          {search && !search.id && search.devices.length > 0 && <label>Gefundene Bluetooth-Trainer
+          {search && !search.id && search.devices.length > 0 && <label>Gefundene {wireless}-Trainer
             <select value="" disabled={busy} onChange={event => {
               const id = event.target.value
               if (id) { recordTrainerInteraction('trainer_selected', scanMode); setSearch({ ...search, id, error: undefined }) }
@@ -380,7 +423,6 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </nav>
       <div className="header-tools">
         <ul className="status-chips trainer-pill" aria-label="Trainerverbindung"><Chip chip={trainer} /></ul>
-        {quickStart && <ClickControl autoConnect pill />}
         <button type="button" className="icon-button" aria-pressed={mapFocus} title={mapFocus ? 'Kartenfokus verlassen' : 'Kartenfokus'}
           onClick={() => setMapFocus(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true" className="tool-icon"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M14 4V20" /></svg>
           <span className="sr-only">Kartenfokus</span></button>
@@ -394,15 +436,15 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       {!themePersisted && <p role="status" className="hint">Design gilt nur bis zum Neustart: Die Auswahl konnte nicht gespeichert werden.</p>}
     </header>
     <section aria-labelledby="training-title" className="training-panel" data-view={mapFocus ? 'map' : 'cockpit'}>
-      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? 'Streckentraining mit Bluetooth-Telemetrie' : 'Streckentraining mit MockTrainer'}</h2>
+      <h2 id="training-title" className="sr-only">{session?.trainer_type && session.trainer_type !== 'mock' ? session.trainer_type === 'wifi_gear' ? 'Streckentraining mit WLAN-Trainer' : 'Streckentraining mit Bluetooth-Telemetrie' : 'Streckentraining mit MockTrainer'}</h2>
       <section className="cockpit-card cockpit-route" aria-label="Strecke und Fortschritt">
         <div className="route-title"><strong className="route-name">{session?.route_name ?? candidate?.name ?? candidate?.file?.name ?? 'Noch keine Strecke ausgewählt'}</strong>
           <span className="route-total">{session && !dataStale ? 'Gesamt ' + kilometres(session.length_m, 1) : candidate && chosen ? 'Gesamt ' + kilometres(chosen.segment.distance_m, 1) : 'GPX oder FIT über „Strecke importieren“'}</span></div>
         <dl className="training-metrics main-metrics progress-metrics">
-          <div><dt data-source="berechnet">Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
-          <div><dt data-source="berechnet">Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
+          <div><dt>Gefahrene Distanz</dt><dd>{distance(session?.distance_m)}</dd></div>
+          <div><dt>Restdistanz</dt><dd>{distance(session?.remaining_m)}</dd></div>
           <div><dt>Trainingszeit</dt><dd>{unavailable ? 'Unbekannt' : <span className="metric-number">{duration(session.elapsed_s)}</span>}</dd></div>
-          <div className="metric-arrival" title="Uhrzeit der Ankunft im Ziel, an das eigene Tempo angepasst; mit Zeitstempeln der Originalfahrt geht der Rest der Strecke ein, ihre Stopps nicht. Pausen verschieben die Ankunft."><dt data-source="geschätzt">Erwartete Ankunft</dt><dd>{arrival}</dd></div>
+          <div className="metric-arrival" title="Uhrzeit der Ankunft im Ziel, an das eigene Tempo angepasst; mit Zeitstempeln der Originalfahrt geht der Rest der Strecke ein, ihre Stopps nicht. Pausen verschieben die Ankunft."><dt>Erwartete Ankunft</dt><dd>{arrival}</dd></div>
         </dl>
       </section>
       <div className="route-progress"><div className="progress-track" role="progressbar" aria-label="Streckenfortschritt" aria-valuemin={0} aria-valuemax={100}
@@ -428,23 +470,18 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         <p>Stop wurde nicht bestätigt.</p>
         {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
       </div>}
+      {!dataStale && (session?.keep_awake === 'failed' || session?.keep_awake === 'unsupported') && wakeLock === 'unavailable'
+        && <p role="status" className="hint keep-awake-hint">Bildschirm kann während der Fahrt ausgehen: Weder das Betriebssystem noch der Browser halten ihn wach. Bitte Bildschirmschoner und Energiesparen für die Fahrt selbst ausschalten.</p>}
       {session?.recording_status === 'error' && <p role="alert">Trainingsaufzeichnung ist unvollständig. Bitte lokalen Speicher prüfen.</p>}
-      <TrainingProfile session={session ?? null} stale={dataStale} aside={controls} fallback={candidate ?
+      <TrainingProfile session={session ?? null} stale={dataStale} curveZoom={curveZoom} aside={controls} fallback={candidate ?
         <div className="route-visuals"><RouteMap profile={candidate.profile} /><div className="elevation-view"><h4>Höhenprofil</h4><ElevationProfile profile={candidate.profile} compact /></div></div> :
         <div className="route-visuals empty-visuals"><div><h4>Streckenkarte</h4><p>GPX- oder FIT-Datei über das Menü einlesen.</p></div><div><h4>Höhenprofil</h4><p>Nach der Streckenauswahl verfügbar.</p></div></div>} />
       <div className="cockpit-controls">
       <div className="training-actions" role="group" aria-label="Training steuern">
-        {simulationStart ? <button data-control="play" className="control-primary" aria-label="Simulation starten"
-          title={canSimulate ? 'Strecke ohne Trainer im Zeitraffer abfahren' : candidate ? 'Simulation wird vorbereitet …' : 'Zuerst eine Strecke über „Strecke importieren“ laden.'}
-          disabled={!canSimulate} onClick={() => { void startSimulation() }}>
-          <MediaIcon kind="play" /><span className="control-label">Simulation starten</span>
-        </button> : <button data-control="play" className="control-primary" aria-label={session?.state === 'paused' ? 'Fortsetzen' : 'Training starten'} title={start.enabled ? (session?.state === 'paused' ? 'Fortsetzen' : 'Training starten') : `${start.title} ${start.instruction}`}
-          disabled={!start.enabled}
-          onClick={() => { void command(session?.state === 'paused' ? 'resume' : 'start') }}>
-          <MediaIcon kind="play" /><span className="control-label">{session?.state === 'paused' ? 'Fortsetzen' : 'Starten'}</span>
-        </button>}
-        <button data-control="pause" aria-label="Pause" title="Pause" disabled={busy || exiting || session?.state !== 'running'} onClick={() => { void command('pause') }}>
-          <MediaIcon kind="pause" /><span className="control-label">Pause</span>
+        {/* #258: one button for start, pause and resume; everything it shows comes from the session state. */}
+        <button data-control="primary" data-action={primary.action} className="control-primary" aria-label={primary.name}
+          title={primary.title} disabled={!primary.enabled && !settling} aria-disabled={!primary.enabled || settling} onClick={runPrimary}>
+          <MediaIcon kind={primary.action === 'pause' ? 'pause' : 'play'} /><span className="control-label">{primary.label}</span>
         </button>
         <button data-control="stop" aria-label="Training beenden" title="Training beenden" disabled={stopping || exiting || !session || !['ready', 'running', 'paused'].includes(session.state)}
           onClick={() => { setStopSessionId(session!.id); setWindow('stop') }}>
@@ -470,10 +507,9 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       {hasAnalysis && <button className="summary-button" onClick={() => setWindow('analysis')} disabled={exiting || dataStale}>Zusammenfassung</button>}
       <ul className="status-chips session-chips" aria-label="Sitzungsstatus">
         <Chip chip={phase} live />
-        <Chip chip={clickChip(session, dataStale)} />
         <Chip chip={recordingChip(session, dataStale)} />
       </ul>
-        <div className="training-caption"><span>{session?.trainer_type === 'ble_gear' ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : simulate ? 'Strecke laden und „Simulation starten“ drücken.' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+        <div className="training-caption"><span>{physicalGears ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : simulate ? 'Strecke laden und „Simulation starten“ drücken.' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       </div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"
@@ -498,35 +534,46 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         disabled={busy || exiting || dataStale || session === undefined || !!active}
         onBusy={setMaintenance} onRestored={() => globalThis.window.location.reload()} /></details>
       <TrainingSettings />
+      <section className="map-settings" aria-label="Karte">
+        <h3>Karte</h3>
+        <label className="settings-toggle"><input type="checkbox" checked={curveZoom}
+          onChange={event => { setCurveZoom(event.target.checked); setCurveZoomKept(storeCurveZoom(event.target.checked)) }} />
+          Vor engen Kurven automatisch heranzoomen</label>
+        <p className="hint">Etwa 100 m vor einer engen Kurve eine Stufe, kurz davor eine zweite; danach wie zuvor. Selbst zoomen hat in der Kurve Vorrang.</p>
+        {!curveZoomKept && <p role="status" className="hint">Gilt nur bis zum Neustart: Die Auswahl konnte nicht gespeichert werden.</p>}
+      </section>
       <section className="trainer-mode-settings" aria-label="Trainer">
         <h3>Trainer</h3>
+        <TrainerConnection connection={connection} address={address} persisted={connectionKept}
+          disabled={busy || trainerBusy || !!active || dataStale}
+          onConnection={next => {
+            setConnection(next); setConnectionKept(storeConnection(next))
+            searchWith(next === 'wifi' ? 'wifi_gear' : 'ble_gear')
+          }}
+          onAddress={next => {
+            setAddress(next); setConnectionKept(storeAddress(next))
+            searchWith('wifi_gear')
+          }} />
         <label htmlFor="trainer-mode">Trainereinstellung</label>
-        <select id="trainer-mode" value={active && session ? (session.trainer_type === 'mock' ? 'manual' : session.trainer_type) : quickStart ? scanMode : 'manual'}
+        <select id="trainer-mode" value={active && session ? (session.trainer_type === 'mock' ? 'manual' : physicalGears ? 'ble_gear' : session.trainer_type) : !quickStart ? 'manual' : scanMode === 'wifi_gear' ? 'ble_gear' : scanMode}
           disabled={busy || trainerBusy || !!active || dataStale}
           onChange={event => {
-            const mode = event.target.value
-            setTrainerId(null)
-            attempted.current = candidate
-            retried.current = null
-            setSearch(null)
+            const mode = event.target.value === 'ble_gear' && connection === 'wifi' ? 'wifi_gear' : event.target.value
             if (mode === 'manual') {
+              setTrainerId(null)
+              attempted.current = candidate
+              retried.current = null
+              setSearch(null)
               setManual(true)
               recordTrainerInteraction('manual_selected')
-            } else {
-              setManual(false)
-              setExplicitMode(true)
-              setScanMode(mode as TrainerChoice['kind'])
-              setSearchRevision(value => value + 1)
-              recordTrainerInteraction('quick_selected', mode as TrainerChoice['kind'])
-            }
+            } else searchWith(mode as TrainerChoice['kind'])
           }}>
           <option value="ble_gear">Virtuelle Schaltung mit Trainerlast</option>
-          <option value="ble">Nur Trainerwerte lesen</option>
+          <option value="ble" disabled={connection === 'wifi'}>Nur Trainerwerte lesen{connection === 'wifi' ? ' (nur über Bluetooth)' : ''}</option>
           <option value="manual">Mock- und Testtrainer manuell wählen</option>
         </select>
         {!!active && session && <p>Aktive Fahrt · {trainerLabels[session.trainer_type]}. Zum Wechseln zuerst Training beenden.</p>}
         <p className="hint">Standard ist „Virtuelle Schaltung mit Trainerlast“. Die übrigen Modi dienen Entwicklung und Tests.</p>
-        {quickStart && <ClickControl />}
       </section>
       <p><button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button></p>
       {c.error && <p role="alert">{c.error}</p>}

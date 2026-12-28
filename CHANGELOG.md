@@ -4,11 +4,24 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
-## [2.0.1] – 2026-12-28
+## [2.1.0] – 2026-12-29
 
 ### Fahren
 
+- Neu: KICKR CORE 2 über WLAN statt Bluetooth, mit Suche im Heimnetz oder fester IP-Adresse (Einstellungen → Trainer). Bisher nur gegen einen simulierten Trainer getestet; Bluetooth bleibt der Standard (#256).
+- Bildschirm und PC bleiben während einer laufenden oder pausierten Fahrt wach (#261).
+- Der Zwift Click ist entfernt. Geschaltet wird durch die Automatik; Zwift Cog, 30 Gänge und Trainerlast sind unverändert (#257).
 - „Letzte Fahrt fortsetzen“ behält den bisherigen Fortsetzungspunkt, wenn eine vorbereitete Simulation vor dem Start abgebrochen wird (#246).
+
+### Oberfläche
+
+- Eine Taste für Start, Pause und Fortsetzen an fester Stelle: grün zum Fahren, gelb zum Pausieren (#258).
+- Die Karte zoomt vor engen Kurven in zwei Stufen heran und danach zurück; abschaltbar unter Einstellungen → Karte (#259).
+- Größere Zahlen in der ersten Zeile des Dashboards; „berechnet“ und „geschätzt“ entfallen dort (#260).
+
+### Entwicklung und Build
+
+- Geführter ERG-Test 100–150–200–150 W über WLAN oder Bluetooth: `scripts/kickr_lab/erg_test.py` (#256).
 
 ## [2.0.0] – 2026-12-28
 

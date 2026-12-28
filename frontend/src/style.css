@@ -14,6 +14,7 @@
   --comparison-behind: #dc2626; /* = comparisonAppearance.behind, the map's training point */
   --warn: #d97706; --warn-text: #92400e; --warn-soft: #fef3c7;
   --neutral: #64748b;
+  --pause: #fbbf24; --on-pause: #3b2300;
   --route-line: #334155; --ridden: #16a34a;
   --focus: #0f172a;
   --radius: 14px; --radius-sm: 9px; --gap: 14px;
@@ -30,6 +31,7 @@
   --danger: #f87171; --danger-text: #fca5a5; --danger-soft: #3a1416;
   --warn: #fbbf24; --warn-text: #fcd34d; --warn-soft: #3a2a0a;
   --neutral: #94a3b8;
+  --pause: #fbbf24; --on-pause: #3b2300;
   --route-line: #cbd5e1; --ridden: #34d399;
   --focus: #e8eef4;
   --shadow: none;
@@ -73,12 +75,6 @@ a { color: var(--text); } p { margin: .7rem 0; } section { min-width: 0; }
 .tone-error .chip-dot { background: var(--danger); } .tone-error .chip-value { color: var(--danger-text); }
 span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-text); } span.tone-error { color: var(--danger-text); }
 .trainer-pill .chip-label { display: none; }
-/* #239: Zwift Click chip next to the trainer; when it can connect, the whole chip is the button. */
-.click-pill .status-chip { padding: 0; }
-.click-pill .chip-content, .click-pill .chip-button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; }
-.click-pill .chip-button { border: 0; background: transparent; border-radius: 999px; min-height: 0; font: inherit; color: inherit; cursor: pointer; }
-.click-pill .chip-button:hover:not(:disabled) { background: var(--surface-2); }
-.click-pill .chip-action { margin-left: 4px; padding-left: 8px; border-left: 1px solid var(--border); color: var(--accent-text); font-weight: var(--weight-value); }
 
 /* Cards */
 .cockpit-card, .route-visuals > div, .dashboard-trainer { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -95,7 +91,12 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .route-name { font-size: 24px; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
 .route-total { font-size: 14px; color: var(--text-muted); }
 .training-metrics.progress-metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; margin: 0; }
-.progress-metrics > div { padding: 2px 18px; border-left: 1px solid var(--border); border-bottom: 0; }
+.progress-metrics > div { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 18px; border-left: 1px solid var(--border); border-bottom: 0; }
+/* #260: the first row is read from the bike: numbers about 50 % larger than the other values of this kind
+   (26 px), units and labels clearly smaller. The row is the size container, so long values still fit. */
+.progress-metrics { container-type: inline-size; }
+.training-metrics.progress-metrics dd { font-size: clamp(28px, 4.1cqi, 44px); line-height: 1.1; white-space: nowrap; overflow-wrap: normal; }
+.progress-metrics .metric-unit { font-size: .5em; }
 .route-progress { display: flex; align-items: center; gap: 14px; margin: 10px 2px 14px; }
 .progress-track { flex: 1; height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
 .progress-fill { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s linear; }
@@ -245,16 +246,22 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .training-actions button { min-width: 128px; height: 54px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 18px; font-size: 18px; font-weight: 700; }
 .control-label { line-height: 1; }
 .media-icon { display: block; width: 22px; height: 22px; flex: none; }
-.training-actions [data-control="play"]:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.training-actions [data-control="play"]:not(:disabled) .media-icon { color: var(--on-accent); }
-.training-actions [data-control="play"]:hover:not(:disabled) { filter: brightness(1.08); }
-.training-actions [data-control="pause"] .media-icon { color: var(--warn); }
+/* #258: one button for start, pause and resume: same place and size, green to ride, amber to pause. */
+.training-actions [data-control="primary"] { width: 236px; }
+.training-actions [data-control="primary"][aria-disabled="false"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.training-actions [data-control="primary"][data-action="pause"][aria-disabled="false"] { background: var(--pause); border-color: var(--pause); color: var(--on-pause); }
+.training-actions [data-control="primary"][aria-disabled="false"]:hover { filter: brightness(1.08); }
 .training-actions [data-control="stop"]:not(:disabled) { color: var(--danger-text); border-color: var(--danger); }
 .training-actions [data-control="stop"] .media-icon { color: var(--danger); }
 .training-actions button:disabled .media-icon { color: var(--text-faint); }
+.training-actions [data-control="primary"][aria-disabled="true"] { background: var(--surface); border-color: var(--border); color: var(--text-faint); cursor: not-allowed; opacity: .7; }
 .summary-button { height: 54px; font-weight: 600; }
 /* #216: simulation without trainer, beside the controls. */
 .simulation-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.settings-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.settings-toggle input { width: 20px; height: 20px; }
+.trainer-connection { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 10px; }
+.trainer-connection .settings-toggle { margin-right: 24px; }
 .simulation-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; min-height: 44px; cursor: pointer; }
 .simulation-toggle input { width: 20px; height: 20px; }
 .simulation-controls select { width: auto; min-height: 40px; padding: 6px 10px; font-weight: 700; }
@@ -280,7 +287,6 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .dashboard-trainer { padding: 10px 16px; font-size: 16px; color: var(--text); }
 .dashboard-trainer:empty { display: none; }
 .dashboard-trainer p { margin: 4px 0; }
-.dashboard-trainer .click-compact h4 { display: none; }
 .trainer-mode-settings select, .dashboard-trainer select { width: 100%; }
 .dashboard-trainer .trainer-selection { margin-top: 12px; }
 .dashboard-trainer .training-prepare { margin-bottom: 0; }

@@ -13,6 +13,7 @@ from routeride.adapters.ftms_transport import FTMSLinkError
 from routeride.adapters.mock_trainer import MOCK_DEVICE, Clock, MockTrainer
 from routeride.application.clock import RealtimeClock, ScaledClock
 from routeride.application.history import HistoryRecorder, HistoryService
+from routeride.application.keep_awake import KeepAwake, KeepAwakeStatus
 from routeride.diagnostic_trace import error_details, ride_log, trace_event
 from routeride.domain.arrival import expected_remaining_s
 from routeride.domain.auto_shift import (
@@ -42,6 +43,7 @@ from routeride.domain.route_profile import SegmentProfile, interpolate
 from routeride.domain.settings import SettingsSnapshot
 from routeride.domain.simulation import SIMULATION_SPEEDS, rider_inputs
 from routeride.domain.trainer import (
+    GEAR_CONTROL_TYPES,
     SimulationParameters,
     TelemetrySample,
     TelemetryValues,
@@ -96,7 +98,6 @@ class GearSnapshot:
     max_gear: int = GEAR_COUNT
     load_strategy: str = "simulation"
     load_effective: bool = False
-    click_status: str = "not_integrated"
     shift_mode: str = "manual"
     cadence_band: tuple[float, float] = SHIFT_BAND_RPM
     target_power_w: float = DESIRED_POWER_W
@@ -170,6 +171,8 @@ class SessionSnapshot:
     start_offset_m: float = 0.0
     # #216: time-lapse factor of a simulation without trainer; None for every other ride.
     simulation_speed: int | None = None
+    # #261: whether the operating system keeps screen and PC awake for this ride.
+    keep_awake: KeepAwakeStatus = "off"
 
 
 class TrainingEngine:
@@ -233,8 +236,8 @@ class TrainingEngine:
         self._auto_start = auto_start
         self._pedal_since_s: float | None = None
         # ADR 0021: the virtual-gear ERG mode is the only physical load mode (SIM removed).
-        self._physical_grade = trainer_type == "ble_gear"
-        self._physical_gears = trainer_type == "ble_gear"
+        self._physical_grade = trainer_type in GEAR_CONTROL_TYPES
+        self._physical_gears = trainer_type in GEAR_CONTROL_TYPES
         self._clock = clock
         self._simulation_clock = simulation_clock
         # #227: told where a simulation ended, for "Letzte Fahrt fortsetzen".
@@ -245,6 +248,7 @@ class TrainingEngine:
         self._prepare_timeout_s = prepare_timeout_s
         self._telemetry_wait_s = telemetry_wait_s
         self._state = TrainingState()
+        self._keep_awake: KeepAwake | None = None
         self._power_average = RideAverage()
         self._lock = asyncio.Lock()
         self._reader: asyncio.Task[None] | None = None
@@ -265,7 +269,6 @@ class TrainingEngine:
         self._gearbox = GearboxState.start(gearbox_config)
         self._gear_revision = 0
         self._gear_source: str | None = None
-        self.click_status: Callable[[], str] = lambda: "not_integrated"
         self._auto = AutoShift()
         self._climb_memory = ClimbMemory()
         self._manual_since_s: float | None = None
@@ -307,20 +310,18 @@ class TrainingEngine:
             return self.snapshot()
 
     async def change_gear(
-        self, *, direction: int | None = None, number: int | None = None, source: str = "ui"
+        self, *, direction: int | None = None, number: int | None = None
     ) -> GearboxState:
         async with self._lock:
             if self._closed or self._state.phase not in {Phase.READY, Phase.RUNNING}:
                 raise SessionConflict("Gear changes require a ready or running session")
             if (direction is None) == (number is None):
                 raise ValueError("Exactly one gear selection is required")
-            if source not in {"ui", "click"}:
-                raise ValueError("Unknown gear input source")
             if self._auto_available:
                 # ADR 0023/0037: a manual shift overrides the automatic gearbox for 10 s.
                 if self._manual_since_s is None:
                     self._gear_revision += 1
-                    trace_event("manual_override", source=source)
+                    trace_event("manual_override")
                 self._manual_since_s = self._clock.now_s()
                 self._manual_fast_since_s = None
                 self._auto.reset()
@@ -329,12 +330,12 @@ class TrainingEngine:
                 if direction is not None
                 else self._gearbox.select(number)
             )
-            trace_event("manual_shift", source=source, direction=direction, number=number,
+            trace_event("manual_shift", direction=direction, number=number,
                         gear_before=self._gearbox.number, gear_after=selected.number,
                         changed=selected != self._gearbox)
             if selected != self._gearbox:
                 self._gear_revision += 1
-                self._gear_source = source
+                self._gear_source = "ui"
             self._gearbox = selected
             return self._gearbox
 
@@ -449,6 +450,9 @@ class TrainingEngine:
     def configure_simulation_end(self, callback: Callable[["SessionSnapshot"], None]) -> None:
         self._simulation_ended = callback
 
+    def configure_keep_awake(self, keep_awake: KeepAwake) -> None:
+        self._keep_awake = keep_awake
+
     def _commit(self, state: TrainingState) -> None:
         changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
         ended = (self._simulation_ended is not None and state.phase in TERMINAL_PHASES
@@ -467,6 +471,8 @@ class TrainingEngine:
                     now if isfinite(now) else None,
                 )
             )
+            if self._keep_awake is not None:
+                self._keep_awake.follow(state.phase)
 
         self._record("state" if changed else "telemetry")
         if ended and self._simulation_ended is not None:
@@ -557,7 +563,6 @@ class TrainingEngine:
                 self._gear_source,
                 max_gear=self._gearbox.config.gear_count,
                 load_strategy=self._load_mode,
-                click_status=self.click_status(),
                 shift_mode=self._shift_mode,
                 cadence_band=SHIFT_BAND_RPM,
                 target_power_w=round(self._auto.power_floor_w, 1),
@@ -619,6 +624,7 @@ class TrainingEngine:
             ),
             self._start_offset_m,
             self._simulation_clock.speed if self._simulation_clock is not None else None,
+            self._keep_awake.status if self._keep_awake is not None else "off",
         )
 
     @property
@@ -675,7 +681,7 @@ class TrainingEngine:
             self._stop_confirmed = False
             return False
         # A session that never sent a simulation command has no physical stop to confirm.
-        if self._trainer_type != "ble_gear" or self._applied is not None:
+        if self._trainer_type not in GEAR_CONTROL_TYPES or self._applied is not None:
             self._stop_confirmed = True
         if gear_controlled or control_attempted:
             self._stop_confirmed = True
@@ -1164,10 +1170,11 @@ class SessionManager:
     ) -> None:
         self.current: TrainingEngine | None = None
         self._factory = factory
-        self.click_status: Callable[[], str] = lambda: "not_integrated"
         self.history: HistoryService | None = None
         # #227: remembers the end of the last simulation (set by the app).
         self.simulation_ended: Callable[[SessionSnapshot], None] | None = None
+        # #261: set by the app; held while a ride is running or paused.
+        self.keep_awake: KeepAwake | None = None
         self._lock = asyncio.Lock()
         self._closed = False
 
@@ -1209,7 +1216,6 @@ class SessionManager:
                     raise SessionConflict("An active session already exists")
                 await self.current.close()
             engine = (engine_factory or self._factory)(segment, name)
-            engine.click_status = self.click_status
             # #216: a simulation is never recorded (no history, no "continue last ride").
             if self.history is not None and record:
                 engine.configure_history(self.history.recorder())
@@ -1223,11 +1229,17 @@ class SessionManager:
                 engine.configure_original(original)
             if start_offset_m:
                 engine.configure_start_offset(start_offset_m)
+            if self.keep_awake is not None:
+                engine.configure_keep_awake(self.keep_awake)
             self.current = engine
             return await engine.prepare()
 
     async def close(self) -> None:
         async with self._lock:
             self._closed = True
-            if self.current is not None:
-                await self.current.close()
+            try:
+                if self.current is not None:
+                    await self.current.close()
+            finally:
+                if self.keep_awake is not None:
+                    self.keep_awake.release()

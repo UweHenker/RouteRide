@@ -21,18 +21,24 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     await prepareInWindow(page)
     const training = page.getByRole('region', { name: 'Streckentraining mit MockTrainer' })
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
-    const play = training.locator('[data-control="play"]')
-    // The one primary action is filled green with its label; pause stays quiet until the ride runs.
+    const play = training.locator('[data-control="primary"]')
+    // #258: one button for start, pause and resume: green to ride, amber to pause, always the same size.
+    const size = (await play.boundingBox())!
+    // Text beside it may shift the bar by hundredths of a pixel (Windows fonts); nobody sees that.
+    const samePlace = async () => {
+      const now = (await play.boundingBox())!
+      for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(now[key] - size[key]), key).toBeLessThan(0.5)
+    }
     await expect(play).toHaveCSS('background-color', 'rgb(22, 163, 74)')
-    await expect(play).toHaveText('Starten')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
+    await expect(play).toHaveText('Start')
     await expect(training.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled()
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-ready.png' })
     await expect(training.locator('[data-control="stop"] svg')).toHaveCSS('color', 'rgb(220, 38, 38)')
     await training.getByRole('button', { name: 'Training starten' }).click()
-    await expect(play).toBeDisabled()
-    await expect(play.locator('svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(217, 119, 6)')
+    await expect(play).toHaveAccessibleName('Pause')
+    await expect(play).toBeEnabled()
+    await expect(play).toHaveCSS('background-color', 'rgb(251, 191, 36)')
+    await samePlace()
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-running.png' })
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
@@ -40,10 +46,10 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     expect(labels).toEqual(['Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Erwartete Ankunft',
       'Abstand zur Originalfahrt', 'Gefahrene Distanz der Originalfahrt', 'Ø Tempo der Originalfahrt', 'Originalleistung (geschätzt)',
       'Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
-    await expect(training.locator('.training-actions button')).toHaveCount(4)
+    await expect(training.locator('.training-actions button')).toHaveCount(3)
     await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
     await expect(play).toHaveText('Fortsetzen')
-    await expect(training.locator('[data-control="pause"] svg')).toHaveCSS('color', 'rgb(107, 122, 140)')
+    await expect(play).toHaveCSS('background-color', 'rgb(22, 163, 74)')
     await page.evaluate(() => scrollTo(0, 0))
     const panels = training.locator('.route-visuals > div')
     const mapCard = (await panels.nth(0).boundingBox())!
@@ -99,7 +105,7 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await training.getByRole('button', { name: 'Training beenden', exact: true }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Training endgültig beenden', exact: true }).click()
-    for (const control of ['play', 'pause', 'stop']) {
+    for (const control of ['primary', 'stop']) {
       const button = training.locator(`[data-control="${control}"]`)
       await expect(button).toBeDisabled()
       await expect(button.locator('svg')).toHaveCSS('color', 'rgb(107, 122, 140)')

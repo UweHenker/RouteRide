@@ -1,5 +1,5 @@
 import { apiFetch } from './request'
-import type { TrainerKind } from './trainers'
+import { validTrainerKind, type TrainerKind } from './trainers'
 export interface TrainerDiagnostics {
   format: 'routeride-trainer-diagnostics'; version: 1; created_at: string; bluetooth_enabled: boolean
   trace?: { started_at: string; limit: number; discarded: number; log_file?: string | null; log_file_error?: string | null; events: Array<Record<string, string | number | boolean | null>> }
@@ -23,7 +23,7 @@ export async function getDiagnostics(signal: AbortSignal): Promise<TrainerDiagno
     || (data.trace !== undefined && (!data.trace || !Array.isArray(data.trace.events)
       || !Number.isSafeInteger(data.trace.discarded) || !Number.isSafeInteger(data.trace.limit)
       || data.trace.events.length > data.trace.limit))
-    || (t !== null && (!['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(t.source) || typeof t.state !== 'string' || typeof t.reason !== 'string'
+    || (t !== null && (!validTrainerKind(t.source) || typeof t.state !== 'string' || typeof t.reason !== 'string'
       || typeof t.connected !== 'boolean' || typeof t.fresh !== 'boolean' || t.hardware_validated !== false
       || (t.bluetooth_os_error != null && !Number.isSafeInteger(t.bluetooth_os_error))
       || (t.heart_rate_bpm !== undefined && t.heart_rate_bpm !== null && (!Number.isInteger(t.heart_rate_bpm) || t.heart_rate_bpm < 1 || t.heart_rate_bpm > 254))

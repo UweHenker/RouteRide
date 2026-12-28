@@ -18,7 +18,7 @@ test('tablet gear display follows shifts, restores after reload and blocks pause
     expect((await request.put('/api/v1/sessions/' + before.id + '/gearbox', {
       data: { ratios: Array.from({ length: 24 }, (_, i) => (i + 1) / 10), start_gear: 24 } })).ok()).toBe(true)
     await expect(region.getByLabel('Aktueller Gang')).toHaveText('Gang 24 / 24')
-    // #173: no on-screen shift buttons; the Zwift Click shifts through this endpoint.
+    // #173: no on-screen shift buttons; manual shifts only exist as this endpoint.
     await expect(region.getByRole('button', { name: /Gang (hoch|herunter)schalten/ })).toHaveCount(0)
     const shift = (direction: -1 | 1) => request.post('/api/v1/sessions/' + before.id + '/gear', { data: { direction } })
     expect((await shift(1)).ok()).toBe(true) // already the highest gear: stays at 24

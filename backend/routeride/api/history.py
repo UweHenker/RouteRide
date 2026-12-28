@@ -38,7 +38,8 @@ class HistorySummary(BaseModel):
     track_index: int
     segment_index: int
     length_m: float
-    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear"]
+    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear",
+                          "wifi_gear"]
     settings: SessionSettingsResponse
     gearbox: HistoryGearbox
     load_mode: Literal["simulation", "mock_gear", "ftms_gear"]
@@ -269,7 +270,8 @@ class TrainingAnalysisResponse(BaseModel):
     version: Literal[1] = 1
     session_id: str
     last_sequence: int
-    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear"]
+    trainer_type: Literal["mock", "ble", "ble_test", "ble_simulation", "ble_gear",
+                          "wifi_gear"]
     status: Literal["completed", "stopped", "fault", "interrupted", "recording_error"]
     active_s: float
     power: MetricAnalysisResponse
