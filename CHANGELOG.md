@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [2.0.0] – 2026-12-28
+
+### Fahren
+
+- Stop wartet nicht mehr, wenn gerade eine andere Anfrage läuft, zum Beispiel das Verbinden des Zwift Click (#242).
+
 ### Entwicklung und Build
 
 - Release-Workflow: Ein beim Anlegen des Tags schon erstelltes GitHub-Release wird übernommen (MSI und Prüfsumme angehängt, Titel und Text aus dem Änderungsprotokoll) statt mit „existiert bereits“ abzubrechen (#240).
