@@ -16,6 +16,16 @@ const messages = new Map([
   ['ftms_data_subscription_failed', 'Der FTMS-Messwertempfang konnte nicht eingerichtet werden.'],
 ])
 
-export function trainerPreparationMessage(reason: string | undefined) {
-  return reason ? messages.get(reason) : undefined
+// #256: over WLAN the same steps fail for other reasons; codes without an own text use the one above.
+const wifiMessages = new Map([
+  ['connection_failed', 'Die WLAN-Verbindung zum Trainer konnte nicht vorbereitet werden.'],
+  ['dircon_unreachable', 'Der Trainer ist im WLAN nicht erreichbar. Prüfe, ob er eingeschaltet und mit demselben Netz verbunden ist und ob sich seine IP-Adresse geändert hat.'],
+  ['dircon_timeout', 'Der Trainer antwortet im WLAN nicht rechtzeitig. Beende andere Trainer-Apps und prüfe den WLAN-Empfang am Trainer.'],
+  ['dircon_protocol', 'Das Gerät antwortet nicht wie ein KICKR mit WLAN-Steuerung. Prüfe die IP-Adresse und die Firmware in der Wahoo-App.'],
+  ['ftms_profile_missing', 'Der Trainer stellt über WLAN die benötigten FTMS-Dienste für Messwerte und Steuerung nicht bereit. Firmware in der Wahoo-App prüfen.'],
+])
+
+export function trainerPreparationMessage(reason: string | undefined, source?: string) {
+  if (!reason) return undefined
+  return (source === 'wifi_gear' ? wifiMessages.get(reason) : undefined) ?? messages.get(reason)
 }

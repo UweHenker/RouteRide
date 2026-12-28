@@ -51,17 +51,6 @@ export function trainerChip(session: TrainingSession | null | undefined, stale: 
   return { label: 'Trainer', value: `${name} · verbunden`, tone: session.trainer_type === 'mock' ? 'neutral' : 'ok' }
 }
 
-const clickValues: Record<TrainingSession['gear']['click_status'], [string, ChipTone]> = {
-  not_integrated: ['Bluetooth aus', 'neutral'], disconnected: ['Nicht verbunden', 'neutral'],
-  connecting: ['Verbindet …', 'warn'], connected: ['Verbunden', 'ok'],
-  incompatible: ['Nicht kompatibel', 'error'], lost: ['Verbindung verloren', 'error'],
-}
-export function clickChip(session: TrainingSession | null | undefined, stale: boolean): StatusChip {
-  if (stale || !session) return { label: 'Zwift Click', value: stale ? 'Zustand unbekannt' : '—', tone: stale ? 'warn' : 'neutral' }
-  const [value, tone] = clickValues[session.gear.click_status]
-  return { label: 'Zwift Click', value, tone }
-}
-
 const recordingValues: Record<TrainingSession['recording_status'], [string, ChipTone]> = {
   disabled: ['Aus', 'neutral'], not_started: ['Startet mit der Fahrt', 'neutral'],
   recording: ['Läuft', 'ok'], saved: ['Gespeichert', 'ok'], error: ['Unvollständig', 'error'],

@@ -100,15 +100,17 @@ describe('performance cockpit (#203–#207)', () => {
     await screen.findByText('Training läuft', { exact: true })
     const source = (label: string) => [...container.querySelectorAll('.main-metrics dt')]
       .find(dt => dt.textContent === label)!.getAttribute('data-source')
-    expect([source('Leistung'), source('Geschwindigkeit'), source('Steigung'), source('Originalleistung (geschätzt)'), source('Erwartete Ankunft')])
-      .toEqual(['gemessen', 'berechnet', 'Strecke', 'geschätzt', 'geschätzt'])
+    expect([source('Leistung'), source('Geschwindigkeit'), source('Steigung'), source('Originalleistung (geschätzt)')])
+      .toEqual(['gemessen', 'berechnet', 'Strecke', 'geschätzt'])
+    // The first row shows plain values without their source, as the rider asked.
+    expect([source('Gefahrene Distanz'), source('Restdistanz'), source('Erwartete Ankunft')]).toEqual([null, null, null])
   })
-  it('shows trainer, Click and recording state as they are, also when the stream is stale', async () => {
+  it('shows trainer and recording state as they are, also when the stream is stale', async () => {
     render(<Panel />)
     await screen.findByText('Training läuft', { exact: true })
     expect(screen.getByRole('list', { name: 'Trainerverbindung' })).toHaveTextContent('MockTrainer, keine Hardware · verbunden')
     const chips = screen.getByRole('list', { name: 'Sitzungsstatus' })
-    expect(chips).toHaveTextContent('Zwift Click Bluetooth aus')
+    expect(chips).not.toHaveTextContent('Zwift Click')
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][1]() })
     expect(screen.getByRole('list', { name: 'Trainerverbindung' })).toHaveTextContent('Zustand unbekannt')
     expect(chips).toHaveTextContent('Daten nicht aktuell')
@@ -119,7 +121,7 @@ describe('performance cockpit (#203–#207)', () => {
     render(<Panel />)
     await screen.findByText('Pausiert', { exact: true })
     expect(screen.getByRole('button', { name: 'Fortsetzen' })).toHaveTextContent('Fortsetzen')
-    expect(screen.getByRole('button', { name: 'Pause' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Pause' })).not.toBeInTheDocument()
     await emit({ ...riding, state: 'finished', reason: 'completed' })
     expect(screen.getByRole('button', { name: 'Training beenden' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Training starten' })).toBeDisabled()

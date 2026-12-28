@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from routeride.api.gpx_upload import reject
 from routeride.application.trainers import TrainerSelectionError
@@ -16,7 +16,15 @@ router = APIRouter(prefix="/api/v1/trainers", tags=["Trainer"])
 
 class ScanRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    mode: Literal["ble", "ble_test", "ble_gear"]
+    mode: Literal["ble", "ble_test", "ble_gear", "wifi_gear"]
+    # #256: typed address of the trainer when the search in the WLAN finds nothing.
+    address: str | None = Field(default=None, max_length=15)
+
+    @model_validator(mode="after")
+    def address_only_for_wifi(self) -> "ScanRequest":
+        if self.address is not None and self.mode != "wifi_gear":
+            raise ValueError("address is only valid for wifi_gear")
+        return self
 
 
 class TrainerInteraction(BaseModel):
@@ -25,7 +33,7 @@ class TrainerInteraction(BaseModel):
         "import_opened", "import_closed", "manual_selected", "quick_selected",
         "trainer_selected", "retry_clicked", "diagnostics_opened",
     ]
-    mode: Literal["mock", "ble", "ble_test", "ble_gear"] | None = None
+    mode: Literal["mock", "ble", "ble_test", "ble_gear", "wifi_gear"] | None = None
 
 
 @router.get("")
@@ -46,7 +54,8 @@ async def scan(request: Request, choice: ScanRequest) -> dict[str, list[dict[str
         if current and current.snapshot().state in ACTIVE_PHASES:
             raise reject(409, "trainer_busy", "Bitte das aktuelle Training zuerst beenden.")
         try:
-            return {"devices": await request.app.state.trainer_discovery.scan(choice.mode)}
+            discovery = request.app.state.trainer_discovery
+            return {"devices": await discovery.scan(choice.mode, address=choice.address)}
         except TrainerSelectionError as error:
             raise reject(409, "trainer_scan_failed", str(error)) from None
 

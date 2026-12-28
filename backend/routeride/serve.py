@@ -6,6 +6,7 @@ from uuid import UUID
 
 import uvicorn
 
+from routeride.adapters.power_guard import platform_power_guard
 from routeride.main import create_app
 from routeride.persistence.route_library import default_library_path
 
@@ -36,7 +37,8 @@ def main(argv: list[str] | None = None) -> None:
     app = create_app(frontend_path=args.frontend,
                      bluetooth_enabled=args.bluetooth,
                      log_dir=default_library_path().parent / "logs",
-                     osm_data=args.osm_data)
+                     osm_data=args.osm_data,
+                     power_guard=platform_power_guard())
     app.state.preferred_trainer = args.preferred_trainer
     app.state.instance_id = str(args.instance_id) if args.instance_id else None
     server = uvicorn.Server(

@@ -9,12 +9,12 @@ import { usePlaceEntries, usePlaceSign, useSignpost, useSignpostEntries } from '
 
 // Performance cockpit (#203, ADR 0051): map and elevation profile on the left, `aside` (comparison, live
 // values, gearbox) on the right. Without a session `fallback` takes the map's place. The layout is the same
-// in both cases, so `aside` stays mounted when a ride is prepared or ends (it holds e.g. the Zwift Click
-// connection). The profile shows the whole route or the next kilometre (#205); both only read the profile.
+// in both cases, so `aside` stays mounted when a ride is prepared or ends. The profile shows the
+// whole route or the next kilometre (#205); both only read the profile.
 const germanDate = (iso: string) => iso.split('-').reverse().join('.')
 const signed = (v: number, digits: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-export default function TrainingProfile({ session, stale, aside, fallback }: {
-  session: TrainingSession | null; stale: boolean; aside?: ReactNode; fallback?: ReactNode
+export default function TrainingProfile({ session, stale, aside, fallback, curveZoom = false }: {
+  session: TrainingSession | null; stale: boolean; aside?: ReactNode; fallback?: ReactNode; curveZoom?: boolean
 }) {
   const [loaded, setLoaded] = useState<{ id: string; profile: RouteProfileData } | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
@@ -54,6 +54,8 @@ export default function TrainingProfile({ session, stale, aside, fallback }: {
     {profile && session ? <div className="route-visuals">
       <RouteMap profile={profile} live comparisonState={state} position={stale ? undefined : session}
         distance_m={stale ? undefined : session.distance_m} sign={sign} signpost={signpost}
+        curveZoom={curveZoom} phase={session.state === 'running' ? 'riding' : session.state === 'paused' ? 'paused' : 'over'}
+        speed_mps={session.speed_mps * (session.simulation_speed ?? 1)}
         comparison={reference && reference.latitude_deg !== null && reference.longitude_deg !== null
           ? { latitude_deg: reference.latitude_deg, longitude_deg: reference.longitude_deg } : undefined} />
       </div> : status}

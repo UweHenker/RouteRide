@@ -1,7 +1,7 @@
 # Zwift Click über Bluetooth (Laborbefund 18. Dezember 2026)
 
-Ein eigenständiges Laborwerkzeug ([`scripts/click_lab/click_lab.py`](../scripts/click_lab/click_lab.py))
-liest den Zwift Click direkt über Bluetooth aus, **ohne RouteRide-Code und ohne Zwift-App oder -Konto**.
+> **Historisch.** Der Zwift Click und das Laborwerkzeug `scripts/click_lab` sind mit [ADR 0057](adr/0057-zwift-click-entfernt.md) entfernt. Der Befund bleibt als Dokumentation stehen.
+
 Grundlage für [ADR 0022](adr/0022-zwift-click-gangwechsel.md).
 
 > **Hardwaretest.** Die Mitschnitte sind reale Hardwaretests mit dem Click des Nutzers, im Chat

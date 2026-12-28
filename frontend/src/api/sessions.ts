@@ -1,5 +1,5 @@
 import { routeMediaType } from './routes'
-import type { TrainerKind } from './trainers'
+import { controlsGearLoad, validTrainerKind, type TrainerKind } from './trainers'
 import { apiFetch } from './request'
 import { validRouteId } from './library'
 import { validSettings, type TrainingSettings } from './settings'
@@ -49,6 +49,8 @@ export interface TrainingSession {
   start_offset_m?: number
   /** #216: time-lapse factor of a simulation without trainer; null for every other ride. */
   simulation_speed?: SimulationSpeed | null
+  /** #261: does the operating system keep screen and PC awake for this ride? */
+  keep_awake?: KeepAwake
   power_w: number | null
   cadence_rpm: number | null
   sample_age_s: number | null
@@ -68,16 +70,16 @@ export interface TrainingSession {
   events: { sequence: number; phase: TrainingPhase; reason: string; monotonic_s: number | null }[]
 }
 
+export const keepAwakeStates = ['off', 'active', 'unsupported', 'failed'] as const
+export type KeepAwake = typeof keepAwakeStates[number]
 const phases = ['disconnected', 'connecting', 'ready', 'running', 'paused', 'finished', 'fault']
 export interface GearState {
   number: number; ratio: number; ratios: number[]; start_gear: number; revision: number
-  input_source: 'ui' | 'click' | 'auto' | null; min_gear: 1; max_gear: 24 | 30
-  load_strategy: LoadMode; load_effective: boolean; click_status: ClickStatus
+  input_source: 'ui' | 'auto' | null; min_gear: 1; max_gear: 24 | 30
+  load_strategy: LoadMode; load_effective: boolean
   shift_mode: ShiftMode; cadence_band: [number, number]; target_power_w: number; auto_resume_s: number | null
 }
 export type ShiftMode = 'manual' | 'auto'
-export type ClickStatus = 'not_integrated' | 'disconnected' | 'connecting' | 'connected' | 'incompatible' | 'lost'
-export const clickStatuses: readonly ClickStatus[] = ['not_integrated', 'disconnected', 'connecting', 'connected', 'incompatible', 'lost']
 export type LoadMode = 'simulation' | 'mock_gear' | 'ftms_gear'
 export interface LoadState {
   mode: LoadMode; raw_torque_nm: number | null; applied_torque_nm: number | null
@@ -112,8 +114,8 @@ export function validGear(value: unknown): value is GearState {
     || !Number.isInteger(v.start_gear) || (v.start_gear as number) < 1 || (v.start_gear as number) > top
     || !Number.isSafeInteger(v.revision) || (v.revision as number) < 0
     || v.min_gear !== 1 || !['simulation', 'mock_gear', 'ftms_gear'].includes(String(v.load_strategy))
-    || typeof v.load_effective !== 'boolean' || (v.load_effective === true && v.load_strategy !== 'ftms_gear') || !clickStatuses.includes(v.click_status as ClickStatus)
-    || !(v.input_source === null || v.input_source === 'ui' || v.input_source === 'click' || v.input_source === 'auto')
+    || typeof v.load_effective !== 'boolean' || (v.load_effective === true && v.load_strategy !== 'ftms_gear')
+    || !(v.input_source === null || v.input_source === 'ui' || v.input_source === 'auto')
     || !(v.shift_mode === 'manual' || v.shift_mode === 'auto')
     || (v.shift_mode === 'auto' && v.load_strategy === 'simulation')
     || !Array.isArray(v.cadence_band) || v.cadence_band.length !== 2
@@ -168,13 +170,14 @@ export function validSession(value: unknown): value is TrainingSession {
     && (v.start_offset_m === undefined || (finite(v.start_offset_m) && v.start_offset_m >= 0))
     && (v.simulation_speed === undefined || v.simulation_speed === null
       || (SIMULATION_SPEEDS.includes(v.simulation_speed as SimulationSpeed) && v.trainer_type === 'mock'))
+    && (v.keep_awake === undefined || keepAwakeStates.includes(v.keep_awake as KeepAwake))
     && validGear(v.gear)
     && validSettings(v.settings)
     && ['disabled', 'not_started', 'recording', 'saved', 'error'].includes(String(v.recording_status))
     && validLoad(v.load) && v.load.mode === (v.gear as GearState).load_strategy
-    && (v.load.mode === 'ftms_gear') === (v.trainer_type === 'ble_gear')
+    && (v.load.mode === 'ftms_gear') === controlsGearLoad(v.trainer_type)
     && phases.includes(String(v.state)) && typeof v.reason === 'string'
-    && ['mock', 'ble', 'ble_test', 'ble_simulation', 'ble_gear'].includes(String(v.trainer_type)) && v.stored === false
+    && validTrainerKind(v.trainer_type) && v.stored === false
     && ['distance_m', 'length_m', 'remaining_m', 'speed_mps', 'elapsed_s'].every(
       key => finite(v[key]) && v[key] >= 0)
     && (v.length_m as number) > 0 && (v.distance_m as number) <= (v.length_m as number)

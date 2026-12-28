@@ -14,7 +14,7 @@ bewusst eine neue Fahrt vorbereiten. Kein automatisches Wiederanfahren.
 **App-Modus** beschreibt den tatsächlich freigegebenen Adaptermodus. Bei Bluetooth
 werden zusätzlich die bei der Verbindung gelesenen FTMS-Featurebits angezeigt.
 Diese Rohbits beschreiben die vom Gerät gemeldeten Fähigkeiten. Die tatsächliche
-Laststeuerung und die Cog-/Click-Kompatibilität werden in separaten Gerätetests geprüft.
+Laststeuerung und die Cog-Kompatibilität werden in separaten Gerätetests geprüft.
 
 **Diagnosebericht herunterladen** speichert die zuletzt erfolgreich abgerufene
 Momentaufnahme mit Ablaufprotokoll als `routeride-diagnose.json`. Wenn du den

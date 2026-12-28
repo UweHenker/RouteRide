@@ -31,20 +31,10 @@ describe('ftms_gear load contract (ADR 0021)', () => {
   })
 })
 
-describe('Zwift Click gear contract (ADR 0022)', () => {
-  it.each(['disconnected', 'connecting', 'connected', 'incompatible', 'lost'])('accepts click_status %s', status => {
-    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, click_status: status } })).toBe(true)
-  })
-
-  it('accepts a gear changed by the Click', () => {
-    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, input_source: 'click', click_status: 'connected' } })).toBe(true)
-  })
-})
-
 describe('Automatikgetriebe contract (ADR 0023)', () => {
   it('accepts automatic mode and a manual override with countdown', () => {
     expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'auto', input_source: 'auto' } })).toBe(true)
-    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'manual', auto_resume_s: 8.5, input_source: 'click' } })).toBe(true)
+    expect(validSession({ ...gearReady, gear: { ...gearReady.gear, shift_mode: 'manual', auto_resume_s: 8.5, input_source: 'ui' } })).toBe(true)
   })
 
   it('rejects inconsistent automatic states', () => {

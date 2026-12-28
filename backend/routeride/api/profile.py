@@ -25,6 +25,12 @@ class PreviewSegment(BaseModel):
     points: list[PreviewPoint]
 
 
+class TightCurveResponse(BaseModel):
+    start_m: float
+    apex_m: float
+    end_m: float
+
+
 class ProfileResponse(BaseModel):
     distance_m: float
     ascent_m: float | None
@@ -32,6 +38,8 @@ class ProfileResponse(BaseModel):
     smoothing_window_m: float
     preview_limited: bool
     segments: list[PreviewSegment]
+    # Only for a prepared ride (#259): found in the complete track, not in the limited preview.
+    tight_curves: list[TightCurveResponse] = []
 
 
 def profile_response(profile: RouteProfile) -> ProfileResponse:

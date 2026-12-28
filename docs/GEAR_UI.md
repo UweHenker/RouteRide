@@ -1,6 +1,6 @@
 # VS-05 – Gangwahl im Browser
 
-Die vorbereitete GPX-Session zeigt die Gangnummer, Übersetzung und große +/- Tasten auf PC/Tablet. Das funktioniert unabhängig von einem Click-Gerät. Die Engine besitzt das Getriebe und veröffentlicht dessen Zustand in jedem REST-/Live-Snapshot. Der Browser berechnet weder einen eigenen Gang noch eine Last.
+Die vorbereitete GPX-Session zeigt die Gangnummer, Übersetzung und große +/- Tasten auf PC/Tablet. Die Engine besitzt das Getriebe und veröffentlicht dessen Zustand in jedem REST-/Live-Snapshot. Der Browser berechnet weder einen eigenen Gang noch eine Last.
 
 Standard bleibt Streckensimulation. #23 Phase A ergänzt einen vor Start ausdrücklich wählbaren [Mock-Lastmodus](MOCK_LOAD.md). Ein Gangwechsel ändert zunächst nur den Getriebezustand; der nächste gültige Datentakt übernimmt den Gang in die begrenzte Mockanforderung. `load_effective=false` bezeichnet die weiterhin unbestätigte reale Lastwirkung. Topografie und virtuelle Physik bleiben unverändert.
 

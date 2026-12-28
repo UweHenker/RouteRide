@@ -72,16 +72,24 @@ def test_every_backend_limit_flag_is_accepted_by_frontend() -> None:
     assert emitted <= accepted, sorted(emitted - accepted)
 
 
-def test_click_status_values_match_frontend() -> None:
+def test_keep_awake_values_match_frontend() -> None:
     from typing import get_args
 
-    from routeride.application.click import ClickStatus
+    from routeride.application.keep_awake import KeepAwakeStatus
 
     source = SESSIONS_TS.read_text(encoding="utf-8")
-    match = re.search(r"export const clickStatuses[^=]*= \[([^\]]*)\]", source)
+    match = re.search(r"export const keepAwakeStates = \[([^\]]*)\]", source)
     assert match is not None
-    assert set(re.findall(r"'([a-z_]+)'", match.group(1))) == set(get_args(ClickStatus))
-    assert "v.input_source === 'click'" in source
+    assert set(re.findall(r"'([a-z_]+)'", match.group(1))) == set(get_args(KeepAwakeStatus))
+
+
+def test_zwift_click_is_gone_from_the_session_contract() -> None:
+    """#257, ADR 0057: neither side knows a Click state or a Click as gear input any more."""
+    from routeride.api.sessions import GearResponse
+
+    assert "click_status" not in GearResponse.model_fields
+    source = SESSIONS_TS.read_text(encoding="utf-8")
+    assert "click" not in source.lower()
 
 
 def test_shift_mode_contract_matches_frontend() -> None:
