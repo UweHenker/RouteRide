@@ -23,7 +23,12 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
     const play = training.locator('[data-control="primary"]')
     // #258: one button for start, pause and resume: green to ride, amber to pause, always the same size.
-    const size = await play.boundingBox()
+    const size = (await play.boundingBox())!
+    // Text beside it may shift the bar by hundredths of a pixel (Windows fonts); nobody sees that.
+    const samePlace = async () => {
+      const now = (await play.boundingBox())!
+      for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(now[key] - size[key]), key).toBeLessThan(0.5)
+    }
     await expect(play).toHaveCSS('background-color', 'rgb(22, 163, 74)')
     await expect(play).toHaveText('Start')
     await expect(training.getByRole('button', { name: 'Speichern', exact: true })).toBeDisabled()
@@ -33,7 +38,7 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     await expect(play).toHaveAccessibleName('Pause')
     await expect(play).toBeEnabled()
     await expect(play).toHaveCSS('background-color', 'rgb(251, 191, 36)')
-    expect(await play.boundingBox()).toEqual(size)
+    await samePlace()
     await training.locator('.training-actions').screenshot({ path: 'test-results/controls-running.png' })
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
     await training.getByRole('button', { name: 'Pause', exact: true }).click()
