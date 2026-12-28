@@ -4,6 +4,12 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [2.0.1] – 2026-12-28
+
+### Fahren
+
+- „Letzte Fahrt fortsetzen“ behält den bisherigen Fortsetzungspunkt, wenn eine vorbereitete Simulation vor dem Start abgebrochen wird (#246).
+
 ## [2.0.0] – 2026-12-28
 
 ### Fahren
