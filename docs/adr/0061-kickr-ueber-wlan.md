@@ -36,3 +36,12 @@ Das Issue verlangt nach einem Netzausfall eine kontrollierte Wiederverbindung. P
 - Die Taste sucht neu (mDNS, also auch unter neuer IP-Adresse, oder die eingetragene Adresse) und lädt den Fortsetzungspunkt nach [ADR 0048](0048-letzte-fahrt-fortsetzen.md). Die bestehende automatische Vorbereitung verbindet dann einen neuen Transport. Vorbereiten sendet keine Last; gestartet wird durch Antreten oder Start (ADR 0038).
 - Die abgebrochene Fahrt bleibt mit Status `fault` in der Historie; die Fortsetzung ist eine neue Session. Keine neue Schnittstelle, kein Schemawechsel; die Diagnose kennt die Bedienaktion `reconnect_clicked`.
 - Bluetooth bleibt unverändert.
+
+## Nachtrag 29. Dezember 2026 – ERG-Test in der MSI
+
+Nutzerauftrag: „ERG-Test in die MSI aufnehmen“. Ohne Python-Umgebung war die Hardwareabnahme für den Nutzer nicht durchführbar.
+
+- Die MSI installiert `scripts/kickr_lab/erg_test.py` und die Startmenü-Verknüpfung „RouteRide ERG-Test“. Das ist eine bewusste Ausnahme von [ADR 0021](0021-echte-streckenfahrt.md): Der Test nutzt die Trainersteuerung der App, nicht eine eigene wie die dort entfernten Programme.
+- Er startet nur durch den Nutzer, sendet vor dem ausdrücklichen „ja“ keine Last und verweigert den Start, solange RouteRide auf Port 8000 läuft. Zwei Programme steuern so nie denselben Trainer.
+- Die Protokolldatei muss vor dem Verbinden beschreibbar sein.
+- Grenze: Wird das Fenster geschlossen statt Strg+C gedrückt, kommt kein Stop mehr an.

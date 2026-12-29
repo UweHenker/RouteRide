@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Fahren
+
+- Die MSI enthält den geführten ERG-Test (100–150–200–150 W) als „RouteRide ERG-Test“ im Startmenü. Er fragt nach WLAN oder Bluetooth, startet nur bei beendetem RouteRide und legt sein Protokoll in den Logordner (#256).
+
 ## [2.1.1] – 2026-12-29
 
 ### Oberfläche

@@ -38,9 +38,18 @@ Vorbereiten sendet keine Last. Weiter geht es erst durch Antreten oder Start, mi
 
 ## Geführter ERG-Test
 
-Der Test fährt 100, 150, 200 und 150 W je 15 s und nutzt dieselbe Trainersteuerung wie die App. **Er steuert reale Last** und fragt vor dem ersten Befehl nach. Am Ende, bei Fehlern und bei Strg+C sendet er Stop. RouteRide vorher beenden.
+Der Test fährt 100, 150, 200 und 150 W je 15 s und nutzt dieselbe Trainersteuerung wie die App. **Er steuert reale Last** und fragt vor dem ersten Befehl nach. Am Ende, bei Fehlern und bei Strg+C sendet er Stop.
 
-Aus dem Verzeichnis `backend` mit aktiver Python-Umgebung:
+**Mit der MSI (ab 2.2.0):**
+
+1. RouteRide, Zwift und die Wahoo-App beenden. Läuft RouteRide noch, startet der Test nicht.
+2. Im Startmenü **RouteRide ERG-Test** öffnen und WLAN oder Bluetooth wählen. Bei WLAN die IP-Adresse eintragen oder leer lassen, dann sucht der Test im Heimnetz.
+3. Aufsitzen, locker treten und mit `ja` bestätigen.
+4. Am Ende stehen Soll- und Durchschnittsleistung je Stufe im Fenster. Das Protokoll liegt in `%LOCALAPPDATA%\RouteRide\logs` als `erg-test-….jsonl`; das Fenster nennt den genauen Ort.
+
+Zum Abbrechen **Strg+C** drücken. Das Fenster nicht einfach schließen: Dann kommt kein Stop mehr beim Trainer an.
+
+**Im Quellcode**, aus dem Verzeichnis `backend` mit aktiver Python-Umgebung:
 
 ```bash
 python ../scripts/kickr_lab/erg_test.py wlan --log erg-wlan.jsonl

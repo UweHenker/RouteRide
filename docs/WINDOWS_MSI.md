@@ -36,4 +36,4 @@ wix extension add -g WixToolset.UI.wixext/5.0.2
 
 Bei neuen Builds die MSI-Version erhöhen. Veröffentlichte Versionen entstehen über ein Tag, siehe [Veröffentlichung](RELEASE.md). Der Smoke-Test prüft die Dialogverknüpfung im MSI, installiert in einem alternativen Pfad mit Leerzeichen, prüft eingebettete Bluetooth-Imports, startet den Mock-Server, prüft einen belegten Port und testet Reparatur und Deinstallation.
 
-Die früheren eigenständigen Testprogramme werden seit ADR 0021 nicht mehr installiert.
+Die früheren eigenständigen Testprogramme werden seit ADR 0021 nicht mehr installiert. Seit #256 legt die MSI zusätzlich **RouteRide ERG-Test** ins Startmenü, einen [geführten Test mit realer Last](KICKR_WLAN.md#geführter-erg-test). Der Smoke-Test prüft Verknüpfung und Start, verbindet aber keinen Trainer.

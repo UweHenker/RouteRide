@@ -4,8 +4,11 @@ Fährt 100 W, 150 W, 200 W und 150 W je 15 s und vergleicht Soll- und Istleistun
 kickr_lab.py nutzt der Test genau die Trainersteuerung von RouteRide; sein Ergebnis gilt also auch
 für die App. ACHTUNG: Er steuert reale Hardware. Vor dem ersten Befehl fragt er nach.
 
-Aufrufe (aus dem Verzeichnis backend, Umgebung von RouteRide aktiv; RouteRide, Zwift und die
-Wahoo-App vorher beenden):
+Die MSI legt ihn als „RouteRide ERG-Test“ ins Startmenü. Ohne Angaben fragt er nach der Verbindung
+und schreibt das Protokoll in den Logordner von RouteRide.
+
+Aufrufe im Quellcode (aus dem Verzeichnis backend, Umgebung von RouteRide aktiv; RouteRide, Zwift
+und die Wahoo-App vorher beenden):
     python ../scripts/kickr_lab/erg_test.py wlan                    Trainer im WLAN suchen
     python ../scripts/kickr_lab/erg_test.py wlan --ip 192.168.1.20  Trainer unter dieser Adresse
     python ../scripts/kickr_lab/erg_test.py bluetooth               Vergleich über Bluetooth
@@ -19,6 +22,7 @@ getrennt. Bricht das WLAN ab, kann kein Stop mehr ankommen: dann nicht weitertre
 import argparse
 import asyncio
 import json
+import socket
 import sys
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
@@ -33,12 +37,15 @@ from routeride.adapters.ftms_trainer import FTMSTrainer
 from routeride.adapters.ftms_transport import Advertisement, GattTransport
 from routeride.diagnostic_trace import DiagnosticTrace, active_trace
 from routeride.domain.trainer import TrainerError
+from routeride.persistence.route_library import default_library_path
 
 STAGES_W = (100, 150, 200, 150)
 STAGE_S = 15.0
 # The trainer needs a moment to settle; the average counts only the rest of a stage.
 SETTLE_S = 5.0
 CONNECT_TIMEOUT_S = 44.0
+# Where RouteRide itself runs (scripts/start.py). Two programs must never control one trainer.
+ROUTERIDE_ADDRESS = ("127.0.0.1", 8000)
 
 
 @dataclass
@@ -123,6 +130,7 @@ async def choose(transport: GattTransport) -> Advertisement:
 
 
 async def confirm() -> bool:
+    print("Abbrechen mit Strg+C. Das Fenster nicht schließen: Dann kommt kein Stop an.")
     question = "Aufsitzen und locker treten. Test mit bis zu 200 W starten? [ja/nein] "
     return (await asyncio.to_thread(input, question)).strip().casefold() == "ja"
 
@@ -172,21 +180,56 @@ async def guided(
     return results
 
 
+def routeride_is_running(address: tuple[str, int] = ROUTERIDE_ADDRESS) -> bool:
+    try:
+        with socket.create_connection(address, timeout=1):
+            return True
+    except OSError:
+        return False
+
+
+def default_log() -> Path:
+    name = f"erg-test-{datetime.now():%Y%m%d-%H%M%S}.jsonl"
+    return default_library_path().parent / "logs" / name
+
+
+def ask_connection() -> tuple[str, str | None]:
+    """Questions for a start without arguments, e.g. from the start menu."""
+    print("RouteRide ERG-Test: 100, 150, 200 und 150 W, je 15 Sekunden. Er steuert reale Last.")
+    choice = input("Verbindung: [1] WLAN, [2] Bluetooth: ").strip()
+    if choice == "2":
+        return "bluetooth", None
+    if choice != "1":
+        raise SystemExit("Bitte 1 oder 2 wählen und erneut starten. Es wurde nichts gesendet.")
+    return "wlan", input("IP-Adresse des Trainers (leer: im Heimnetz suchen): ").strip() or None
+
+
 def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(
         description="Geführter ERG-Test 100-150-200-150 W. Steuert reale Hardware.")
-    parser.add_argument("verbindung", choices=["wlan", "bluetooth"])
+    parser.add_argument("verbindung", nargs="?", choices=["wlan", "bluetooth"],
+                        help="ohne Angabe fragt das Programm")
     parser.add_argument("--ip", help="IP-Adresse des Trainers, falls die Suche ihn nicht findet")
-    parser.add_argument("--log", type=Path, help="Protokolldatei (JSON-Zeilen)")
+    parser.add_argument("--log", type=Path, help="Protokolldatei; Vorgabe: Logordner von RouteRide")
     args = parser.parse_args(argv)
     if args.ip and args.verbindung != "wlan":
         parser.error("--ip gilt nur für wlan.")
+    if routeride_is_running():
+        raise SystemExit("RouteRide läuft noch. Bitte dort „Beenden“ wählen, dann neu starten.")
+    connection, address = ((args.verbindung, args.ip) if args.verbindung else ask_connection())
     try:
-        transport = (DirconTransport(args.ip) if args.verbindung == "wlan"
-                     else BleakGearTransport())
+        transport = DirconTransport(address) if connection == "wlan" else BleakGearTransport()
     except ValueError:
-        parser.error("--ip muss eine IPv4-Adresse im Heimnetz sein, z. B. 192.168.1.20.")
-    asyncio.run(guided(transport, args.log))
+        raise SystemExit("Die IP-Adresse muss eine IPv4-Adresse im Heimnetz sein, "
+                         "z. B. 192.168.1.20.") from None
+    log_file = args.log or default_log()
+    try:
+        # Before anything is sent: a test without its log would have to be ridden again.
+        log_file.parent.mkdir(parents=True, exist_ok=True)
+        log_file.touch()
+    except OSError as error:
+        raise SystemExit(f"Protokoll kann nicht geschrieben werden: {error}") from None
+    asyncio.run(guided(transport, log_file))
 
 
 if __name__ == "__main__":
@@ -194,3 +237,5 @@ if __name__ == "__main__":
         main(sys.argv[1:])
     except KeyboardInterrupt:
         print("Abgebrochen.")
+    except EOFError:
+        raise SystemExit("Keine Eingabe möglich. Es wurde nichts gesendet.") from None

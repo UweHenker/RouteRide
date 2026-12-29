@@ -32,10 +32,18 @@
                       Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
           </File>
         </Component>
+        <Component Id="ErgTestLauncher">
+          <File Id="ErgTest" Source="$(var.Payload)\KICKR-ERG-Test.cmd" KeyPath="yes">
+            <Shortcut Id="RouteRideErgTest" Directory="ProgramMenuFolder" Name="RouteRide ERG-Test"
+                      Description="Geführter Test des KICKR mit realer Last"
+                      Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
+          </File>
+        </Component>
       </Directory>
     </StandardDirectory>
     <Feature Id="RouteRide" Title="RouteRide" Level="1">
       <ComponentRef Id="DesktopLauncher" />
+      <ComponentRef Id="ErgTestLauncher" />
       <ComponentRef Id="InstallLocation" />
       <ComponentGroupRef Id="ApplicationFiles" />
     </Feature>
@@ -44,6 +52,7 @@
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.Payload)\**">
         <Exclude Files="$(var.Payload)\RouteRide.cmd" />
+        <Exclude Files="$(var.Payload)\KICKR-ERG-Test.cmd" />
       </Files>
     </ComponentGroup>
   </Fragment>

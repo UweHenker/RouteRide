@@ -41,6 +41,10 @@ try {
     Copy-Item "$root\frontend\dist" "$payload\frontend\dist" -Recurse
     Copy-Item "$root\scripts\start.py" "$payload\scripts"
     Copy-Item "$PSScriptRoot\RouteRide.cmd" $payload
+    # Guided ERG test with real load (#256, ADR 0061); only started by the rider.
+    New-Item -ItemType Directory -Path "$payload\scripts\kickr_lab" | Out-Null
+    Copy-Item "$root\scripts\kickr_lab\erg_test.py" "$payload\scripts\kickr_lab"
+    Copy-Item "$PSScriptRoot\KICKR-ERG-Test.cmd" $payload
     if ($OsmData) {
         $OsmData = (Resolve-Path $OsmData).Path
         New-Item -ItemType Directory -Path "$payload\osm" | Out-Null
@@ -75,6 +79,7 @@ try {
     Get-ChildItem "$runtime\packages" -Directory -Recurse -Filter __pycache__ |
         Remove-Item -Recurse -Force
     & $embedded -B -c "import sqlite3, ssl, bleak, winrt.windows.devices.bluetooth; import routeride.serve"
+    & $embedded -B "$payload\scripts\kickr_lab\erg_test.py" --help | Out-Null
     if ($OsmData) {
         & $embedded -B -c "import pathlib, sys; from routeride.application.offline_osm import OfflineOsm; print(OfflineOsm(pathlib.Path(sys.argv[1])).info)" "$payload\osm\routeride-osm.sqlite3"
     }
