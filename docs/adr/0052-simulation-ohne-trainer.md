@@ -37,6 +37,7 @@ Ortsschilder erscheinen in der Simulation wie bei einer echten Fahrt, auch bei 1
 
 Nach einer Simulation setzte „Letzte Fahrt fortsetzen“ weit zurück an, weil die Funktion nur die Trainingshistorie liest und Simulationen dort nicht stehen. Nutzerentscheidung: Die Funktion gilt auch nach einer Simulation; gemerkt werden nur Strecke und Endposition.
 
-- Endet eine Simulation (Beenden, Ziel, Fehler), schreibt `LastSimulationStore` (`application/last_simulation.py`) Strecke, Abschnitt, Startversatz, gefahrene Distanz, Status und Zeitpunkt in `last_simulation.json` im Datenordner; die nächste Simulation ersetzt die Datei. Keine Messwerte, keine Koordinaten, kein Historieneintrag, keine Bilanz.
+- Wird eine Simulation vor dem Start abgebrochen, bleibt der bisherige Fortsetzungspunkt erhalten (#246).
+- Endet eine gestartete Simulation (Beenden, Ziel, Fehler), schreibt `LastSimulationStore` (`application/last_simulation.py`) Strecke, Abschnitt, Startversatz, gefahrene Distanz, Status und Zeitpunkt in `last_simulation.json` im Datenordner. Keine Messwerte, keine Koordinaten, kein Historieneintrag, keine Bilanz.
 - `GET /api/v1/history/resume` vergleicht die jüngste Historienfahrt mit der letzten Simulation und nimmt die neuere. Es gelten die Regeln aus ADR 0048: am Ziel nichts fortzusetzen, Startversatz einer fortgesetzten Fahrt wird addiert.
 - Eine Simulation aus einer Datei legt die Strecke wie eine echte Fahrt in der Bibliothek ab (vorher: keine Ablage), damit sie fortgesetzt werden kann.

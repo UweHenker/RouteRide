@@ -363,6 +363,25 @@ def test_engine_reports_the_end_of_a_simulation_once():
     asyncio.run(scenario())
 
 
+@pytest.mark.parametrize("action", ["stop", "fault"])
+def test_unstarted_simulation_keeps_previous_resume_point(session_client, action):
+    client, clocks, app = session_client
+    saved = client.post("/api/v1/routes/saved", content=ORIGINAL.read_bytes(),
+                        headers=HEADERS).json()["route"]
+    _, previous = ride(client, clocks, app, {"route_id": saved["id"]})
+    before = client.get("/api/v1/history/resume").json()
+    assert before["history_id"] == previous["id"]
+    assert before["position_m"] > 0
+
+    pending = simulate(client).json()
+    assert pending["state"] == "ready"
+    assert pending["route_id"] != saved["id"]
+    reply = client.post(f"/api/v1/sessions/{pending['id']}/actions", json={"action": action})
+    assert reply.status_code == 200, reply.text
+    assert client.get("/api/v1/history/resume").json() == before
+    assert [s["id"] for s in client.get("/api/v1/history").json()["sessions"]] == [previous["id"]]
+
+
 def test_resume_takes_the_newer_of_last_ride_and_last_simulation(session_client):
     client, clocks, app = session_client
     saved = client.post("/api/v1/routes/saved", content=ORIGINAL.read_bytes(),

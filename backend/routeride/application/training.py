@@ -455,8 +455,9 @@ class TrainingEngine:
 
     def _commit(self, state: TrainingState) -> None:
         changed = (self._state.phase, self._state.reason) != (state.phase, state.reason)
+        # Cancelling a simulation before it starts must preserve the previous resume point.
         ended = (self._simulation_ended is not None and state.phase in TERMINAL_PHASES
-                 and self._state.phase not in TERMINAL_PHASES)
+                 and self._state.phase in {Phase.RUNNING, Phase.PAUSED})
         self._state = state
         if changed:
             trace_event("training_state", mode=self._trainer_type, state=str(state.phase),
