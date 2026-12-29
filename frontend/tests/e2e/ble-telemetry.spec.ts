@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
-import { closeSettings, openImport, openSettings, stopTraining } from './uiHelpers'
+import { closeSettings, openImport, openSettings, pauseTraining, stopTraining } from './uiHelpers'
 
 test('Bluetooth test source drives a GPX ride, pauses, records its source and returns to Mock', async ({ page, request }) => {
   const errors: string[] = []
@@ -27,8 +27,7 @@ test('Bluetooth test source drives a GPX ride, pauses, records its source and re
     const sid = (await (await request.get('/api/v1/sessions/current')).json()).id
     await page.getByRole('button', { name: 'Training starten', exact: true }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(0)
-    await page.getByRole('button', { name: 'Pause', exact: true }).click()
-    const paused = await (await request.get('/api/v1/sessions/current')).json()
+    const paused = await pauseTraining(page, request)
     expect(paused.trainer_type).toBe('ble_test')
     expect(paused.stop_confirmed).toBeNull()
     expect(paused.applied_grade_pct).toBeNull()

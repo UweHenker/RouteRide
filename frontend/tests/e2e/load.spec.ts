@@ -1,4 +1,4 @@
-import { openImport, prepareInWindow, setLoadMode, stopTraining } from './uiHelpers'
+import { openImport, pauseTraining, prepareInWindow, setLoadMode, stopTraining } from './uiHelpers'
 import { expect, test } from './fixtures'
 import path from 'node:path'
 
@@ -25,8 +25,7 @@ test('explicit mock gear load responds to gears, stays bounded and stops on paus
     expect((await request.put('/api/v1/sessions/' + active.id + '/load-mode', { data: { mode: 'simulation' } })).status()).toBe(409)
     await page.reload()
     expect((await (await request.get('/api/v1/sessions/current')).json()).load.mode).toBe('mock_gear')
-    await training.getByRole('button', { name: 'Pause', exact: true }).click()
-    const paused = await (await request.get('/api/v1/sessions/current')).json()
+    const paused = await pauseTraining(training, request)
     expect(paused.load.applied_torque_nm).toBe(0)
     await page.waitForTimeout(1200)
     const later = await (await request.get('/api/v1/sessions/current')).json()

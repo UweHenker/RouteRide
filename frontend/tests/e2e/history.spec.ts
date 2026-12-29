@@ -1,4 +1,4 @@
-import { openImport, openHistory, prepareInWindow, setLoadMode, stopTraining } from './uiHelpers'
+import { openImport, openHistory, pauseTraining, prepareInWindow, setLoadMode, stopTraining } from './uiHelpers'
 import { expect, test } from './fixtures'
 import path from 'node:path'
 import { readFile } from 'node:fs/promises'
@@ -16,8 +16,7 @@ test('finished mock ride persists across reload with details, gap-aware charts a
     await training.getByRole('button', { name: 'Training starten' }).click()
     sid = (await (await request.get('/api/v1/sessions/current')).json()).id
     await expect.poll(async () => (await (await request.get('/api/v1/history/' + sid)).json()).session?.distance_m).toBeGreaterThan(0)
-    await training.getByRole('button', { name: 'Pause', exact: true }).click()
-    const paused = await (await request.get('/api/v1/sessions/current')).json()
+    const paused = await pauseTraining(training, request)
     await page.waitForTimeout(1200)
     await training.getByRole('button', { name: 'Fortsetzen', exact: true }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).distance_m).toBeGreaterThan(paused.distance_m)

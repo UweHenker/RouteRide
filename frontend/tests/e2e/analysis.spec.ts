@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
 import fs from 'node:fs/promises'
-import { openImport, openHistory } from './uiHelpers'
+import { openImport, openHistory, pauseTraining } from './uiHelpers'
 
 test('terminal training balance and saved pulse chart use the recorded ride across pause and reload', async ({ page, request }) => {
   test.setTimeout(60_000)
@@ -25,8 +25,7 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     const current = async () => (await (await request.get('/api/v1/sessions/current')).json())
     sid = (await current()).id
     await expect.poll(async () => (await current()).elapsed_s).toBeGreaterThanOrEqual(2)
-    await page.getByRole('button', { name: 'Pause', exact: true }).click()
-    const paused = (await current()).elapsed_s
+    const paused = (await pauseTraining(page, request)).elapsed_s
     await page.waitForTimeout(1200)
     expect((await current()).elapsed_s).toBe(paused)
     await page.getByRole('button', { name: 'Fortsetzen', exact: true }).click()

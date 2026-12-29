@@ -4,6 +4,10 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Entwicklung und Build
+
+- Browser-Tests warten auf den echten Zustand statt auf Glück bei der Reihenfolge und vertragen eine kurz gesperrte Datenbankdatei (bis 10 s, #232), wie sie auf den Windows-Testrechnern vorkommt.
+
 ## [2.1.0] – 2026-12-29
 
 ### Fahren

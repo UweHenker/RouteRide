@@ -40,6 +40,10 @@ test('entering a village shows its yellow place-name sign left of the rider for 
     open.forEach(deliver)
   }
   await page.routeWebSocket('**/api/v1/live', ws => { open.add(ws); ws.onClose(() => { open.delete(ws) }); deliver(ws) })
+  // The page reports the place data to the log in the step that makes them ready (#219); a ride past the
+  // entry before that shows no sign by design ("data_late").
+  const placesReady = page.waitForRequest(r => r.url().endsWith('/api/v1/places/events') && r.postDataJSON()?.event === 'data'
+    && r.postDataJSON()?.kind !== 'signpost')
   await page.goto('/')
   await expect.poll(() => open.size).toBeGreaterThan(0)
   send(20)
@@ -48,6 +52,7 @@ test('entering a village shows its yellow place-name sign left of the rider for 
   await expect(page.getByText(/Ortsnamen kommen aus/)).toContainText('nicht die Streckendatei')
   await expect.poll(() => queries.length).toBe(1)
   expect(queries[0]).not.toContain('52.5209')
+  await placesReady
   send(40)
   const sign = map.getByRole('status', { name: 'Ortseinfahrt: Musterweiler' })
   await expect(sign).toHaveCount(0)

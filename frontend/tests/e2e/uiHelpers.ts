@@ -1,5 +1,21 @@
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Locator } from '@playwright/test'
 import { expect, type Page } from './fixtures'
+import type { TrainingSession } from '../../src/api/sessions'
+
+export async function currentSession(request: APIRequestContext): Promise<TrainingSession> {
+  return (await request.get('/api/v1/sessions/current')).json()
+}
+/** The click only sends the command; values are final once the backend reports the pause. */
+export async function pauseTraining(scope: Page | Locator, request: APIRequestContext): Promise<TrainingSession> {
+  await scope.getByRole('button', { name: 'Pause', exact: true }).click()
+  await expect.poll(async () => (await currentSession(request)).state).toBe('paused')
+  return currentSession(request)
+}
+/** Leaving the import dialog aborts a running upload, so wait until the file has been read. */
+export async function importFinished(page: Page) {
+  await expect(page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
+    .getByRole('button', { name: 'In Bibliothek speichern' })).toBeVisible()
+}
 export async function openImport(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
   // With a preferred trainer RouteRide opens the import dialog by itself at start.
@@ -48,9 +64,12 @@ export async function stopTraining(page: Page) {
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click()
   await page.getByRole('dialog', { name: 'Training beenden?' }).getByRole('button', { name: 'Training endgültig beenden' }).click()
   await expect(page.getByRole('dialog', { name: 'Training beenden?' })).toHaveCount(0)
-  // #176: a recorded ride opens its summary right after the stop.
-  const summary = page.getByRole('dialog', { name: 'Zusammenfassung', exact: true })
-  if (await summary.count()) await summary.getByRole('button', { name: 'Zusammenfassung schließen' }).click()
+  await expect.poll(async () => (await currentSession(page.request)).state).toBe('finished')
+  // #176: a recorded ride opens its summary once the page has seen the end; without a ride there is none.
+  if (!['disabled', 'not_started'].includes((await currentSession(page.request)).recording_status)) {
+    await page.getByRole('dialog', { name: 'Zusammenfassung', exact: true })
+      .getByRole('button', { name: 'Zusammenfassung schließen' }).click()
+  }
   await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 /** #176: reaching the route goal opens the summary; it shows the five values and is closed again. */

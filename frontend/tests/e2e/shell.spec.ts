@@ -23,10 +23,16 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     await expect(training.getByRole('button', { name: 'Training starten' })).toBeEnabled()
     const play = training.locator('[data-control="primary"]')
     // #258: one button for start, pause and resume: green to ride, amber to pause, always the same size.
-    const size = (await play.boundingBox())!
+    // Measured at the top of the page: at its very end the sticky bar rests at the end of the panel instead,
+    // up to 16 px higher, and moves when the page gets longer.
+    const place = async () => {
+      await page.evaluate(() => scrollTo(0, 0))
+      return (await play.boundingBox())!
+    }
+    const size = await place()
     // Text beside it may shift the bar by hundredths of a pixel (Windows fonts); nobody sees that.
     const samePlace = async () => {
-      const now = (await play.boundingBox())!
+      const now = await place()
       for (const key of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(now[key] - size[key]), key).toBeLessThan(0.5)
     }
     await expect(play).toHaveCSS('background-color', 'rgb(22, 163, 74)')
