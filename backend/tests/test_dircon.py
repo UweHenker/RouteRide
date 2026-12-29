@@ -321,3 +321,61 @@ def test_the_link_loss_is_logged_without_an_address():
     asyncio.run(scenario())
     lost = [e for e in trace.snapshot()["events"] if e["event"] == "dircon_link_lost"]
     assert len(lost) == 1 and "127.0.0.1" not in json.dumps(trace.snapshot())
+
+
+def test_after_a_link_loss_only_an_explicit_reconnect_continues_the_same_ride():
+    """#256: the faulted WLAN ride can be continued at its end over a new link, on request only."""
+    from test_sessions_api import action, prepare
+
+    from routeride.main import create_app
+
+    simulator = SimulatedTrainer()
+    discovery = TrainerDiscovery(wifi_factory=lambda _address: link(simulator))
+    app = create_app(trainer_discovery=discovery)
+
+    def scan() -> str:
+        devices = client.post("/api/v1/trainers/scan", json={"mode": "wifi_gear"}).json()["devices"]
+        assert len(devices) == 1
+        return devices[0]["id"]
+
+    async def pedal():
+        simulator.ride(150, 80)
+        await asyncio.sleep(0.05)
+
+    with TestClient(app) as client:
+        client.portal.call(simulator.__aenter__)
+        first = prepare(client, trainer_id=scan()).json()
+        client.portal.call(pedal)
+        if client.get("/api/v1/sessions/current").json()["state"] == "ready":
+            action(client, first["id"], "start")
+        for _ in range(20):
+            client.portal.call(pedal)
+        client.portal.call(simulator.drop)
+        for _ in range(100):
+            lost = client.get("/api/v1/sessions/current").json()
+            if lost["state"] == "fault":
+                break
+        assert (lost["state"], lost["reason"]) == ("fault", "telemetry_lost")
+        # Nothing reconnects by itself.
+        client.portal.call(asyncio.sleep, 0.2)
+        assert simulator.connections == 1
+        assert client.get("/api/v1/sessions/current").json()["id"] == first["id"]
+
+        point = client.get("/api/v1/history/resume").json()
+        assert point["history_id"] == first["id"]
+        assert point["position_m"] == pytest.approx(lost["distance_m"])
+        # The rider asks to reconnect: a new search, then the rest of the same route.
+        commands = len(simulator.commands)
+        ready = client.post("/api/v1/sessions/from-route", json={
+            "route_id": point["route_id"], "track_index": point["track_index"],
+            "segment_index": point["segment_index"], "start_offset_m": point["position_m"],
+            "trainer_id": scan(),
+        }).json()
+        assert (ready["state"], ready["trainer_type"]) == ("ready", "wifi_gear")
+        assert ready["id"] != first["id"] and ready["distance_m"] == 0
+        assert ready["start_offset_m"] == pytest.approx(point["position_m"])
+        assert simulator.connections == 2
+        # Preparing sends no load; the trainer only gets commands once the rider starts.
+        assert simulator.commands[commands:] == []
+        action(client, ready["id"], "stop")
+        client.portal.call(simulator.__aexit__)

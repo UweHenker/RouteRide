@@ -1,6 +1,6 @@
 # KICKR CORE 2 über WLAN (#256)
 
-> **Stand 28. Dezember 2026:** Nur gegen einen simulierten Trainer getestet, noch nicht mit einem echten KICKR. Bluetooth bleibt der Standard. Hintergrund: [ADR 0061](adr/0061-kickr-ueber-wlan.md).
+> **Stand 29. Dezember 2026:** Nur gegen einen simulierten Trainer getestet, noch nicht mit einem echten KICKR. Bluetooth bleibt der Standard. Hintergrund: [ADR 0061](adr/0061-kickr-ueber-wlan.md).
 
 ## Voraussetzungen
 
@@ -26,6 +26,15 @@ Zurück zu Bluetooth geht es an derselben Stelle. Während einer Fahrt ist die A
 | … antwortet nicht wie ein KICKR | Falsches Gerät, oder diese Firmware verhält sich anders als erwartet. Bericht unter „Trainerdiagnose und Bericht“ sichern. |
 
 **Bricht das WLAN während der Fahrt ab, nicht weitertreten.** RouteRide hält die Fahrt an und zeigt den Fehler, kann den Trainer aber nicht mehr erreichen. Er kann die letzte Last halten.
+
+### Neu verbinden nach einem Abbruch
+
+Nach einem WLAN-Abbruch zeigt RouteRide die Meldung „WLAN-Verbindung zum Trainer unterbrochen“ und die Taste **Neu verbinden und weiterfahren**. Sie
+
+1. sucht den Trainer neu, im Heimnetz auch unter einer neuen IP-Adresse (zum Beispiel nach einem Routerneustart oder Wechsel des WLAN); mit fester Adresse unter dieser,
+2. lädt die Strecke ab der Stelle des Abbruchs wie „Letzte Fahrt fortsetzen“ und bereitet sie vor.
+
+Vorbereiten sendet keine Last. Weiter geht es erst durch Antreten oder Start, mit 0 W Anlauf wie bei jeder Fahrt. Die unterbrochene Fahrt bleibt in der Historie; die Fortsetzung ist eine eigene Fahrt, deren Distanz, Zeit und Durchschnitte bei null beginnen ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)). Von allein verbindet RouteRide nie neu. Findet die Suche den Trainer nicht, gelten die Hinweise in der Tabelle oben.
 
 ## Geführter ERG-Test
 
@@ -59,6 +68,8 @@ Quelle ist die Nachbildung [Berg0162/DirCon](https://github.com/Berg0162/DirCon)
 | Nachrichtenformat, zerteilte und fehlerhafte Pakete, Zeitüberschreitung, Ablehnung | bestanden, simuliert |
 | Suche mit einer und mehreren Antworten, feste Adresse, fremde Adressen abgelehnt | bestanden, simuliert |
 | Ganze Fahrt über die API, Pause, Stop, Verbindungsabbruch, nur eine Verbindung | bestanden, simuliert |
+| Neu verbinden nach Abbruch: nur auf Wunsch, Fortsetzung ab Abbruchstelle, keine Last beim Vorbereiten | bestanden, simuliert |
+| Echter KICKR: Neu verbinden nach Abbruch, auch mit neuer IP-Adresse | **offen** |
 | Geführter ERG-Test 100–150–200–150 W, Abbruch ohne Zustimmung, Verbindungsabbruch | bestanden, simuliert |
 | Windows 11 mit echtem KICKR CORE 2: Suche, ERG-Test, Streckenfahrt | **offen** |
 | Echter KICKR: WLAN während der Fahrt ausschalten, Verhalten der Last | **offen** |

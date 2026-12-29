@@ -6,7 +6,7 @@ import DataBackup from './DataBackup'
 import TrainerDiagnostics from './TrainerDiagnostics'
 import TrainerSelection from './TrainerSelection'
 import TrainerConnection from './TrainerConnection'
-import { matchingTrainers, searchFailure, storeAddress, storeConnection, storedAddress, storedConnection, type Connection } from '../features/trainerConnection'
+import { matchingTrainers, searchFailure, storeAddress, storeConnection, storedAddress, storedConnection, WIFI_LINK_LOST_MESSAGE, wifiReconnect, type Connection } from '../features/trainerConnection'
 import { controlsGearLoad, preferredTrainer, recordTrainerInteraction, scanTrainers, trainerLabels, type TrainerChoice } from '../api/trainers'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type useLiveSession from '../features/useLiveSession'
@@ -90,6 +90,8 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   // The prepare button only appears in the quick start after an automatic preparation failed.
   const [prepareFailed, setPrepareFailed] = useState<TrainingCandidate | null>(null)
   const retried = useRef<TrainingCandidate | null>(null)
+  // #256: the faulted WLAN ride for which the rider asked to reconnect.
+  const [reconnecting, setReconnecting] = useState<string | null>(null)
   const quickStart = (preferred !== null || explicitMode) && !manual
   const c = useTrainingController(candidate, feed, (quickStart ? search?.id : trainerId) ?? null)
   const { session, busy, stopping, dataStale, fresh, options, chosen, active, command } = c
@@ -206,6 +208,22 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     setSearchRevision(value => value + 1)
   }
 
+  /** #256: after a WLAN loss, search the trainer again (also under a new address) and prepare the rest
+   * of the same ride. Preparing sends no load; the ride starts as always by pedalling or Start. */
+  function reconnect() {
+    if (!resume?.point || resume.busy) return
+    recordTrainerInteraction('reconnect_clicked', 'wifi_gear')
+    setReconnecting(session?.id ?? null)
+    retried.current = null
+    setPrepareFailed(null)
+    setManual(false)
+    setExplicitMode(true)
+    setScanMode('wifi_gear')
+    searchAgain()
+    setWindow(null)
+    resume.onContinue()
+  }
+
   useEffect(() => {
     if (simulate || !canSearch || busy || !candidate || !chosen?.trainable || !search?.id ||
         attempted.current === candidate || (window !== null && window !== 'import')) return
@@ -258,6 +276,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const physicalGears = controlsGearLoad(session?.trainer_type)
   const wireless = scanMode === 'wifi_gear' ? 'WLAN' : 'Bluetooth'
   const preparationFailure = session?.state === 'fault' ? trainerPreparationMessage(session.reason, session.trainer_type) : undefined
+  const wifiLost = wifiReconnect(session, resume?.point)
   const unavailable = dataStale || !session
   const metric = (v: number | null | undefined, unit: string, sensor = false, digits = 1) =>
     unavailable || (sensor && !fresh) || v === null || v === undefined ? 'Unbekannt'
@@ -466,6 +485,17 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
           <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
         </div>
       </div>}
+      {!window && wifiLost.lost && <div role="alert">
+        <p>{WIFI_LINK_LOST_MESSAGE}</p>
+        <p>{wifiLost.resumable ? 'RouteRide sucht den Trainer auf deinen Wunsch neu, auch unter einer neuen IP-Adresse, und bereitet die Fahrt ab der Abbruchstelle vor. Weiter geht es erst, wenn du antrittst oder Start drückst.'
+          : 'Bitte den Trainer neu suchen und eine neue Fahrt vorbereiten.'}</p>
+        <div className="actions">
+          {wifiLost.resumable && (reconnecting === session?.id
+            ? <p role="status">{busy ? 'Training wird vorbereitet …' : search?.error ?? 'Trainer wird neu gesucht …'}</p>
+            : <button disabled={busy || dataStale || !!resume?.busy} onClick={reconnect}>Neu verbinden und weiterfahren</button>)}
+          <button onClick={() => { recordTrainerInteraction('diagnostics_opened'); setWindow('diagnostics') }}>Trainerdiagnose und Bericht</button>
+        </div>
+      </div>}
       {session?.stop_confirmed === false && <div role="alert">
         <p>Stop wurde nicht bestätigt.</p>
         {physicalGears && <p>Tritt nicht weiter und prüfe den Trainer.</p>}
@@ -509,7 +539,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         <Chip chip={phase} live />
         <Chip chip={recordingChip(session, dataStale)} />
       </ul>
-        <div className="training-caption"><span>{physicalGears ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? messages[session.reason] ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : simulate ? 'Strecke laden und „Simulation starten“ drücken.' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+        <div className="training-caption"><span>{physicalGears ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? (wifiLost.lost ? 'WLAN-Verbindung zum Trainer unterbrochen.' : messages[session.reason]) ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : simulate ? 'Strecke laden und „Simulation starten“ drücken.' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
       </div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"

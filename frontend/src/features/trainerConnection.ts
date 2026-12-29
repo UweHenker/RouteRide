@@ -45,3 +45,15 @@ export function searchFailure(found: number, name: string, mode: TrainerChoice['
     ? `${name} im WLAN nicht gefunden. Trainer einschalten und in der Wahoo-App mit demselben Netz verbinden; sonst seine IP-Adresse unter Einstellungen → Trainer eintragen.`
     : `${name} nicht gefunden. Trainer einschalten und erneut suchen.`
 }
+
+/** #256: reasons with which a running WLAN ride ends when the link to the trainer breaks. */
+const LINK_LOST = new Set(['connection_lost', 'telemetry_lost'])
+export const WIFI_LINK_LOST_MESSAGE = 'WLAN-Verbindung zum Trainer unterbrochen. Nicht weitertreten: Der Trainer kann die letzte Last halten, bis er wieder verbunden oder ausgeschaltet ist.'
+
+/** A WLAN ride that lost its trainer, and the resume point of exactly this ride, if there is one.
+ * Reconnecting is always the rider's explicit choice; nothing reconnects or resumes by itself. */
+export function wifiReconnect(session: { id: string; state: string; reason: string; trainer_type: string } | null | undefined,
+  point: { history_id: string } | null | undefined): { lost: boolean; resumable: boolean } {
+  const lost = !!session && session.state === 'fault' && session.trainer_type === 'wifi_gear' && LINK_LOST.has(session.reason)
+  return { lost, resumable: lost && !!point && point.history_id === session.id }
+}

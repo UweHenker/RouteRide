@@ -16,7 +16,7 @@ export interface TrainerChoice { id: string; name: string; kind: 'ble' | 'ble_te
 export type ScanMode = TrainerChoice['kind']
 export type ScanChoice<M extends ScanMode> = Omit<TrainerChoice, 'kind'> & { kind: M }
 type TrainerInteraction = 'import_opened' | 'import_closed' | 'manual_selected' | 'quick_selected'
-  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened'
+  | 'trainer_selected' | 'retry_clicked' | 'diagnostics_opened' | 'reconnect_clicked'
 
 export function recordTrainerInteraction(action: TrainerInteraction, mode?: TrainerKind) {
   void apiFetch('/api/v1/trainers/interaction', {
