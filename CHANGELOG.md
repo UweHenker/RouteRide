@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [2.1.1] – 2026-12-29
+
 ### Oberfläche
 
 - Bricht das WLAN zum KICKR ab, nachdem die Seite während der Fahrt neu geladen wurde, verdeckt der Importdialog nicht mehr die Warnung „Nicht weitertreten“ und „Neu verbinden und weiterfahren“. Das gilt für jede Fahrt im Fehlerzustand (#256).
