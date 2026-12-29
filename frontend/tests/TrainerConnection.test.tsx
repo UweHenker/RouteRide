@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
@@ -165,6 +165,18 @@ describe('reconnecting after a WLAN loss (#256)', () => {
       resume: { trackIndex: 0, segmentIndex: 0, startOffsetM: 1200 } }} />)
     await waitFor(() => expect(prepareSavedTraining).toHaveBeenCalledWith(point.route_id, 0, 0, expect.any(AbortSignal), ID, 1200))
     expect(prepareSavedTraining).toHaveBeenCalledTimes(1)
+  })
+  it('never covers the warning with the import dialog that opens at start (ADR 0025)', async () => {
+    window.localStorage.setItem(CONNECTION_KEY, 'wifi')
+    // Page reloaded during the ride: no route is loaded in the page when the link breaks.
+    vi.mocked(currentSession).mockResolvedValue({ ...lost, state: 'running', reason: 'running' })
+    render(<Panel candidate={null} resume={{ point, busy: false, error: null, onContinue: vi.fn() }} />)
+    await screen.findByText('Training läuft', { exact: true })
+    act(() => { vi.mocked(subscribeLive).mock.lastCall![0](lost) })
+    expect(await screen.findByText(/Nicht weitertreten/)).toBeInTheDocument()
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)) }) // the dialog opens on a timer
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Neu verbinden und weiterfahren' })).toBeEnabled()
   })
   it('offers it only for a lost WLAN link of the ride that can be continued', () => {
     expect(wifiReconnect(lost, point)).toEqual({ lost: true, resumable: true })
