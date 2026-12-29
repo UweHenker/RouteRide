@@ -52,6 +52,11 @@ try {
     }
     $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RouteRide.lnk'
     if (-not (Test-Path $shortcut)) { throw 'Start menu shortcut is missing.' }
+    $ergShortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'RouteRide ERG-Test.lnk'
+    if (-not (Test-Path $ergShortcut)) { throw 'Start menu shortcut of the ERG test is missing.' }
+    # Only the start through the installed launcher; no arguments that would search for a trainer.
+    $ergHelp = '' | & "$installed\KICKR-ERG-Test.cmd" --help | Out-String
+    if ($ergHelp -notmatch 'wlan,bluetooth') { throw "The ERG test does not start: $ergHelp" }
 
     python "$PSScriptRoot\..\..\scripts\check_desktop_start.py" $installed $testData
     $version = [regex]::Match((Split-Path $Msi -Leaf), '^RouteRide-(\d+\.\d+\.\d+)-win-x64\.msi$').Groups[1].Value
@@ -64,7 +69,7 @@ try {
     Invoke-Msi '/fomus' 'repair'
     if (-not (Test-Path "$installed\frontend\dist\index.html")) { throw 'MSI repair failed.' }
     Invoke-Msi '/x' 'uninstall'
-    if ((Test-Path "$installed\runtime\python.exe") -or (Test-Path $shortcut) -or (Get-ItemPropertyValue $installKey -Name InstallFolder -ErrorAction SilentlyContinue) -or
+    if ((Test-Path "$installed\runtime\python.exe") -or (Test-Path $shortcut) -or (Test-Path $ergShortcut) -or (Get-ItemPropertyValue $installKey -Name InstallFolder -ErrorAction SilentlyContinue) -or
         -not (Test-Path "$testData\routes.sqlite3")) { throw 'Unexpected uninstall state.' }
 } finally {
     Remove-Item $testData -Recurse -Force
