@@ -64,3 +64,14 @@ export function recordingChip(session: TrainingSession | null | undefined, stale
 export const phaseTones: Record<TrainingSession['state'], ChipTone> = {
   disconnected: 'neutral', connecting: 'warn', ready: 'ok', running: 'ok', paused: 'warn', finished: 'neutral', fault: 'error',
 }
+
+/** What to do next while there is no ride yet; shown at the bottom right of the control bar. */
+export function preparationHint({ hasRoute, simulate, quickStart, automatic, trainerReady }: {
+  hasRoute: boolean; simulate: boolean; quickStart: boolean; automatic: boolean; trainerReady: boolean
+}): string {
+  if (!hasRoute) return simulate ? 'Strecke laden und „Simulation starten“ drücken.'
+    : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.'
+  if (simulate) return 'Strecke geladen. „Simulation starten“ drücken.'
+  if (quickStart && automatic) return 'Strecke geladen. Die Vorbereitung folgt, sobald der Trainer gefunden ist.'
+  return quickStart && !trainerReady ? 'Strecke geladen. Es fehlt noch der Trainer.' : 'Strecke geladen. Als Nächstes das Training vorbereiten.'
+}

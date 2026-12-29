@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { recordTrainerInteraction, scanTrainers, type TrainerChoice } from '../api/trainers'
+import { WAKE_HINT } from '../features/trainerConnection'
 
 export default function TrainerSelection({ value, disabled, onChange, onBusy, usedSelection, retryMode }: {
   value: string | null | undefined; disabled: boolean; onChange: (id: string | null | undefined) => void
@@ -51,7 +52,7 @@ export default function TrainerSelection({ value, disabled, onChange, onBusy, us
       <button onClick={() => { void scan('ble_gear') }}>Trainer für virtuelle Schaltung suchen</button>
     </details>
     {busy && <p role="status">Trainer werden gesucht …</p>}
-    {!busy && searched && devices.length === 0 && <p>Keine FTMS-Trainer gefunden. Trainer einschalten und erneut suchen.</p>}
+    {!busy && searched && devices.length === 0 && <p>Keine FTMS-Trainer gefunden. {WAKE_HINT}</p>}
     {error && <p role="alert">{error}</p>}
     <p className="hint">Der Testtrainer ist vollständig simuliert. Bluetooth-Geräte benötigen den Start mit --bluetooth.
       Die normale Bluetooth-Suche wählt den Messmodus. Klicke nach der Geräteauswahl auf „Training vorbereiten“.

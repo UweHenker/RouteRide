@@ -38,12 +38,15 @@ export function matchingTrainers(devices: TrainerChoice[], preferred: string | n
   return named.length ? named : devices
 }
 
+/** A sleeping trainer is silent on Bluetooth and WLAN; another app can also occupy it. */
+export const WAKE_HINT = 'Kurz antreten, damit der Trainer aufwacht, die Wahoo-App und andere Trainer-Apps schließen und erneut suchen.'
+
 export function searchFailure(found: number, name: string, mode: TrainerChoice['kind']): string {
   if (found > 0) return mode === 'wifi_gear' ? 'Mehrere Trainer im WLAN gefunden. Bitte den Trainer wählen.'
     : `Mehrere Geräte heißen ${name}. Bitte den Trainer manuell wählen.`
   return mode === 'wifi_gear'
-    ? `${name} im WLAN nicht gefunden. Trainer einschalten und in der Wahoo-App mit demselben Netz verbinden; sonst seine IP-Adresse unter Einstellungen → Trainer eintragen.`
-    : `${name} nicht gefunden. Trainer einschalten und erneut suchen.`
+    ? `${name} im WLAN nicht gefunden. ${WAKE_HINT} Bleibt er unauffindbar, seine IP-Adresse aus der Wahoo-App unter Einstellungen → Trainer eintragen.`
+    : `${name} nicht gefunden. ${WAKE_HINT}`
 }
 
 /** #256: reasons with which a running WLAN ride ends when the link to the trainer breaks. */

@@ -4,6 +4,15 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+### Oberfläche
+
+- Wird der Trainer nicht gefunden, rät RouteRide, kurz anzutreten und die Wahoo-App zu schließen (#256).
+- Unten rechts steht bei geladener Strecke der nächste Schritt statt „Streckendatei über das Menü auswählen“ (#256).
+
+### Entwicklung und Build
+
+- Protokoll der Trainersuche: Zahl aller gehörten Bluetooth-Geräte und aller Antworten aus dem Heimnetz, ohne Namen und Adressen (#256).
+
 ## [2.2.0] – 2026-12-29
 
 ### Fahren

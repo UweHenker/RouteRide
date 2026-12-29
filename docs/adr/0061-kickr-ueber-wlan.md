@@ -45,3 +45,11 @@ Nutzerauftrag: „ERG-Test in die MSI aufnehmen“. Ohne Python-Umgebung war die
 - Er startet nur durch den Nutzer, sendet vor dem ausdrücklichen „ja“ keine Last und verweigert den Start, solange RouteRide auf Port 8000 läuft. Zwei Programme steuern so nie denselben Trainer.
 - Die Protokolldatei muss vor dem Verbinden beschreibbar sein.
 - Grenze: Wird das Fenster geschlossen statt Strg+C gedrückt, kommt kein Stop mehr an.
+
+## Nachtrag 29. Dezember 2026 – erste Fahrt mit echtem KICKR
+
+Protokoll des Nutzers: KICKR CORE 2 (Firmware 3.6.36, WLAN 1.4.32) unter Windows 11 mit eingetragener IP-Adresse. Damit sind am Gerät bestätigt: Nachrichtenformat, Port 36866, FTMS-Dienst, Fähigkeiten, Leistungsbereich, Messwerte, Sollleistung und Stop.
+
+Weiter offen: automatische Suche (zwei Versuche ohne Treffer; ob der Trainer schlief, eine Firewall die Antworten verwarf oder er anders antwortet, ist nicht bekannt), Verhalten nach einem Netzausfall, Lebenszeichen auf langen Fahrten.
+
+Zur Klärung protokolliert die Suche jetzt Zählwerte: alle von Windows gehörten Bluetooth-Geräte (`ble_scan`) und alle mDNS-Antworten (`mdns_browse`, Feld `replies`). Bleibt die WLAN-Suche leer, fragt die letzte Runde dafür zusätzlich allgemein nach Diensten im Heimnetz. Namen und Adressen werden nicht protokolliert.

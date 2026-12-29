@@ -15,6 +15,8 @@ from routeride.diagnostic_trace import trace_event
 
 MDNS_ADDRESS = ("224.0.0.251", 5353)
 TRAINER_SERVICE = "_wahoo-fitness-tnp._tcp.local"
+# RFC 6763 section 9: every device with any service answers this.
+ALL_SERVICES = "_services._dns-sd._udp.local"
 QUERY_ROUNDS = 3
 ROUND_S = 1.0
 MAX_RECORDS = 256
@@ -136,8 +138,10 @@ class Records:
 class _Replies(asyncio.DatagramProtocol):
     def __init__(self, records: Records) -> None:
         self._records = records
+        self.received = 0
 
     def datagram_received(self, data: bytes, addr: object) -> None:
+        self.received += 1
         try:
             self._records.add(data)
         except (DnsFormatError, IndexError) as error:
@@ -183,22 +187,28 @@ async def browse(
     records = Records(_key(name))
     loop = asyncio.get_running_loop()
     transports: list[asyncio.DatagramTransport] = []
+    protocols: list[_Replies] = []
     failure: OSError | None = None
     chosen = await asyncio.to_thread(local_interfaces) if interfaces is None else interfaces
     try:
         for interface in chosen:
             try:
-                transport, _ = await loop.create_datagram_endpoint(
+                transport, protocol = await loop.create_datagram_endpoint(
                     lambda: _Replies(records), sock=_socket(interface)
                 )
             except OSError as error:
                 failure = error
                 continue
             transports.append(transport)
+            protocols.append(protocol)
         if not transports:
             raise failure or OSError("No network interface")
-        for _ in range(QUERY_ROUNDS):
-            query = encode_query([(name, PTR), *records.missing()])
+        for number in range(1, QUERY_ROUNDS + 1):
+            questions = [(name, PTR), *records.missing()]
+            if number == QUERY_ROUNDS and not records.instances:
+                # Tells a silent trainer from a network or firewall that lets no reply through.
+                questions.append((tuple(ALL_SERVICES.split(".")), PTR))
+            query = encode_query(questions)
             for transport in transports:
                 # A network without a route reports the error to the protocol or here; others go on.
                 with suppress(OSError):
@@ -210,5 +220,6 @@ async def browse(
         for transport in transports:
             transport.close()
     trace_event("mdns_browse", interfaces=len(transports), instances=len(records.instances),
-                complete=len(records.complete()))
+                complete=len(records.complete()),
+                replies=sum(protocol.received for protocol in protocols))
     return records.complete()

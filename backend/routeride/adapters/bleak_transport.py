@@ -50,19 +50,28 @@ class BleakReadTransport:
     async def discover(self) -> tuple[Advertisement, ...]:
         self._load()
         self._devices.clear()
+        # On Windows bleak only filters the finished list, so the same scan also tells whether the
+        # adapter hears anything at all: an empty result alone does not explain a missing trainer.
+        options = {} if platform == "win32" else {"service_uuids": [FTMS_SERVICE]}
         async with asyncio.timeout(8):
-            found = await self._scanner.discover(
-                timeout=5, return_adv=True, service_uuids=[FTMS_SERVICE]
-            )
+            found = await self._scanner.discover(timeout=5, return_adv=True, **options)
         results = []
+        kickr_without_ftms = 0
         for device, advert in found.values():
             services = frozenset(normalize_uuid(v) for v in advert.service_uuids)
-            if FTMS_SERVICE not in services or len(results) >= 64:
+            if FTMS_SERVICE not in services:
+                name = advert.local_name or device.name or ""
+                kickr_without_ftms += "kickr" in name.casefold()
+                continue
+            if len(results) >= 64:
                 continue
             self._devices[device.address] = device
             results.append(Advertisement(
                 device.address, (advert.local_name or device.name or "FTMS-Trainer")[:100], services
             ))
+        # Only counts: names and addresses of other people's devices do not belong into the log.
+        trace_event("ble_scan", devices=len(found), trainers=len(results),
+                    all_devices=not options, kickr_without_ftms=kickr_without_ftms)
         return tuple(results)
 
     async def connect(self, device_id: str) -> GattProfile:

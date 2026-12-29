@@ -282,7 +282,8 @@ def test_bleak_boundary_uses_discovered_object_and_marshals_callbacks_without_co
         assert not transport.connected
         devices = await transport.discover()
         assert devices[0].device_id == "opaque-os-address"
-        assert FakeScanner.calls[-1]["service_uuids"] == [FTMS_SERVICE]
+        expected = None if platform == "win32" else [FTMS_SERVICE]
+        assert FakeScanner.calls[-1].get("service_uuids") == expected
         with pytest.raises(OSError):
             await transport.connect("arbitrary-address")
         trace = DiagnosticTrace()
@@ -347,6 +348,34 @@ def test_bleak_connection_failure_disconnects_and_scan_errors_are_sanitized():
         with pytest.raises(TrainerSelectionError) as error:
             await discovery.scan("ble")
         assert "private" not in str(error.value)
+    run(scenario())
+
+
+def test_the_windows_scan_logs_what_the_adapter_hears_without_names(monkeypatch):
+    monkeypatch.setattr("routeride.adapters.bleak_transport.platform", "win32")
+
+    class Neighbourhood:
+        @staticmethod
+        async def discover(**_kwargs):
+            def entry(name, *services):
+                return (SimpleNamespace(address=name, name=name),
+                        SimpleNamespace(service_uuids=list(services), local_name=None))
+            heard = [entry("Private headphones"), entry(None, "180d"),
+                     entry("KICKR CORE 1234", "1818")]
+            return {str(index): found for index, found in enumerate(heard)}
+
+    async def scenario():
+        trace = DiagnosticTrace()
+        token = active_trace.set(trace)
+        try:
+            transport = BleakReadTransport(scanner=Neighbourhood, client_factory=FakeBleakClient)
+            assert await transport.discover() == ()
+        finally:
+            active_trace.reset(token)
+        entry = trace.snapshot()["events"][-1]
+        assert (entry["event"], entry["devices"], entry["trainers"]) == ("ble_scan", 3, 0)
+        assert (entry["all_devices"], entry["kickr_without_ftms"]) == (True, 1)
+        assert "1234" not in str(entry) and "Private" not in str(entry)
     run(scenario())
 
 

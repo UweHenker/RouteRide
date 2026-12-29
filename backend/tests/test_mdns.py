@@ -5,6 +5,7 @@ import asyncio
 import pytest
 
 from routeride.adapters.mdns import (
+    ALL_SERVICES,
     PTR,
     SRV,
     TRAINER_SERVICE,
@@ -14,6 +15,7 @@ from routeride.adapters.mdns import (
     browse,
     encode_query,
 )
+from routeride.diagnostic_trace import DiagnosticTrace, active_trace
 
 SERVICE = tuple(TRAINER_SERVICE.split("."))
 INSTANCE = ("KICKR CORE TEST", *SERVICE)
@@ -113,3 +115,23 @@ def test_queries_of_others_and_other_services_are_ignored():
 def test_without_any_interface_the_failure_is_reported():
     with pytest.raises(OSError):
         asyncio.run(browse(interfaces=["203.0.113.7"], round_s=0.01))
+
+
+def test_the_log_tells_a_silent_trainer_from_a_silent_network():
+    def browse_events(answers):
+        trace = DiagnosticTrace()
+        token = active_trace.set(trace)
+        try:
+            found, queries = ask(answers)
+        finally:
+            active_trace.reset(token)
+        return found, queries, trace.snapshot()["events"][-1]
+
+    everything = raw(ALL_SERVICES.split("."))
+    printer = record(everything, PTR, raw(("_ipp", "_tcp", "local")))
+    found, queries, event = browse_events(
+        lambda _, query: [reply(printer)] if everything in query else [])
+    assert found == [] and [everything in query for query in queries] == [False, False, True]
+    assert (event["event"], event["instances"], event["replies"]) == ("mdns_browse", 0, 1)
+    found, _, event = browse_events(lambda *_: [])
+    assert found == [] and event["replies"] == 0
