@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 import path from 'node:path'
-import { openImport, stopTraining } from './uiHelpers'
+import { openImport, pauseTraining, stopTraining } from './uiHelpers'
 
 test('third metric column shows FTMS sensors and original power estimate, with responsive geometry', async ({ page, request }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -37,7 +37,8 @@ test('third metric column shows FTMS sensors and original power estimate, with r
     await page.screenshot({ path: 'test-results/third-metric-column.png' })
     await page.getByRole('button', { name: 'Training starten', exact: true }).click()
     await expect.poll(async () => (await (await request.get('/api/v1/sessions/current')).json()).elapsed_s).toBeGreaterThan(1)
-    await page.getByRole('button', { name: 'Pause', exact: true }).click()
+    await pauseTraining(page, request)
+    await expect(page.getByText('Pausiert', { exact: true })).toBeVisible()
     const before = await field('Originalleistung (geschätzt)').innerText()
     await page.waitForTimeout(1200)
     expect(await field('Originalleistung (geschätzt)').innerText()).toBe(before)

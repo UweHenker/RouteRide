@@ -161,14 +161,16 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
   const canSearch = quickStart && !simulate && !active && session !== undefined && !dataStale
   // Issue: open the route import right after start, while the trainer is searched.
   const importOpened = useRef(false)
+  const faulted = session?.state === 'fault'
   useEffect(() => {
-    if (!quickStart || session === undefined || active || candidate || importOpened.current) return
+    // After a fault the warning and its next steps come first; the dialog would cover them (#256).
+    if (!quickStart || session === undefined || active || faulted || candidate || importOpened.current) return
     const open = setTimeout(() => {
       importOpened.current = true
       recordTrainerInteraction('import_opened'); setWindow(current => current ?? 'import')
     }, 0)
     return () => clearTimeout(open)
-  }, [quickStart, session, active, candidate])
+  }, [quickStart, session, active, faulted, candidate])
   useEffect(() => {
     if (!canSearch) return
     const controller = new AbortController()

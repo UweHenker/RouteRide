@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test } from './fixtures'
-import { closeSettings, openImport, openSettings, selectTrainerMode, stopTraining } from './uiHelpers'
+import { closeSettings, importFinished, openImport, openSettings, selectTrainerMode, stopTraining } from './uiHelpers'
 
 const name = 'KICKR CORE 809F'
 const file = path.resolve('../fixtures/gpx/synthetic-original-ride.gpx')
@@ -49,6 +49,7 @@ test('keeps the selected load mode and never starts a mock ride when no KICKR is
   await expect(page.getByRole('dialog', { name: 'Strecke importieren', exact: true })).toBeVisible()
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(file)
+  await importFinished(page)
   await page.getByRole('button', { name: 'Zurück zum Training' }).click()
   await expect(page.getByText(/KICKR CORE 809F nicht gefunden/).last()).toBeVisible()
   await expect(page.locator('[data-control="primary"]')).toBeDisabled()

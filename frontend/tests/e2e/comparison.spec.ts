@@ -1,4 +1,4 @@
-import { openImport, prepareInWindow, stopTraining, TILE_NOTICE_MS } from './uiHelpers'
+import { importFinished, openImport, prepareInWindow, stopTraining, TILE_NOTICE_MS } from './uiHelpers'
 import { expect, test, type Locator } from './fixtures'
 import type { WebSocketRoute } from '@playwright/test'
 import path from 'node:path'
@@ -210,6 +210,7 @@ test('training map and profile move comparison markers together, freeze on pause
   // Importing another route must not replace the prepared session's live geometry.
   await openImport(page)
   await page.getByLabel('GPX-/FIT-Datei auswählen').setInputFiles(path.resolve('../fixtures/gpx/synthetic-map.gpx'))
+  await importFinished(page)
   await page.getByRole('button', { name: 'Strecke importieren schließen', exact: true }).click()
   await expect(training.getByText('Synthetische Originalfahrt', { exact: true })).toBeVisible()
   await expect(blueProfile).toHaveAttribute('data-distance-m', pausedBlueDistance!)

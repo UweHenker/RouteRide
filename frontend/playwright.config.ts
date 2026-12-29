@@ -5,6 +5,11 @@ import path from 'node:path'
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // The backend waits up to 10 s for a locked database file (SQLITE_BUSY_TIMEOUT_S, #232), e.g. while a
+  // virus scanner holds it on Windows. Until then a missing answer is no failure, so the tests wait longer.
+  // The waits end as soon as the condition holds; a real hang still fails.
+  expect: { timeout: 15_000 },
+  timeout: 90_000,
   workers: 1, // The local Mock backend intentionally owns a single active session.
   reporter: [['list'], ['html', { open: 'never' }]],
   // Traces of failed tests are uploaded by CI; without them Windows-only failures stay opaque.
