@@ -9,6 +9,7 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 ### Fahren
 
 - Neu: KICKR CORE 2 über WLAN statt Bluetooth, mit Suche im Heimnetz oder fester IP-Adresse (Einstellungen → Trainer). Bisher nur gegen einen simulierten Trainer getestet; Bluetooth bleibt der Standard (#256).
+- Nach einem WLAN-Abbruch verbindet „Neu verbinden und weiterfahren“ den KICKR auf Wunsch neu, auch unter neuer IP-Adresse, und bereitet die Fahrt ab der Abbruchstelle vor; weiter geht es erst durch Antreten oder Start (#256).
 - Bildschirm und PC bleiben während einer laufenden oder pausierten Fahrt wach (#261).
 - Der Zwift Click ist entfernt. Geschaltet wird durch die Automatik; Zwift Cog, 30 Gänge und Trainerlast sind unverändert (#257).
 - „Letzte Fahrt fortsetzen“ behält den bisherigen Fortsetzungspunkt, wenn eine vorbereitete Simulation vor dem Start abgebrochen wird (#246).

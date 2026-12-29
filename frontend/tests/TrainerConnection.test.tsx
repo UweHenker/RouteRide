@@ -2,9 +2,11 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import TrainingPanel, { type TrainingCandidate } from '../src/components/TrainingPanel'
 import useLiveSession from '../src/features/useLiveSession'
-import { currentSession, prepareTraining, trainingProfile } from '../src/api/sessions'
+import { currentSession, prepareSavedTraining, prepareTraining, trainingProfile, type TrainingSession } from '../src/api/sessions'
 import { subscribeLive } from '../src/api/live'
-import { ADDRESS_KEY, CONNECTION_KEY, matchingTrainers, storedAddress, storedConnection, validAddress } from '../src/features/trainerConnection'
+import { ADDRESS_KEY, CONNECTION_KEY, matchingTrainers, storedAddress, storedConnection, validAddress, wifiReconnect } from '../src/features/trainerConnection'
+import type { ResumeControl } from '../src/components/TrainingWorkspace'
+import type { ResumePoint } from '../src/api/history'
 import { trainerPreparationMessage } from '../src/features/trainerPreparation'
 import type { TrainerChoice } from '../src/api/trainers'
 import { profile } from './profileFixture'
@@ -23,8 +25,8 @@ let scans: unknown[]
 let answer: () => { ok: boolean; body: unknown }
 let preferred: string | null
 
-function Panel({ candidate }: { candidate: TrainingCandidate | null }) {
-  return <TrainingPanel candidate={candidate} feed={useLiveSession()} />
+function Panel({ candidate, resume }: { candidate: TrainingCandidate | null; resume?: ResumeControl }) {
+  return <TrainingPanel candidate={candidate} feed={useLiveSession()} resume={resume} />
 }
 const settings = async () => {
   const importDialog = screen.queryByRole('button', { name: 'Zurück zum Training' })
@@ -132,5 +134,45 @@ describe('WLAN connection (#256)', () => {
     expect(trainerPreparationMessage('ftms_profile_missing', 'ble_gear')).toMatch(/Bluetooth/)
     expect(trainerPreparationMessage('ftms_profile_missing', 'wifi_gear')).toMatch(/WLAN/)
     expect(trainerPreparationMessage('ftms_target_power_unsupported', 'wifi_gear')).toMatch(/Sollleistung/)
+  })
+})
+
+describe('reconnecting after a WLAN loss (#256)', () => {
+  const lost: TrainingSession = { ...readySession, state: 'fault', reason: 'telemetry_lost', trainer_type: 'wifi_gear',
+    route_id: '11111111-2222-4333-8444-555555555555', distance_m: 1200 }
+  const point: ResumePoint = { history_id: lost.id, route_id: lost.route_id!, route_name: 'Testtraining', track_index: 0,
+    segment_index: 0, position_m: 1200, route_length_m: 5000, remaining_m: 3800 }
+
+  it('only reconnects on request and then prepares the rest of the same ride', async () => {
+    window.localStorage.setItem(CONNECTION_KEY, 'wifi')
+    vi.mocked(currentSession).mockResolvedValue(lost)
+    vi.mocked(prepareSavedTraining).mockReset().mockResolvedValue({ ...readySession, id: 'training-2', trainer_type: 'wifi_gear' })
+    const onContinue = vi.fn()
+    const resume = { point, busy: false, error: null, onContinue }
+    const { rerender } = render(<Panel candidate={null} resume={resume} />)
+    expect((await screen.findAllByText(/WLAN-Verbindung zum Trainer unterbrochen/)).length).toBeGreaterThan(0)
+    expect(screen.getByText(/Nicht weitertreten/)).toBeInTheDocument()
+    await waitFor(() => expect(scans).toHaveLength(1)) // the search of the start page, nothing is prepared
+    expect(onContinue).not.toHaveBeenCalled()
+    expect(prepareSavedTraining).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Neu verbinden und weiterfahren' }))
+    expect(onContinue).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(scans).toHaveLength(2))
+    expect(scans.at(-1)).toEqual({ mode: 'wifi_gear' })
+    expect(screen.queryByRole('button', { name: 'Neu verbinden und weiterfahren' })).not.toBeInTheDocument()
+    // The workspace loads the route of the last ride with its resume position.
+    rerender(<Panel resume={resume} candidate={{ routeId: point.route_id, profile, name: 'Testtraining',
+      resume: { trackIndex: 0, segmentIndex: 0, startOffsetM: 1200 } }} />)
+    await waitFor(() => expect(prepareSavedTraining).toHaveBeenCalledWith(point.route_id, 0, 0, expect.any(AbortSignal), ID, 1200))
+    expect(prepareSavedTraining).toHaveBeenCalledTimes(1)
+  })
+  it('offers it only for a lost WLAN link of the ride that can be continued', () => {
+    expect(wifiReconnect(lost, point)).toEqual({ lost: true, resumable: true })
+    expect(wifiReconnect({ ...lost, reason: 'connection_lost' }, point).resumable).toBe(true)
+    expect(wifiReconnect(lost, { ...point, history_id: 'other' })).toEqual({ lost: true, resumable: false })
+    expect(wifiReconnect(lost, null)).toEqual({ lost: true, resumable: false })
+    expect(wifiReconnect({ ...lost, trainer_type: 'ble_gear' }, point).lost).toBe(false)
+    expect(wifiReconnect({ ...lost, reason: 'command_failed' }, point).lost).toBe(false)
+    expect(wifiReconnect({ ...lost, state: 'paused' }, point).lost).toBe(false)
   })
 })

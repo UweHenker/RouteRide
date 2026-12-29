@@ -31,7 +31,7 @@ class TrainerInteraction(BaseModel):
     model_config = ConfigDict(extra="forbid")
     action: Literal[
         "import_opened", "import_closed", "manual_selected", "quick_selected",
-        "trainer_selected", "retry_clicked", "diagnostics_opened",
+        "trainer_selected", "retry_clicked", "diagnostics_opened", "reconnect_clicked",
     ]
     mode: Literal["mock", "ble", "ble_test", "ble_gear", "wifi_gear"] | None = None
 

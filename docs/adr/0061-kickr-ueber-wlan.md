@@ -27,3 +27,12 @@ Der KICKR CORE 2 kann seine Bluetooth-Dienste auch über TCP im Heimnetz anbiete
 ## Folgen
 
 Bedienung, Testablauf und Testergebnisse: [KICKR über WLAN](../KICKR_WLAN.md).
+
+## Nachtrag 29. Dezember 2026 – Neu verbinden auf Wunsch
+
+Das Issue verlangt nach einem Netzausfall eine kontrollierte Wiederverbindung. Punkt 6 gilt weiter: Nichts verbindet sich von allein neu, nichts fährt von allein weiter. Neu ist nur der kürzere Weg dorthin.
+
+- Endet eine WLAN-Fahrt mit `connection_lost` oder `telemetry_lost`, zeigt die Oberfläche einen Hinweis (nicht weitertreten, der Trainer kann die Last halten) und, wenn genau diese Fahrt fortgesetzt werden kann, die Taste „Neu verbinden und weiterfahren“.
+- Die Taste sucht neu (mDNS, also auch unter neuer IP-Adresse, oder die eingetragene Adresse) und lädt den Fortsetzungspunkt nach [ADR 0048](0048-letzte-fahrt-fortsetzen.md). Die bestehende automatische Vorbereitung verbindet dann einen neuen Transport. Vorbereiten sendet keine Last; gestartet wird durch Antreten oder Start (ADR 0038).
+- Die abgebrochene Fahrt bleibt mit Status `fault` in der Historie; die Fortsetzung ist eine neue Session. Keine neue Schnittstelle, kein Schemawechsel; die Diagnose kennt die Bedienaktion `reconnect_clicked`.
+- Bluetooth bleibt unverändert.
