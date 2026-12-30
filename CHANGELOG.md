@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [2.2.1] – 2026-12-30
+
 ### Oberfläche
 
 - Wird der Trainer nicht gefunden, rät RouteRide, kurz anzutreten und die Wahoo-App zu schließen (#256).

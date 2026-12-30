@@ -83,7 +83,7 @@ def create_app(
     osm_data: Path | None = None,
     power_guard: PowerGuard | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="RouteRide", version="2.2.0", lifespan=lifespan)
+    app = FastAPI(title="RouteRide", version="2.2.1", lifespan=lifespan)
     app.state.shutdown_callback = shutdown_callback
     app.state.trainer_discovery = trainer_discovery or TrainerDiscovery(
         bluetooth_enabled=bluetooth_enabled
