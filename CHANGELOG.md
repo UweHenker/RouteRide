@@ -4,6 +4,13 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 
 ## [Unveröffentlicht]
 
+## [2.2.2] – 2026-12-30
+
+### Oberfläche
+
+- Die Karte im dunklen Design ist deutlich heller: wie die helle Karte, aber mit etwa halber Helligkeit. Die Reststrecke ist dort fast weiß.
+- Keine feinen Gitterlinien mehr an den Grenzen der Kartenkacheln.
+
 ## [2.2.1] – 2026-12-30
 
 ### Oberfläche

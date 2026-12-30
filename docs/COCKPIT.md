@@ -4,7 +4,7 @@ Das Cockpit ist die Trainingsoberfläche von RouteRide ([ADR 0051](adr/0051-perf
 
 ## Bedienung
 
-- **Hell/Dunkel:** Mond- bzw. Sonnensymbol oben rechts. Die Wahl bleibt nach einem Neustart erhalten; ohne Wahl gilt die Systemeinstellung.
+- **Hell/Dunkel:** Mond- bzw. Sonnensymbol oben rechts. Die Wahl bleibt nach einem Neustart erhalten; ohne Wahl gilt die Systemeinstellung. Im dunklen Design ist die Karte seit 2.2.2 die helle Karte mit etwa halber Helligkeit statt einer umgekehrt gefärbten.
 - **Kartenfokus:** Symbol links daneben. Die Karte wird groß, Vergleich, Kernwerte und Steuerleiste bleiben sichtbar. Erneut klicken kehrt zum Cockpit zurück.
 - **Höhenprofil:** „Gesamt“ oder „Nächste 1 km“. Im Ausschnitt sind Anstiege ab 3 % gelb, ab 6 % rot markiert. Darunter: Höhe, Anstieg gesamt bzw. Höhenmeter des nächsten Kilometers, mittlere Steigung der nächsten 250 m.
 - **Vergleich:** Abstand zur Originalfahrt in m (ab 1 km in km), Trend, Ø Tempo der Originalfahrt, geschätzte Originalleistung und eine schematische Linie „Du“/„Original“. Ohne gültige Zeitstempel: „Kein Gegner“.
