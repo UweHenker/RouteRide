@@ -1,6 +1,6 @@
 # KICKR CORE 2 über WLAN (#256)
 
-> **Stand 29. Dezember 2026:** Nur gegen einen simulierten Trainer getestet, noch nicht mit einem echten KICKR. Bluetooth bleibt der Standard. Hintergrund: [ADR 0061](adr/0061-kickr-ueber-wlan.md).
+> **Stand 29. Dezember 2026:** Eine erste kurze Fahrt mit einem echten KICKR CORE 2 unter Windows 11 ist gelungen, mit eingetragener IP-Adresse. Die automatische Suche fand den Trainer dabei nicht; die Ursache ist offen. Bluetooth bleibt der Standard. Hintergrund: [ADR 0061](adr/0061-kickr-ueber-wlan.md).
 
 ## Voraussetzungen
 
@@ -20,7 +20,7 @@ Zurück zu Bluetooth geht es an derselben Stelle. Während einer Fahrt ist die A
 
 | Meldung | Bedeutung und Abhilfe |
 |---|---|
-| … im WLAN nicht gefunden | Trainer aus, anderes Netz oder Gastnetz, oder die Firewall verwirft die Antworten. IP-Adresse eintragen. |
+| … im WLAN nicht gefunden | Trainer schläft (kurz antreten), anderes Netz oder Gastnetz, oder die Firewall verwirft die Antworten. IP-Adresse eintragen. |
 | … nicht erreichbar | Unter der Adresse antwortet nichts. Der Router kann sie neu vergeben haben. |
 | … antwortet nicht rechtzeitig | Andere Trainer-App verbunden oder schlechter Empfang. |
 | … antwortet nicht wie ein KICKR | Falsches Gerät, oder diese Firmware verhält sich anders als erwartet. Bericht unter „Trainerdiagnose und Bericht“ sichern. |
@@ -35,6 +35,15 @@ Nach einem WLAN-Abbruch zeigt RouteRide die Meldung „WLAN-Verbindung zum Train
 2. lädt die Strecke ab der Stelle des Abbruchs wie „Letzte Fahrt fortsetzen“ und bereitet sie vor.
 
 Vorbereiten sendet keine Last. Weiter geht es erst durch Antreten oder Start, mit 0 W Anlauf wie bei jeder Fahrt. Die unterbrochene Fahrt bleibt in der Historie; die Fortsetzung ist eine eigene Fahrt, deren Distanz, Zeit und Durchschnitte bei null beginnen ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)). Von allein verbindet RouteRide nie neu. Findet die Suche den Trainer nicht, gelten die Hinweise in der Tabelle oben.
+
+### Trainer wird nicht gefunden: was das Protokoll sagt
+
+In der Logdatei unter `%LOCALAPPDATA%\RouteRide\logs`:
+
+- `ble_scan` (Bluetooth): `devices` zählt alle Geräte, die Windows hört, `trainers` die mit Trainerdienst. `devices` 0 spricht für Adapter oder Treiber, `devices` über 0 ohne Trainer für einen schlafenden oder belegten Trainer. `kickr_without_ftms` über 0: Ein KICKR ist da, meldet aber keinen Trainerdienst.
+- `mdns_browse` (WLAN): `instances` zählt gefundene Trainer, `replies` alle Antworten aus dem Netz. `replies` 0 spricht für Firewall, Gastnetz oder ein Netz ohne antwortende Geräte.
+
+Namen und Adressen von Geräten stehen dort nicht.
 
 ## Geführter ERG-Test
 
@@ -80,6 +89,8 @@ Quelle ist die Nachbildung [Berg0162/DirCon](https://github.com/Berg0162/DirCon)
 | Neu verbinden nach Abbruch: nur auf Wunsch, Fortsetzung ab Abbruchstelle, keine Last beim Vorbereiten | bestanden, simuliert |
 | Echter KICKR: Neu verbinden nach Abbruch, auch mit neuer IP-Adresse | **offen** |
 | Geführter ERG-Test 100–150–200–150 W, Abbruch ohne Zustimmung, Verbindungsabbruch | bestanden, simuliert |
-| Windows 11 mit echtem KICKR CORE 2: Suche, ERG-Test, Streckenfahrt | **offen** |
+| Windows 11 mit echtem KICKR CORE 2, feste IP-Adresse, 29. Dezember 2026: verbinden, Messwerte, Start durch Antreten, Laststeuerung, Automatik, Stop | **bestanden**: 70 s, 166 m, 58 von 58 Befehlen bestätigt (Median rund 50 ms, höchstens 125 ms); Istleistung am gleichmäßigen Anstieg meist höchstens 6 W, einmal 11 W neben dem Sollwert |
+| Windows 11 mit echtem KICKR CORE 2: automatische Suche | **offen**: zwei Versuche ohne Treffer |
+| Windows 11 mit echtem KICKR CORE 2: ERG-Test, lange Fahrt | **offen** |
 | Echter KICKR: WLAN während der Fahrt ausschalten, Verhalten der Last | **offen** |
 | macOS | **offen** |

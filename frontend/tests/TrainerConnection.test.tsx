@@ -85,7 +85,7 @@ describe('WLAN connection (#256)', () => {
     window.localStorage.setItem(CONNECTION_KEY, 'wifi')
     answer = () => ({ ok: true, body: { devices: [] } })
     render(<Panel candidate={candidate} />)
-    expect((await screen.findAllByText(/im WLAN nicht gefunden/)).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText(/im WLAN nicht gefunden\. Kurz antreten/)).length).toBeGreaterThan(0)
     expect(screen.getByRole('list', { name: 'Trainerverbindung' })).toHaveTextContent(/nicht gefunden\.$/) // short in the header
     const dialog = await settings()
     const field = within(dialog).getByLabelText(/IP-Adresse des Trainers/)
@@ -100,6 +100,9 @@ describe('WLAN connection (#256)', () => {
     await waitFor(() => expect(scans.at(-1)).toEqual({ mode: 'wifi_gear', address: '192.168.1.20' }))
     expect(storedAddress()).toBe('192.168.1.20')
     fireEvent.click(screen.getByRole('button', { name: 'Einstellungen schließen' }))
+    // The rider's screenshot of 29 December: the route was loaded, but the bar still asked for one.
+    expect(await screen.findByText('Strecke geladen. Als Nächstes das Training vorbereiten.')).toBeInTheDocument()
+    expect(screen.queryByText('Streckendatei über das Menü auswählen.')).not.toBeInTheDocument()
     const prepare = await screen.findByRole('button', { name: 'Training vorbereiten' })
     await waitFor(() => expect(prepare).toBeEnabled())
     expect(prepareTraining).not.toHaveBeenCalled()

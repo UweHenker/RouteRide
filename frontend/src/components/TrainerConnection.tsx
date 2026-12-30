@@ -27,7 +27,7 @@ export default function TrainerConnection({ connection, address, disabled, persi
         <button type="submit">Trainer suchen</button></div>
       {invalid && <p role="alert">Bitte eine IP-Adresse wie 192.168.1.20 eingeben oder das Feld leeren.</p>}
       <p id="trainer-address-hint" className="hint">Leer: RouteRide sucht im Heimnetz. Die Adresse steht in der Wahoo-App bei den Netzwerkangaben des KICKR.
-        WLAN ist noch nicht mit einem echten KICKR geprüft; Bluetooth bleibt der Standard.</p>
+        WLAN ist mit einem echten KICKR erst auf einer kurzen Fahrt geprüft; Bluetooth bleibt der Standard.</p>
     </form>}
     {!persisted && <p role="status" className="hint">Gilt nur bis zum Neustart: Die Auswahl konnte nicht gespeichert werden.</p>}
   </fieldset>

@@ -22,7 +22,7 @@ import useWakeLock from '../features/useWakeLock'
 import useNow from '../features/useNow'
 import { storeCurveZoom, storedCurveZoom } from '../features/curveZoom'
 import useTheme from '../features/theme'
-import { gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip } from '../features/cockpit'
+import { gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip, preparationHint } from '../features/cockpit'
 import RouteRideLogo from './RouteRideLogo'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
@@ -541,7 +541,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
         <Chip chip={phase} live />
         <Chip chip={recordingChip(session, dataStale)} />
       </ul>
-        <div className="training-caption"><span>{physicalGears ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? (wifiLost.lost ? 'WLAN-Verbindung zum Trainer unterbrochen.' : messages[session.reason]) ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : simulate ? 'Strecke laden und „Simulation starten“ drücken.' : quickStart ? 'Streckendatei über das Menü auswählen.' : 'Strecke über das Menü auswählen und vorbereiten.')}</span></div>
+        <div className="training-caption"><span>{physicalGears ? '' : session?.trainer_type && session.trainer_type !== 'mock' ? trainerLabels[session.trainer_type] + (session.trainer_type === 'ble_test' ? ' · keine Widerstandssteuerung' : '') : !session && quickStart && !simulate ? (search?.error ?? (search?.id ? (preferred ?? 'Trainer') + ' gefunden' : (preferred ?? 'Trainer') + ' wird gesucht …')) : session?.simulation_speed ? `Simulation ohne Trainer · ${session.simulation_speed}× · keine Aufzeichnung` : 'Nur MockTrainer · keine reale Hardware'}</span><span role={savedNotice ? 'status' : undefined}>{savedNotice ?? (session ? (wifiLost.lost ? 'WLAN-Verbindung zum Trainer unterbrochen.' : messages[session.reason]) ?? (session.recording_status === 'disabled' ? 'Keine Aufzeichnung' : 'Automatische lokale Aufzeichnung') : preparationHint({ hasRoute: !!candidate, simulate, quickStart, automatic: prepareFailed !== candidate, trainerReady: !!search?.id }))}</span></div>
       </div>
     </section>
     {window === 'import' && <WindowDialog title="Strecke importieren"

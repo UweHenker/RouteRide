@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { RouteProfileData } from '../src/api/routes'
 import { aheadSummary, elevationAt, gradeClass, previewRange, riddenCoordinates } from '../src/features/profileWindow'
-import { gapPositions, originalPaceKmh, progressPct, recordingChip, trainerChip } from '../src/features/cockpit'
+import { gapPositions, originalPaceKmh, preparationHint, progressPct, recordingChip, trainerChip } from '../src/features/cockpit'
 import useTheme, { applyTheme, initialTheme, THEME_KEY } from '../src/features/theme'
 import { mapGeometry } from '../src/features/mapGeometry'
 import { readySession, recordedSession, runningSession } from './trainingFixture'
@@ -125,5 +125,22 @@ describe('colour scheme (#203)', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(result.current.persisted).toBe(false)
     setItem.mockRestore()
+  })
+})
+
+describe('next step without a ride', () => {
+  const base = { hasRoute: true, simulate: false, quickStart: true, automatic: false, trainerReady: true }
+  it('asks for a route only while none is loaded', () => {
+    expect(preparationHint({ ...base, hasRoute: false })).toBe('Streckendatei über das Menü auswählen.')
+    expect(preparationHint({ ...base, hasRoute: false, quickStart: false })).toMatch(/^Strecke über das Menü/)
+    expect(preparationHint({ ...base, hasRoute: false, simulate: true })).toMatch(/^Strecke laden/)
+    for (const change of [{}, { trainerReady: false }, { automatic: true }, { quickStart: false }, { simulate: true }]) {
+      expect(preparationHint({ ...base, ...change })).toMatch(/^Strecke geladen\./)
+    }
+  })
+  it('names what is still missing', () => {
+    expect(preparationHint(base)).toContain('Training vorbereiten')
+    expect(preparationHint({ ...base, trainerReady: false })).toContain('fehlt noch der Trainer')
+    expect(preparationHint({ ...base, automatic: true, trainerReady: false })).toContain('sobald der Trainer gefunden ist')
   })
 })
