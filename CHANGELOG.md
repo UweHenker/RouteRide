@@ -14,6 +14,7 @@ Alle nennenswerten Änderungen an RouteRide. Format nach [Keep a Changelog](http
 ### Entwicklung und Build
 
 - Protokoll der Trainersuche: Zahl aller gehörten Bluetooth-Geräte und aller Antworten aus dem Heimnetz, ohne Namen und Adressen (#256).
+- Entwicklungswerkzeug `minimatch` auf 11.0.31 angehoben ([GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr)); die ausgelieferte App enthält es nicht.
 
 ## [2.2.0] – 2026-12-29
 
