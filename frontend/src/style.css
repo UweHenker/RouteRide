@@ -19,7 +19,7 @@
   --focus: #0f172a;
   --radius: 14px; --radius-sm: 9px; --gap: 14px;
   --shadow: 0 1px 2px rgb(15 23 42 / .06), 0 4px 14px rgb(15 23 42 / .05);
-  --tile-filter: grayscale(1);
+  --tile-filter: grayscale(1); --map-ground: var(--surface-2);
   color-scheme: light; font-family: var(--font); color: var(--text); background: var(--bg); font-size: 16px; line-height: 1.45;
 }
 :root[data-theme="dark"] {
@@ -32,10 +32,11 @@
   --warn: #fbbf24; --warn-text: #fcd34d; --warn-soft: #3a2a0a;
   --neutral: #94a3b8;
   --pause: #fbbf24; --on-pause: #3b2300;
-  --route-line: #cbd5e1; --ridden: #34d399;
+  --route-line: #f8fafc; --ridden: #34d399;
   --focus: #e8eef4;
   --shadow: none;
-  --tile-filter: grayscale(1) invert(.9) hue-rotate(180deg) brightness(.85) contrast(.9);
+  /* The light map at half its brightness; inverted tiles were too dark for the rider. Contrast keeps names readable. */
+  --tile-filter: grayscale(1) brightness(.6) contrast(1.2); --map-ground: #8f8f8f;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -169,7 +170,7 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 .route-map .route-map-canvas { width: 100%; height: clamp(230px,31vh,380px); background: var(--surface-2); }
 .ride-route .route-map .route-map-canvas { height: clamp(200px, calc(100vh - 740px), 600px); }
 .route-map .leaflet-tile-pane { filter: var(--tile-filter); }
-.route-map .leaflet-container { background: var(--surface-2); }
+.route-map .leaflet-container { background: var(--map-ground); }
 .route-map-line { stroke: var(--route-line); }
 .route-map-ridden { stroke: var(--ridden); }
 .map-ridden { color: var(--ridden); } .map-rest { color: var(--route-line); }
@@ -218,6 +219,9 @@ span.tone-ok { color: var(--accent-text); } span.tone-warn { color: var(--warn-t
 /* Map details */
 .route-map-frame { position: relative; }
 .route-map-rotor { position: absolute; inset: 0; transition: transform .9s linear; will-change: transform; }
+/* Tiles overlap by one pixel against gaps while rotating. Leaflet adds the light of both there (plus-lighter),
+   which draws a grid over the map. */
+.leaflet-container .route-map-rotor img.leaflet-tile { mix-blend-mode: normal; }
 .route-map-rotor .leaflet-tile { width: 257px !important; height: 257px !important; }
 .route-map-north { position: absolute; top: 10px; right: 10px; z-index: 1000; min-height: 0; width: 44px; height: 44px; padding: 0;
   border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface); display: grid; place-items: center; }
