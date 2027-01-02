@@ -91,7 +91,7 @@ def check_port(port: int) -> None:
             probe.bind(("127.0.0.1", port))
     except OSError:
         raise StartError(
-            f"Port {port} ist belegt. Laufende RouteRide-Instanz zuerst beenden. "
+            f"Port {port} ist belegt. Laufende FreiRad-Instanz zuerst beenden. "
             "Es wurde kein anderer Prozess verändert."
         ) from None
 
@@ -142,7 +142,7 @@ def stop_owned(process: subprocess.Popen) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="RouteRide lokal starten")
+    parser = argparse.ArgumentParser(description="FreiRad lokal starten")
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--bluetooth", action="store_true")
@@ -177,7 +177,7 @@ def main(argv: list[str] | None = None) -> int:
                              "docs/START.md installieren. Keine automatische Installation.")
         if args.installed:
             if not (ROOT / "frontend/dist/index.html").is_file():
-                raise StartError("Installierte Oberfläche fehlt. RouteRide-MSI reparieren.")
+                raise StartError("Installierte Oberfläche fehlt. FreiRad-MSI reparieren.")
         else:
             ensure_frontend(ROOT)
         instance = str(uuid4())
@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
         wait_ready(process, args.port, instance)
         url = f"http://127.0.0.1:{args.port}"
         print(
-            f"RouteRide ist bereit: {url}\nZum Beenden in der Oberfläche „Beenden“ wählen "
+            f"FreiRad ist bereit: {url}\nZum Beenden in der Oberfläche „Beenden“ wählen "
             "oder hier Ctrl+C drücken.",
             flush=True,
         )
@@ -221,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except (StartError, OSError, subprocess.CalledProcessError) as error:
         print(
-            f"RouteRide konnte nicht gestartet werden: {error}",
+            f"FreiRad konnte nicht gestartet werden: {error}",
             file=sys.stderr,
             flush=True,
         )

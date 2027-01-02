@@ -29,7 +29,7 @@ npm ci
 npm run dev
 ```
 
-[RouteRide öffnen](http://127.0.0.1:5173). Beide Terminalfenster offen lassen. Ein abweichender Repository-Pfad muss in beiden `cd`-Befehlen angepasst werden. Nach freigegebenem Merge statt `feat/rr-10-route-library` den Branch `main` verwenden.
+[FreiRad öffnen](http://127.0.0.1:5173). Beide Terminalfenster offen lassen. Ein abweichender Repository-Pfad muss in beiden `cd`-Befehlen angepasst werden. Nach freigegebenem Merge statt `feat/rr-10-route-library` den Branch `main` verwenden.
 
 ## Auf Windows starten
 

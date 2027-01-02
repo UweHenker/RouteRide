@@ -199,7 +199,7 @@ async def history_csv(request: Request, session_id: UUID) -> StreamingResponse:
     return StreamingResponse(
         content(),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="routeride-{session_id}.csv"'},
+        headers={"Content-Disposition": f'attachment; filename="freirad-{session_id}.csv"'},
     )
 
 
@@ -254,7 +254,7 @@ async def history_fit(request: Request, session_id: UUID) -> Response:
     return Response(
         payload,
         media_type="application/vnd.ant.fit",
-        headers={"Content-Disposition": f'attachment; filename="routeride-{session_id}.fit"'},
+        headers={"Content-Disposition": f'attachment; filename="freirad-{session_id}.fit"'},
     )
 
 
@@ -342,7 +342,7 @@ async def summary_pdf_download(request: Request, session_id: UUID) -> Response:
     if result.recording_incomplete:
         notes.append("Aufzeichnung unvollständig: nur verfügbare gültige Messwerte.")
     payload = await run_in_threadpool(
-        summary_pdf, "RouteRide – Zusammenfassung des Trainings", header, rows, notes
+        summary_pdf, "FreiRad – Zusammenfassung des Trainings", header, rows, notes
     )
     day = summary["started_at"][:10] if isinstance(summary["started_at"], str) else "training"
     return Response(
@@ -350,6 +350,6 @@ async def summary_pdf_download(request: Request, session_id: UUID) -> Response:
         media_type="application/pdf",
         headers={
             "Content-Disposition":
-                f'attachment; filename="routeride-zusammenfassung-{day}.pdf"',
+                f'attachment; filename="freirad-zusammenfassung-{day}.pdf"',
         },
     )

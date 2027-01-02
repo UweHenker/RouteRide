@@ -10,7 +10,7 @@ Releases erstellt der Workflow [Release](../.github/workflows/release.yml), soba
 
    ```bash
    git switch main && git pull
-   git tag -a v1.0.0 -m "RouteRide 1.0.0"
+   git tag -a v1.0.0 -m "FreiRad 1.0.0"
    git push origin v1.0.0
    ```
 
@@ -22,5 +22,5 @@ Releases erstellt der Workflow [Release](../.github/workflows/release.yml), soba
 ## Versionsnummern
 
 - Releases: `X.Y.0` für neue Funktionen, `X.Y.Z` für reine Fehlerbehebungen, `X+1.0.0` bei inkompatiblen Datenänderungen.
-- Testbuilds aus Pull Requests (Workflow **Windows MSI**) heißen `X.Y.<Laufnummer×100+Versuch>`, mit `X.Y` aus `backend/pyproject.toml`. Sie liegen damit über dem Release `X.Y.0`. Wer eine Testbuild-MSI installiert hat, deinstalliert sie vor dem Release derselben Nebenversion, sonst meldet Windows „Eine neuere Version von RouteRide ist bereits installiert“. Nach einem Release `X.Y.0` erhält das nächste Release mindestens `X.Y+1.0`.
+- Testbuilds aus Pull Requests (Workflow **Windows MSI**) heißen `X.Y.<Laufnummer×100+Versuch>`, mit `X.Y` aus `backend/pyproject.toml`. Sie liegen damit über dem Release `X.Y.0`. Wer eine Testbuild-MSI installiert hat, deinstalliert sie vor dem Release derselben Nebenversion, sonst meldet Windows „Eine neuere Version von FreiRad ist bereits installiert“. Nach einem Release `X.Y.0` erhält das nächste Release mindestens `X.Y+1.0`.
 - Bis 0.2.x hießen die Testbuilds `0.2.<Laufnummer×100+Versuch>`. Version 1.0.0 ersetzt jede solche Installation beim Update.

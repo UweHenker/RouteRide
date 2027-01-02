@@ -49,7 +49,7 @@ test('imports FIT, restores its library route, rides to target and downloads a r
     const downloadEvent = page.waitForEvent('download')
     await history.getByRole('button', { name: 'FIT herunterladen', exact: true }).click()
     const download = await downloadEvent
-    expect(download.suggestedFilename()).toBe('routeride-' + sid + '.fit')
+    expect(download.suggestedFilename()).toBe('freirad-' + sid + '.fit')
     const bytes = await readFile((await download.path())!)
     expect(bytes.subarray(8, 12).toString()).toBe('.FIT')
     const exported = await request.get('/api/v1/history/' + sid + '/fit')

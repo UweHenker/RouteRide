@@ -51,7 +51,7 @@ test('Full HD cockpit: map and profile left, comparison, values and gearbox righ
     const labels = await training.locator('.main-metrics dt').allTextContents()
     expect(labels).toEqual(['Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Erwartete Ankunft',
       'Abstand zur Originalfahrt', 'Gefahrene Distanz der Originalfahrt', 'Ø Tempo der Originalfahrt', 'Originalleistung (geschätzt)',
-      'Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
+      'Geschwindigkeit', 'Leistung', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
     await expect(training.locator('.training-actions button')).toHaveCount(3)
     await expect(training.getByRole('button', { name: 'Fortsetzen', exact: true })).toBeEnabled()
     await expect(play).toHaveText('Fortsetzen')

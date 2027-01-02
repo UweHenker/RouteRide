@@ -2,10 +2,10 @@ import { apiFetch } from './request'
 import { parsePlaces, type OfflineSource, type PlaceArea, type PlaceData } from '../features/placeSigns'
 import { parseSignposts, type Signpost } from '../features/signposts'
 
-// Place names for the place-name signs (#194) come from OpenStreetMap through the RouteRide backend
+// Place names for the place-name signs (#194) come from OpenStreetMap through the FreiRad backend
 // (ADR 0050): it identifies itself, falls back to further Overpass servers and keeps answers on disk.
 // Only the coarse grid boxes of placeArea are sent, never the GPX file. Routes in Germany and France
-// are answered from OpenStreetMap data installed with RouteRide, without any request (ADR 0056).
+// are answered from OpenStreetMap data installed with FreiRad, without any request (ADR 0056).
 // Otherwise the backend tries up to three servers with 45 s each.
 export const PLACE_LOOKUP_TIMEOUT_MS = 150_000
 

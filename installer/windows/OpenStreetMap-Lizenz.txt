@@ -1,4 +1,4 @@
-Ortsnamen und Wegweiser in RouteRide
+Ortsnamen und Wegweiser in FreiRad
 ====================================
 
 Die Datei routeride-osm.sqlite3 in diesem Ordner enthält Daten von OpenStreetMap
@@ -13,5 +13,5 @@ Die Daten stehen unter der Open Database License (ODbL) 1.0:
 https://opendatacommons.org/licenses/odbl/1-0/
 
 Dieser abgeleitete Datenbestand wird ebenfalls unter der ODbL 1.0 weitergegeben.
-Das Skript, mit dem er erzeugt wird, liegt im Quellcode von RouteRide unter
+Das Skript, mit dem er erzeugt wird, liegt im Quellcode von FreiRad unter
 scripts/osm/build_offline_osm.py.

@@ -1,9 +1,9 @@
 # KICKR über FTMS mit minimalem Python-Client (Laborbefund 17. Dezember 2026)
 
 Ein eigenständiges Laborwerkzeug ([`scripts/kickr_lab/kickr_lab.py`](../scripts/kickr_lab/kickr_lab.py))
-spricht den Wahoo KICKR direkt über Bluetooth-FTMS an, **ohne RouteRide-Code**. Zweck: das
+spricht den Wahoo KICKR direkt über Bluetooth-FTMS an, **ohne FreiRad-Code**. Zweck: das
 Verhalten des Trainers mit einem möglichst schlanken Client prüfen, als Vergleichsbasis für
-RouteRide und den früheren eigenständigen Leistungstest (mit ADR 0021 entfernt).
+FreiRad und den früheren eigenständigen Leistungstest (mit ADR 0021 entfernt).
 
 > **Hardwaretest.** Die Messungen unten sind reale Hardwaretests, vom Nutzer im Chat einzeln
 > freigegeben und von ihm gefahren. Sie sind keine Geräteabnahme im Sinne von #9/#23 Phase B.
@@ -13,7 +13,7 @@ RouteRide und den früheren eigenständigen Leistungstest (mit ADR 0021 entfernt
 - Der Trainer **quittiert alle Befehle mit `80 <Opcode> 01`** (Success): Request Control, Start, Set Target Power, Set Indoor Bike Simulation, Reset.
 - **ERG regelt sauber:** 100 W und 140 W wurden nach etwa 2 s erreicht und auf **±1 W** gehalten, auch bei steigender Kadenz (58 → 71 rpm).
 - **Steigungssimulation wirkt:** Bei 4 % stieg die Leistung bei ähnlicher Kadenz von etwa 93 W auf etwa 270 W.
-- **Folgerung für die Watt-Fehlersuche:** Ein Leistungsproblem in RouteRide liegt sehr wahrscheinlich nicht am Trainer oder an FTMS selbst. Zu prüfen sind Befehlsfolge, Timing, Rampen, Sollwertberechnung oder die Auswertung der Messwerte in RouteRide.
+- **Folgerung für die Watt-Fehlersuche:** Ein Leistungsproblem in FreiRad liegt sehr wahrscheinlich nicht am Trainer oder an FTMS selbst. Zu prüfen sind Befehlsfolge, Timing, Rampen, Sollwertberechnung oder die Auswertung der Messwerte in FreiRad.
 
 ## Testumgebung
 
@@ -23,7 +23,7 @@ RouteRide und den früheren eigenständigen Leistungstest (mit ADR 0021 entfernt
 | Firmware | 3.6.22, Hersteller „Wahoo Fitness“ (aus `2A26`/`2A29`) |
 | Rechner | Windows 11 Pro 10.0.26200, eingebautes Bluetooth, Trainer in Windows gekoppelt |
 | Software | Python 3.12.10, bleak 3.1.0 (wie `backend/requirements-bluetooth.lock`) |
-| Andere Apps | keine Trainer-App aktiv (Zwift, Wahoo-App, RouteRide geschlossen) |
+| Andere Apps | keine Trainer-App aktiv (Zwift, Wahoo-App, FreiRad geschlossen) |
 
 Die Messungen entstanden mit einer Vorversion des Skripts. Sie hatte dasselbe Protokoll und dieselben Befehlsbytes, aber noch ohne Grenzwerte. Die Fassung im Repo wurde danach am Gerät nur lesend mit `info` geprüft, mit identischem Ergebnis.
 
@@ -77,10 +77,10 @@ Der Sollwert sprang direkt von 100 auf 140 W, ohne Rampe. Der Trainer hat den Sp
 
 Der Widerstand stieg über etwa 6 s an. Rund 270 W bei 20 km/h und 4 % entsprechen ungefähr 85 kg Systemgewicht. Das Fahrergewicht überträgt das Werkzeug nicht, der Trainer nutzt seine eigenen Einstellungen.
 
-## Hinweise für RouteRide
+## Hinweise für FreiRad
 
 - Steuern kann immer nur **ein Client**. Läuft eine andere App, sind `80 00 05` (Control Not Permitted) oder Machine Status `FF` zu erwarten.
-- Ein Sollwertsprung von +40 W braucht keine Rampe. Die Rampe von 5 W/s in RouteRide ist eine Vorsichtsmaßnahme und keine Anforderung des Trainers.
+- Ein Sollwertsprung von +40 W braucht keine Rampe. Die Rampe von 5 W/s in FreiRad ist eine Vorsichtsmaßnahme und keine Anforderung des Trainers.
 - Bei Steigungssimulation schwankt die Leistung deutlich (±20 W). Das ist normal und kein Regelfehler.
 - Die Kopplung in Windows stört bleak nicht.
 - Geführter Stufentest über Bluetooth oder WLAN mit der Steuerung der App: [KICKR über WLAN](KICKR_WLAN.md#geführter-erg-test).

@@ -24,7 +24,7 @@ files=("${msis[@]}" "$dir/SHA256SUMS.txt")
 if gh release view "$tag" --repo "$repo" --json tagName > /dev/null 2>&1; then
   echo "Release $tag existiert bereits: Dateien anhängen, Titel und Text setzen, veröffentlichen."
   gh release upload "$tag" "${files[@]}" --repo "$repo" --clobber
-  gh release edit "$tag" --repo "$repo" --verify-tag --title "RouteRide $version" --notes-file notes.md --draft=false
+  gh release edit "$tag" --repo "$repo" --verify-tag --title "FreiRad $version" --notes-file notes.md --draft=false
 else
-  gh release create "$tag" "${files[@]}" --repo "$repo" --verify-tag --title "RouteRide $version" --notes-file notes.md
+  gh release create "$tag" "${files[@]}" --repo "$repo" --verify-tag --title "FreiRad $version" --notes-file notes.md
 fi

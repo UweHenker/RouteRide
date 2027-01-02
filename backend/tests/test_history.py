@@ -84,7 +84,7 @@ def test_pause_keeps_active_time_and_csv_preserves_settings_nulls_zero_and_formu
     flush(client, app)
     response = client.get(f"/api/v1/history/{sid}/csv")
     assert response.status_code == 200
-    assert response.headers["content-disposition"] == f'attachment; filename="routeride-{sid}.csv"'
+    assert response.headers["content-disposition"] == f'attachment; filename="freirad-{sid}.csv"'
     assert response.headers["cache-control"] == "no-store"
     rows = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
     assert len(rows) == 7

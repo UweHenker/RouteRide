@@ -45,7 +45,7 @@ def _run(tmp_path: Path, release_exists: bool, msi: bool = True) -> tuple[int, l
     dist = tmp_path / "dist-msi"
     dist.mkdir()
     if msi:
-        (dist / "RouteRide-1.4.3-win-x64.msi").write_bytes(b"msi")
+        (dist / "FreiRad-1.4.3-win-x64.msi").write_bytes(b"msi")
     log = tmp_path / "gh.log"
     env = {
         **os.environ,
@@ -71,13 +71,13 @@ def test_creates_the_release_when_none_exists(tmp_path: Path) -> None:
     assert code == 0, output
     assert calls[0].startswith("release view v1.4.3")
     assert calls[1] == (
-        "release create v1.4.3 dist-msi/RouteRide-1.4.3-win-x64.msi dist-msi/SHA256SUMS.txt "
-        "--repo owner/repo --verify-tag --title RouteRide 1.4.3 --notes-file notes.md"
+        "release create v1.4.3 dist-msi/FreiRad-1.4.3-win-x64.msi dist-msi/SHA256SUMS.txt "
+        "--repo owner/repo --verify-tag --title FreiRad 1.4.3 --notes-file notes.md"
     )
     assert len(calls) == 2
     notes = (tmp_path / "notes.md").read_text(encoding="utf-8")
     assert "- Neu." in notes and "Alt." not in notes
-    assert "RouteRide-1.4.3-win-x64.msi" in (tmp_path / "dist-msi" / "SHA256SUMS.txt").read_text()
+    assert "FreiRad-1.4.3-win-x64.msi" in (tmp_path / "dist-msi" / "SHA256SUMS.txt").read_text()
 
 
 def test_takes_over_a_release_made_by_hand(tmp_path: Path) -> None:
@@ -85,11 +85,11 @@ def test_takes_over_a_release_made_by_hand(tmp_path: Path) -> None:
     assert code == 0, output
     assert "existiert bereits" in output
     assert calls[1] == (
-        "release upload v1.4.3 dist-msi/RouteRide-1.4.3-win-x64.msi dist-msi/SHA256SUMS.txt "
+        "release upload v1.4.3 dist-msi/FreiRad-1.4.3-win-x64.msi dist-msi/SHA256SUMS.txt "
         "--repo owner/repo --clobber"
     )
     assert calls[2] == (
-        "release edit v1.4.3 --repo owner/repo --verify-tag --title RouteRide 1.4.3 "
+        "release edit v1.4.3 --repo owner/repo --verify-tag --title FreiRad 1.4.3 "
         "--notes-file notes.md --draft=false"
     )
     assert not any(call.startswith("release create") for call in calls)

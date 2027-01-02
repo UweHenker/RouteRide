@@ -123,7 +123,8 @@ with data_context as temporary:
                 end="",
                 flush=True,
             )
-            if "RouteRide ist bereit:" in line:
+            # Also starts the last release under its former name RouteRide (#274).
+            if " ist bereit:" in line:
                 break
         else:
             raise RuntimeError("Launcher did not acknowledge its own ready instance")

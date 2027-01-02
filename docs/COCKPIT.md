@@ -1,6 +1,6 @@
 # Performance Cockpit – Bedienung, Prüfplan und Abnahme (#202–#208)
 
-Das Cockpit ist die Trainingsoberfläche von RouteRide ([ADR 0051](adr/0051-performance-cockpit.md)). Es zeigt nur vorhandene Zustände der TrainingEngine; Trainerlast, Fahrphysik, GPX-Auswertung und Aufzeichnung bleiben unverändert.
+Das Cockpit ist die Trainingsoberfläche von FreiRad ([ADR 0051](adr/0051-performance-cockpit.md)). Es zeigt nur vorhandene Zustände der TrainingEngine; Trainerlast, Fahrphysik, GPX-Auswertung und Aufzeichnung bleiben unverändert.
 
 ## Bedienung
 
@@ -11,6 +11,7 @@ Das Cockpit ist die Trainingsoberfläche von RouteRide ([ADR 0051](adr/0051-perf
 - **Herkunft:** Neben den Beschriftungen – außer in der ersten Zeile (Distanz, Restdistanz, Zeit, Ankunft) – steht klein *gemessen*, *berechnet*, *Strecke* oder *geschätzt*.
 - **Getriebe:** Gang, Gangzahl, Stufenleiste, Übersetzung, Automatik. Geschaltet wird nur von der Automatik (ADR 0041, ADR 0057).
 - **Simulation ohne Trainer (#216, [ADR 0052](adr/0052-simulation-ohne-trainer.md)):** Strecke laden, Checkbox „Simulation ohne Trainer“ markieren, Zeitraffer wählen (1×, 2×, 5×, 10×) und „Simulation starten“ drücken. Ein virtueller Fahrer fährt die Strecke ab; der Zeitraffer lässt sich während der Fahrt ändern. Es wird nichts gespeichert. Ist eine echte Fahrt vorbereitet, zuerst „Beenden“.
+- **Live-Kacheln:** Geschwindigkeit steht oben links, Leistung rechts daneben; auf schmalen Ansichten folgt Leistung nach Geschwindigkeit (#275).
 - **Steuerleiste:** eine Taste für Starten/Pause/Fortsetzen ([ADR 0058](adr/0058-eine-fahrttaste-grosse-kernwerte.md)), Beenden, Speichern; rechts Status der Fahrt und der Aufzeichnung.
 
 ## Automatisierte Prüfungen

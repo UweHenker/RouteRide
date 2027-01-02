@@ -30,7 +30,7 @@ test('finished mock ride persists across reload with details, gap-aware charts a
     const downloadEvent = page.waitForEvent('download')
     await history.getByRole('link', { name: 'CSV herunterladen' }).click()
     const download = await downloadEvent
-    expect(download.suggestedFilename()).toBe('routeride-' + sid + '.csv')
+    expect(download.suggestedFilename()).toBe('freirad-' + sid + '.csv')
     const csv = await readFile((await download.path())!, 'utf8')
     expect(csv).toContain('recorded_at')
     expect(csv).toContain('cadence_rpm')

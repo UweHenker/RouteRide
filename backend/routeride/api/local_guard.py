@@ -1,4 +1,4 @@
-"""Pure ASGI guard: RouteRide answers only its own local browser (ADR 0041, formerly ADR 0004)."""
+"""Pure ASGI guard: FreiRad answers only its own local browser (ADR 0041, formerly ADR 0004)."""
 
 import ipaddress
 from urllib.parse import urlsplit
@@ -63,7 +63,7 @@ class LocalOnlyGuard:
         except ValueError:
             address = None
         if address is None or not address.is_loopback or not local_host(headers.get("host", "")):
-            await deny("local_only", "RouteRide ist nur auf diesem PC erreichbar.")
+            await deny("local_only", "FreiRad ist nur auf diesem PC erreichbar.")
             return
         origin = headers.get("origin")
         if origin and not local_origin(origin):

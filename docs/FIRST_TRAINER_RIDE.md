@@ -1,9 +1,9 @@
 # Erste Trainerfahrt vorbereiten (#79)
 
-> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-1, Dezember 2026).** Die hier beschriebene Funktion ist aus RouteRide entfernt. Das Dokument bleibt nur als Verlauf erhalten.
+> **Abgelöst durch [ADR 0021](adr/0021-echte-streckenfahrt.md) (RR-RIDE-1, Dezember 2026).** Die hier beschriebene Funktion ist aus FreiRad entfernt. Das Dokument bleibt nur als Verlauf erhalten.
 
 ## Doppelklick-Start
-RouteRide.command (Mac) bzw. RouteRide.cmd (Windows) fragt im Terminalfenster:
+FreiRad.command (Mac) bzw. FreiRad.cmd (Windows) fragt im Terminalfenster:
 1 oder Enter = Mock/Bluetooth-Testtrainer ohne OS-Bluetooth; 2 = Bluetooth erlauben.
 Die Auswahl gilt nur für diesen Start. Es wird nichts automatisch installiert, gesucht oder verbunden.
 Für 2 einmalig die optionale Bluetooth-Erweiterung im Repository-Hauptverzeichnis installieren:

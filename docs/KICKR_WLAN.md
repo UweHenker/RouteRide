@@ -10,7 +10,7 @@
 
 ## Einrichten
 
-1. **Einstellungen → Trainer → Verbindung zum Trainer → WLAN (KICKR CORE 2)**. RouteRide sucht sofort und merkt sich die Wahl.
+1. **Einstellungen → Trainer → Verbindung zum Trainer → WLAN (KICKR CORE 2)**. FreiRad sucht sofort und merkt sich die Wahl.
 2. Findet die Suche nichts, die IP-Adresse aus der Wahoo-App eintragen und **Trainer suchen** drücken. Erlaubt sind nur Adressen aus dem Heimnetz.
 3. Strecke laden und fahren wie mit Bluetooth. Virtuelle Gänge, Automatik und Lastgrenzen sind gleich.
 
@@ -25,16 +25,16 @@ Zurück zu Bluetooth geht es an derselben Stelle. Während einer Fahrt ist die A
 | … antwortet nicht rechtzeitig | Andere Trainer-App verbunden oder schlechter Empfang. |
 | … antwortet nicht wie ein KICKR | Falsches Gerät, oder diese Firmware verhält sich anders als erwartet. Bericht unter „Trainerdiagnose und Bericht“ sichern. |
 
-**Bricht das WLAN während der Fahrt ab, nicht weitertreten.** RouteRide hält die Fahrt an und zeigt den Fehler, kann den Trainer aber nicht mehr erreichen. Er kann die letzte Last halten.
+**Bricht das WLAN während der Fahrt ab, nicht weitertreten.** FreiRad hält die Fahrt an und zeigt den Fehler, kann den Trainer aber nicht mehr erreichen. Er kann die letzte Last halten.
 
 ### Neu verbinden nach einem Abbruch
 
-Nach einem WLAN-Abbruch zeigt RouteRide die Meldung „WLAN-Verbindung zum Trainer unterbrochen“ und die Taste **Neu verbinden und weiterfahren**. Sie
+Nach einem WLAN-Abbruch zeigt FreiRad die Meldung „WLAN-Verbindung zum Trainer unterbrochen“ und die Taste **Neu verbinden und weiterfahren**. Sie
 
 1. sucht den Trainer neu, im Heimnetz auch unter einer neuen IP-Adresse (zum Beispiel nach einem Routerneustart oder Wechsel des WLAN); mit fester Adresse unter dieser,
 2. lädt die Strecke ab der Stelle des Abbruchs wie „Letzte Fahrt fortsetzen“ und bereitet sie vor.
 
-Vorbereiten sendet keine Last. Weiter geht es erst durch Antreten oder Start, mit 0 W Anlauf wie bei jeder Fahrt. Die unterbrochene Fahrt bleibt in der Historie; die Fortsetzung ist eine eigene Fahrt, deren Distanz, Zeit und Durchschnitte bei null beginnen ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)). Von allein verbindet RouteRide nie neu. Findet die Suche den Trainer nicht, gelten die Hinweise in der Tabelle oben.
+Vorbereiten sendet keine Last. Weiter geht es erst durch Antreten oder Start, mit 0 W Anlauf wie bei jeder Fahrt. Die unterbrochene Fahrt bleibt in der Historie; die Fortsetzung ist eine eigene Fahrt, deren Distanz, Zeit und Durchschnitte bei null beginnen ([ADR 0048](adr/0048-letzte-fahrt-fortsetzen.md)). Von allein verbindet FreiRad nie neu. Findet die Suche den Trainer nicht, gelten die Hinweise in der Tabelle oben.
 
 ### Trainer wird nicht gefunden: was das Protokoll sagt
 
@@ -51,8 +51,8 @@ Der Test fährt 100, 150, 200 und 150 W je 15 s und nutzt dieselbe Trainersteuer
 
 **Mit der MSI (ab 2.2.0):**
 
-1. RouteRide, Zwift und die Wahoo-App beenden. Läuft RouteRide noch, startet der Test nicht.
-2. Im Startmenü **RouteRide ERG-Test** öffnen und WLAN oder Bluetooth wählen. Bei WLAN die IP-Adresse eintragen oder leer lassen, dann sucht der Test im Heimnetz.
+1. FreiRad, Zwift und die Wahoo-App beenden. Läuft FreiRad noch, startet der Test nicht.
+2. Im Startmenü **FreiRad ERG-Test** öffnen und WLAN oder Bluetooth wählen. Bei WLAN die IP-Adresse eintragen oder leer lassen, dann sucht der Test im Heimnetz.
 3. Aufsitzen, locker treten und mit `ja` bestätigen.
 4. Am Ende stehen Soll- und Durchschnittsleistung je Stufe im Fenster. Das Protokoll liegt in `%LOCALAPPDATA%\RouteRide\logs` als `erg-test-….jsonl`; das Fenster nennt den genauen Ort.
 

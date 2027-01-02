@@ -18,7 +18,7 @@ TraceValue = str | int | float | bool | None
 
 
 class LogFile:
-    """Append-only JSON-lines log in the RouteRide data folder; keeps the newest files."""
+    """Append-only JSON-lines log in the FreiRad data folder; keeps the newest files."""
 
     def __init__(self, directory: Path, *, keep: int = LOG_FILES_KEPT) -> None:
         directory.mkdir(parents=True, exist_ok=True)
@@ -115,9 +115,9 @@ def ride_log(event: str, **details: TraceValue) -> None:
 
 
 def error_details(error: BaseException) -> dict[str, TraceValue]:
-    """Type and origin (file name and line inside RouteRide) of an exception.
+    """Type and origin (file name and line inside FreiRad) of an exception.
 
-    The message is kept only for value and type errors, whose texts in RouteRide are static;
+    The message is kept only for value and type errors, whose texts in FreiRad are static;
     transport errors may carry device data and keep only their type.
     """
     origin = None

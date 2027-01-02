@@ -20,7 +20,7 @@ from routeride.domain.trainer import (
     require_finite,
 )
 
-MOCK_DEVICE = TrainerDevice("mock:routeride", "RouteRide MockTrainer")
+MOCK_DEVICE = TrainerDevice("mock:routeride", "FreiRad MockTrainer")
 
 
 class Clock(Protocol):

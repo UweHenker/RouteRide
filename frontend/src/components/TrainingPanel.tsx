@@ -23,7 +23,8 @@ import useNow from '../features/useNow'
 import { storeCurveZoom, storedCurveZoom } from '../features/curveZoom'
 import useTheme from '../features/theme'
 import { gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip, preparationHint } from '../features/cockpit'
-import RouteRideLogo from './RouteRideLogo'
+import InfoDialog from './InfoDialog'
+import FreiRadLogo from './FreiRadLogo'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
 import GearControls from './GearControls'
@@ -127,7 +128,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     return () => clearTimeout(go)
   }, [pendingStart, session, busy, dataStale, fresh, command])
   const [window, setWindow] = useState<'import' | 'history' | 'settings' | 'analysis' |
-    'diagnostics' | 'stop' | 'exit' | null>(null)
+    'info' | 'diagnostics' | 'stop' | 'exit' | null>(null)
   const [stopSessionId, setStopSessionId] = useState<string | null>(null)
   const [maintenance, setMaintenance] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -270,7 +271,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       if (!controller.signal.aborted) { setFailure(e instanceof Error ? e.message : 'Beenden fehlgeschlagen.'); feed.resumeFeed() }
     } finally { if (!controller.signal.aborted) setExiting(false); if (exitRequest.current === controller) exitRequest.current = null }
   }
-  if (ended !== null) return <section className="ended-screen"><h1>RouteRide</h1><h2>Anwendung beendet</h2>
+  if (ended !== null) return <section className="ended-screen"><h1>FreiRad</h1><h2>Anwendung beendet</h2>
     <p>Die laufende Fahrt wurde kontrolliert beendet und die Aufzeichnung gesichert. Du kannst dieses Browserfenster schließen.</p>
     {!ended && <p>Der separat gestartete Entwicklungsserver läuft noch. Beende ihn im Terminal mit Ctrl+C.</p>}</section>
   const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
@@ -387,10 +388,10 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </section>
       <section className="cockpit-live" aria-label="Live-Werte">
       <dl className="training-metrics main-metrics live-metrics">
-        <div className="metric-tile"><dt data-source={measured}>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true, WHOLE)}</span>
-          {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn', WHOLE)}</dd></div>
         <div className="metric-tile"><dt data-source="berechnet">Geschwindigkeit</dt><dd><span className="metric-strong">{metric(session ? session.speed_mps * 3.6 : null, 'km/h')}</span>
           {average(session?.average_speed_mps === null || session?.average_speed_mps === undefined ? null : session.average_speed_mps * 3.6, 'km/h', 'Durchschnittsgeschwindigkeit seit Trainingsbeginn')}</dd></div>
+        <div className="metric-tile"><dt data-source={measured}>Leistung</dt><dd><span className="metric-strong">{metric(session?.power_w, 'W', true, WHOLE)}</span>
+          {average(session?.average_power_w, 'W', 'Durchschnittsleistung seit Trainingsbeginn', WHOLE)}</dd></div>
         <div className="metric-tile"><dt data-source={measured}>Trittfrequenz</dt><dd>{metric(session?.cadence_rpm, 'U/min', true, WHOLE)}</dd></div>
         <div className="metric-tile"><dt data-source="Strecke">Steigung</dt><dd>{metric(session?.grade_pct, '%')}</dd></div>
         <div className="metric-tile"><dt data-source="Strecke">Höhe</dt><dd>{metric(session?.elevation_m, 'm', false, WHOLE)}</dd></div>
@@ -430,8 +431,8 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
 
   return <>
     <header className="app-header cockpit-header">
-      <div className="app-brand"><RouteRideLogo />
-        <div><h1>RouteRide</h1><p className="app-tagline">Performance Cockpit</p><p className="app-version">Version {programVersion}</p></div></div>
+      <div className="app-brand"><FreiRadLogo />
+        <div><h1>FreiRad</h1><p className="app-tagline">Performance Cockpit</p><p className="app-version">Version {programVersion}</p></div></div>
       <nav aria-label="Hauptmenü">
         <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
           disabled={exiting}>Strecke importieren</button>
@@ -440,6 +441,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
           title={`${resume.point.route_name} ab km ${kilometres(resume.point.position_m, 1).replace(' km', '')} weiterfahren`}>Letzte Fahrt fortsetzen</button>}
         <button onClick={() => setWindow('history')} disabled={exiting}>Trainingshistorie</button>
         <button onClick={() => setWindow('settings')} disabled={exiting}>Einstellungen</button>
+        <button onClick={() => setWindow('info')} disabled={exiting}>Info</button>
         <button onClick={() => setWindow('exit')} disabled={busy || exiting || dataStale || session === undefined}>Beenden</button>
       </nav>
       <div className="header-tools">
@@ -489,7 +491,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </div>}
       {!window && wifiLost.lost && <div role="alert">
         <p>{WIFI_LINK_LOST_MESSAGE}</p>
-        <p>{wifiLost.resumable ? 'RouteRide sucht den Trainer auf deinen Wunsch neu, auch unter einer neuen IP-Adresse, und bereitet die Fahrt ab der Abbruchstelle vor. Weiter geht es erst, wenn du antrittst oder Start drückst.'
+        <p>{wifiLost.resumable ? 'FreiRad sucht den Trainer auf deinen Wunsch neu, auch unter einer neuen IP-Adresse, und bereitet die Fahrt ab der Abbruchstelle vor. Weiter geht es erst, wenn du antrittst oder Start drückst.'
           : 'Bitte den Trainer neu suchen und eine neue Fahrt vorbereiten.'}</p>
         <div className="actions">
           {wifiLost.resumable && (reconnecting === session?.id
@@ -560,6 +562,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
     {window === 'analysis' && hasAnalysis && <WindowDialog title="Zusammenfassung" onClose={() => setWindow(null)}>
       <TrainingAnalysis key={session.id} sessionId={session.id} />
     </WindowDialog>}
+    {window === 'info' && <InfoDialog onClose={() => setWindow(null)} />}
     {window === 'settings' && <WindowDialog title="Einstellungen" onClose={() => setWindow(null)} busy={busy || exiting || maintenance}>
       <fieldset className="control-fieldset" disabled={maintenance}>
       <details><summary>Datensicherung und Wiederherstellung</summary><DataBackup sessionId={session?.id ?? null}

@@ -26,7 +26,7 @@ Trainingsleistung kommt vom ausgewählten Trainer, nicht aus historischen FIT-Le
 
 Nach Ziel/Stop/Fehler **Trainingshistorie** öffnen, Fahrt über
 **Details zu …** wählen und **FIT herunterladen** anklicken. Dateiname:
-`routeride-<Session-ID>.fit`. Fehler erscheinen im Dialog; CSV bleibt daneben verfügbar.
+`freirad-<Session-ID>.fit`. Fehler erscheinen im Dialog; CSV bleibt daneben verfügbar.
 Aktive Fahrten werden erst nach Abschluss exportiert. Authentisierte LAN-Leser dürfen
 wie beim CSV-Export herunterladen, ohne die Trainersteuerung zu übernehmen.
 
@@ -37,7 +37,7 @@ Der FIT-Activity-Export enthält:
 - Timer-Start-/Stopereignisse für Pause/Fortsetzen, aktive Zeit und Gesamtzeit;
 - virtuelle Streckenkoordinaten bei neu aufgezeichneten Fahrten: Positionen der
   nachgefahrenen Route, keine tatsächliche GPS-Ortung des Indoor-Fahrrads;
-- Quellenkennzeichnung `RouteRide mock`, `RouteRide ble_test` oder `RouteRide ble` im Sportprofil.
+- Quellenkennzeichnung `FreiRad mock`, `FreiRad ble_test` oder `FreiRad ble` im Sportprofil.
 
 Unbekannt bleibt unbekannt; echte Nullwerte bleiben 0. Die Zeitachse beginnt bei der
 UTC-Startzeit und folgt aktiver Enginezeit plus aufgezeichneten UTC-Pausendauern.

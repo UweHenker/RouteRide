@@ -1,6 +1,6 @@
 import type { TrainerChoice } from '../api/trainers'
 
-/** How RouteRide reaches the KICKR (#256, ADR 0061); stored per browser like the colour scheme. */
+/** How FreiRad reaches the KICKR (#256, ADR 0061); stored per browser like the colour scheme. */
 export type Connection = 'bluetooth' | 'wifi'
 export const CONNECTION_KEY = 'routeride.trainer.connection'
 export const ADDRESS_KEY = 'routeride.trainer.wifiAddress'

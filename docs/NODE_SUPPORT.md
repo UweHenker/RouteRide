@@ -27,7 +27,7 @@ oder installiert nichts automatisch.
 
 ## Windows auf Node.js 24 umstellen
 
-Bei beendetem RouteRide:
+Bei beendetem FreiRad:
 
 1. Node.js 24 LTS ab 24.24.0 (Windows Installer x64) von nodejs.org installieren. Eine vorhandene
    Installation von Node 26 ab 26.8.1 darf bleiben; dann ist dieser Schritt nicht nötig.
@@ -40,14 +40,14 @@ git pull --ff-only
 cd frontend
 npm.cmd ci
 cd ..
-.\RouteRide.cmd
+.\FreiRad.cmd
 ```
 
 Wer nur das MSI installiert, muss nichts tun: Das installierte Programm braucht kein Node.js.
 
 ## macOS
 
-`RouteRide.command` sucht Node zuerst unter Homebrew `node@24`:
+`FreiRad.command` sucht Node zuerst unter Homebrew `node@24`:
 
 ```sh
 brew install node@24

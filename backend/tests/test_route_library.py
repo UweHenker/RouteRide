@@ -21,7 +21,11 @@ from routeride.domain.library import (
     RouteNotFound,
 )
 from routeride.main import create_app
-from routeride.persistence.route_library import V1_SCHEMA, SQLiteRouteRepository
+from routeride.persistence.route_library import (
+    V1_SCHEMA,
+    SQLiteRouteRepository,
+    default_library_path,
+)
 
 GPX = (
     Path(__file__).resolve().parents[2] / "fixtures/gpx/synthetic-original-ride.gpx"
@@ -259,3 +263,17 @@ def test_delete_waits_for_saved_route_preparation(tmp_path: Path) -> None:
             repo.get(saved.id)
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(("platform", "variable", "expected"), [
+    ("win32", "LOCALAPPDATA", "RouteRide/routes.sqlite3"),
+    ("linux", "XDG_DATA_HOME", "routeride/routes.sqlite3"),
+])
+def test_the_data_folder_keeps_its_former_name_so_freirad_finds_the_rides(
+    monkeypatch, tmp_path, platform, variable, expected
+):
+    # #274: the product is called FreiRad; another folder would hide library, history and settings.
+    monkeypatch.delenv("ROUTERIDE_DATA_DIR", raising=False)
+    monkeypatch.setattr("sys.platform", platform)
+    monkeypatch.setenv(variable, str(tmp_path))
+    assert default_library_path() == tmp_path / expected

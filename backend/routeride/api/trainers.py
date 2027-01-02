@@ -75,6 +75,6 @@ async def diagnostics(request: Request, download: bool = False) -> JSONResponse:
         "trainer": engine.diagnostics() if engine is not None else None,
         "trace": request.app.state.diagnostic_trace.snapshot(),
     }
-    headers = {"Content-Disposition": 'attachment; filename="routeride-diagnose.json"'} \
+    headers = {"Content-Disposition": 'attachment; filename="freirad-diagnose.json"'} \
         if download else {}
     return JSONResponse(data, headers=headers)

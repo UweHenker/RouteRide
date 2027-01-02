@@ -14,7 +14,7 @@ HOST = "127.0.0.1"
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="RouteRide starten (nur auf diesem PC erreichbar)")
+    parser = argparse.ArgumentParser(description="FreiRad starten (nur auf diesem PC erreichbar)")
     parser.add_argument("--instance-id", type=UUID, help=argparse.SUPPRESS)
     parser.add_argument("--bluetooth", action="store_true",
                         help="Explizite lesende Bluetooth-Suche in der Oberfläche erlauben")

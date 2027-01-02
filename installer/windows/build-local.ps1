@@ -18,7 +18,7 @@ $log = Join-Path $root "build-$Version.log"
 Start-Transcript -Path $log -Force | Out-Null
 try {
     & "$PSScriptRoot\build.ps1" -Version $Version -Output $output
-    $msi = Join-Path $output "RouteRide-$Version-win-x64.msi"
+    $msi = Join-Path $output "FreiRad-$Version-win-x64.msi"
     if (-not (Test-Path $msi)) { throw 'Build abgeschlossen, MSI-Datei fehlt. Protokoll prüfen.' }
     Write-Host "MSI erstellt: $msi"
     Get-FileHash -LiteralPath $msi -Algorithm SHA256

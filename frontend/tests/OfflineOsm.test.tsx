@@ -37,7 +37,7 @@ describe('offline OpenStreetMap data and automatic retry (#225, ADR 0056)', () =
     vi.mocked(loadPlaces).mockResolvedValue({ places: [], country: 'DE',
       offline: { date: '2026-12-22', license: '© OpenStreetMap contributors, ODbL 1.0' } })
     render(<TrainingProfile session={runningSession} stale={false} />)
-    const hint = await screen.findByText(/mit RouteRide installiert/)
+    const hint = await screen.findByText(/mit FreiRad installiert/)
     expect(hint).toHaveTextContent('Datenstand 22.12.2026')
     expect(hint).toHaveTextContent('© OpenStreetMap-Mitwirkende, ODbL')
     expect(hint).toHaveTextContent('Es wird nichts übertragen.')
