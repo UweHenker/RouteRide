@@ -7,7 +7,7 @@ by 0.1° cells. The result contains OpenStreetMap data (© OpenStreetMap contrib
     python scripts/osm/build_offline_osm.py --extract DE=germany-latest.osm.pbf \
         --extract FR=france-latest.osm.pbf --source-date 2026-12-22 --output routeride-osm.sqlite3
 
-Needs osmium-tool (Linux: apt install osmium-tool) and the Rando backend on the Python path.
+Needs osmium-tool (Linux: apt install osmium-tool) and the FreiRad backend on the Python path.
 """
 
 import argparse
@@ -152,7 +152,7 @@ def parse_extract(value: str) -> tuple[str, Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Offline-OSM-Daten für Rando bauen (ADR 0056)")
+    parser = argparse.ArgumentParser(description="Offline-OSM-Daten für FreiRad bauen (ADR 0056)")
     parser.add_argument("--extract", action="append", type=parse_extract, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-date", required=True, help="Datenstand der Auszüge, JJJJ-MM-TT")

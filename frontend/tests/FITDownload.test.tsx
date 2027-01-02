@@ -16,7 +16,7 @@ describe('FIT download', () => {
     const view = render(<FITDownload sessionId="test-id" />)
     fireEvent.click(screen.getByRole('button', { name: 'FIT herunterladen' }))
     await waitFor(() => expect(click).toHaveBeenCalledOnce())
-    expect(click.mock.instances[0]).toHaveAttribute('download', 'rando-test-id.fit')
+    expect(click.mock.instances[0]).toHaveAttribute('download', 'freirad-test-id.fit')
     expect(create).toHaveBeenCalledOnce()
     view.unmount()
     expect(revoke).toHaveBeenCalledWith('blob:synthetic-fit')

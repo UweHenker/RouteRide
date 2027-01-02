@@ -50,7 +50,7 @@ jobs:
       - name: OSM-Daten holen
         uses: actions/download-artifact@v8
         with:
-          name: Rando-OSM-Daten
+          name: FreiRad-OSM-Daten
           path: osm-data
       - name: Install WiX
         run: |
@@ -59,7 +59,7 @@ jobs:
       - name: Build installer
         run: ./installer/windows/build.ps1 -Version "${{ steps.version.outputs.version }}" -Output dist-msi -OsmData osm-data/routeride-osm.sqlite3
       - name: Letzte Version unter dem Namen RouteRide holen
-        # #274: check-install.ps1 prüft damit das Update auf Rando.
+        # #274: check-install.ps1 prüft damit das Update auf FreiRad.
         run: |
           Invoke-WebRequest "https://github.com/UweHenker/RouteRide/releases/download/v2.2.2/RouteRide-2.2.2-win-x64.msi" -OutFile RouteRide-2.2.2.msi
           if ((Get-FileHash RouteRide-2.2.2.msi).Hash -ne 'D01753C351A07FD3CDCB7C5860C30D047C8E1243AB4206F23ABCB8586F1A3C9A') { throw 'Unerwartete Datei RouteRide 2.2.2.' }
@@ -68,14 +68,14 @@ jobs:
       - name: Upload MSI
         uses: actions/upload-artifact@v7
         with:
-          name: Rando-Windows-x64
+          name: FreiRad-Windows-x64
           path: dist-msi/*.msi
           if-no-files-found: error
       - name: Upload installer logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: Rando-Windows-MSI-logs
+          name: FreiRad-Windows-MSI-logs
           path: dist-msi/*.log
 
   publish:
@@ -90,7 +90,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: Rando-Windows-x64
+          name: FreiRad-Windows-x64
           path: dist-msi
       - name: Release mit MSI erstellen oder vorhandenes übernehmen
         env:

@@ -18,7 +18,7 @@ export async function importFinished(page: Page) {
 }
 export async function openImport(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Strecke importieren', exact: true })
-  // With a preferred trainer Rando opens the import dialog by itself at start.
+  // With a preferred trainer FreiRad opens the import dialog by itself at start.
   if (!await dialog.isVisible()) await page.getByRole('button', { name: 'Strecke importieren', exact: true }).click()
   return dialog
 }

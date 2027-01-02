@@ -1,16 +1,16 @@
 param(
     [Parameter(Mandatory)] [string] $Msi,
-    # #274: last release under the former name RouteRide, to check the update to Rando.
+    # #274: last release under the former name RouteRide, to check the update to FreiRad.
     [string] $PreviousMsi
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
 $Msi = (Resolve-Path $Msi).Path
-$defaultInstall = Join-Path $env:ProgramFiles 'Rando'
-$installed = Join-Path $env:ProgramFiles "Rando CI $([guid]::NewGuid())"
+$defaultInstall = Join-Path $env:ProgramFiles 'FreiRad'
+$installed = Join-Path $env:ProgramFiles "FreiRad CI $([guid]::NewGuid())"
 $installKey = 'HKLM:\Software\RouteRide'
-$testData = Join-Path ([IO.Path]::GetTempPath()) "Rando-data-$([guid]::NewGuid())"
+$testData = Join-Path ([IO.Path]::GetTempPath()) "FreiRad-data-$([guid]::NewGuid())"
 $logDir = Split-Path $Msi
 if ((Test-Path $defaultInstall) -or (Test-Path $installKey)) { throw 'Use an isolated Windows test machine.' }
 New-Item -ItemType Directory -Path $testData | Out-Null
@@ -51,19 +51,19 @@ try {
         if (Test-Path "$installed\$removed") { throw "Removed test launcher is still installed: $removed" }
     }
     $buildVersion = (Get-Content "$installed\runtime\packages\routeride\BUILD_VERSION" -Raw).Trim()
-    if ($Msi -notmatch [regex]::Escape("Rando-$buildVersion-win-x64.msi")) {
+    if ($Msi -notmatch [regex]::Escape("FreiRad-$buildVersion-win-x64.msi")) {
         throw 'The build version does not match the MSI filename.'
     }
-    $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Rando.lnk'
+    $shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'FreiRad.lnk'
     if (-not (Test-Path $shortcut)) { throw 'Start menu shortcut is missing.' }
-    $ergShortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'Rando ERG-Test.lnk'
+    $ergShortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'FreiRad ERG-Test.lnk'
     if (-not (Test-Path $ergShortcut)) { throw 'Start menu shortcut of the ERG test is missing.' }
     # Only the start through the installed launcher; no arguments that would search for a trainer.
     $ergHelp = '' | & "$installed\KICKR-ERG-Test.cmd" --help | Out-String
     if ($ergHelp -notmatch 'wlan,bluetooth') { throw "The ERG test does not start: $ergHelp" }
 
     python "$PSScriptRoot\..\..\scripts\check_desktop_start.py" $installed $testData
-    $version = [regex]::Match((Split-Path $Msi -Leaf), '^Rando-(\d+\.\d+\.\d+)-win-x64\.msi$').Groups[1].Value
+    $version = [regex]::Match((Split-Path $Msi -Leaf), '^FreiRad-(\d+\.\d+\.\d+)-win-x64\.msi$').Groups[1].Value
     $versionPattern = '(?<![\d.])' + [regex]::Escape($version) + '(?![\d.])'
     if (-not $version -or -not (Get-ChildItem "$installed\frontend\dist\assets" -Filter '*.js' |
         Select-String -Pattern $versionPattern -Quiet)) {
@@ -93,13 +93,13 @@ try {
         foreach ($name in 'RouteRide', 'RouteRide ERG-Test') {
             if (Test-Path "$programs\$name.lnk") { throw "Former shortcut is still there: $name" }
         }
-        foreach ($name in 'Rando', 'Rando ERG-Test') {
+        foreach ($name in 'FreiRad', 'FreiRad ERG-Test') {
             if (-not (Test-Path "$programs\$name.lnk")) { throw "Shortcut is missing after the update: $name" }
         }
         if (Test-Path "$installed\RouteRide.cmd") { throw 'The former launcher is still installed.' }
         $entries = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' |
-            Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -in 'RouteRide', 'Rando' }
-        if (@($entries).Count -ne 1 -or $entries.DisplayName -ne 'Rando') { throw 'Expected exactly one installed program: Rando.' }
+            Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -in 'RouteRide', 'FreiRad' }
+        if (@($entries).Count -ne 1 -or $entries.DisplayName -ne 'FreiRad') { throw 'Expected exactly one installed program: FreiRad.' }
         python $checkStart $installed $testData
         python $checkData check "$testData"
         Invoke-Msi '/x' 'update-uninstall'

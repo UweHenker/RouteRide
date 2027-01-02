@@ -153,7 +153,7 @@ def test_frontend_fingerprint_includes_remote_manifest_and_icons(tmp_path):
     (frontend / "src").mkdir(parents=True)
     (frontend / "public").mkdir()
     manifest = frontend / "public/remote.webmanifest"
-    manifest.write_text('{"name":"Rando"}')
+    manifest.write_text('{"name":"FreiRad"}')
     before = launcher.frontend_fingerprint(tmp_path)
-    manifest.write_text('{"name":"Rando Fernsteuerung"}')
+    manifest.write_text('{"name":"FreiRad Fernsteuerung"}')
     assert launcher.frontend_fingerprint(tmp_path) != before

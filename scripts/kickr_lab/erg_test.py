@@ -1,13 +1,13 @@
 """Geführter ERG-Test des KICKR über Bluetooth oder WLAN (#256).
 
 Fährt 100 W, 150 W, 200 W und 150 W je 15 s und vergleicht Soll- und Istleistung. Anders als
-kickr_lab.py nutzt der Test genau die Trainersteuerung von Rando; sein Ergebnis gilt also auch
+kickr_lab.py nutzt der Test genau die Trainersteuerung von FreiRad; sein Ergebnis gilt also auch
 für die App. ACHTUNG: Er steuert reale Hardware. Vor dem ersten Befehl fragt er nach.
 
-Die MSI legt ihn als „Rando ERG-Test“ ins Startmenü. Ohne Angaben fragt er nach der Verbindung
-und schreibt das Protokoll in den Logordner von Rando.
+Die MSI legt ihn als „FreiRad ERG-Test“ ins Startmenü. Ohne Angaben fragt er nach der Verbindung
+und schreibt das Protokoll in den Logordner von FreiRad.
 
-Aufrufe im Quellcode (aus dem Verzeichnis backend, Umgebung von Rando aktiv; Rando, Zwift
+Aufrufe im Quellcode (aus dem Verzeichnis backend, Umgebung von FreiRad aktiv; FreiRad, Zwift
 und die Wahoo-App vorher beenden):
     python ../scripts/kickr_lab/erg_test.py wlan                    Trainer im WLAN suchen
     python ../scripts/kickr_lab/erg_test.py wlan --ip 192.168.1.20  Trainer unter dieser Adresse
@@ -44,7 +44,7 @@ STAGE_S = 15.0
 # The trainer needs a moment to settle; the average counts only the rest of a stage.
 SETTLE_S = 5.0
 CONNECT_TIMEOUT_S = 44.0
-# Where Rando itself runs (scripts/start.py). Two programs must never control one trainer.
+# Where FreiRad itself runs (scripts/start.py). Two programs must never control one trainer.
 ROUTERIDE_ADDRESS = ("127.0.0.1", 8000)
 
 
@@ -195,7 +195,7 @@ def default_log() -> Path:
 
 def ask_connection() -> tuple[str, str | None]:
     """Questions for a start without arguments, e.g. from the start menu."""
-    print("Rando ERG-Test: 100, 150, 200 und 150 W, je 15 Sekunden. Er steuert reale Last.")
+    print("FreiRad ERG-Test: 100, 150, 200 und 150 W, je 15 Sekunden. Er steuert reale Last.")
     choice = input("Verbindung: [1] WLAN, [2] Bluetooth: ").strip()
     if choice == "2":
         return "bluetooth", None
@@ -210,12 +210,12 @@ def main(argv: list[str]) -> None:
     parser.add_argument("verbindung", nargs="?", choices=["wlan", "bluetooth"],
                         help="ohne Angabe fragt das Programm")
     parser.add_argument("--ip", help="IP-Adresse des Trainers, falls die Suche ihn nicht findet")
-    parser.add_argument("--log", type=Path, help="Protokolldatei; Vorgabe: Logordner von Rando")
+    parser.add_argument("--log", type=Path, help="Protokolldatei; Vorgabe: Logordner von FreiRad")
     args = parser.parse_args(argv)
     if args.ip and args.verbindung != "wlan":
         parser.error("--ip gilt nur für wlan.")
     if routeride_is_running():
-        raise SystemExit("Rando läuft noch. Bitte dort „Beenden“ wählen, dann neu starten.")
+        raise SystemExit("FreiRad läuft noch. Bitte dort „Beenden“ wählen, dann neu starten.")
     connection, address = ((args.verbindung, args.ip) if args.verbindung else ask_connection())
     try:
         transport = DirconTransport(address) if connection == "wlan" else BleakGearTransport()

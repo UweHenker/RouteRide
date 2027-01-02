@@ -36,7 +36,7 @@ export default function FITDownload({ sessionId }: { sessionId: string }) {
       }
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
-      link.href = url; link.download = 'rando-' + sessionId + '.fit'
+      link.href = url; link.download = 'freirad-' + sessionId + '.fit'
       link.click()
       resource.current = { url, timer: window.setTimeout(() => {
         URL.revokeObjectURL(url); resource.current = null

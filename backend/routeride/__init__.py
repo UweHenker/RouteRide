@@ -1,1 +1,1 @@
-"""Rando: local cycling simulation."""
+"""FreiRad: local cycling simulation."""

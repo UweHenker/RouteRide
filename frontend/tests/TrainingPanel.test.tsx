@@ -27,9 +27,9 @@ beforeEach(() => {
 })
 
 describe('program version (#162)', () => {
-  it('shows the build version directly below Rando in the header', async () => {
+  it('shows the build version directly below FreiRad in the header', async () => {
     render(<Panel candidate={null} />)
-    const brand = screen.getByRole('heading', { level: 1, name: 'Rando' }).closest('.app-brand')!
+    const brand = screen.getByRole('heading', { level: 1, name: 'FreiRad' }).closest('.app-brand')!
     expect(brand).toHaveClass('app-brand')
     expect(brand.querySelector('.app-version')).toHaveTextContent(/^Version \S+/)
     expect(brand.querySelector('.app-version')).toHaveTextContent('Version Entwicklung')

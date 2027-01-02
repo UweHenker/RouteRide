@@ -16,9 +16,7 @@ function Panel() { return <TrainingPanel candidate={null} feed={useLiveSession()
 beforeEach(() => { vi.mocked(currentSession).mockReset().mockResolvedValue(null) })
 
 describe('name and info (#274)', () => {
-  const origin = 'Rando, gesprochen „Ran-do“, ist die französische Kurzform von randonnée. Das Wort bezeichnet einen längeren Ausflug oder eine Tour, zu Fuß oder mit dem Rad. Im Langstreckenradsport steckt dieselbe Wortfamilie in Randonneur. So heißen auch die Radfahrer, die bei Brevets lange Strecken innerhalb eines Zeitlimits zurücklegen.'
-
-  it('shows logo, name, build version, origin and idea from the main menu', async () => {
+  it('shows logo, name, build version and the idea of the app from the main menu', async () => {
     render(<Panel />)
     const menu = screen.getByRole('navigation', { name: 'Hauptmenü' })
     const button = within(menu).getByRole('button', { name: 'Info' })
@@ -26,10 +24,9 @@ describe('name and info (#274)', () => {
     fireEvent.click(button)
     const dialog = await screen.findByRole('dialog', { name: 'Info' })
     expect(dialog.querySelector('.app-logo-large')).toBeInTheDocument()
-    expect(within(dialog).getByText('Rando', { selector: '.info-name' })).toBeInTheDocument()
+    expect(within(dialog).getByText('FreiRad', { selector: '.info-name' })).toBeInTheDocument()
     expect(within(dialog).getByText(`Version ${programVersion}`)).toBeInTheDocument()
     const text = dialog.textContent!.replace(/\s+/g, ' ')
-    expect(text).toContain(origin)
     expect(text).toContain('Deine Strecken auf der Rolle.')
     expect(text).toContain('So kannst du deine eigene 200er-Runde auch dann fahren, wenn du lieber drinnen bleibst.')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Info schließen' }))

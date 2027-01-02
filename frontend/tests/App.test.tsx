@@ -5,7 +5,7 @@ import { APPLICATION_EXITED_EVENT, HEALTH_INTERVAL_MS } from '../src/features/ba
 
 const healthy = () => Promise.resolve({ ok: true, json: async () => ({ status: 'ok' }) })
 const offline = () => Promise.reject(new Error('offline'))
-const dialogTitle = 'Rando-Backend nicht erreichbar'
+const dialogTitle = 'FreiRad-Backend nicht erreichbar'
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('backend connection (ADR 0041)', () => {
@@ -15,7 +15,7 @@ describe('backend connection (ADR 0041)', () => {
     render(<App />)
     expect(screen.queryByText(/Backend wird geprüft/)).not.toBeInTheDocument()
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/health', { signal: expect.any(AbortSignal) }))
-    await vi.waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'Rando' })).toBeInTheDocument())
+    await vi.waitFor(() => expect(screen.queryByRole('heading', { level: 1, name: 'FreiRad' })).toBeInTheDocument())
     expect(screen.queryByText('Backend erreichbar')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Erneut prüfen' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /iPhone/ })).not.toBeInTheDocument()
@@ -66,7 +66,7 @@ describe('backend connection (ADR 0041)', () => {
     vi.stubGlobal('fetch', vi.fn(() => up ? healthy() : offline()))
     render(<App />)
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
-    const heading = screen.getByRole('heading', { level: 1, name: 'Rando' })
+    const heading = screen.getByRole('heading', { level: 1, name: 'FreiRad' })
     up = false
     await act(async () => { await vi.advanceTimersByTimeAsync(HEALTH_INTERVAL_MS) })
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

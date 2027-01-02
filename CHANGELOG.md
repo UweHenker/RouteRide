@@ -1,18 +1,18 @@
 # Änderungsprotokoll
 
-Alle nennenswerten Änderungen an Rando (bis 2.2.2: RouteRide). Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Ablauf einer Veröffentlichung: [docs/RELEASE.md](docs/RELEASE.md).
+Alle nennenswerten Änderungen an FreiRad (bis 2.2.2: RouteRide). Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/). Ablauf einer Veröffentlichung: [docs/RELEASE.md](docs/RELEASE.md).
 
 ## [Unveröffentlicht]
 
 ### Oberfläche
 
-- Die App heißt jetzt **Rando** und hat ein neues Logo. Strecken, Trainingshistorie und Einstellungen bleiben beim Update erhalten; der Datenordner behält seinen alten Namen (#274).
-- Neuer Menüpunkt **Info** mit Version, Idee der App und Herkunft des Namens (#274).
+- Die App heißt jetzt **FreiRad** und hat ein neues Logo. Strecken, Trainingshistorie und Einstellungen bleiben beim Update erhalten; der Datenordner behält seinen alten Namen (#274).
+- Neuer Menüpunkt **Info** mit Version und Idee der App (#274).
 - Geschwindigkeit und Leistung haben im Dashboard die Plätze getauscht (#275).
 
 ### Installation
 
-- Das Update ersetzt RouteRide. Im Startmenü stehen **Rando** und **Rando ERG-Test**; eine angeheftete Verknüpfung in der Taskleiste bitte neu anlegen (#274).
+- Das Update ersetzt RouteRide. Im Startmenü stehen **FreiRad** und **FreiRad ERG-Test**; eine angeheftete Verknüpfung in der Taskleiste bitte neu anlegen (#274).
 
 ## [2.2.2] – 2026-12-30
 

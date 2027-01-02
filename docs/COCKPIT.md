@@ -1,6 +1,6 @@
 # Performance Cockpit – Bedienung, Prüfplan und Abnahme (#202–#208)
 
-Das Cockpit ist die Trainingsoberfläche von Rando ([ADR 0051](adr/0051-performance-cockpit.md)). Es zeigt nur vorhandene Zustände der TrainingEngine; Trainerlast, Fahrphysik, GPX-Auswertung und Aufzeichnung bleiben unverändert.
+Das Cockpit ist die Trainingsoberfläche von FreiRad ([ADR 0051](adr/0051-performance-cockpit.md)). Es zeigt nur vorhandene Zustände der TrainingEngine; Trainerlast, Fahrphysik, GPX-Auswertung und Aufzeichnung bleiben unverändert.
 
 ## Bedienung
 

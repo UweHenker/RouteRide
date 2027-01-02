@@ -17,7 +17,7 @@ Diese Rohbits beschreiben die vom Gerät gemeldeten Fähigkeiten. Die tatsächli
 Laststeuerung und die Cog-Kompatibilität werden in separaten Gerätetests geprüft.
 
 **Diagnosebericht herunterladen** speichert die zuletzt erfolgreich abgerufene
-Momentaufnahme mit Ablaufprotokoll als `rando-diagnose.json`. Wenn du den
+Momentaufnahme mit Ablaufprotokoll als `freirad-diagnose.json`. Wenn du den
 Bericht weitergibst, gibst du auch die darin enthaltenen Leistungs- und Kadenzwerte
 weiter. Der Download bleibt lokal.
 
@@ -27,5 +27,5 @@ können den rein lesenden Bericht ebenfalls öffnen.
 
 ## Ablaufprotokoll
 
-Der JSON-Download unter **Einstellungen → Trainerdiagnose und Bericht** enthält ein chronologisches Ablaufprotokoll seit Rando-Start. Es erfasst Streckenimport, Bedienaktionen im Trainerdialog, Suchmodus, Suche und Ergebnis, GATT-Verbindung und FTMS-Abfragen, Start/Pause/Stop sowie Statuswechsel. Die Datei enthält technische Fehlercodes, jedoch keine Streckennamen, GPS-Daten, Bluetooth-Adressen oder Zugangsdaten. Die letzten 1.024 Ereignisse bleiben im Speicher. Bei einem Fehler den Bericht vor dem Neustart herunterladen.
+Der JSON-Download unter **Einstellungen → Trainerdiagnose und Bericht** enthält ein chronologisches Ablaufprotokoll seit FreiRad-Start. Es erfasst Streckenimport, Bedienaktionen im Trainerdialog, Suchmodus, Suche und Ergebnis, GATT-Verbindung und FTMS-Abfragen, Start/Pause/Stop sowie Statuswechsel. Die Datei enthält technische Fehlercodes, jedoch keine Streckennamen, GPS-Daten, Bluetooth-Adressen oder Zugangsdaten. Die letzten 1.024 Ereignisse bleiben im Speicher. Bei einem Fehler den Bericht vor dem Neustart herunterladen.
 

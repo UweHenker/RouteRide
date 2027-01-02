@@ -1,6 +1,6 @@
-# Rando – Entwicklungsanweisungen
+# FreiRad – Entwicklungsanweisungen
 
-Rando hieß bis 2.2.2 RouteRide. Sichtbares heißt Rando; Repository, Paket `routeride`, Datenordner und gespeicherte Schlüssel behalten den alten Namen (ADR 0062).
+FreiRad hieß bis 2.2.2 RouteRide. Sichtbares heißt FreiRad; Repository, Paket `routeride`, Datenordner und gespeicherte Schlüssel behalten den alten Namen (ADR 0062).
 
 ## Verbindliche Grundlagen
 Lies vor jeder Aufgabe README.md, docs/LASTENHEFT.md, docs/ARCHITECTURE.md und docs/BACKLOG.md. Bei Widersprüchen oder unklaren Anforderungen Rückfrage stellen; keine eigenmächtige Änderung fachlicher Ziele.
@@ -140,4 +140,4 @@ Schlankere Typografie im Performance Cockpit: Inter als bevorzugte Schrift, loka
 
 ## Aktueller Nutzerauftrag #274, #275 (2. Januar 2027)
 
-„Setze die Issues #274 und #275 um.“ Sichtbarer Name Rando mit Logo und Menüpunkt Info, Update ohne Datenverlust, Repository unverändert (ADR 0062). Geschwindigkeit und Leistung tauschen im Dashboard die Plätze. Nur Darstellung und Auslieferung, kein Eingriff in Last, Physik oder Recorder. Featurebranch und Pull Request, kein Main-Merge ohne Freigabe.
+„Setze die Issues #274 und #275 um.“ Danach: „Ändere den Namen nicht in Rando sondern in FreiRad.“ Sichtbarer Name FreiRad mit Logo und Menüpunkt Info, Update ohne Datenverlust, Repository unverändert (ADR 0062). Geschwindigkeit und Leistung tauschen im Dashboard die Plätze. Nur Darstellung und Auslieferung, kein Eingriff in Last, Physik oder Recorder. Featurebranch und Pull Request, kein Main-Merge ohne Freigabe.

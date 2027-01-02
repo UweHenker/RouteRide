@@ -1,4 +1,4 @@
-# Rando – aktueller Start auf Mac und Windows
+# FreiRad – aktueller Start auf Mac und Windows
 
 Dieser Stand ergänzt **regelbare Mock-Leistung/Kadenz und gerundete Hauptdistanzen (#63)** auf main nach Merge #62. Feature-Branch: `feat/rr-first-trainer-ride`, PR gegen main; main bleibt bis Freigabe unverändert. Karte und Höhenprofil bleiben wie abgenommen. [Mock-Bedienung](MOCK_INPUTS.md), [FIT](FIT.md), [Oberfläche](USER_INTERFACE.md).
 
@@ -26,7 +26,7 @@ export ROUTERIDE_DATA_DIR="$HOME/RouteRide-Testdaten"
 ../.venv/bin/python -m routeride.serve
 ```
 
-**[Rando öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge dieses PRs statt des Feature-Branches `main` aktualisieren.
+**[FreiRad öffnen](http://127.0.0.1:8000)** und das Terminal offen lassen. Oberfläche und API werden gemeinsam ausgeliefert. Standardmäßig nur lokal und ohne Anmeldung. Beenden mit Ctrl+C. Nach Änderungen der Oberfläche erneut `npm run build` ausführen und den Server neu starten. Für denselben Testdatenstand die Variable bei jedem Neustart wieder setzen. Nach Freigabe und Merge dieses PRs statt des Feature-Branches `main` aktualisieren.
 
 ## Windows: vorhandenes Projekt starten
 
@@ -64,7 +64,7 @@ Im Importdialog **Bluetooth-Testtrainer suchen**, **Bluetooth-Testtrainer (simul
 
 ## Tablet und iPhone
 
-Der Zugriff von Tablet oder iPhone (LAN-Modus) ist mit [ADR 0041](adr/0041-nur-lokale-bedienung.md) entfallen. Rando ist nur auf dem PC erreichbar, auf dem es läuft.
+Der Zugriff von Tablet oder iPhone (LAN-Modus) ist mit [ADR 0041](adr/0041-nur-lokale-bedienung.md) entfallen. FreiRad ist nur auf dem PC erreichbar, auf dem es läuft.
 
 Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #22](https://github.com/UweHenker/RouteRide/issues/22), [VS-05 #24](https://github.com/UweHenker/RouteRide/issues/24), [Getriebe](GEARBOX.md), [UI/API](GEAR_UI.md), [Bibliothek](ROUTE_LIBRARY.md).
 
@@ -75,9 +75,9 @@ Quellen: [RR-12 #13](https://github.com/UweHenker/RouteRide/issues/13), [VS-03 #
 
 
 ## Doppelklick nach der Einrichtung (#66)
-Nach einmaligem Installieren der Projekt-venv/Backend- und Frontend-Abhängigkeiten kannst du im Projektordner **Rando.command** (Mac) oder **Rando.cmd** (Windows) öffnen. Der lokale Server und Browser starten gemeinsam; das Fenster offen lassen. Änderungen an der Oberfläche werden bei Bedarf gebaut. Beenden über die Oberfläche beendet den verwalteten Server. [Details und Fehlerhilfe](DESKTOP_START.md).
+Nach einmaligem Installieren der Projekt-venv/Backend- und Frontend-Abhängigkeiten kannst du im Projektordner **FreiRad.command** (Mac) oder **FreiRad.cmd** (Windows) öffnen. Der lokale Server und Browser starten gemeinsam; das Fenster offen lassen. Änderungen an der Oberfläche werden bei Bedarf gebaut. Beenden über die Oberfläche beendet den verwalteten Server. [Details und Fehlerhilfe](DESKTOP_START.md).
 
-Main enthält #65 Diagnose, #66 Doppelklick-Start, #67 Sicherung/Wiederherstellung und #68 dritte Wertespalte. Der hier beschriebene Feature-Stand ergänzt die Trainingsbilanz #73. Kein Update des Betriebssystems erforderlich; es geht um den Rando-Programmstand.
+Main enthält #65 Diagnose, #66 Doppelklick-Start, #67 Sicherung/Wiederherstellung und #68 dritte Wertespalte. Der hier beschriebene Feature-Stand ergänzt die Trainingsbilanz #73. Kein Update des Betriebssystems erforderlich; es geht um den FreiRad-Programmstand.
 
 ## Aktueller Auftrag #73
 Nach einer beendeten gestarteten Fahrt ist **Trainingsbilanz** direkt im Dashboard verfügbar. Später **Trainingshistorie → Details zu …** öffnen: gleiche Bilanz und Herzfrequenzverlauf. [Definition und Datenqualität](TRAINING_ANALYSIS.md). Die vorherigen Änderungen #65–#68 sind in main enthalten. Diese Erweiterung bleibt bis zur Freigabe auf dem Feature-Branch.
@@ -89,7 +89,7 @@ Beim Doppelklick 1/Enter für Mock/Testtrainer oder 2 für Bluetooth wählen. Di
 Node 24 LTS ab 24.24.0 ist die Baseline; zusätzlich bleibt Node 26 ab 26.8.1 freigegeben (#81).
 Node 22 wird nicht mehr unterstützt: Wer noch Node 22 nutzt, installiert Node 24 LTS (x64) von
 nodejs.org. Node 26 muss nicht deinstalliert werden. Im sauberen bestehenden Checkout
-(`git status --short` ohne Ausgabe), bei beendetem Rando:
+(`git status --short` ohne Ausgabe), bei beendetem FreiRad:
 
 ```powershell
 node --version
@@ -98,7 +98,7 @@ git pull --ff-only
 cd frontend
 npm.cmd ci
 cd ..
-.\Rando.cmd
+.\FreiRad.cmd
 ```
 
 Bei lokalen Änderungen zuerst sichern/klären; kein Reset oder Clean.

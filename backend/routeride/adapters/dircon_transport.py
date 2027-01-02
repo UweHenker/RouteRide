@@ -1,7 +1,7 @@
 """FTMS over the home network: Wahoo Direct Connect as a GATT transport (#256, ADR 0061).
 
 Same contract and the same bounded commands as Bluetooth, so trainer, load control and safety rules
-above stay the same. Rando only opens an outgoing connection; it offers nothing to the network.
+above stay the same. FreiRad only opens an outgoing connection; it offers nothing to the network.
 """
 
 import asyncio

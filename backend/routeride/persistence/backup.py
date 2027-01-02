@@ -64,7 +64,7 @@ class BackupRepository:
             if db.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
                 raise BackupInvalid("Die Sicherung benötigt dieselbe Datenbankversion (Schema 4).")
             if self._schema(db) != self.schema:
-                raise BackupInvalid("Die Datei hat kein unterstütztes Rando-Datenschema.")
+                raise BackupInvalid("Die Datei hat kein unterstütztes FreiRad-Datenschema.")
             if (
                 db.execute("PRAGMA integrity_check").fetchone()[0] != "ok"
                 or db.execute("PRAGMA foreign_key_check").fetchone() is not None
@@ -81,7 +81,7 @@ class BackupRepository:
         if not 0 < len(payload) <= MAX_BACKUP_BYTES or not payload.startswith(
             b"SQLite format 3\x00"
         ):
-            raise BackupInvalid("Bitte eine Rando-Sicherung bis 256 MiB auswählen.")
+            raise BackupInvalid("Bitte eine FreiRad-Sicherung bis 256 MiB auswählen.")
         path.write_bytes(payload)
 
     def inspect(self, payload: bytes, validator: Validator) -> dict[str, int | str]:

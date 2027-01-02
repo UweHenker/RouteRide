@@ -257,4 +257,4 @@ Erster Schritt der Bereinigung auf zwei Fahrmodi. Details: [ADR 0023](adr/0023-a
 - Eine Fahrttaste und größere Kernwerte (#258, #260, [ADR 0058](adr/0058-eine-fahrttaste-grosse-kernwerte.md)).
 - Zweistufiger Kurvenzoom (#259, [ADR 0059](adr/0059-kurvenzoom.md)). Probefahrt zur Feinabstimmung offen.
 - Bildschirm und PC wachhalten (#261, [ADR 0060](adr/0060-bildschirm-wachhalten.md)). Offen: Windows 11 mit Bildschirmschoner, macOS.
-- RouteRide heißt Rando, mit Logo und Menüpunkt Info; Geschwindigkeit und Leistung getauscht (#274, #275, [ADR 0062](adr/0062-rando.md)).
+- RouteRide heißt FreiRad, mit Logo und Menüpunkt Info; Geschwindigkeit und Leistung getauscht (#274, #275, [ADR 0062](adr/0062-freirad.md)).

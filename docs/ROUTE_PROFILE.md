@@ -25,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-[Rando öffnen](http://127.0.0.1:5173), `fixtures/gpx/synthetic-profile.gpx` auswählen und „GPX einlesen“ drücken. Erwartet: „Synthetischer Hügel“, **1,00 km**, **20 m Höhengewinn**, Anstieg +4 %, am Ende −4 %. Profilpunkt-Auswahl per Maus oder Pfeiltasten; die geglättete Gipfelhöhe liegt bei 119,5 m. Auch eigene GPX-1.1-Dateien funktionieren. `synthetic-track.gpx` demonstriert getrennte Segmente und eine fehlende Höhe.
+[FreiRad öffnen](http://127.0.0.1:5173), `fixtures/gpx/synthetic-profile.gpx` auswählen und „GPX einlesen“ drücken. Erwartet: „Synthetischer Hügel“, **1,00 km**, **20 m Höhengewinn**, Anstieg +4 %, am Ende −4 %. Profilpunkt-Auswahl per Maus oder Pfeiltasten; die geglättete Gipfelhöhe liegt bei 119,5 m. Auch eigene GPX-1.1-Dateien funktionieren. `synthetic-track.gpx` demonstriert getrennte Segmente und eine fehlende Höhe.
 
 Windows: dieselben Git-Schritte; Backend mit `..\.venv\Scripts\python.exe` gemäß README starten. Nach Merge auf main zurückwechseln und `git pull --ff-only` ausführen.
 

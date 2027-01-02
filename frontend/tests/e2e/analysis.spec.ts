@@ -55,7 +55,7 @@ test('terminal training balance and saved pulse chart use the recorded ride acro
     const pdfEvent = page.waitForEvent('download')
     await summary.getByRole('link', { name: 'Als PDF speichern' }).click()
     const pdf = await pdfEvent
-    expect(pdf.suggestedFilename()).toMatch(/^rando-zusammenfassung-\d{4}-\d\d-\d\d\.pdf$/)
+    expect(pdf.suggestedFilename()).toMatch(/^freirad-zusammenfassung-\d{4}-\d\d-\d\d\.pdf$/)
     expect((await fs.readFile((await pdf.path())!)).subarray(0, 8).toString('latin1')).toBe('%PDF-1.4')
     await page.screenshot({ path: 'test-results/training-analysis.png' })
     for (const width of [768, 390]) {

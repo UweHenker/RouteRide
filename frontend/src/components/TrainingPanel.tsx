@@ -24,7 +24,7 @@ import { storeCurveZoom, storedCurveZoom } from '../features/curveZoom'
 import useTheme from '../features/theme'
 import { gapPositions, originalPaceKmh, phaseTones, progressPct, recordingChip, trainerChip, type StatusChip, preparationHint } from '../features/cockpit'
 import InfoDialog from './InfoDialog'
-import RandoLogo from './RandoLogo'
+import FreiRadLogo from './FreiRadLogo'
 import RouteMap from './RouteMap'
 import ElevationProfile from './ElevationProfile'
 import GearControls from './GearControls'
@@ -271,7 +271,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       if (!controller.signal.aborted) { setFailure(e instanceof Error ? e.message : 'Beenden fehlgeschlagen.'); feed.resumeFeed() }
     } finally { if (!controller.signal.aborted) setExiting(false); if (exitRequest.current === controller) exitRequest.current = null }
   }
-  if (ended !== null) return <section className="ended-screen"><h1>Rando</h1><h2>Anwendung beendet</h2>
+  if (ended !== null) return <section className="ended-screen"><h1>FreiRad</h1><h2>Anwendung beendet</h2>
     <p>Die laufende Fahrt wurde kontrolliert beendet und die Aufzeichnung gesichert. Du kannst dieses Browserfenster schließen.</p>
     {!ended && <p>Der separat gestartete Entwicklungsserver läuft noch. Beende ihn im Terminal mit Ctrl+C.</p>}</section>
   const hasAnalysis = session && ['finished', 'fault', 'disconnected'].includes(session.state)
@@ -431,8 +431,8 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
 
   return <>
     <header className="app-header cockpit-header">
-      <div className="app-brand"><RandoLogo />
-        <div><h1>Rando</h1><p className="app-tagline">Performance Cockpit</p><p className="app-version">Version {programVersion}</p></div></div>
+      <div className="app-brand"><FreiRadLogo />
+        <div><h1>FreiRad</h1><p className="app-tagline">Performance Cockpit</p><p className="app-version">Version {programVersion}</p></div></div>
       <nav aria-label="Hauptmenü">
         <button onClick={() => { recordTrainerInteraction('import_opened'); setWindow('import') }}
           disabled={exiting}>Strecke importieren</button>
@@ -491,7 +491,7 @@ export default function TrainingPanel({ candidate, feed, importContent, resume }
       </div>}
       {!window && wifiLost.lost && <div role="alert">
         <p>{WIFI_LINK_LOST_MESSAGE}</p>
-        <p>{wifiLost.resumable ? 'Rando sucht den Trainer auf deinen Wunsch neu, auch unter einer neuen IP-Adresse, und bereitet die Fahrt ab der Abbruchstelle vor. Weiter geht es erst, wenn du antrittst oder Start drückst.'
+        <p>{wifiLost.resumable ? 'FreiRad sucht den Trainer auf deinen Wunsch neu, auch unter einer neuen IP-Adresse, und bereitet die Fahrt ab der Abbruchstelle vor. Weiter geht es erst, wenn du antrittst oder Start drückst.'
           : 'Bitte den Trainer neu suchen und eine neue Fahrt vorbereiten.'}</p>
         <div className="actions">
           {wifiLost.resumable && (reconnecting === session?.id

@@ -1,7 +1,7 @@
 """One-shot mDNS/DNS-SD lookup of trainers in the home network (#256, ADR 0061).
 
 RFC 6762 section 5.1: a query from an ephemeral port is answered by unicast, so nothing listens on
-port 5353 and Rando opens no port for others. Replies come from the network and are untrusted.
+port 5353 and FreiRad opens no port for others. Replies come from the network and are untrusted.
 """
 
 import asyncio

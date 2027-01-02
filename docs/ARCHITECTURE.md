@@ -1,4 +1,4 @@
-# Rando – Architektur
+# FreiRad – Architektur
 Version 0.2 | Architekturentwurf
 
 ## 1. Systemkontext
@@ -6,7 +6,7 @@ Windows-PC hostet FastAPI, SQLite und BLE-Kommunikation. React/TypeScript läuft
 
 ## 2. Repository
 ```text
-Rando/
+FreiRad/
   README.md
   AGENTS.md
   docs/{LASTENHEFT,ARCHITECTURE,BACKLOG}.md
@@ -342,7 +342,7 @@ Das Einstellungsfenster zeigt nur Fahrer-/Fahrradgewicht, Datensicherung und Dia
 
 `api/local_guard.LocalOnlyGuard` ersetzt AccessManager und AccessGuard. Der Guard lässt nur Loopback-Adressen mit lokalem `Host` zu, weist fremde Browserherkünfte und Live-Anfragen mit Query ab und setzt `nosniff`, `no-referrer` und `no-store`. `routeride.serve` bindet fest an `127.0.0.1`; `--lan`, `--host`, Zertifikat und Zugangscode entfallen, ebenso `/api/v1/access/*`, `remote.html` und `PhoneRemote`. Im Frontend entfallen `AccessGate`, `accessContext` und die CSRF-Nonce; jeder lokale Bedienschritt ist erlaubt. Die TrainingEngine bleibt einziger Schreiber, der Engine-Lock serialisiert weiter alle Traineraktionen.
 
-`App` prüft `/api/v1/health` beim Start und alle 5 s (`features/backendWatch`). Beim Start oder nach „Erneut verbinden“ reicht ein Fehlschlag, während der Nutzung erst zwei verpasste Prüfungen. Dann erscheint `WindowDialog` „Rando-Backend nicht erreichbar“ mit Anleitung, „Erneut verbinden“ und „Schließen“. Die Arbeitsfläche bleibt dabei eingehängt. Nach „Anwendung beenden“ meldet `TrainingPanel` das Ereignis `routeride-application-exited`; danach wird kein Ausfall gemeldet.
+`App` prüft `/api/v1/health` beim Start und alle 5 s (`features/backendWatch`). Beim Start oder nach „Erneut verbinden“ reicht ein Fehlschlag, während der Nutzung erst zwei verpasste Prüfungen. Dann erscheint `WindowDialog` „FreiRad-Backend nicht erreichbar“ mit Anleitung, „Erneut verbinden“ und „Schließen“. Die Arbeitsfläche bleibt dabei eingehängt. Nach „Anwendung beenden“ meldet `TrainingPanel` das Ereignis `routeride-application-exited`; danach wird kein Ausfall gemeldet.
 
 `GearControls` zeigt nur noch den Gang; die Tasten „−“/„+“ und `trainingGear` im Frontend entfallen. Der Automatik-Countdown steht in derselben Zeile außerhalb der Live-Region. `POST /api/v1/sessions/{id}/gear` bleibt für den Zwift Click und für Tests.
 

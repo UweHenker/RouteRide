@@ -1,4 +1,4 @@
-"""Installer test (#274): the update from RouteRide to Rando keeps library, history and settings.
+"""Installer test (#274): the update from RouteRide to FreiRad keeps library, history and settings.
 
     check_kept_data.py save <data folder>    remember every stored row
     check_kept_data.py check <data folder>   every remembered row is still there unchanged

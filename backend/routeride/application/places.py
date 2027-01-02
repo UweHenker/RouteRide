@@ -115,7 +115,7 @@ Fetch = Callable[[str, str], bytes]
 
 
 def user_agent() -> str:
-    return f"Rando/{program_version()} (+https://github.com/UweHenker/RouteRide)"
+    return f"FreiRad/{program_version()} (+https://github.com/UweHenker/RouteRide)"
 
 
 def http_fetch(endpoint: str, query: str) -> bytes:

@@ -269,10 +269,10 @@ def test_delete_waits_for_saved_route_preparation(tmp_path: Path) -> None:
     ("win32", "LOCALAPPDATA", "RouteRide/routes.sqlite3"),
     ("linux", "XDG_DATA_HOME", "routeride/routes.sqlite3"),
 ])
-def test_the_data_folder_keeps_its_former_name_so_rando_finds_the_rides(
+def test_the_data_folder_keeps_its_former_name_so_freirad_finds_the_rides(
     monkeypatch, tmp_path, platform, variable, expected
 ):
-    # #274: the product is called Rando; another folder would hide library, history and settings.
+    # #274: the product is called FreiRad; another folder would hide library, history and settings.
     monkeypatch.delenv("ROUTERIDE_DATA_DIR", raising=False)
     monkeypatch.setattr("sys.platform", platform)
     monkeypatch.setenv(variable, str(tmp_path))

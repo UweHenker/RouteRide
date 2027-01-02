@@ -1,4 +1,4 @@
-# Rando – Lastenheft
+# FreiRad – Lastenheft
 Version 0.2 | Entwurf zur Freigabe
 
 ## 1. Ziel und Rahmen

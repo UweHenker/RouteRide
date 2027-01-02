@@ -5,7 +5,7 @@ export interface StartContext {
   busy: boolean; exiting: boolean; dataStale: boolean; fresh: boolean
 }
 export function startPermission(c: StartContext) {
-  if (c.exiting) return { enabled: false, title: 'Rando wird beendet.', instruction: 'Warte auf den Abschluss.' }
+  if (c.exiting) return { enabled: false, title: 'FreiRad wird beendet.', instruction: 'Warte auf den Abschluss.' }
   if (c.busy) return { enabled: false, title: 'Eine Aktion wird ausgeführt.', instruction: 'Warte, bis Verbindung oder Trainerbefehl abgeschlossen sind.' }
   if (c.dataStale || c.session === undefined) return { enabled: false, title: 'Der aktuelle Trainingszustand fehlt.', instruction: 'Prüfe, ob das Backend läuft. Bei einer laufenden Fahrt nicht weiter treten, wenn der Zustand unklar ist.' }
   if (!c.session) return { enabled: false, title: 'Noch keine Fahrt vorbereitet.', instruction: 'Lade eine Strecke, wähle rechts unten den Trainer und klicke Training vorbereiten.' }

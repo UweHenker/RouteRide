@@ -173,7 +173,7 @@ def test_cache_hit_renews_the_modification_time(tmp_path):
 
 
 def test_identifies_itself():
-    assert user_agent().startswith("Rando/")
+    assert user_agent().startswith("FreiRad/")
 
 
 def test_api_answers_places_and_reports_failures(tmp_path):

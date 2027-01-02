@@ -212,7 +212,7 @@ def test_export_independent_decoder_checks_activity_totals_pauses_units_nulls_an
     assert session.get_value("total_distance") == 10
     assert session.get_value("sport") == "cycling"
     assert session.get_value("sub_sport") == "indoor_cycling"
-    assert session.get_value("sport_profile_name") == "Rando mock"
+    assert session.get_value("sport_profile_name") == "FreiRad mock"
     events = [m.get_value("event_type") for m in messages if m.name == "event"]
     assert events == ["start", "stop_all", "start", "stop_all"]
     assert parse_fit(payload).point_count == len(rows)

@@ -54,7 +54,7 @@ def test_fit_import_library_training_export_and_new_app_keep_original_bytes(sess
     exported = client.get(f"/api/v1/history/{sid}/fit")
     assert exported.status_code == 200
     assert exported.headers["content-type"] == "application/vnd.ant.fit"
-    assert exported.headers["content-disposition"] == f'attachment; filename="rando-{sid}.fit"'
+    assert exported.headers["content-disposition"] == f'attachment; filename="freirad-{sid}.fit"'
     assert exported.headers["cache-control"] == "no-store"
     messages = decoded(exported.content)
     records = [m for m in messages if m.name == "record"]

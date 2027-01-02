@@ -90,7 +90,7 @@ export default function TrainingProfile({ session, stale, aside, fallback, curve
         {places.retryInS !== null && ` Neuer Versuch automatisch in ${places.retryInS} s.`}
         {' '}<button type="button" className="secondary" onClick={places.retry}>Ortsdaten erneut laden</button></p>
         : places.offline ? <p className="hint place-sign-hint">Ortsschilder und Wegweiser: Daten von OpenStreetMap
-        (© OpenStreetMap-Mitwirkende, ODbL), mit Rando installiert, Datenstand {germanDate(places.offline.date)}.
+        (© OpenStreetMap-Mitwirkende, ODbL), mit FreiRad installiert, Datenstand {germanDate(places.offline.date)}.
         Es wird nichts übertragen. Wegweiser zeigen Straßenziele, soweit sie in OpenStreetMap erfasst sind.</p>
         : places.status !== 'unavailable' && <p className="hint place-sign-hint">Ortsschilder: Ortsnamen kommen aus
         OpenStreetMap (Overpass). Dabei werden IP-Adresse und grobe Kartenbereiche entlang der Strecke übermittelt,

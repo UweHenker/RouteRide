@@ -1,7 +1,7 @@
-/* Rando Performance Cockpit (#202–#207, ADR 0051). All colours come from the semantic tokens below;
+/* FreiRad Performance Cockpit (#202–#207, ADR 0051). All colours come from the semantic tokens below;
    the light scheme is the default, [data-theme="dark"] on <html> switches without a restart. */
 :root {
-  /* #229: Inter ships with Rando (@fontsource-variable/inter), so it is there offline too. */
+  /* #229: Inter ships with FreiRad (@fontsource-variable/inter), so it is there offline too. */
   --font: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   /* #229: values semibold, tile labels medium, units and extra information regular. */
   --weight-value: 600; --weight-label: 500; --weight-detail: 400;
@@ -57,7 +57,7 @@ a { color: var(--text); } p { margin: .7rem 0; } section { min-width: 0; }
 .app-logo { width: 46px; height: 46px; flex: none; }
 .app-logo-large { width: 88px; height: 88px; }
 .app-logo-badge { fill: var(--accent); }
-.app-logo-road { fill: none; stroke: var(--on-accent); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.app-logo-road { fill: none; stroke: var(--on-accent); stroke-width: 5.4; stroke-linecap: round; stroke-linejoin: round; }
 .app-logo-stripe { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-dasharray: 3 3; }
 .app-logo-goal { fill: var(--original); stroke: var(--accent); stroke-width: 2; }
 .app-tagline { margin: 3px 0 0; font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }

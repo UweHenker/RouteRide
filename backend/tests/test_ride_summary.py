@@ -75,7 +75,7 @@ def test_api_summary_and_pdf_after_the_ride(session_client):
     pdf = c.get(f"/api/v1/history/{sid}/summary.pdf")
     assert pdf.status_code == 200 and pdf.headers["content-type"] == "application/pdf"
     assert pdf.headers["content-disposition"].startswith(
-        'attachment; filename="rando-zusammenfassung-20')
+        'attachment; filename="freirad-zusammenfassung-20')
     assert pdf.content.startswith(b"%PDF-1.4") and b"Trainingszeit" in pdf.content
     assert "simulierten Trainerquelle".encode("cp1252") in pdf.content
     assert c.get("/api/v1/history/11111111-1111-4111-8111-111111111111/summary.pdf") \

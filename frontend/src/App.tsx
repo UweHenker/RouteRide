@@ -59,17 +59,17 @@ export default function App() {
   const retry = () => { missed.current = 0; setAttempt(value => value + 1) }
   return (
     <main>
-      {!reached && <h1>Rando</h1>}
+      {!reached && <h1>FreiRad</h1>}
       {offline && dismissed && <p role="alert" className="error backend-offline">
-        Rando-Backend nicht erreichbar. Bitte Rando über das Startmenü neu starten.{' '}
+        FreiRad-Backend nicht erreichbar. Bitte FreiRad über das Startmenü neu starten.{' '}
         <button disabled={checking} onClick={retry}>Erneut verbinden</button></p>}
       {reached && <TrainingWorkspace />}
-      {offline && !dismissed && <WindowDialog title="Rando-Backend nicht erreichbar" onClose={() => setDismissed(true)}>
+      {offline && !dismissed && <WindowDialog title="FreiRad-Backend nicht erreichbar" onClose={() => setDismissed(true)}>
         <div className="backend-offline-dialog" role="alert">
-          <p>Die Verbindung zum Rando-Programm auf diesem PC ist unterbrochen.
+          <p>Die Verbindung zum FreiRad-Programm auf diesem PC ist unterbrochen.
             {reached && ' Eine laufende Fahrt wird nicht automatisch fortgesetzt.'}</p>
-          <p><strong>Bitte Rando neu starten:</strong> dieses Browserfenster schließen und Rando über das Startmenü öffnen.</p>
-          <p>Läuft Rando noch, kannst du die Verbindung erneut prüfen.</p>
+          <p><strong>Bitte FreiRad neu starten:</strong> dieses Browserfenster schließen und FreiRad über das Startmenü öffnen.</p>
+          <p>Läuft FreiRad noch, kannst du die Verbindung erneut prüfen.</p>
           <button disabled={checking} onClick={retry}>{checking ? 'Wird geprüft …' : 'Erneut verbinden'}</button>
         </div>
       </WindowDialog>}

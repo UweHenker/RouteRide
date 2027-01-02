@@ -124,7 +124,7 @@ def test_windows_requests_display_and_system_and_frees_the_handle():
     guard.acquire()
     guard.acquire()
     assert kernel32.calls == [
-        ("create", 0, POWER_REQUEST_CONTEXT_SIMPLE_STRING, "Rando: Training läuft"),
+        ("create", 0, POWER_REQUEST_CONTEXT_SIMPLE_STRING, "FreiRad: Training läuft"),
         ("set", 77, 0),
         ("set", 77, 1),
     ]
