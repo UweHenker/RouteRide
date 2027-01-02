@@ -37,6 +37,6 @@ export async function getDiagnostics(signal: AbortSignal): Promise<TrainerDiagno
 }
 export function downloadDiagnostics(data: TrainerDiagnostics) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
-  const a = document.createElement('a'); a.href = url; a.download = 'routeride-diagnose.json'; a.click()
+  const a = document.createElement('a'); a.href = url; a.download = 'rando-diagnose.json'; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

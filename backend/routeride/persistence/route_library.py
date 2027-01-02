@@ -62,7 +62,7 @@ class SQLiteRouteRepository(SQLiteDatabase):
         with self.transaction() as connection:
             version = connection.execute("PRAGMA user_version").fetchone()[0]
             if version > SCHEMA_VERSION:
-                raise LibrarySchemaError("Route library needs a newer RouteRide version")
+                raise LibrarySchemaError("Route library needs a newer Rando version")
             if version == 0:
                 connection.execute(V1_SCHEMA)
                 connection.execute("PRAGMA user_version = 1")

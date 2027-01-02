@@ -27,13 +27,13 @@ describe('monochrome application shell', () => {
     expect([...container.querySelectorAll('.main-metrics dt')].map(n => n.textContent)).toEqual([
       'Gefahrene Distanz', 'Restdistanz', 'Trainingszeit', 'Erwartete Ankunft',
       'Abstand zur Originalfahrt', 'Gefahrene Distanz der Originalfahrt', 'Ø Tempo der Originalfahrt', 'Originalleistung (geschätzt)',
-      'Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz',
+      'Geschwindigkeit', 'Leistung', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz',
     ])
     expect(screen.getByText('−30 m')).toBeInTheDocument()
     expect(screen.getByText('Rückstand')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Fahrergewicht/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('navigation', { name: 'Hauptmenü' })).getAllByRole('button').map(n => n.textContent))
-      .toEqual(['Strecke importieren', 'Trainingshistorie', 'Einstellungen', 'Beenden'])
+      .toEqual(['Strecke importieren', 'Trainingshistorie', 'Einstellungen', 'Info', 'Beenden'])
   })
   it('keeps history in its own dialog and the diagnosis under settings', async () => {
     render(<Panel />)

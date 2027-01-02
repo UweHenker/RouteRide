@@ -1,4 +1,6 @@
-# RouteRide
+# Rando
+
+> Rando hieß bis Version 2.2.2 RouteRide. Repository, Datenordner und interne Kennungen behalten den alten Namen ([ADR 0062](docs/adr/0062-rando.md)).
 
 Lokale Indoor-Cycling-Anwendung für Windows 11. Eigene Garmin-GPX-Strecken sollen mit einem Wahoo KICKR CORE 2 nachfahrbar werden – ohne Trainingsabonnement.
 
@@ -15,7 +17,7 @@ RR-09 ergänzt das [Live-Dashboard](docs/LIVE_DASHBOARD.md): laufende Position i
 
 RR-LIVE-MAP ergänzt [gemeinsame Trainingskarte und Höhenprofil](docs/LIVE_ROUTE_COMPARISON.md): Kreis zeigt das aktuelle Training, Raute die Originalfahrt anhand ihrer GPX-Zeitstempel bei gleicher aktiver Trainingszeit. Bei fehlenden/ungeeigneten Zeiten gibt es einen Hinweis statt eines erfundenen Vergleichspunkts. Die manuelle Importvorschau klappt während des Trainings ein.
 
-RouteRide ist nur auf dem eigenen PC erreichbar; LAN- und iPhone-Zugriff (RR-12, #85) sind mit [ADR 0041](docs/adr/0041-nur-lokale-bedienung.md) entfallen. VS-03/05 ergänzen [24 konfigurierbare virtuelle Gänge und UI-Gangwahl](docs/GEAR_UI.md). Der optionale [Mock-Lastmodus](docs/MOCK_LOAD.md) ergänzt gangabhängige Sollwerte ohne reale Hardwarefreigabe. [Aktuellen Stand starten](docs/START.md).
+Rando ist nur auf dem eigenen PC erreichbar; LAN- und iPhone-Zugriff (RR-12, #85) sind mit [ADR 0041](docs/adr/0041-nur-lokale-bedienung.md) entfallen. VS-03/05 ergänzen [24 konfigurierbare virtuelle Gänge und UI-Gangwahl](docs/GEAR_UI.md). Der optionale [Mock-Lastmodus](docs/MOCK_LOAD.md) ergänzt gangabhängige Sollwerte ohne reale Hardwarefreigabe. [Aktuellen Stand starten](docs/START.md).
 
 RR-CONFIG ergänzt [persönliche Trainingseinstellungen](docs/TRAINING_SETTINGS.md): Fahrer-/Fahrradgewicht, Rollwiderstand und Steigungsfaktor lokal speichern und je Training fest übernehmen. SQLite-Upgrade/Backup und Feature-Start sind dort beschrieben.
 
@@ -124,7 +126,7 @@ Nach dem GPX-Import erscheinen Streckenkarte und Höhenprofil gemeinsam. Der Pro
 
 RR-DIAG (#65) ergänzt die [Trainerdiagnose mit technischem Bericht](docs/TRAINER_DIAGNOSTICS.md) unter **Einstellungen → Trainerdiagnose und Bericht**. Vorhandene Daten werden gelesen, keine neue Hardwareverbindung ausgelöst.
 
-RR-START (#66): Nach einmaliger Einrichtung startet **RouteRide.command** (Mac) bzw. **RouteRide.cmd** (Windows) Oberfläche und API gemeinsam. [Doppelklick-Start](docs/DESKTOP_START.md).
+RR-START (#66): Nach einmaliger Einrichtung startet **Rando.command** (Mac) bzw. **Rando.cmd** (Windows) Oberfläche und API gemeinsam. [Doppelklick-Start](docs/DESKTOP_START.md).
 
 RR-BACKUP (#67): [Datensicherung und Wiederherstellung](docs/DATA_BACKUP.md) in den Einstellungen: gesamte Bibliothek/Settings/Historie sichern, prüfen und ausdrücklich ersetzen; automatischer vorheriger Stand.
 
@@ -135,7 +137,7 @@ RR-ANALYSIS (#73) ergänzt die [Trainingsbilanz](docs/TRAINING_ANALYSIS.md) nach
 RR-FIRST-RIDE (#79): Bluetoothauswahl beim Doppelklickstart. Der damalige Trainer-Ersttest ist mit ADR 0021 entfallen.
 
 ## iPhone-Fernsteuerung (#85) – entfallen
-Mit #172 und [ADR 0041](docs/adr/0041-nur-lokale-bedienung.md) entfernt; RouteRide wird nur noch am PC bedient.
+Mit #172 und [ADR 0041](docs/adr/0041-nur-lokale-bedienung.md) entfernt; Rando wird nur noch am PC bedient.
 
 ## Windows-MSI (#87)
 
@@ -148,9 +150,9 @@ Virtuelle Gangwahl mit realen FTMS-Leistungsbefehlen: [Bedienung und aktueller A
 
 Echte Strecken werden im Modus **Virtuelle Schaltung mit Trainerlast** gefahren (FTMS-Sollleistung, geeignet für Zwift Cog). Die früheren Test- und Abnahmefunktionen (Trainer-Ersttest, geführter Test, Leistungsstufentest, eigenständiger KICKR-Leistungstest und Wahoo-Bluetooth-Test) sind entfernt. Für Verbindungsprobleme dient **Einstellungen → Trainerdiagnose und Bericht** ([ADR 0024](docs/adr/0024-werkzeuge-entfernt.md)). Hintergrund: [ADR 0021](docs/adr/0021-echte-streckenfahrt.md), [Laborbefund](docs/KICKR_FTMS_PYTHON_LAB.md).
 
-Den KICKR verbindet RouteRide über Bluetooth oder, bisher auf einer kurzen Fahrt geprüft, [über WLAN](docs/KICKR_WLAN.md). Geschaltet wird nur automatisch; der Zwift Click ist entfernt ([ADR 0057](docs/adr/0057-zwift-click-entfernt.md)). Jede Fahrt startet in der **Automatik**: RouteRide wählt den Gang nach Leistung (ca. 100 W) und Trittfrequenz (höchstens 90 U/min). ([ADR 0023](docs/adr/0023-automatikgetriebe.md)).
+Den KICKR verbindet Rando über Bluetooth oder, bisher auf einer kurzen Fahrt geprüft, [über WLAN](docs/KICKR_WLAN.md). Geschaltet wird nur automatisch; der Zwift Click ist entfernt ([ADR 0057](docs/adr/0057-zwift-click-entfernt.md)). Jede Fahrt startet in der **Automatik**: Rando wählt den Gang nach Leistung (ca. 100 W) und Trittfrequenz (höchstens 90 U/min). ([ADR 0023](docs/adr/0023-automatikgetriebe.md)).
 
-Fahrkomfort: Die Automatik hält ca. 100 W bei höchstens 90 U/min ([ADR 0023](docs/adr/0023-automatikgetriebe.md)). Einstellungen enthalten nur noch Gewichte, Datensicherung und Diagnose; beim Start sucht RouteRide den Trainer und öffnet den Import, eine Abschnittswahl gibt es nicht mehr ([ADR 0025](docs/adr/0025-einstellungen-und-startablauf.md)).
+Fahrkomfort: Die Automatik hält ca. 100 W bei höchstens 90 U/min ([ADR 0023](docs/adr/0023-automatikgetriebe.md)). Einstellungen enthalten nur noch Gewichte, Datensicherung und Diagnose; beim Start sucht Rando den Trainer und öffnet den Import, eine Abschnittswahl gibt es nicht mehr ([ADR 0025](docs/adr/0025-einstellungen-und-startablauf.md)).
 
 Der Hauptscreen zeigt für den Trainer nur noch eine Statuszeile; die Trainereinstellung steht unter Einstellungen ([ADR 0026](docs/adr/0026-trainerstatus.md)).
 

@@ -1,4 +1,6 @@
-# RouteRide – Entwicklungsanweisungen
+# Rando – Entwicklungsanweisungen
+
+Rando hieß bis 2.2.2 RouteRide. Sichtbares heißt Rando; Repository, Paket `routeride`, Datenordner und gespeicherte Schlüssel behalten den alten Namen (ADR 0062).
 
 ## Verbindliche Grundlagen
 Lies vor jeder Aufgabe README.md, docs/LASTENHEFT.md, docs/ARCHITECTURE.md und docs/BACKLOG.md. Bei Widersprüchen oder unklaren Anforderungen Rückfrage stellen; keine eigenmächtige Änderung fachlicher Ziele.
@@ -135,3 +137,7 @@ Schlankere Typografie im Performance Cockpit: Inter als bevorzugte Schrift, loka
 ## Aktueller Nutzerauftrag #256–#261 (28. Dezember 2026)
 
 „Setze die Issues #256 bis einschließlich #261 um.“ KICKR CORE 2 über WLAN (DIRCON) als zweiter Transport hinter derselben FTMS-Steuerung, Bluetooth bleibt Standard und unverändert, nie beide zugleich, keine automatische Neuverbindung oder Wiederaufnahme, Server weiter nur auf 127.0.0.1 (ADR 0061). Zwift Click vollständig entfernt (ADR 0057). Eine Taste für Start/Pause/Fortsetzen und größere Kernwerte (ADR 0058), zweistufiger Kurvenzoom (ADR 0059), Bildschirm und PC wachhalten (ADR 0060). Lastgrenzen unverändert. IP-Adressen, Hostnamen und MAC-Adressen nicht ins Repository oder Protokoll. Featurebranch und Pull Request, kein Main-Merge ohne Freigabe, keine Hardwareversuche durch den Agenten.
+
+## Aktueller Nutzerauftrag #274, #275 (2. Januar 2027)
+
+„Setze die Issues #274 und #275 um.“ Sichtbarer Name Rando mit Logo und Menüpunkt Info, Update ohne Datenverlust, Repository unverändert (ADR 0062). Geschwindigkeit und Leistung tauschen im Dashboard die Plätze. Nur Darstellung und Auslieferung, kein Eingriff in Last, Physik oder Recorder. Featurebranch und Pull Request, kein Main-Merge ohne Freigabe.

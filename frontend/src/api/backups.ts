@@ -29,7 +29,7 @@ export async function restoreBackup(file: File, preview: BackupPreview, id: stri
   const data = await (await response('restore?' + query, signal, { headers: { 'Content-Type': 'application/octet-stream' }, body: file })).json()
   if (data?.restored !== true || data?.recovery_available !== true) throw new Error('Wiederherstellung nicht bestätigt. Bitte aktuellen Stand neu laden und prüfen.')
 }
-export function downloadBackup(blob: Blob, prefix = 'routeride-backup') {
+export function downloadBackup(blob: Blob, prefix = 'rando-backup') {
   const url = URL.createObjectURL(blob), a = document.createElement('a')
   a.href = url; a.download = prefix + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '.sqlite3'; a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)

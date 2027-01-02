@@ -1,6 +1,6 @@
 """Laborwerkzeug: Wahoo KICKR CORE direkt über Bluetooth-FTMS lesen und steuern.
 
-Steht außerhalb der RouteRide-App und nutzt keinen RouteRide-Code. Es dient dazu, das
+Steht außerhalb der Rando-App und nutzt keinen Rando-Code. Es dient dazu, das
 Trainerverhalten mit einem minimalen FTMS-Client zu prüfen. Achtung: Die Befehle erg,
 steigung und plan steuern reale Hardware. Erst aufsitzen und treten, dann starten.
 
@@ -218,7 +218,7 @@ async def find_trainer() -> BLEDevice:
     if device is None:
         raise SystemExit(
             "Trainer nicht gefunden. Eingeschaltet und nicht mit Zwift, Wahoo-App "
-            "oder RouteRide verbunden?"
+            "oder Rando verbunden?"
         )
     return device
 

@@ -2,7 +2,7 @@
 
 PowerShell 7 im Quellcodeordner öffnen. Dieser enthält `backend`, `frontend` und `installer`. Der installierte Programmordner mit `runtime` ist kein Quellcodeordner.
 
-Voraussetzungen: Git, Python 3.12 x64, eine von `frontend/package.json` unterstützte Node-Version, .NET SDK 8, WiX 5.0.2 und die Erweiterung WixToolset.UI.wixext/5.0.2. Die bestehende RouteRide-Installation erst vor der Installation des neuen MSI beenden.
+Voraussetzungen: Git, Python 3.12 x64, eine von `frontend/package.json` unterstützte Node-Version, .NET SDK 8, WiX 5.0.2 und die Erweiterung WixToolset.UI.wixext/5.0.2. Die bestehende Rando-Installation erst vor der Installation des neuen MSI beenden.
 
 ```powershell
 $python312 = (& py -3.12 -c "import sys; print(sys.executable)").Trim()
@@ -23,7 +23,7 @@ Relative Ausgabepfade werden gegen das aktuelle PowerShell-Verzeichnis aufgelös
 Get-ChildItem -LiteralPath ([IO.Path]::GetFullPath('dist-msi')) -Filter *.msi
 ```
 
-Bei Fehlern `build.log` prüfen. `check-install.ps1` ist für eine isolierte Windows-Testmaschine ohne bestehende RouteRide-Installation bestimmt.
+Bei Fehlern `build.log` prüfen. `check-install.ps1` ist für eine isolierte Windows-Testmaschine ohne bestehende Rando-Installation bestimmt.
 
 ## Ortsschilder und Wegweiser offline (ADR 0056)
 
@@ -33,5 +33,5 @@ Die CI-Workflows legen die OpenStreetMap-Daten für Deutschland und Frankreich a
 python3 scripts/osm/build_offline_osm.py --extract DE=germany-latest.osm.pbf --extract FR=france-latest.osm.pbf --source-date 2026-12-22 --output routeride-osm.sqlite3
 ```
 
-Danach `build.ps1` zusätzlich mit `-OsmData routeride-osm.sqlite3` aufrufen. Alternativ das Artefakt „RouteRide-OSM-Daten“ eines CI-Laufs verwenden.
+Danach `build.ps1` zusätzlich mit `-OsmData routeride-osm.sqlite3` aufrufen. Alternativ das Artefakt „Rando-OSM-Daten“ eines CI-Laufs verwenden.
 

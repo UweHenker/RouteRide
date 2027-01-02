@@ -1,1 +1,1 @@
-"""RouteRide: local cycling simulation."""
+"""Rando: local cycling simulation."""

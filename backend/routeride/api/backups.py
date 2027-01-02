@@ -163,7 +163,7 @@ async def payload(request: Request) -> bytes:
         request.headers.get("content-type", "").split(";")[0] != "application/octet-stream"
         or request.headers.get("content-encoding", "identity") != "identity"
     ):
-        raise reject(415, "backup_type", "Bitte eine unkomprimierte RouteRide-Sicherung auswählen.")
+        raise reject(415, "backup_type", "Bitte eine unkomprimierte Rando-Sicherung auswählen.")
     length = request.headers.get("content-length")
     if length is not None:
         try:
@@ -195,7 +195,7 @@ async def disk(function, *args):
             422,
             "backup_invalid",
             "Sicherung ungültig, beschädigt oder nicht kompatibel. "
-            "Erwartet wird eine vollständige RouteRide-Sicherung (Schema 4).",
+            "Erwartet wird eine vollständige Rando-Sicherung (Schema 4).",
         ) from None
     except (OSError, LibraryUnavailable):
         raise reject(
@@ -237,7 +237,7 @@ async def create_backup(request: Request, choice: ExpectedSession) -> Response:
         )
         await request.app.state.history.flush()
         data = await disk(request.app.state.backups.snapshot)
-    return attachment(data, "routeride-backup")
+    return attachment(data, "rando-backup")
 
 
 @router.post("/inspect")
@@ -289,4 +289,4 @@ async def restore_backup(
 
 @router.post("/recovery")
 async def recovery(request: Request):
-    return attachment(await disk(request.app.state.backups.recovery), "routeride-before-restore")
+    return attachment(await disk(request.app.state.backups.recovery), "rando-before-restore")

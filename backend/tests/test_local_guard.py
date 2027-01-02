@@ -1,4 +1,4 @@
-"""RouteRide answers only its own local browser (ADR 0041; replaces the LAN tests of ADR 0004)."""
+"""Rando answers only its own local browser (ADR 0041; replaces the LAN tests of ADR 0004)."""
 
 from pathlib import Path
 
@@ -60,7 +60,7 @@ def test_live_stream_accepts_local_origin_and_rejects_queries() -> None:
 def test_static_delivery_stays_inside_the_frontend(tmp_path: Path) -> None:
     frontend = tmp_path / "frontend"
     frontend.mkdir()
-    frontend.joinpath("index.html").write_text("<h1>RouteRide</h1>")
+    frontend.joinpath("index.html").write_text("<h1>Rando</h1>")
     tmp_path.joinpath("private.txt").write_text("private-route-data")
     with TestClient(create_app(frontend_path=frontend)) as client:
         page = client.get("/")

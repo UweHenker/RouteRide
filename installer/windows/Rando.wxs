@@ -1,9 +1,9 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
-  <Package Name="RouteRide" Manufacturer="RouteRide" Version="$(var.Version)"
+  <Package Name="Rando" Manufacturer="Rando" Version="$(var.Version)"
            Language="1031" Scope="perMachine" UpgradeCode="8DB5D936-6B83-4353-94E0-0814DBAD83EC">
     <MajorUpgrade Schedule="afterInstallInitialize" IgnoreLanguage="yes"
-                  DowngradeErrorMessage="Eine neuere Version von RouteRide ist bereits installiert." />
+                  DowngradeErrorMessage="Eine neuere Version von Rando ist bereits installiert." />
     <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UI>
       <!-- Prefer the direct folder page over the stock license placeholder. -->
@@ -21,27 +21,27 @@
                  Sequence="both" Condition="PREVIOUSINSTALLFOLDER AND NOT INSTALLFOLDER" />
     <MediaTemplate EmbedCab="yes" />
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="RouteRide">
+      <Directory Id="INSTALLFOLDER" Name="Rando">
         <Component Id="InstallLocation">
           <RegistryValue Root="HKLM" Key="Software\RouteRide" Name="InstallFolder"
                          Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
         </Component>
         <Component Id="DesktopLauncher">
-          <File Id="Launcher" Source="$(var.Payload)\RouteRide.cmd" KeyPath="yes">
-            <Shortcut Id="RouteRideStart" Directory="ProgramMenuFolder" Name="RouteRide"
+          <File Id="Launcher" Source="$(var.Payload)\Rando.cmd" KeyPath="yes">
+            <Shortcut Id="RandoStart" Directory="ProgramMenuFolder" Name="Rando"
                       Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
           </File>
         </Component>
         <Component Id="ErgTestLauncher">
           <File Id="ErgTest" Source="$(var.Payload)\KICKR-ERG-Test.cmd" KeyPath="yes">
-            <Shortcut Id="RouteRideErgTest" Directory="ProgramMenuFolder" Name="RouteRide ERG-Test"
+            <Shortcut Id="RandoErgTest" Directory="ProgramMenuFolder" Name="Rando ERG-Test"
                       Description="Geführter Test des KICKR mit realer Last"
                       Advertise="yes" WorkingDirectory="INSTALLFOLDER" />
           </File>
         </Component>
       </Directory>
     </StandardDirectory>
-    <Feature Id="RouteRide" Title="RouteRide" Level="1">
+    <Feature Id="Rando" Title="Rando" Level="1">
       <ComponentRef Id="DesktopLauncher" />
       <ComponentRef Id="ErgTestLauncher" />
       <ComponentRef Id="InstallLocation" />
@@ -51,7 +51,7 @@
   <Fragment>
     <ComponentGroup Id="ApplicationFiles" Directory="INSTALLFOLDER">
       <Files Include="$(var.Payload)\**">
-        <Exclude Files="$(var.Payload)\RouteRide.cmd" />
+        <Exclude Files="$(var.Payload)\Rando.cmd" />
         <Exclude Files="$(var.Payload)\KICKR-ERG-Test.cmd" />
       </Files>
     </ComponentGroup>

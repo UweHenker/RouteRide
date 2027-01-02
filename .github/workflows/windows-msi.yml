@@ -39,7 +39,7 @@ jobs:
       - name: OSM-Daten holen
         uses: actions/download-artifact@v8
         with:
-          name: RouteRide-OSM-Daten
+          name: Rando-OSM-Daten
           path: osm-data
       - name: Install WiX
         run: |
@@ -53,12 +53,17 @@ jobs:
           $build = [long]$env:GITHUB_RUN_NUMBER * 100 + [long]$env:GITHUB_RUN_ATTEMPT
           if ($build -gt 65535) { throw "Buildnummer $build passt nicht in die MSI-Version." }
           ./installer/windows/build.ps1 -Version "$($release[1].Value).$($release[2].Value).$build" -Output dist-msi -OsmData osm-data/routeride-osm.sqlite3
+      - name: Letzte Version unter dem Namen RouteRide holen
+        # #274: check-install.ps1 prüft damit das Update auf Rando.
+        run: |
+          Invoke-WebRequest "https://github.com/UweHenker/RouteRide/releases/download/v2.2.2/RouteRide-2.2.2-win-x64.msi" -OutFile RouteRide-2.2.2.msi
+          if ((Get-FileHash RouteRide-2.2.2.msi).Hash -ne 'D01753C351A07FD3CDCB7C5860C30D047C8E1243AB4206F23ABCB8586F1A3C9A') { throw 'Unerwartete Datei RouteRide 2.2.2.' }
       - name: Test installation
-        run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName
+        run: ./installer/windows/check-install.ps1 -Msi (Get-ChildItem dist-msi/*.msi).FullName -PreviousMsi RouteRide-2.2.2.msi
       - name: Upload MSI
         uses: actions/upload-artifact@v7
         with:
-          name: RouteRide-Windows-x64
+          name: Rando-Windows-x64
           path: dist-msi/*.msi
           if-no-files-found: error
           retention-days: 30
@@ -66,5 +71,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: RouteRide-Windows-MSI-logs
+          name: Rando-Windows-MSI-logs
           path: dist-msi/*.log

@@ -77,7 +77,7 @@ test('RR-13: saved GPX completes with gears, pause, reload, history and identica
     const downloaded = page.waitForEvent('download')
     await history.getByRole('link', { name: 'CSV herunterladen' }).click()
     const download = await downloaded
-    expect(download.suggestedFilename()).toBe('routeride-' + sid + '.csv')
+    expect(download.suggestedFilename()).toBe('rando-' + sid + '.csv')
     const csv = await readFile((await download.path())!)
     const exported = await request.get('/api/v1/history/' + sid + '/csv')
     expect(exported.status()).toBe(200)

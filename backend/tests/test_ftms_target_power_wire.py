@@ -29,7 +29,7 @@ from routeride.domain.trainer import TrainerError
     (255, "05 ff 00"),
     (256, "05 00 01"),   # Second byte is the high byte: little-endian.
     (300, "05 2c 01"),
-    (-1, "05 ff ff"),    # Signed field, never produced by RouteRide (quantize rejects < 0).
+    (-1, "05 ff ff"),    # Signed field, never produced by Rando (quantize rejects < 0).
     (32767, "05 ff 7f"),
 ])
 def test_target_power_vectors(power_w, wire):

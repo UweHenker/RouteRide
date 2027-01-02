@@ -61,7 +61,7 @@ def encode_activity(summary: dict[str, Any], samples: Iterable[dict[str, Any]]) 
         type="activity",
         manufacturer="development",
         product=1,
-        product_name="RouteRide",
+        product_name="Rando",
         time_created=start,
     )
     write(
@@ -69,7 +69,7 @@ def encode_activity(summary: dict[str, Any], samples: Iterable[dict[str, Any]]) 
         timestamp=start,
         manufacturer="development",
         product=1,
-        product_name="RouteRide virtual ride",
+        product_name="Rando virtual ride",
         software_version=0.1,
     )
     write("EVENT", timestamp=start, event="timer", event_type="start", event_group=0)
@@ -150,7 +150,7 @@ def encode_activity(summary: dict[str, Any], samples: Iterable[dict[str, Any]]) 
         event="session",
         first_lap_index=0,
         num_laps=1,
-        sport_profile_name="RouteRide " + summary["trainer_type"],
+        sport_profile_name="Rando " + summary["trainer_type"],
         **totals,
     )
     write(

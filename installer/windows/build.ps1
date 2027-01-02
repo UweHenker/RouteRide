@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+$')] [string] $Version,
     [Parameter(Mandatory)] [string] $Output,
     # #225, ADR 0056: OpenStreetMap data for place-name signs and signposts (scripts/osm). Optional:
-    # without it RouteRide asks the public Overpass servers as before.
+    # without it Rando asks the public Overpass servers as before.
     [string] $OsmData
 )
 
@@ -12,7 +12,7 @@ $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $Output = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Output)
 New-Item -ItemType Directory -Force $Output | Out-Null
 Write-Host "Build-Ausgabe: $Output"
-$work = Join-Path ([IO.Path]::GetTempPath()) "RouteRide-build-$([guid]::NewGuid())"
+$work = Join-Path ([IO.Path]::GetTempPath()) "Rando-build-$([guid]::NewGuid())"
 $payload = Join-Path $work 'payload'
 $runtime = Join-Path $payload 'runtime'
 
@@ -40,7 +40,7 @@ try {
     }
     Copy-Item "$root\frontend\dist" "$payload\frontend\dist" -Recurse
     Copy-Item "$root\scripts\start.py" "$payload\scripts"
-    Copy-Item "$PSScriptRoot\RouteRide.cmd" $payload
+    Copy-Item "$PSScriptRoot\Rando.cmd" $payload
     # Guided ERG test with real load (#256, ADR 0061); only started by the rider.
     New-Item -ItemType Directory -Path "$payload\scripts\kickr_lab" | Out-Null
     Copy-Item "$root\scripts\kickr_lab\erg_test.py" "$payload\scripts\kickr_lab"
@@ -84,7 +84,7 @@ try {
         & $embedded -B -c "import pathlib, sys; from routeride.application.offline_osm import OfflineOsm; print(OfflineOsm(pathlib.Path(sys.argv[1])).info)" "$payload\osm\routeride-osm.sqlite3"
     }
 
-    wix build -arch x64 -culture de-DE -ext WixToolset.UI.wixext/5.0.2 -d "Version=$Version" -d "Payload=$payload" -o "$Output\RouteRide-$Version-win-x64.msi" "$PSScriptRoot\RouteRide.wxs"
+    wix build -arch x64 -culture de-DE -ext WixToolset.UI.wixext/5.0.2 -d "Version=$Version" -d "Payload=$payload" -o "$Output\Rando-$Version-win-x64.msi" "$PSScriptRoot\Rando.wxs"
 } finally {
     Remove-Item $work -Recurse -Force
 }

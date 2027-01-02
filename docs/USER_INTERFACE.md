@@ -1,4 +1,4 @@
-# Schlichte RouteRide-Oberfläche (#49)
+# Schlichte Rando-Oberfläche (#49)
 
 > **Seit #202–#208 gilt das [Performance Cockpit](COCKPIT.md) ([ADR 0051](adr/0051-performance-cockpit.md)):** helles und dunkles Design, Karte und Höhenprofil links, Vergleich, Live-Kacheln und Getriebe rechts, Steuerleiste unten. Die folgenden Abschnitte beschreiben Menü, Dialoge und Regeln, die unverändert gelten; Angaben zur Anordnung der Werte sind durch das Cockpit ersetzt.
 
@@ -6,20 +6,21 @@ Die Oberfläche ist für **1920 × 1080** optimiert. Auf Nutzerwunsch #51 erhalt
 
 ## Hauptmenü
 
-- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Beim KICKR-Schnellstart öffnet RouteRide diesen Dialog beim Start von selbst (nicht im Fehlerzustand einer Fahrt), während der Trainer gesucht wird. Datei auswählen oder Bibliotheksstrecke wählen; RouteRide liest sie ein, nimmt den **längsten fahrbaren Abschnitt** (keine Abschnittswahl) und bereitet die Fahrt automatisch vor, sobald der Trainer gefunden ist. Bei manueller Mock-/Testtrainerwahl steht **Training vorbereiten** rechts unten ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
+- **Strecke importieren** öffnet Dateiimport und Streckenbibliothek. Beim KICKR-Schnellstart öffnet Rando diesen Dialog beim Start von selbst (nicht im Fehlerzustand einer Fahrt), während der Trainer gesucht wird. Datei auswählen oder Bibliotheksstrecke wählen; Rando liest sie ein, nimmt den **längsten fahrbaren Abschnitt** (keine Abschnittswahl) und bereitet die Fahrt automatisch vor, sobald der Trainer gefunden ist. Bei manueller Mock-/Testtrainerwahl steht **Training vorbereiten** rechts unten ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
 - **Trainingshistorie** zeigt aufgezeichnete Fahrten mit Details, Trainingsbilanz und CSV-/FIT-Export.
 - **Einstellungen** öffnet ein eigenes Dialogfenster mit Datensicherung, **Fahrer- und Fahrradgewicht** und **Trainerdiagnose und Bericht**. Werte ausdrücklich speichern; sie gelten ab der nächsten Vorbereitung. Lastmodus, Getriebekonfiguration, Rollwiderstand, Steigungsfaktor und technische Anzeigen sind entfernt ([ADR 0025](adr/0025-einstellungen-und-startablauf.md)).
-- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; RouteRide hält etwa **85 U/min** und schaltet nach 2 s unter 70 U/min leichter bzw. über 92 U/min schwerer ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)); die Leistung macht die Automatik zurückhaltender oder schneller. Selbst schalten entfällt (#257) ([ADR 0023](adr/0023-automatikgetriebe.md), [ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
+- **Gangsteuerung**: Jede Fahrt startet in der **Automatik**; Rando hält etwa **85 U/min** und schaltet nach 2 s unter 70 U/min leichter bzw. über 92 U/min schwerer ([ADR 0037](adr/0037-runterschalten-unter-70-und-10-s.md)); die Leistung macht die Automatik zurückhaltender oder schneller. Selbst schalten entfällt (#257) ([ADR 0023](adr/0023-automatikgetriebe.md), [ADR 0029](adr/0029-automatik-nach-trittfrequenz.md)).
 - **Einstellungen → Trainer → Verbindung zum Trainer** wählt Bluetooth oder WLAN und nimmt bei Bedarf die IP-Adresse des KICKR auf ([KICKR über WLAN](KICKR_WLAN.md)).
 - **Einstellungen → Karte** schaltet das Heranzoomen vor engen Kurven ein und aus.
 - **Einstellungen → Trainerdiagnose und Bericht** zeigt den Trainerzustand und lädt den technischen Bericht herunter. Entwicklerwerkzeuge (Trainer prüfen, Mock-Trainer, Fahrphysik, Testwerkzeuge) sind entfernt ([ADR 0024](adr/0024-werkzeuge-entfernt.md)).
+- **Info** zeigt Logo, Version, die Idee der App und die Herkunft des Namens ([ADR 0062](adr/0062-rando.md)). Schließen mit der Schaltfläche oder Escape.
 - **Beenden** öffnet die Bestätigung für das Anwendungsende. Eine laufende Fahrt wird zuerst kontrolliert beendet und gesichert. Der gemeinsam genutzte Server wird beim normalen Start über `routeride.serve` anschließend beendet. Das betrifft alle Browser. Bei getrenntem Uvicorn-Entwicklungsstart bleibt der Server mit entsprechendem Hinweis bis Ctrl+C aktiv. Das Browserfenster anschließend selbst schließen.
 
 Das Einstellungsfenster gehört zur Anwendung; es öffnet keinen zusätzlichen Browser-Tab und benötigt keine Popup-Freigabe. **Schließen** oder Escape kehrt zur Hauptansicht zurück. Nicht gespeicherte Formulareingaben werden beim Schließen verworfen; gespeicherte Werte bleiben erhalten. Während eines laufenden Befehls kann das Fenster kurz gegen Schließen gesperrt sein. Öffnen/Schließen selbst ändert den Trainingszustand nicht. LAN-Leser können Daten ansehen, aber keine Einstellungen/Steuerbefehle schreiben.
 
 ## Trainereinstellungen auf dem Hauptscreen
 
-Rechts unter der Gangwahl steht **Trainereinstellungen** mit der Auswahl **Trainereinstellung**. Bei aktiviertem Desktop-Bluetooth und konfiguriertem KICKR ist **Virtuelle Schaltung mit Trainerlast** voreingestellt. RouteRide sucht den Trainer beim Öffnen automatisch. Die Auswahl eines anderen Bluetooth-Modus startet eine passende Suche. Der Suchstatus und gegebenenfalls mehrere Geräte erscheinen direkt darunter. Bei einem Fehler kann **Trainer erneut suchen** verwendet werden.
+Rechts unter der Gangwahl steht **Trainereinstellungen** mit der Auswahl **Trainereinstellung**. Bei aktiviertem Desktop-Bluetooth und konfiguriertem KICKR ist **Virtuelle Schaltung mit Trainerlast** voreingestellt. Rando sucht den Trainer beim Öffnen automatisch. Die Auswahl eines anderen Bluetooth-Modus startet eine passende Suche. Der Suchstatus und gegebenenfalls mehrere Geräte erscheinen direkt darunter. Bei einem Fehler kann **Trainer erneut suchen** verwendet werden.
 
 - **Virtuelle Schaltung mit Trainerlast** koppelt Gang und Strecke an die begrenzte Sollleistung.
 - **Nur Trainerwerte lesen** verwendet die Wattwerte für die virtuelle Fahrt.
@@ -85,7 +86,7 @@ Die bisherigen acht Werte bleiben in Spalte 1/2; rechts folgen Kadenz, Leistung,
 Die Kacheln **Geschwindigkeit** und **Leistung** zeigen neben dem aktuellen Wert kleiner den Durchschnitt seit Trainingsbeginn, z. B. „28,4 km/h · Ø 25,1 km/h“ und „180 W · Ø 165 W“. Pausen zählen nicht; 0 W beim Ausrollen zählt mit, fehlende Messwerte nicht. Fehlt die aktuelle Leistung kurz, bleibt der Durchschnitt sichtbar; bei veraltetem Stream zeigen beide Kacheln „Unbekannt“. [ADR 0042](adr/0042-durchschnitte-und-zusammenfassung.md).
 
 ## Zusammenfassung und PDF (#176)
-Nach **Training endgültig beenden** oder beim Erreichen des Streckenziels öffnet sich einmal automatisch das Fenster **Zusammenfassung**. Es zeigt Trainingszeit, Distanz, Ø Geschwindigkeit, Höhenmeter und Ø Trittfrequenz. **Als PDF speichern** lädt `routeride-zusammenfassung-<Datum>.pdf` in den Download-Ordner. Darunter folgt die Trainingsbilanz. Nach dem Schließen öffnet der Button **Zusammenfassung** das Fenster wieder.
+Nach **Training endgültig beenden** oder beim Erreichen des Streckenziels öffnet sich einmal automatisch das Fenster **Zusammenfassung**. Es zeigt Trainingszeit, Distanz, Ø Geschwindigkeit, Höhenmeter und Ø Trittfrequenz. **Als PDF speichern** lädt `rando-zusammenfassung-<Datum>.pdf` in den Download-Ordner. Darunter folgt die Trainingsbilanz. Nach dem Schließen öffnet der Button **Zusammenfassung** das Fenster wieder.
 
 ## Trainingsbilanz (#73)
 Nach Beenden einer gestarteten Einheit öffnet **Trainingsbilanz** im Dashboard das Auswertungsfenster. Dieselbe Bilanz steht in den Historiendetails zusammen mit dem neuen Herzfrequenzverlauf. Mittelwerte, Maximalpuls und erfasste Arbeit ergänzen Zeitabdeckung und Quellkennzeichnung; die Hauptansicht mit zwölf Werten bleibt erhalten. [Details](TRAINING_ANALYSIS.md).
@@ -141,7 +142,7 @@ Die Automatik schaltet nach Trittfrequenz und Last: schwerer über 92 U/min oder
 
 ## Programmversion in der Kopfzeile (#162)
 
-Direkt unter „RouteRide“ links oben steht die Programmversion des installierten MSI (z. B. „Version 0.2.4101“), im Entwicklungsbetrieb „Version Entwicklung“. Quelle ist dieselbe Build-Variable `VITE_ROUTERIDE_VERSION` wie in der Fußzeile.
+Direkt unter „Rando“ links oben steht die Programmversion des installierten MSI (z. B. „Version 0.2.4101“), im Entwicklungsbetrieb „Version Entwicklung“. Quelle ist dieselbe Build-Variable `VITE_ROUTERIDE_VERSION` wie in der Fußzeile.
 
 ## Höhenprofil über die volle Breite (#163)
 
@@ -156,7 +157,7 @@ Tritt man unter 55 U/min mit mindestens 100 W, schaltet die Automatik nach 1 s b
 ## Nur lokale Bedienung, Gangzeile (#172, #173, ADR 0041)
 
 - Unten im Hauptbildschirm stehen nur noch die Version und keine Zeile „Backend erreichbar“, kein „Erneut prüfen“ und kein Link zur iPhone-Fernsteuerung.
-- Ist das Backend beim Start nicht erreichbar oder fällt es während der Nutzung länger als etwa 10 s aus, erscheint der Dialog **„RouteRide-Backend nicht erreichbar“**. Er erklärt den Neustart über das Startmenü. **Erneut verbinden** prüft noch einmal; **Schließen** lässt eine kleine Meldung oben stehen. Eine Fahrt wird nicht automatisch fortgesetzt.
+- Ist das Backend beim Start nicht erreichbar oder fällt es während der Nutzung länger als etwa 10 s aus, erscheint der Dialog **„Rando-Backend nicht erreichbar“**. Er erklärt den Neustart über das Startmenü. **Erneut verbinden** prüft noch einmal; **Schließen** lässt eine kleine Meldung oben stehen. Eine Fahrt wird nicht automatisch fortgesetzt.
 - Die Gangtasten „−“/„+“ entfallen. Es schaltet nur die Automatik.
 
 ## Schlankere Fahransicht (19. Dezember 2026)
@@ -179,13 +180,13 @@ Fährt die Strecke in einen Ort hinein, erscheint auf der Livekarte links neben 
 
 ## Ortsschilder und Wegweiser offline (#225, ADR 0056)
 
-Für Strecken in Deutschland und Frankreich liefert RouteRide die Ortsnamen und Straßenziele aus OpenStreetMap mit (Ordner `osm` im Installationsordner, mit Lizenzhinweis). Dann geht keine Anfrage an einen Ortsdienst; der Hinweis unter dem Höhenprofil nennt „mit RouteRide installiert“ und den Datenstand. Andere Strecken fragen wie bisher die Overpass-Server. Scheitert der Abruf, versucht RouteRide es selbst erneut (nach 30 s, 1 min, 2 min, danach alle 5 min); „Erneut laden“ bleibt. Im Protokoll steht `place_lookup` mit `outcome: "offline"` und beim Start `offline_osm` mit dem Datenstand ([ADR 0056](adr/0056-osm-daten-offline.md)).
+Für Strecken in Deutschland und Frankreich liefert Rando die Ortsnamen und Straßenziele aus OpenStreetMap mit (Ordner `osm` im Installationsordner, mit Lizenzhinweis). Dann geht keine Anfrage an einen Ortsdienst; der Hinweis unter dem Höhenprofil nennt „mit Rando installiert“ und den Datenstand. Andere Strecken fragen wie bisher die Overpass-Server. Scheitert der Abruf, versucht Rando es selbst erneut (nach 30 s, 1 min, 2 min, danach alle 5 min); „Erneut laden“ bleibt. Im Protokoll steht `place_lookup` mit `outcome: "offline"` und beim Start `offline_osm` mit dem Datenstand ([ADR 0056](adr/0056-osm-daten-offline.md)).
 
 ## Wegweiser (#223, ADR 0055)
 
 100 m vor einer Kreuzung erscheint 10 s lang über dem Ortsschild ein Wegweiser mit dem Ziel der Straße, auf die die Strecke abbiegt: Pfeil, bis zu drei Ziele und die Straßennummer. In Deutschland ist er gelb mit schwarzer Schrift, an Autobahnen blau mit weißer Schrift. Die Ziele kommen aus OpenStreetMap (`destination`-Angaben an Straßen) über dieselben groben Kartenbereiche wie die Ortsnamen. Sie sind vor allem an großen Straßen erfasst, an vielen kleineren Kreuzungen fehlen sie. Ohne Daten steht unter dem Höhenprofil „Wegweiser nicht verfügbar“ mit „Wegweiser erneut laden“; das Training läuft unverändert ([ADR 0055](adr/0055-wegweiser.md)).
 
-Seit ADR 0050 lädt RouteRide die Ortsdaten über das eigene Backend, weicht bei einem überlasteten Server auf weitere OpenStreetMap-Server aus und speichert die Ortsdaten einer Strecke, sodass sie später auch ohne Internet verfügbar sind. Scheitert das Laden, nennt der Hinweis den Grund ([ADR 0050](adr/0050-ortsdaten-ueber-backend.md)).
+Seit ADR 0050 lädt Rando die Ortsdaten über das eigene Backend, weicht bei einem überlasteten Server auf weitere OpenStreetMap-Server aus und speichert die Ortsdaten einer Strecke, sodass sie später auch ohne Internet verfügbar sind. Scheitert das Laden, nennt der Hinweis den Grund ([ADR 0050](adr/0050-ortsdaten-ueber-backend.md)).
 
 ## Eine Fahrttaste, große Kernwerte, Kurvenzoom, wacher Bildschirm (#258–#261)
 

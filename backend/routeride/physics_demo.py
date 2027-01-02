@@ -4,7 +4,7 @@ from routeride.domain.physics import MotionState, advance
 
 
 def main() -> None:
-    print("RouteRide Fahrphysik – synthetische Rechenbeispiele, jeweils 10 s, ohne Hardware")
+    print("Rando Fahrphysik – synthetische Rechenbeispiele, jeweils 10 s, ohne Hardware")
     scenarios: tuple[tuple[str, float | None, float, float], ...] = (
         ("Ebene, 200 W", 200, 0, 5),
         ("Anstieg 5 %, 200 W", 200, 5, 5),

@@ -2,7 +2,7 @@
 
 Windows: power request of this process (PowerCreateRequest/PowerSetRequest). macOS: the system's own
 `caffeinate`, which holds the assertions and ends together with this process. Both leave the energy
-settings untouched, respect manual locking and vanish when RouteRide ends, even after a crash.
+settings untouched, respect manual locking and vanish when Rando ends, even after a crash.
 """
 
 import ctypes
@@ -14,7 +14,7 @@ from typing import Any
 
 from routeride.application.keep_awake import NoPowerGuard, PowerGuard, PowerGuardError
 
-REASON = "RouteRide: Training läuft"
+REASON = "Rando: Training läuft"
 
 # winnt.h / minwinbase.h
 POWER_REQUEST_CONTEXT_VERSION = 0

@@ -22,7 +22,7 @@ export default function DataBackup({ sessionId, disabled, onBusy, onRestored }: 
     {disabled && <p>Datensicherung erfordert einen aktuellen Trainingszustand, Steuerrechte und eine beendete Fahrt.</p>}
     <fieldset disabled={disabled || busy} className="control-fieldset"><legend>Gesamten Datenbestand sichern</legend>
       <button onClick={() => { void run(async signal => { const blob = await createBackup(sessionId, signal); if (!signal.aborted) { downloadBackup(blob); setNotice('Sicherung zum Speichern heruntergeladen.') } }) }}>Datensicherung herunterladen</button>
-      <button onClick={() => { void run(async signal => { const blob = await recoveryBackup(signal); if (!signal.aborted) downloadBackup(blob, 'routeride-vor-wiederherstellung') }) }}>Stand vor letzter Wiederherstellung herunterladen</button>
+      <button onClick={() => { void run(async signal => { const blob = await recoveryBackup(signal); if (!signal.aborted) downloadBackup(blob, 'rando-vor-wiederherstellung') }) }}>Stand vor letzter Wiederherstellung herunterladen</button>
     </fieldset>
     <fieldset disabled={disabled || busy} className="control-fieldset"><legend>Sicherung wiederherstellen</legend>
       <label>Sicherungsdatei auswählen<input type="file" accept=".sqlite3" onChange={e => { setFile(e.target.files?.[0] ?? null); setPreview(null); setConfirmed(false); setError(null); setNotice(null) }} /></label>

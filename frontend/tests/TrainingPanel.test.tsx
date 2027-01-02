@@ -27,9 +27,9 @@ beforeEach(() => {
 })
 
 describe('program version (#162)', () => {
-  it('shows the build version directly below RouteRide in the header', async () => {
+  it('shows the build version directly below Rando in the header', async () => {
     render(<Panel candidate={null} />)
-    const brand = screen.getByRole('heading', { level: 1, name: 'RouteRide' }).closest('.app-brand')!
+    const brand = screen.getByRole('heading', { level: 1, name: 'Rando' }).closest('.app-brand')!
     expect(brand).toHaveClass('app-brand')
     expect(brand.querySelector('.app-version')).toHaveTextContent(/^Version \S+/)
     expect(brand.querySelector('.app-version')).toHaveTextContent('Version Entwicklung')
@@ -162,7 +162,7 @@ describe('training controls', () => {
     }
     expect(value('Trittfrequenz').querySelector('.metric-strong')).toBeNull()
     expect([...container.querySelectorAll('.live-metrics > .metric-tile dt')].map(n => n.textContent))
-      .toEqual(['Leistung', 'Geschwindigkeit', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
+      .toEqual(['Geschwindigkeit', 'Leistung', 'Trittfrequenz', 'Steigung', 'Höhe', 'Herzfrequenz'])
     expect(container.querySelectorAll('.main-metrics > div')).toHaveLength(14)
     // Power missing for a moment: the current value is unknown, the average stays.
     await act(async () => { vi.mocked(subscribeLive).mock.calls[0][0]({ ...first, power_w: null, average_speed_mps: null }) })
